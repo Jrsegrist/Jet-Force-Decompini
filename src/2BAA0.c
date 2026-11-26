@@ -1564,7 +1564,7 @@ typedef struct AimLock {
 } AimLock;
 
 u8 **objGetObjList(s32 *start, s32 *end);
-s32 func_8007C2E8(s32 arg0, void *query, s32 count, u8 **objs, u8 **hitObj, u8 *self);
+s32 func_8007C2E8(void *owner, void *query, s32 count, u8 **objs, u8 **hitObj, u8 *self);
 f32 sqrtf(f32 x);
 
 /* JFG: how many solid objects (interaction kind 1 or 2, not types 1 or 0x98) the line from start to end hits;

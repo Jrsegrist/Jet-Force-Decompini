@@ -1152,8 +1152,7 @@ u8 *func_8003B4E4(void *obj);
 void *func_80054530(); // a module function (patched in by the runtime linker)
 void func_80073E80(MtxF **out, MtxF *base, s32 *arg2, PoseBone3D *bones, s32 numBones, u8 *flags);
 s32 func_80049C84(f32 x, f32 z); // arctangent as a 16-bit angle
-/* NOT PORTABLE: 40240.c defines it with an s32 for the matrices' address */
-void func_80042470(s32 arg0, s32 arg1);
+void func_80042470(MtxF *mtx, s32 count);
 extern s32 D_800F6F54;
 extern u8 D_800A2EC4[];
 
@@ -1375,7 +1374,7 @@ void func_8003D21C(PoseInst3D *inst, PoseModel3D *model, PoseObject3D *obj, f32 
         }
     }
     verts = inst->matrices[inst->buffer];
-    func_80042470((s32) verts, model->numBones);
+    func_80042470(verts, model->numBones);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/3C470", func_8003D21C);
