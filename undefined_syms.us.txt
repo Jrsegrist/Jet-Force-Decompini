@@ -820,3 +820,7 @@ func_80005F14 = spawn_object;
 func_80054530_ifffppr = 0x80054530;
 func_80054530_pfffi = 0x80054530;
 func_80054530_pf = 0x80054530;
+
+/* ---- mainB72 (round 72): 76C20.c func_80077ABC calls the module trap with a pointer, four ints, a float and
+   an int ---- */
+func_80054530_piiiifi = 0x80054530;

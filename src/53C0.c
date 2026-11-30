@@ -2661,7 +2661,7 @@ void run_object_loop_func(Object *obj, s32 updateRate);
 void func_8007E504(void);
 void object_uv_offsets_update(Object *obj, s32 updateRate);
 void ripple_step_frame(Object *obj, s32 updateRate);
-void func_80032A48(Object *obj, s32 updateRate);
+void func_80032A48(u8 *obj, s32 updateRate); // as 2BAA0.c defines it
 void light_update_all(s32 updateRate);
 void objects_shade_all(void);
 s32 runlink_module_loaded(s32 module);
@@ -2743,7 +2743,7 @@ void obj_update(s32 updateRate) {
         func_80054530(D_800A4FD0, updateRate);
     } else {
         for (j = 0; j < gNumRacers; j++) {
-            func_80032A48((*gRacers)[j], updateRate);
+            func_80032A48((u8 *) (*gRacers)[j], updateRate);
         }
         if ((D_800A4FC4 && D_800A4FD8 == 4) || D_800A4FB4) {
             func_80054530(updateRate);
