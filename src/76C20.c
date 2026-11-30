@@ -1064,6 +1064,11 @@ typedef struct AnimFade {
 extern s16 D_801046FE;
 extern s16 D_80104700;
 
+/* The module trap (0x80054530) called for a result, and under a prototype with a float argument
+   (`func_80054530_ret` and `func_80054530_piiiifi` in undefined_syms.us.txt). */
+s32 func_80054530_ret();
+void func_80054530_piiiifi(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5, s32 arg6);
+
 #ifdef NON_MATCHING
 /**
  * JFG: run the sequence's commands whose time has come (when a module function allows it). Each command is u16 words:
@@ -1073,28 +1078,41 @@ extern s16 D_80104700;
  * level-model texture animations and triggers (D_80104608), and call module functions; 0x60-0x6F set a path object's
  * animation, model, flags, textures and module values; 0x74-0x7E reach the game's flags and levels, input, the clock
  * (0x7B: wait, then set the sequence state; 0x7E: rewind to the list's start).
- * NON_MATCHING: a first body written from the ROM, checked equal to it by simulation (the ROM's frame is 0x1D8).
+ * NON_MATCHING: written from the ROM and checked equal to it by simulation. The frame is the ROM's (0x1D8), with
+ * late's word, op 0x60's spills and the fade at the ROM's offsets; the ROM's frame holds 90 local words, far more than
+ * the code needs, so the pad arrays stand for locals of the original whose values the ROM keeps in registers (their
+ * places are not known). The module calls are the ROM's plain jal. Left: registers. The ROM keeps the arg byte in
+ * s0, word in s1, cmd in s2, five decoded values in s3-s7 and paths in fp, computes each decoded value where it is
+ * read from the command (here uopt forwards single-use values into their uses), computes late before the switch, and
+ * leaves ugen only t6-t9 as temporaries (1882/1909 words, 1438 aligned rows).
+ * Op 0x49 divides by trigger->unk2 unguarded in the ROM (it traps for cmd[5] < 2); the guard here is commented there.
  * NOT PORTABLE: D_800A74C8 and D_800A74CC hold the command pointers as s32.
  */
 void func_80077ABC(void) {
     AnimPath **paths;
     u16 *cmd;
-    u16 word;
-    u16 ticks;
+    s32 word;
+    s32 ticks;
     f32 time;
     f32 now;
-    f32 late;
-    u8 index;
+    s32 arg;
+    s32 arg2;
     AnimPath **slot;
-    AnimPath *path;
     AnimObject *obj;
     struct ALSoundState **handle;
-    u16 value;
-    u16 value2;
-    s32 n;
-    f32 fa;
-    f32 fb;
-    AnimFade fade;
+    s32 p2;
+    s32 p3;
+    s32 p4;
+    s32 p5;
+    s32 p6;
+    s32 value;
+    s32 value2;
+    s32 red;
+    s32 green;
+    s32 blue;
+    s32 hi;
+    s32 lo;
+    s32 texIndex; // sp+0x178 in the ROM
     AnimLevelModel *level;
     AnimTexture *tex;
     AnimTrigger *trigger;
@@ -1102,15 +1120,24 @@ void func_80077ABC(void) {
     AnimObjectSub50 *sub2;
     AnimObjectSub68 *entry;
     AnimModelInstance *model;
+    AnimModelHeader *header; // (the ROM keeps op 0x6E's cmd[4] in this word, sp+0x158)
     AnimTextureEntry *texEntry;
     s32 kind;
-    s32 world;
-    s32 level2;
-    s32 character;
-    u8 flags;
+    f32 fa;
+    f32 fc;
+    f32 fd;
+    UNUSED s32 pad0[18]; // the pads: see the comment above
+    f32 late; // sp+0xF8 in the ROM
+    UNUSED s32 pad1[5];
+    f32 fb; // sp+0xE0
+    UNUSED s32 pad2[5];
+    AnimFade fade; // sp+0xC4
+    UNUSED s32 pad3[7];
+    AnimPath *path; // sp+0xA4
+    UNUSED s32 pad4[9];
 
     paths = D_801045B0;
-    if (((s32 (*)(void *)) func_80054530)(osRomBase) == 0) {
+    if (func_80054530_ret(osRomBase) == 0) {
         return;
     }
     cmd = (u16 *) D_800A74CC;
@@ -1120,43 +1147,45 @@ void func_80077ABC(void) {
     word = cmd[1];
     if (word != 0x7F00) {
         ticks = cmd[0];
-        time = ticks / 100.0f;
+        time = cmd[0] / 100.0f;
         now = D_800A74DC;
         if (time < now && D_800A74D4 == 1) {
             do {
                 late = now - time;
-                switch (word >> 8) {
+                switch ((word >> 8) & 0xFF) {
                     case 0x00: // run a path from where it is
-                        index = word & 0xFF;
+                        arg = word & 0xFF;
                         cmd += 2;
-                        anim_path_enable_run(index);
-                        func_80054530_f32(paths[index], late, 0, 0);
+                        anim_path_enable_run(arg);
+                        func_80054530_f32(paths[arg], late, 0, 0);
                         word = cmd[1];
                         break;
                     case 0x01:
-                        index = word & 0xFF;
+                        arg = word & 0xFF;
                         cmd += 2;
-                        anim_path_disable_run(index);
+                        anim_path_disable_run(arg);
                         word = cmd[1];
                         break;
                     case 0x02: // restart a path (and run it on if it was running)
-                        index = word & 0xFF;
-                        slot = &paths[index];
+                        arg = word & 0xFF;
+                        slot = &paths[arg];
                         path = *slot;
                         cmd += 2;
                         if (path != NULL) {
+                            arg2 = arg & 0xFF;
                             if (path->flags & 1) {
-                                anim_path_restart(index);
-                                anim_path_enable_run(index);
+                                anim_path_restart(arg2);
+                                anim_path_enable_run(arg2);
                                 func_80054530_f32(*slot, late, 0, 0);
                             } else {
-                                anim_path_restart(index);
+                                anim_path_restart(arg);
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x03:
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 2;
                         if (path != NULL) {
                             path->flags |= 2;
@@ -1167,7 +1196,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x04:
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 2;
                         if (path != NULL) {
                             path->flags &= ~2;
@@ -1175,24 +1205,28 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x05:
-                        index = word & 0xFF;
+                        arg = word & 0xFF;
                         cmd += 2;
-                        func_80076928(index);
+                        func_80076928(arg);
                         word = cmd[1];
                         break;
                     case 0x06:
-                        value = cmd[2];
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        p2 = cmd[2];
+                        path = paths[arg];
                         cmd += 3;
+                        value = p2 >> 8;
+                        lo = p2 & 0xFF;
                         if (path != NULL) {
-                            path->unk15 = value >> 8;
-                            path->unk1 = value & 0xFF;
+                            path->unk15 = value;
+                            path->unk1 = lo;
                         }
                         word = cmd[1];
                         break;
                     case 0x07:
                         fa = cmd[2] * 0.001f;
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 3;
                         if (path != NULL) {
                             path->unk10 = fa;
@@ -1201,8 +1235,9 @@ void func_80077ABC(void) {
                         break;
                     case 0x08:
                         fa = cmd[2];
+                        arg = word & 0xFF;
                         fb = cmd[3];
-                        path = paths[word & 0xFF];
+                        path = paths[arg];
                         cmd += 4;
                         if (path != NULL) {
                             fa *= 0.01f;
@@ -1216,15 +1251,15 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x09:
-                        index = word & 0xFF;
+                        arg = word & 0xFF;
                         cmd += 2;
-                        anim_path_lock(index);
+                        anim_path_lock(arg);
                         word = cmd[1];
                         break;
                     case 0x0A:
-                        index = word & 0xFF;
+                        arg = word & 0xFF;
                         cmd += 2;
-                        anim_path_unlock(index);
+                        anim_path_unlock(arg);
                         word = cmd[1];
                         break;
                     case 0x20:
@@ -1270,7 +1305,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x27: // a sound in one of the sequence's sound slots
-                        handle = &D_801045C8[word & 0xFF];
+                        lo = word & 0xFF;
+                        handle = &D_801045C8[lo];
                         value = cmd[2];
                         cmd += 3;
                         if (*handle != NULL) {
@@ -1281,7 +1317,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x28:
-                        handle = &D_801045C8[word & 0xFF];
+                        lo = word & 0xFF;
+                        handle = &D_801045C8[lo];
                         cmd += 2;
                         if (*handle != NULL) {
                             sound_stop(*handle);
@@ -1290,7 +1327,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x29: // a sound at a path's object
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         value = cmd[2];
                         cmd += 3;
                         if (path != NULL) {
@@ -1306,7 +1344,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x2A:
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 2;
                         if (path != NULL) {
                             obj = path->obj;
@@ -1320,35 +1359,47 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x2B:
-                        value = cmd[2];
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        p2 = cmd[2];
+                        path = paths[arg];
                         cmd += 3;
+                        hi = p2 >> 8;
+                        lo = p2 & 0xFF;
                         if (path != NULL) {
-                            path->pitchBase = value >> 8;
-                            path->pitchPerSpeed = value & 0xFF;
+                            path->pitchBase = hi;
+                            path->pitchPerSpeed = lo;
                         }
                         word = cmd[1];
                         break;
                     case 0x40: // a screen fade (type 7: a module's)
-                        value = cmd[2];
-                        value2 = cmd[3];
+                        p2 = cmd[2];
+                        p3 = cmd[3];
+                        red = (p2 >> 8) & 0xFF;
                         fa = cmd[4];
+                        green = (p3 >> 8) & 0xFF;
+                        value = word & 0xFF;
+                        lo = p2 & 0xFF;
+                        blue = p3 & 0xFF;
                         fb = cmd[5];
                         cmd += 6;
-                        if ((word & 0xF) == 7) {
-                            func_80054530((value >> 8) & 0xFF, (value2 >> 8) & 0xFF, value2 & 0xFF,
-                                          (value & 0xFF) ? 0 : 0xFF, (s32) (fa * 0.01f * 60.0f));
-                        } else {
-                            fade.type = word & 0xFF;
-                            if (value & 0xFF) {
-                                fade.type = (word & 0xFF) | 0x80;
+                        if ((value & 0xF) == 7) {
+                            if (lo != 0) {
+                                value = 0;
+                            } else {
+                                value = 0xFF;
                             }
-                            fade.red = (value >> 8) & 0xFF;
-                            fade.green = (value2 >> 8) & 0xFF;
-                            fade.blue = value2 & 0xFF;
-                            fade.duration = (s32) (fa / 100.0f * 60.0f);
+                            func_80054530(red, green, blue, value, (s32) (fa * 0.01f * 60.0f));
+                        } else {
+                            fade.type = value;
+                            if (lo != 0) {
+                                fade.type = value | 0x80;
+                            }
+                            fade.red = red;
+                            fade.green = green;
+                            fade.blue = blue;
+                            fade.duration = (s32) (fa / 100.0f * 60.f);
                             if (0.0f < fb) {
-                                fade.endTimer = (s32) (fb / 100.0f * 60.0f);
+                                fade.endTimer = (s32) (fb / 100.0f * 60.f);
                             } else {
                                 fade.endTimer = 0xFFFF;
                             }
@@ -1357,8 +1408,9 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x41:
+                        lo = word & 0xFF;
                         cmd += 2;
-                        set_current_text(word & 0xFF);
+                        set_current_text(lo);
                         word = cmd[1];
                         break;
                     case 0x42:
@@ -1368,28 +1420,35 @@ void func_80077ABC(void) {
                         break;
                     case 0x43:
                         fa = cmd[2];
+                        fb = (f32) (word & 0xFF) / 255.0f;
                         cmd += 3;
-                        weather_set(0, 0, 0, (s32) ((f32) (word & 0xFF) / 255.0f * 65535.0f), 0xFFFF,
-                                    (s32) (fa * 0.01f * 60.0f));
+                        weather_set(0, 0, 0, (s32) (fb * 65535.0f), 0xFFFF, (s32) (fa * 0.01f * 60.0f));
                         word = cmd[1];
                         break;
                     case 0x44:
                         fa = cmd[2];
-                        weather_set((s32) ((s16) cmd[3] / 256.0f), (s32) ((s16) cmd[4] / 256.0f),
-                                    (s32) ((s16) cmd[5] / 256.0f), 1, 1, (s32) fa);
+                        fb = (s16) cmd[3] / 256.0f;
+                        fc = (s16) cmd[4] / 256.0f;
+                        fd = (s16) cmd[5] / 256.0f;
                         cmd += 6;
+                        weather_set((s32) fb, (s32) fc, (s32) fd, 1, 1, (s32) fa);
                         word = cmd[1];
                         break;
                     case 0x45:
                         fa = cmd[3];
-                        value = cmd[2];
-                        slowly_change_fog(0, word & 0xFF, (value >> 8) & 0xFF, value & 0xFF, cmd[4], cmd[5],
-                                          fa / 100.0f - late);
+                        red = word & 0xFF;
+                        p2 = cmd[2];
+                        p3 = cmd[4];
+                        p4 = cmd[5];
+                        green = (p2 >> 8) & 0xFF;
+                        blue = p2 & 0xFF;
                         cmd += 6;
+                        slowly_change_fog(0, red, green, blue, p3, p4, fa / 100.0f - late);
                         word = cmd[1];
                         break;
                     case 0x46: // an object at a path's object
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         value = cmd[2];
                         cmd += 3;
                         if (path != NULL) {
@@ -1401,36 +1460,44 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x47:
-                        cam_shake_start(0, cmd[2] / 100.0f, cmd[3] / 100.0f, cmd[4] / 100.0f, word & 0xFF);
+                        fa = cmd[2];
+                        fb = cmd[3];
+                        fc = cmd[4];
+                        lo = word & 0xFF;
                         cmd += 5;
+                        cam_shake_start(0, fa / 100.0f, fb / 100.0f, fc / 100.0f, lo);
                         word = cmd[1];
                         break;
                     case 0x48: // a level-model texture's animation speed
-                        value = cmd[2];
-                        value2 = cmd[3];
+                        texIndex = cmd[2];
+                        arg = cmd[3];
                         cmd += 4;
                         level = get_current_level_model();
-                        if (level != NULL && value < level->numTextures) {
-                            tex = level->textures[value].texture;
+                        if (level != NULL && texIndex < level->numTextures) {
+                            tex = level->textures[texIndex].texture;
                             if (tex != NULL) {
-                                tex->unk14 = (value2 << 8) / 6000;
+                                tex->unk14 = (arg << 8) / 6000;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x49:
                         fa = cmd[5];
-                        trigger = &D_80104608[(word & 0xFF) & 7];
-                        trigger->unk0 = cmd[2];
-                        n = ((s16) cmd[3] * 0x10000) / 6000;
-                        world = ((s16) cmd[4] * 0x10000) / 6000;
+                        p2 = cmd[2];
+                        hi = (s16) cmd[3];
+                        lo = (s16) cmd[4];
+                        p3 = word & 0xFF;
+                        trigger = &D_80104608[p3 & 7];
+                        hi = (hi * 0x10000) / 6000;
+                        lo = (lo * 0x10000) / 6000;
                         cmd += 6;
+                        trigger->unk0 = p2;
                         trigger->unk2 = (s32) (fa * (0.01f * 60.0f));
                         // The ROM divides by unk2 unguarded: for cmd[5] < 2 it is 0 and the ROM traps (break 7).
                         // Here a 0-tick change gets no steps instead (unk2 == 0 means no change in progress).
                         if (trigger->unk2 != 0) {
-                            trigger->unk8 = (n - trigger->unk4) / trigger->unk2;
-                            trigger->unk10 = (world - trigger->unkC) / trigger->unk2;
+                            trigger->unk8 = (hi - trigger->unk4) / trigger->unk2;
+                            trigger->unk10 = (lo - trigger->unkC) / trigger->unk2;
                         } else {
                             trigger->unk8 = 0;
                             trigger->unk10 = 0;
@@ -1438,92 +1505,118 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x4A:
-                        value = cmd[2];
-                        value2 = cmd[3];
+                        p2 = cmd[2];
+                        p3 = cmd[3];
+                        value = p2 >> 8;
+                        arg = word & 0xFF;
                         cmd += 4;
-                        if ((value >> 8) != 0) {
-                            func_80054530(word & 0xFF, value & 0xFF, value2 >> 8, value2 & 0xFF, value >> 8);
+                        red = p2 & 0xFF;
+                        green = p3 >> 8;
+                        blue = p3 & 0xFF;
+                        if (value != 0) {
+                            func_80054530(arg, red, green, blue, value);
                         } else {
-                            func_80054530(word & 0xFF);
+                            func_80054530(arg);
                         }
                         word = cmd[1];
                         break;
                     case 0x4B:
                         fa = cmd[2];
+                        value = word & 0xFF;
                         cmd += 3;
                         D_801046FE = (s32) (fa * 60.0f * 0.01f);
                         D_801046FC = D_801046FE;
                         D_80104700 = D_80104704;
-                        D_80104702 = word & 0xFF;
+                        D_80104702 = value;
                         word = cmd[1];
                         break;
                     case 0x4C:
-                        func_80054530(word & 0xFF, cmd[2] >> 8, cmd[2] & 0xFF, cmd[3] & 0xFF00, (cmd[3] & 0xFF) << 8,
-                                      cmd[4] & 0xFF00, (cmd[4] & 0xFF) << 8, cmd[5], cmd[6]);
+                        p2 = cmd[2];
+                        p3 = cmd[3];
+                        p4 = cmd[4];
+                        p5 = cmd[5];
+                        p6 = cmd[6];
+                        arg = word & 0xFF;
+                        value2 = p2 >> 8;
+                        value = p2 & 0xFF;
+                        red = p3 & 0xFF00;
                         cmd += 7;
+                        func_80054530(arg, value2, value, red, (p3 & 0xFF) << 8, p4 & 0xFF00, (p4 & 0xFF) << 8, p5, p6);
                         word = cmd[1];
                         break;
                     case 0x4D:
                         fa = cmd[3];
-                        value = cmd[6];
-                        func_80054530(cmd[2], (s32) fa, cmd[4], cmd[5], value >> 8, value & 0xFF, word & 0xFF);
+                        p2 = cmd[2];
+                        p6 = cmd[6];
+                        p4 = cmd[4];
+                        p5 = cmd[5];
+                        blue = word & 0xFF;
+                        red = p6 >> 8;
+                        green = p6 & 0xFF;
                         cmd += 7;
+                        func_80054530(p2, (s32) fa, p4, p5, red, green, blue);
                         word = cmd[1];
                         break;
                     case 0x60: // a path object's animation
-                        value = cmd[2];
+                        p2 = cmd[2];
+                        hi = (p2 >> 8) & 0xFF;
                         fa = cmd[3] / 16384.0f;
+                        arg = word & 0xFF;
+                        value = p2 & 0xFF;
                         fb = cmd[4] / 16384.0f;
-                        path = paths[word & 0xFF];
+                        path = paths[arg];
                         cmd += 5;
                         if (path != NULL) {
-                            obj = path->obj;
-                            if (obj != NULL) {
-                                obj_anim_set(obj, (value >> 8) & 0xFF, fa);
-                                path->unk14 = value & 0xFF;
+                            if (path->obj != NULL) {
+                                obj_anim_set(path->obj, hi, fa);
+                                path->unk14 = value;
                                 path->unkC = fb;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x61:
-                        path = paths[word & 0xFF];
-                        value = cmd[2];
+                        arg = word & 0xFF;
+                        path = paths[arg];
+                        p2 = cmd[2];
                         cmd += 3;
                         if (path != NULL) {
                             obj = path->obj;
-                            if (obj != NULL && value < obj->header->numVariants) {
-                                obj->modelIndex = value;
+                            if (obj != NULL && p2 < obj->header->numVariants) {
+                                obj->modelIndex = p2;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x62:
-                        n = ((u32) cmd[2] << 16) | cmd[3];
-                        path = paths[word & 0xFF];
+                        p2 = cmd[3] | ((u32) cmd[2] << 16);
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 4;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                obj->unk84 |= n;
+                                obj->unk84 |= p2;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x63:
-                        n = ((u32) cmd[2] << 16) | cmd[3];
-                        path = paths[word & 0xFF];
+                        p2 = cmd[3] | ((u32) cmd[2] << 16);
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 4;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                obj->unk84 &= ~n;
+                                obj->unk84 &= ~p2;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x64:
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 2;
                         if (path != NULL) {
                             obj = path->obj;
@@ -1534,7 +1627,8 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x65:
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 2;
                         if (path != NULL) {
                             obj = path->obj;
@@ -1545,27 +1639,29 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x66:
-                        path = paths[word & 0xFF];
-                        value = cmd[2];
+                        arg = word & 0xFF;
+                        p2 = cmd[2];
+                        path = paths[arg];
                         cmd += 3;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                obj->unk8C = value;
+                                obj->unk8C = p2;
                             }
                         } else {
-                            D_801046F8 = value;
+                            D_801046F8 = p2;
                         }
                         word = cmd[1];
                         break;
                     case 0x67:
-                        path = paths[word & 0xFF];
-                        value = cmd[2];
+                        arg = word & 0xFF;
+                        path = paths[arg];
+                        p2 = cmd[2];
                         cmd += 3;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                if (value != 0) {
+                                if (p2 != 0) {
                                     obj->flags |= 4;
                                 } else {
                                     obj->flags &= 0xFFFB;
@@ -1577,32 +1673,36 @@ void func_80077ABC(void) {
                     case 0x68:
                         fa = cmd[3];
                         value = cmd[2];
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        path = paths[arg];
                         cmd += 4;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                flags = path->unk25;
+                                lo = path->unk25;
                                 path->unk25 = value;
                                 path->unk27 = 0;
-                                path->unk24 = flags;
+                                path->unk24 = lo;
                                 path->unk26 = (s32) (fa / 100.0f * 60.0f);
-                                obj->unk39 = flags;
+                                obj->unk39 = lo & 0xFF;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x69:
                         fa = cmd[3];
-                        value = cmd[2];
-                        path = paths[word & 0xFF];
+                        p2 = cmd[2];
+                        arg = word & 0xFF;
+                        hi = p2 >> 8;
+                        lo = p2 & 0xFF;
+                        path = paths[arg];
                         cmd += 4;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL && (obj->behaviorId == 0x5F || obj->behaviorId == 0x96)) {
-                                entry = &obj->unk68[value >> 8];
+                                entry = &obj->unk68[hi];
                                 if (entry->unk0 != 0) {
-                                    entry->unk6 = value & 0xFF;
+                                    entry->unk6 = lo;
                                     entry->unk7 = 0;
                                     entry->unk5 = entry->unk4;
                                     entry->unk8 = (s32) (fa / 100.0f * 60.0f);
@@ -1613,54 +1713,64 @@ void func_80077ABC(void) {
                         break;
                     case 0x6A: // a module function on one of a path object's unk74 entries
                         fa = cmd[5];
-                        value = cmd[2];
-                        value2 = cmd[3];
-                        kind = cmd[4];
-                        path = paths[word & 0xFF];
+                        p2 = cmd[2];
+                        p3 = cmd[3];
+                        p4 = cmd[4];
+                        arg = word & 0xFF;
+                        value2 = p2 >> 8;
+                        red = p2 & 0xFF;
+                        green = p3 >> 8;
+                        blue = p3 & 0xFF;
+                        path = paths[arg];
                         cmd += 6;
                         if (path != NULL) {
                             obj = path->obj;
-                            if (obj != NULL && obj->unk74 != NULL && (value >> 8) < obj->header->unk25) {
-                                ((void (*)(void *, s32, s32, s32, s32, f32, s32)) func_80054530)(
-                                    obj->unk74[value >> 8], value & 0xFF, value2 >> 8, value2 & 0xFF, kind, fa, 1);
+                            if (obj != NULL && obj->unk74 != NULL && value2 < obj->header->unk25) {
+                                func_80054530_piiiifi(obj->unk74[value2], red, green, blue, p4, fa, 1);
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x6B: // the same on one of its unk78 entries
                         fa = cmd[5];
-                        value = cmd[2];
-                        value2 = cmd[3];
-                        kind = cmd[4];
-                        path = paths[word & 0xFF];
+                        p2 = cmd[2];
+                        p3 = cmd[3];
+                        p4 = cmd[4];
+                        arg = word & 0xFF;
+                        value2 = p2 >> 8;
+                        red = p2 & 0xFF;
+                        green = p3 >> 8;
+                        blue = p3 & 0xFF;
+                        path = paths[arg];
                         cmd += 6;
                         if (path != NULL) {
                             obj = path->obj;
-                            if (obj != NULL && obj->unk78 != NULL && (value >> 8) < obj->header->unk26) {
-                                ((void (*)(void *, s32, s32, s32, s32, f32, s32)) func_80054530)(
-                                    obj->unk78[value >> 8], value & 0xFF, value2 >> 8, value2 & 0xFF, kind, fa, 0);
+                            if (obj != NULL && obj->unk78 != NULL && value2 < obj->header->unk26) {
+                                func_80054530_piiiifi(obj->unk78[value2], red, green, blue, p4, fa, 0);
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x6C:
-                        path = paths[word & 0xFF];
-                        value = cmd[2] & 0xFF;
+                        arg = word & 0xFF;
+                        path = paths[arg];
+                        lo = cmd[2] & 0xFF;
                         cmd += 3;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                obj->unk9F = value;
+                                obj->unk9F = lo;
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x6D:
                         fa = (s16) cmd[3] / 256.0f;
-                        path = paths[word & 0xFF];
-                        kind = cmd[2] & 0xFF;
-                        value = cmd[5];
+                        arg = word & 0xFF;
                         fb = (s16) cmd[4] / 256.0f;
+                        path = paths[arg];
+                        kind = cmd[2] & 0xFF;
+                        p5 = cmd[5];
                         cmd += 6;
                         if (path != NULL) {
                             obj = path->obj;
@@ -1691,19 +1801,22 @@ void func_80077ABC(void) {
                                                 sub->unkC = 9;
                                             }
                                             sub2 = obj->unk50->unk1C;
-                                            if (sub2 != NULL && (sub2->unkC & 8)) {
-                                                sub2->unkBA = value;
-                                                if (kind == 5) {
-                                                    sub2->unkD = 1;
-                                                } else {
-                                                    sub2->unkD = kind - 5;
-                                                }
-                                                if (value == 0) {
-                                                    sub2->unk0 = obj->unk50->unk0;
-                                                    sub2->unkAC = obj->header->unk5C;
-                                                } else if (value == 2) {
-                                                    sub2->unk0 = fa;
-                                                    sub2->unkAC = fb;
+                                            if (sub2 != NULL) {
+                                                sub = sub2;
+                                                if (sub->unkC & 8) {
+                                                    sub->unkBA = p5;
+                                                    if (kind == 5) {
+                                                        sub->unkD = 1;
+                                                    } else {
+                                                        sub->unkD = kind - 5;
+                                                    }
+                                                    if (p5 == 0) {
+                                                        sub->unk0 = obj->unk50->unk0;
+                                                        sub->unkAC = obj->header->unk5C;
+                                                    } else if (p5 == 2) {
+                                                        sub->unk0 = fa;
+                                                        sub->unkAC = fb;
+                                                    }
                                                 }
                                             }
                                             break;
@@ -1714,40 +1827,44 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x6E:
-                        n = cmd[4];
-                        value = cmd[2];
+                        red = cmd[4];
+                        p2 = cmd[2];
                         value2 = cmd[3];
                         fa = cmd[6];
-                        kind = cmd[5];
-                        path = paths[word & 0xFF];
+                        p5 = cmd[5];
+                        arg = word & 0xFF;
+                        hi = (p2 >> 8) & 0xFF;
+                        value = p2 & 0xFF;
+                        path = paths[arg];
                         cmd += 7;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
-                                func_80054530(obj, value >> 8, value & 0xFF, value2, n, kind,
-                                              (s32) (fa * 0.01f * 60.0f));
+                                func_80054530(obj, hi, value, value2, red, p5, (s32) (fa * 0.01f * 60.0f));
                             }
                         }
                         word = cmd[1];
                         break;
                     case 0x6F: // a path object's model texture: its animation speed and flags 0x40000/0x80000
-                        value = cmd[2];
-                        path = paths[word & 0xFF];
+                        arg = word & 0xFF;
+                        p2 = cmd[2];
+                        path = paths[arg];
+                        hi = (p2 & 0xFF00) >> 8;
                         value2 = cmd[3];
-                        n = (value & 0xFF00) >> 8;
                         cmd += 4;
-                        kind = value & 0xFF;
+                        value = p2 & 0xFF;
                         if (path != NULL) {
                             obj = path->obj;
                             if (obj != NULL) {
                                 model = obj->models[obj->modelIndex];
-                                if (n < model->header->numTextures) {
-                                    texEntry = &model->textures[n];
-                                    tex = model->header->textures[texEntry->flags & 0xFF].texture;
+                                header = model->header;
+                                if (hi < header->numTextures) {
+                                    texEntry = &model->textures[hi];
+                                    tex = header->textures[texEntry->flags & 0xFF].texture;
                                     texEntry->flags &= 0xFFF1FFFF;
                                     tex->flags &= 0xFFF1FFFF;
                                     tex->unk14 = (value2 << 8) / 6000;
-                                    switch (kind) {
+                                    switch (value) {
                                         case 1:
                                             texEntry->flags |= 0x80000;
                                             tex->flags |= 0x80000;
@@ -1780,8 +1897,8 @@ void func_80077ABC(void) {
                     case 0x77:
                         cmd += 2;
                         if (game_flag_get(0x5A) && game_flag_get(0x5B) && game_flag_get(0x5C)) {
-                            character = pending_level_character();
-                            level_goto(0xD4, character, 0, menu_mode_get(), 1, 0);
+                            arg = pending_level_character();
+                            level_goto(0xD4, arg, 0, menu_mode_get(), 1, 0);
                         } else {
                             func_80047608(5, 0x7F, 0);
                             func_8005AAE8(0);
@@ -1789,9 +1906,10 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x78:
-                        value = cmd[2];
+                        p2 = cmd[2];
+                        lo = word & 0xFF;
                         cmd += 3;
-                        func_80047EFC(value, word & 0xFF);
+                        func_80047EFC(p2, lo);
                         word = cmd[1];
                         break;
                     case 0x79: // ease D_800A74E4 to the arg over the given time
@@ -1808,26 +1926,26 @@ void func_80077ABC(void) {
                         break;
                     case 0x7A: // go to a level: (level & 0xFFF, 0xFFF for the settings' one; entry >> 12), arg: the
                                // character + 1 in bits 4-7 (0: the pending one), bits 0-3 for func_800468A4
-                        value = cmd[2];
-                        character = (word >> 4) & 0xF;
-                        level2 = value & 0xFFF;
-                        kind = word & 0xF;
-                        world = value >> 12;
+                        p2 = cmd[2];
+                        arg = (word >> 4) & 0xF;
+                        value = p2 & 0xFFF;
+                        value2 = word & 0xF;
                         cmd += 3;
-                        if (level2 == 0xFFF) {
-                            level2 = get_settings()[1];
+                        red = p2 >> 12;
+                        if (value == 0xFFF) {
+                            value = get_settings()[1];
                         }
-                        n = pending_level_character();
-                        if (character != 0) {
-                            character--;
-                            if ((n & 3) == 3 && (character & 3) != 3) {
-                                character = D_800A4FC0;
+                        p3 = pending_level_character();
+                        if (arg != 0) {
+                            arg--;
+                            if ((p3 & 3) == 3 && (arg & 3) != 3) {
+                                arg = D_800A4FC0;
                             }
                         } else {
-                            character = n;
+                            arg = p3;
                         }
-                        level_goto(level2, character, world, (level2 == 0x168) ? 0x17 : menu_mode_get(), 1, 0);
-                        func_800468A4(kind);
+                        level_goto(value, arg, red, (value == 0x168) ? 0x17 : menu_mode_get(), 1, 0);
+                        func_800468A4(value2);
                         word = cmd[1];
                         break;
                     case 0x7B: // set the clock to this command's time and the sequence state to the arg
@@ -1838,13 +1956,15 @@ void func_80077ABC(void) {
                         word = cmd[1];
                         break;
                     case 0x7C:
+                        lo = word & 3;
                         cmd += 2;
-                        input_player_disable(word & 3);
+                        input_player_disable(lo);
                         word = cmd[1];
                         break;
                     case 0x7D:
+                        lo = word & 3;
                         cmd += 2;
-                        input_player_enable(word & 3);
+                        input_player_enable(lo);
                         word = cmd[1];
                         break;
                     case 0x7E: // back to the list's start, the clock set back by this command's time
@@ -1858,7 +1978,7 @@ void func_80077ABC(void) {
                     break;
                 }
                 ticks = cmd[0];
-                time = ticks / 100.0f;
+                time = cmd[0] / 100.0f;
                 now = D_800A74DC;
             } while (time < now && D_800A74D4 == 1);
         }
