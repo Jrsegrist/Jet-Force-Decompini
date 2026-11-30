@@ -132,7 +132,7 @@ typedef struct M003Flags8 {
     u8 unk28 : 4; /* (0C324; a u8 field: `++unk28 >= 6` in 10600 compares signed, as the ROM does) */
     u32 unk27 : 1;
     u32 shocked : 1;
-    u32 unk24 : 2;
+    u8 unk24 : 2; /* (a u8 field: 10600 reads it with lbu and masks its new value once, as the ROM does) */
     u32 rest : 24;
 } M003Flags8;
 #define FLAGS8(m) ((M003Flags8 *) &(m)->flags8)
@@ -6348,9 +6348,12 @@ extern void rl_m003_09680(void);
  * The troop member's update: counters, the shooter it blames, the event it noticed, the body parts hit this
  * frame (thrown off as pieces), its hit points (hurt and death sounds, the death fall), then, alive, where it
  * heads, its turn, its animation and move, and its tilt from the change of speed.
- * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words) and frame (0x168);
- * registers differ (t-registers mostly one off). Faithful to the ROM (NOT PORTABLE where noted): a
- * body part's thrown-off pieces read the hit's shooter even when there is none.
+ * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words), frame (0x168)
+ * and stack slots, 96 rows. Both temporary queues follow the ROM's (tools/treg_queue.py: 0 divergences); what
+ * is left is uopt's register for a few values (the member's word 0: ROM a2, here t1; sBody: t2, here a2; the
+ * hit part's byte: a2, here v0; the last part loop's index: v0, here t1; unk30/unk32: a0/v1, here v1/a0).
+ * Faithful to the ROM (NOT PORTABLE where noted): a body part's thrown-off pieces read the hit's shooter even
+ * when there is none.
  */
 void func_m003_10600(Object *obj, s32 updateRate) {
     s16 hi;
@@ -6517,6 +6520,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     }
                     break;
                 case 5:
+                    if (sHomeData->unk30) {} /* (the ROM keeps sHomeData in a register here: no temporary) */
                     sHomeData->unk30 = 4;
                     break;
                 case 7:
@@ -6529,7 +6533,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     func_m003_04260(0xE, 0x18, 0, 0, 0);
                     break;
             }
-            sMember->event = e - sEvents;
+            sMember->event = (s16) (e - sEvents);
         } else {
             sMember->event = -1;
         }
@@ -6540,8 +6544,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
 
         i = sBody->numParts;
         while (i--) {
-            part = &sBody->parts[i];
-            if (((1 << part->bit) & sMember->unkA0) && part != NULL) {
+            if (((1 << sBody->parts[i].bit) & sMember->unkA0) && (part = &sBody->parts[i]) != NULL) {
                 piece.objectID = 0x36;
                 piece.size = sizeof(M003Piece);
                 piece.unk3 = 0;
@@ -6575,7 +6578,8 @@ void func_m003_10600(Object *obj, s32 updateRate) {
             if (!((1 << sBody->parts[i].bit) & sMember->unkA2)) {
                 continue;
             }
-            if (((M003ModelInst *) sObj->modelInstances[0])->model->unk2F == 0) {
+            /* (the instance goes through `o`: the ROM holds it in a register of its own) */
+            if (((M003ModelInst *) (o = (Object *) sObj->modelInstances[0]))->model->unk2F == 0) {
                 return;
             }
             hitBy = ((M003Interact *) sObj->interactObj)->hitBy;
@@ -6623,7 +6627,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
     if (sMember->unkA6 < sObj->interactObj->hitPoints) {
         sObj->interactObj->hitPoints = sMember->unkA6;
     }
-    if (sObj->interactObj->hitPoints != sMember->unkA6) {
+    if (sMember->unkA6 != sObj->interactObj->hitPoints) {
         FLAGS8(sMember)->unk28 = 5;
         if (sHomeData->kind == 0xE6) {
             sMember->unkA4 |= 1 << ((M003Interact *) obj->interactObj)->part;
@@ -6990,8 +6994,8 @@ void func_m003_10600(Object *obj, s32 updateRate) {
         sMember->unk10 = -0x6978;
     }
     if (sMember->unkC != sMember->unk10) {
-        sMember->unkE += func_m003_079D8(sMember->unk10 - sMember->unkC, sMember->unk4C + 2.0f * sMember->unkE,
-                                         sBody->turnStep << sMember->unk9);
+        c = sBody->turnStep << sMember->unk9; /* (computed first, into a float variable, as the ROM does) */
+        sMember->unkE += func_m003_079D8(sMember->unk10 - sMember->unkC, 2.0f * sMember->unkE + sMember->unk4C, c);
         sMember->unkC += sMember->unkE * sUpdateRate * 0.5f;
     }
     if (sMember->shotBy != 0) {
@@ -7055,7 +7059,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
             speed = 1.0f;
             if (sMember->unk0_26 && !((M003BodyFlags *) &sBody->unk24)->unk9) {
                 if (WORD10(sMember)->unk13_0 < 10) {
-                    WORD10(sMember)->unk13_0 = WORD10(sMember)->unk13_0 + 1;
+                    WORD10(sMember)->unk13_0++;
                 }
             } else {
                 WORD10(sMember)->unk13_0 = 0;
@@ -7215,10 +7219,10 @@ void func_m003_10600(Object *obj, s32 updateRate) {
         rl_m003_142F0(sHitPart, sHitCount);
     }
     if (!FLAGS8(sMember)->shocked) {
-        s32 n = sMember->flags8 & 3;
+        UNUSED s32 n; /* (the ROM's frame word) */
 
-        if (n != 0) {
-            FLAGS8(sMember)->unk24 = n - 1;
+        if (FLAGS8(sMember)->unk24 != 0) {
+            FLAGS8(sMember)->unk24--;
         }
     }
     rl_m003_10354();

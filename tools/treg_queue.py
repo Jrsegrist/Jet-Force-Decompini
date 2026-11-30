@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+"""treg_queue.py: replay IDO's temporary-register queue for one function, ours against the ROM.
+
+ugen (IDO's code generator) hands out the expression temporaries t6 t7 t8 t9 t0 t1 t2 t3 t4 t5 from a
+FIFO free list: an allocation takes the head, a freed register goes to the tail. The t-registers uopt
+gave to variables anywhere in the function are out of the list for the whole function. So one
+temporary more or fewer, or two temporaries freed in the other order, renumbers every later
+t-register. This tool finds where that happens.
+
+It runs tools/ccs_side.py (its compile, its parsers, its cc -S <-> object <-> ROM pairing), reads each
+temporary's life off our `cc -S` output (ugen's order, before as1 schedules it), and replays the queue
+twice in that order: with our registers, and with the registers the ROM has in the paired words (a
+temporary as1 removed from the object is invisible in the ROM too: it gets the model's head). Every
+allocation where the ROM's register is not the head of the ROM's own modelled queue is a divergence:
+  ROM skips N    the ROM's register was N places down the queue. Read as "hidden": the ROM took N more
+                 temporaries than ours since the last agreeing allocation (the tool then moves them to
+                 the tail), or as "order": the registers ahead of it were freed in another order (they
+                 stay). The reading printed is the one the next allocations agree with.
+  no temp        ours takes a temporary; the ROM has the value in a register that is not one (a uopt
+                 register, or as1 forwarded it): the ROM's queue is one step behind from here.
+  ROM only       the ROM takes a temporary where ours has none (or has a uopt register).
+Because the ROM replay follows the ROM's own queue, a shift is reported once, where it starts, not at
+every later instruction: each divergence is one thing to fix in the C, and the row count of ccs_side.py
+is no guide while several are open (fixing one can raise it). Read the first divergence first: later
+ones may follow from how the tool resolved it. "model check" counts our own allocations that don't
+follow the model; a divergence marked [ours is off the model here too] means little. A divergence
+marked [invisible in the ROM ...] was placed by inference: as1 folded that temporary away (sll+srl bit
+tests, a double mask, a forwarded load), so the cause is in that statement but maybe one temporary to
+the side. "pool" is the free list each side works with: if the two differ, uopt gave a variable a
+t-register on one side only, and that is the thing to fix. The pairing needs our code at (or within a
+word or two of) the ROM's length: on a body that is longer or shorter the list fills with noise.
+
+What the kinds have meant so far (the C that fixed them):
+  hidden 1-2     a no-op conversion the original had (an `(s16)` cast on a narrower store), a value
+                 reloaded or computed at another place, an empty-if block split (m003 04D08)
+  hidden N, then the same registers N places down again a little later: the ROM evaluated a later
+                 operand first (an argument held in a variable set before the call; `a * b + c` for
+                 `c + a * b`)
+  order          two values die in the other order (a call's argument set up after the conversion)
+  no temp        the original kept the value in a variable (assign it inside its first use), or read a
+                 global twice so that uopt gave it a register (an empty if on it stands in for that)
+  one temp fewer, shown as two "order" lines at a bit-field store: `f++` / `f--` masks once where
+                 `f = f + 1` masks twice; a field read with lbu is a u8 bit-field
+
+examples:
+  .venv/bin/python3 tools/treg_queue.py func_m003_10600 --nm
+  .venv/bin/python3 tools/treg_queue.py func_8005D93C --nm --all
+  .venv/bin/python3 tools/treg_queue.py func_m003_01EB8 --nm --fp --trace L1312:L1333
+  .venv/bin/python3 tools/treg_queue.py func_m003_10600 --nm --file build/match/try/m003.c --brief
+Options --file/--asm/--module/--nm are ccs_side.py's. Scratch output: build/match/ccs_side-TAG/.
+"""
+import argparse
+import difflib
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ccs_side as S  # noqa: E402
+
+INT_POOL = ["r14", "r15", "r24", "r25", "r8", "r9", "r10", "r11", "r12", "r13"]
+FP_POOL = ["f4", "f6", "f8", "f10", "f16", "f18"]
+INPLACE = {"addu", "add", "subu", "sub", "and", "or", "xor", "nor", "sll", "srl", "sra", "mul", "slt", "sltu",
+           "add.s", "sub.s", "mul.s", "div.s", "add.d", "sub.d", "mul.d", "div.d"}
+SCRATCH = re.compile(r"(trunc|round|ceil|floor)\.w\.[sd]")
+
+
+class Temp:
+    """one life of a temporary register: defined at `start`, freed after its last use"""
+
+    def __init__(self, reg, start):
+        self.reg, self.start, self.uses, self.pos = reg, start, [], 0
+        self.rom = None  # the ROM's register for it, when a paired word shows it
+        self.rom_only = self.inferred = False
+        self.rom_at = None
+
+    @property
+    def end(self):
+        return self.uses[-1] if self.uses else self.start
+
+
+def c_ops(ci):
+    """([registers defined], [registers used]) of a cc -S instruction"""
+    regs = list(ci.regs)
+    d = None if ci.mn.startswith("c.") else ci.dest()
+    if d is None:
+        return [], regs
+    if SCRATCH.fullmatch(ci.mn) and len(regs) == 3:
+        return [d, regs[2]], [regs[1]]
+    if regs and regs[0] == d:
+        uses = regs[1:]
+        if len(ci.ops) == 2 and ci.mn in INPLACE:
+            uses.append(d)
+        return [d], uses
+    return [d], [r for r in regs if r != d]
+
+
+def m_ops(x):
+    """the same for a machine word"""
+    regs = list(x.regs)
+    d = None if x.mn.startswith("c.") else x.dest()
+    if d is None:
+        return [], regs
+    if x.mn in ("mtc1", "ctc1"):
+        return [d], regs[:1]
+    return [d], regs[1:]
+
+
+def lives(seq, ops_of, pool):
+    live, out = {}, []
+    for i, x in enumerate(seq):
+        defs, uses = ops_of(x)
+        for k, u in enumerate(uses):
+            if u in pool:
+                if u not in live:
+                    live[u] = Temp(u, i)
+                    out.append(live[u])
+                if not live[u].uses or live[u].uses[-1] != i:
+                    live[u].uses.append(i)
+                    live[u].pos = k
+        for d in defs:
+            if d in pool and d not in uses:
+                live[d] = Temp(d, i)
+                out.append(live[d])
+    return out
+
+
+def events(temps, rev, alloc_first):
+    """[(kind, cc -S index, Temp)] in the order the model applies them"""
+    at = {}
+    for t in temps:
+        at.setdefault(t.start, ([], []))[0].append(t)
+        if t.end != t.start:
+            at.setdefault(t.end, ([], []))[1].append(t)
+    ev = []
+    for i in sorted(at):
+        al, fr = at[i]
+        fr = sorted(fr, key=lambda t: -t.pos if rev else t.pos)
+        a = []
+        for t in al:
+            a.append(("alloc", i, t))
+            if t.end == t.start:
+                a.append(("free", i, t))
+        f = [("free", i, t) for t in fr]
+        ev += a + f if alloc_first else f + a
+    return ev
+
+
+class State:
+    def __init__(self, pool, q=None, held=None, freed=None):
+        self.pool = pool
+        self.q = list(pool) if q is None else q
+        self.held = held or {}
+        self.freed = freed or {}
+
+    def copy(self):
+        return State(self.pool, list(self.q), dict(self.held), dict(self.freed))
+
+
+def step(st, e, reg_of):
+    """apply one event; an allocation returns (kind, register, queue before, position)"""
+    kind, i, t = e
+    if kind == "free":
+        r = st.held.pop(t, None)
+        if r is not None and r not in st.q:
+            st.q.append(r)
+            st.freed[r] = i
+        return None
+    want = reg_of(t)
+    before = list(st.q)
+    if want is not None and want not in st.pool:
+        return ("none", want, before, 0)
+    if want is None:
+        if not st.q:
+            return None
+        st.held[t] = st.q.pop(0)
+        return ("pred", st.held[t], before, 0)
+    pos = -1
+    if want in st.q:
+        pos = st.q.index(want)
+        st.q.remove(want)
+    else:
+        for o in [o for o, r in st.held.items() if r == want]:
+            del st.held[o]
+    st.held[t] = want
+    if t.rom_only:
+        return ("romonly", want, before, pos)
+    return ("ok" if pos == 0 else "off", want, before, pos)
+
+
+def rotate(st, ahead):
+    st.q = [r for r in st.q if r not in ahead] + [r for r in ahead if r in st.q]
+
+
+def replay(ev, pool, given, look=8):
+    """[(event, kind, register, queue before, position, reading, {register: freed at})], allocations only"""
+    st = State(pool)
+    out, snaps, forced = [], [], {}
+    for e in ev:
+        e[2].inferred = False
+
+    def reg_of(t):
+        return forced.get(id(t)) or given(t)
+
+    def retry(k):
+        """an invisible temporary before event K that must have taken another register for K to fit"""
+        for k0, st0, n0 in reversed(snaps):
+            for alt in st0.q[1:3]:
+                s2 = st0.copy()
+                forced[id(ev[k0][2])] = alt
+                res = [step(s2, e2, reg_of) for e2 in ev[k0:k + 1]]
+                if not any(x and x[0] == "off" for x in res[1:]):
+                    return k0, st0, n0
+                del forced[id(ev[k0][2])]
+        return None
+
+    k = 0
+    while k < len(ev):
+        e = ev[k]
+        snap = (k, st.copy(), len(out))
+        res = step(st, e, reg_of)
+        k += 1
+        if res is None:
+            continue
+        kind, reg, before, pos = res
+        if kind == "pred":
+            snaps.append(snap)
+        elif kind == "off" and pos != 0 and id(e[2]) not in forced and snaps:
+            again = retry(k - 1)
+            if again:
+                ev[again[0]][2].inferred = True
+                k, st = again[0], again[1]
+                del out[again[2]:]
+                snaps = []
+                continue
+        if kind in ("ok", "off"):
+            snaps = []
+        reading = ""
+        if kind in ("off", "romonly") and pos > 0:
+            scores = []
+            for hyp in ("order", "hidden"):
+                s2 = st.copy()
+                if hyp == "hidden":
+                    rotate(s2, before[:pos])
+                bad = seen = 0
+                for e2 in ev[k:]:
+                    r2 = step(s2, e2, reg_of)
+                    if r2 and r2[0] in ("ok", "off"):
+                        seen += 1
+                        bad += r2[0] == "off"
+                        if seen >= look:
+                            break
+                scores.append((bad, hyp))
+            reading = min(scores)[1]
+            if reading == "hidden":
+                rotate(st, before[:pos])
+        out.append((e, kind, reg, before, pos, reading, dict(st.freed)))
+    return out
+
+
+def fit(temps, start, reg_of, keep, rev, af, strict=1):
+    """the free list ugen has (uopt's t-registers taken out of START), and the replay with it"""
+    pool = list(start)
+    while True:
+        res = replay(events([t for t in temps if keep(t, pool)], rev, af), pool, reg_of)
+        good, bad = {}, {}
+        for x in res:
+            if x[1] == "ok" or (x[1] == "romonly" and x[4] == 0):
+                good[x[2]] = good.get(x[2], 0) + 1
+            elif x[1] in ("off", "romonly"):
+                for rg in [x[2]] + x[3][:max(x[4], 0)]:
+                    bad[rg] = bad.get(rg, 0) + 1
+        worst = max(pool, key=lambda rg: bad.get(rg, 0) - good.get(rg, 0))
+        if bad.get(worst, 0) < 2 * strict or bad[worst] <= strict * good.get(worst, 0) or len(pool) < 3:
+            return pool, res
+        pool.remove(worst)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], epilog=__doc__.split("\n\n", 1)[1],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("func", help="func_XXXXXXXX, func_mNNN_XXXXX or a main-segment C name")
+    ap.add_argument("--file", help="the C file (a scratch copy works)")
+    ap.add_argument("--asm", help="the .s / INCLUDE_ASM name, when FUNC is a C name")
+    ap.add_argument("--module", help="mNNN, for a module function not named func_mNNN_XXXXX")
+    ap.add_argument("--nm", action="store_true", help="compile the whole file with -DNON_MATCHING")
+    ap.add_argument("--fp", action="store_true", help="replay the float temporaries (f4 f6 f8 f10 f16 f18) instead")
+    ap.add_argument("--all", action="store_true", help="print every divergence in full (default: the first, "
+                    "then one line each)")
+    ap.add_argument("--brief", action="store_true", help="one line per divergence (for sweeps)")
+    ap.add_argument("--context", type=int, default=6, help="cc -S instructions shown each side of a divergence")
+    ap.add_argument("--trace", metavar="A:B", help="also print every event between cc -S indexes (or C lines, "
+                    "with L: L6400:L6500) A and B with both queues")
+    ap.add_argument("--tag", default="treg", help="ccs_side's scratch directory tag")
+    args = ap.parse_args()
+
+    cmd = [sys.executable, os.path.join(HERE, "ccs_side.py"), args.func, "--keep", "--no-lines", "--tag", args.tag]
+    for opt in ("asm", "module"):
+        if getattr(args, opt):
+            cmd += ["--" + opt, getattr(args, opt)]
+    if args.file:
+        cmd += ["--file", os.path.abspath(args.file)]
+    if args.nm:
+        cmd.append("--nm")
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=S.ROOT)
+    m = re.search(r"^(\w+): cc -S (\S+) \| object (\S+) \| ROM (\S+)$", r.stdout, re.M)
+    if r.returncode or not m:
+        sys.exit("treg_queue: ccs_side.py failed:\n" + (r.stdout + r.stderr)[-2000:])
+    cname = m.group(1)
+    sfile, ofile, rom_s = (os.path.join(S.ROOT, m.group(k)) for k in (2, 3, 4))
+    words = re.search(r"^\s+words: .*$", r.stdout, re.M)
+    src = open(sfile[:-2] + ".c", errors="replace").read().split("\n")
+
+    dis = S.C.disassembler(pseudos=False)
+    cins, _ = S.parse_ccs(sfile, cname)
+    rins, vram = S.read_rom_s(rom_s, dis)
+    oins, err = S.read_obj(ofile, cname, dis, vram)
+    if err:
+        sys.exit("treg_queue: " + err)
+    oseg, osigs = S.obj_segments(oins)
+    cseg, csigs = S.ccs_segments(cins)
+    S.match_ccs(oins, oseg, S.map_segments(osigs, csigs), cins, cseg)
+    S.rescue(oins, cins)
+    o2r = {}
+    sm = difflib.SequenceMatcher(None, [x.mn for x in oins], [x.mn for x in rins], autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag in ("equal", "replace"):
+            for k in range(min(i2 - i1, j2 - j1)):
+                o2r[i1 + k] = j1 + k
+    r2o = {v: k for k, v in o2r.items()}
+
+    full = FP_POOL if args.fp else INT_POOL
+    temps = lives(cins, c_ops, full)
+
+    where = [next((tp.obj.idx for tp in ci.tpls if tp.primary and tp.obj is not None), None) for ci in cins]
+
+    def paired(tp):
+        """(object word, ROM word) of a cc -S template when both exist and are the same instruction"""
+        o = tp.obj
+        ri = o2r.get(o.idx) if o is not None else None
+        if ri is None or rins[ri].mn != o.mn or len(rins[ri].regs) != len(o.regs):
+            return None, None
+        i = tp.ci.idx
+        near = [p for p in where[max(0, i - 3):i] + where[i + 1:i + 4] if p is not None]
+        if near and min(abs(o.idx - p) for p in near) > 16:
+            return None, None  # ccs_side matched a far word (as1's copy of a branch target): no evidence
+        return o, rins[ri]
+
+    # the ROM's register for each of our temporaries, from the paired words
+    claimed = set()
+    for t in temps:
+        cand = []
+        for i in [t.start] + t.uses:
+            for tp in cins[i].tpls:
+                o, r_ = paired(tp)
+                if o is None:
+                    continue
+                hit = [k for k, x in enumerate(o.regs) if x == t.reg]
+                if (not hit and i == t.start and tp.primary and o.dest() is not None and o.dest() not in full
+                        and r_.dest() in full):
+                    hit = [o.regs.index(o.dest())]  # as1 retargeted ours; the ROM still shows a temporary
+                cand += [(r_.idx, r_.regs[k]) for k in hit]
+        for j in (t.start - 1, t.start - 2):
+            # as1 folded the instruction before into this one (sll+srl, lbu+and 255): its word has our register
+            if cand or j < 0 or t.reg in c_ops(cins[j])[0]:
+                break
+            for tp in cins[j].tpls:
+                o, r_ = paired(tp)
+                if o is not None and tp.primary and o.dest() == t.reg:
+                    cand.append((r_.idx, r_.dest()))
+        if cand:
+            t.rom = cand[0][1]
+            claimed |= {c for c in cand if c[1] == t.rom}
+
+    # our side: the model's two free-order choices and uopt's registers, settled on our own code
+    best = None
+    for rev in (False, True):
+        for af in (False, True):
+            opool, ours = fit(temps, full, lambda t: t.reg, lambda t, p: t.reg in p, rev, af)
+            off = sum(1 for x in ours if x[1] == "off")
+            if best is None or (off, -len(opool)) < best[0]:
+                best = ((off, -len(opool)), rev, af, opool, ours)
+    (off, _), rev, af, opool, ours = best
+    ourq = {id(x[0][2]): x for x in ours}
+
+    # temporaries only the ROM shows, placed by the cc -S index of the paired word
+    key, last = [], 0
+    for ri in range(len(rins)):
+        o = r2o.get(ri)
+        if o is not None and oins[o].ccs is not None:
+            last = oins[o].ccs.ci.idx
+        key.append(last)
+    extra = []
+    for rt in lives(rins, m_ops, full):
+        o = r2o.get(rt.start)
+        if rins[rt.start].mn == "cfc1" or any((ri, rt.reg) in claimed for ri in [rt.start] + rt.uses):
+            continue
+        if rt.reg not in opool or (o is not None and oins[o].mn == rins[rt.start].mn and oins[o].dest() in full):
+            continue  # a uopt register; or ours has a temporary in that word too (as1's copy of a branch target)
+        near = [t for t in temps if t.rom is None and t.reg in opool and abs(t.start - key[rt.start]) <= 4]
+        if near:  # an invisible temporary of ours stands there: the ROM shows its register
+            min(near, key=lambda t: abs(t.start - key[rt.start])).rom = rt.reg
+            continue
+        t = Temp(rt.reg, key[rt.start])
+        t.uses = [max(key[rt.end], key[rt.start])] if rt.uses else []
+        t.rom, t.rom_only, t.rom_at = rt.reg, True, rt.start
+        extra.append(t)
+
+    for t in temps:
+        t.rom_only = t.reg not in opool
+    rpool, rom = fit(temps + extra, full, lambda t: t.rom if t.rom or t.reg in opool else "-",
+                     lambda t, p: t.reg in opool or t.rom in p, rev, af, strict=4)
+    div = [x for x in rom if x[1] in ("off", "none", "romonly")]
+
+    def nm(regs):
+        return " ".join(S.rname(x) for x in regs) or "(empty)"
+
+    def words_of(j):
+        o = next((tp.obj for tp in cins[j].tpls if tp.primary and tp.obj is not None), None)
+        if o is None:
+            o = next((tp.obj for tp in cins[j].tpls if tp.obj is not None), None)
+        r_ = rins[o2r[o.idx]] if o is not None and o.idx in o2r else None
+        return o, r_
+
+    def row(j, mark=" "):
+        o, r_ = words_of(j)
+        return "  %s %5d L%-5s %-32s %-34s %s" % (
+            mark, j, cins[j].line or "", cins[j].text()[:32],
+            ("+%03X %s" % (o.off, o.text()))[:34] if o is not None else "(as1 removed it)",
+            ("+%03X %s" % (r_.off, r_.text()))[:34] if r_ is not None else "")
+
+    def cline(n):
+        return src[n - 1].strip()[:100] if n and 0 < n <= len(src) else ""
+
+    print("treg_queue %s (%s temporaries): %d cc -S instructions" % (cname, "float" if args.fp else "integer",
+                                                                    len(cins)))
+    if words:
+        print(words.group(0).rstrip())
+    print("   pool (ours): %s%s" % (nm(opool), "".join("; uopt has " + nm(x) for x in [
+        [x for x in full if x not in opool]] if x)))
+    print("   pool (ROM):  %s%s" % (nm(rpool), "  <== NOT OURS: uopt's use of the t-registers differs"
+                                    if rpool != opool else ""))
+    print("   model check (ours): %d allocations, %d off the FIFO model; frees %s the allocation, operands %s" % (
+        len(ours), off, "after" if af else "before", "right to left" if rev else "left to right"))
+    print("   ROM replay: %d allocations seen in the ROM, %d predicted (invisible), %d divergences (%s)" % (
+        sum(1 for x in rom if x[1] in ("ok", "off")), sum(1 for x in rom if x[1] == "pred"), len(div),
+        ", ".join("%d %s" % (sum(1 for x in div if x[1] == k), n) for k, n in
+                  (("off", "ROM skips"), ("none", "no temp"), ("romonly", "ROM only")))))
+    if not div and not (words and "MATCH" in words.group(0)):
+        print("   the %s temporaries follow the ROM's queue: what still differs is not a temporary (uopt's "
+              "registers, scheduling%s)" % ("float" if args.fp else "integer", "" if args.fp else "; try --fp"))
+
+    lastok = None
+    n = 0
+    for x in rom:
+        (_, i, t), kind, reg, before, pos, reading, freed = x
+        if kind == "ok":
+            lastok = x
+            continue
+        if kind == "pred":
+            continue
+        n += 1
+        mine = ourq.get(id(t))
+        ci = cins[i]
+        if kind == "none":
+            what = "no temp: ours takes %s, the ROM has the value in %s" % (S.rname(t.reg), S.rname(reg))
+        elif kind == "romonly":
+            what = "ROM only: the ROM takes %s where ours has %s" % (S.rname(reg), (
+                "no temporary (+0x%03X %s)" % (rins[t.rom_at].off, " ".join(rins[t.rom_at].text().split())))
+                if t.rom_at is not None else "the uopt register " + S.rname(t.reg))
+        elif pos < 0:
+            what = "the ROM takes %s, which the model still holds (a value live across this point?)" % S.rname(reg)
+        else:
+            what = "ROM skips %d (%s): ours takes %s, the ROM %s, %s in its queue" % (
+                pos, reading, S.rname(t.reg), S.rname(reg), ("%d places down" % pos) if pos > 1 else "second")
+        flag = "  [ours is off the model here too]" if mine and mine[1] == "off" else ""
+        if t.inferred:
+            flag += "  [invisible in the ROM: the next visible allocation fits only if this one took %s]" % S.rname(reg)
+        if (n > 1 and not args.all) or args.brief:
+            print("#%-3d cc -S %5d L%-5s %s%s" % (n, i, ci.line or "", what, flag))
+            continue
+        print("== divergence %d of %d: %s%s" % (n, len(div), what, flag))
+        print("   at cc -S %d, C line %s: %s" % (i, ci.line, cline(ci.line)))
+        print("   ROM queue before: %s" % nm(before))
+        if mine:
+            print("   our queue before: %s" % nm(mine[3]))
+        if lastok is not None:
+            j = lastok[0][1]
+            print("   last agreeing allocation: %s at cc -S %d (L%s) %s" % (
+                S.rname(lastok[2]), j, cins[j].line, " ".join(cins[j].text().split())))
+        if kind == "off" and pos > 0:
+            for rg in before[:pos + 1]:
+                j = freed.get(rg)
+                print("   ROM model: %s was freed after %s" % (S.rname(rg), (
+                    "cc -S %d (L%s) %s" % (j, cins[j].line, " ".join(cins[j].text().split())))
+                    if j is not None else "nothing yet"))
+            if reading == "hidden":
+                print("   reading: the ROM took %d more temporar%s between the last agreeing allocation and here "
+                      "(or freed %s late)" % (pos, "y" if pos == 1 else "ies", nm(before[:pos])))
+            else:
+                print("   reading: the ROM freed %s before %s: those values died in the other order in the "
+                      "original" % (S.rname(reg), nm(before[:pos])))
+        shown = None
+        for j in range(max(0, i - args.context), min(len(cins), i + args.context + 1)):
+            if cins[j].line != shown:
+                shown = cins[j].line
+                print("        %5s| %s" % (shown or "", cline(shown)))
+            print(row(j, ">" if j == i else " "))
+
+    if args.trace:
+        a, b = args.trace.split(":")
+
+        def bound(s, first):
+            if s[:1] != "L":
+                return int(s)
+            hit = [c.idx for c in cins if c.line == int(s[1:])]
+            return (min(hit) if first else max(hit)) if hit else 0
+        a, b = bound(a, True), bound(b, False)
+        rq = {id(x[0][2]): x for x in rom}
+        print("-- trace cc -S %d..%d (allocations: ours [queue before] | ROM [queue before])" % (a, b))
+        for j in range(a, min(b + 1, len(cins))):
+            print(row(j))
+            for t in temps + extra:
+                mo, ro = ourq.get(id(t)), rq.get(id(t))
+                if not mo and not ro:
+                    continue
+                if t.start == j:
+                    print("          alloc %-3s [%s] | ROM %s %-3s [%s]%s" % (
+                        S.rname(t.reg) if mo else "-", nm(mo[3]) if mo else "",
+                        ro[1] if ro else "-", S.rname(ro[2]) if ro else "", nm(ro[3]) if ro else "",
+                        "  (freed at once)" if t.end == t.start else ""))
+                elif t.end == j:
+                    print("          free  %-3s | ROM %s" % (S.rname(t.reg) if mo else "-",
+                                                             S.rname(t.rom) if t.rom else "(predicted)"))
+
+
+if __name__ == "__main__":
+    main()
