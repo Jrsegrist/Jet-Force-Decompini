@@ -1426,8 +1426,15 @@ void func_80077ABC(void) {
                         world = ((s16) cmd[4] * 0x10000) / 6000;
                         cmd += 6;
                         trigger->unk2 = (s32) (fa * (0.01f * 60.0f));
-                        trigger->unk8 = (n - trigger->unk4) / trigger->unk2;
-                        trigger->unk10 = (world - trigger->unkC) / trigger->unk2;
+                        // The ROM divides by unk2 unguarded: for cmd[5] < 2 it is 0 and the ROM traps (break 7).
+                        // Here a 0-tick change gets no steps instead (unk2 == 0 means no change in progress).
+                        if (trigger->unk2 != 0) {
+                            trigger->unk8 = (n - trigger->unk4) / trigger->unk2;
+                            trigger->unk10 = (world - trigger->unkC) / trigger->unk2;
+                        } else {
+                            trigger->unk8 = 0;
+                            trigger->unk10 = 0;
+                        }
                         word = cmd[1];
                         break;
                     case 0x4A:
