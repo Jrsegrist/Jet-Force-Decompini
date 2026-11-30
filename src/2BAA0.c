@@ -85,13 +85,13 @@ typedef struct Racer {
     /* 0x000 */ s8 player;
     /* 0x001 */ s8 character;
     /* 0x002 */ u8 unk2;
-    /* 0x003 */ u8 pad3;
+    /* 0x003 */ u8 unk3; // a copy of unk2 (func_80032A48)
     /* 0x004 */ f32 velX;
     /* 0x008 */ u8 pad8[0x10 - 0x8];
     /* 0x010 */ f32 velZ;
     /* 0x014 */ u8 pad14[0x3C - 0x14];
     /* 0x03C */ f32 pos[3];
-    /* 0x048 */ u8 pad48[0x4C - 0x48];
+    /* 0x048 */ f32 unk48; // the target of unk4C (racer_ease_to_target)
     /* 0x04C */ f32 unk4C;
     /* 0x050 */ u8 pad50[0x5C - 0x50];
     /* 0x05C */ f32 unk5C;
@@ -106,7 +106,8 @@ typedef struct Racer {
     /* 0x0C0 */ struct ALSoundState *sound; // audio.h's SoundHandle
 /* 0x0C4 */ u8 padC4[0xF0 - 0xC4];
     /* 0x0F0 */ void *unkF0; // a positional sound's handle
-    /* 0x0F4 */ u8 padF4[0xFC - 0xF4];
+    /* 0x0F4 */ u8 *unkF4; // an object whose spawn entry names a level to go to (func_80032A48)
+    /* 0x0F8 */ u8 padF8[0xFC - 0xF8];
     /* 0x0FC */ s32 unkFC;
     /* 0x100 */ u8 pad100[0x104 - 0x100];
     /* 0x104 */ s16 unk104; // the chase camera's yaw
@@ -114,7 +115,8 @@ typedef struct Racer {
     /* 0x10A */ s16 unk10A;
     /* 0x10C */ u8 pad10C;
     /* 0x10D */ u8 unk10D;
-    /* 0x10E */ u8 pad10E[0x11C - 0x10E];
+    /* 0x10E */ s16 unk10E; // a countdown; while 0 the enemy modules are told where the player is
+    /* 0x110 */ u8 pad110[0x11C - 0x110];
     /* 0x11C */ s16 unk11C;
     /* 0x11E */ u8 pad11E[0x122 - 0x11E];
     /* 0x122 */ s16 unk122;
@@ -130,7 +132,7 @@ typedef struct Racer {
     /* 0x13E */ u8 unk13E;
     /* 0x13F */ u8 unk13F;
     /* 0x140 */ u8 pad140[0x149 - 0x140];
-    /* 0x149 */ u8 unk149;
+    /* 0x149 */ s8 unk149; // frames of push
     /* 0x14A */ u8 pad14A[0x14C - 0x14A];
     /* 0x14C */ f32 segStart[3]; // a segment in the platform's local space, and the position along it
     /* 0x158 */ f32 segEnd[3];
@@ -151,7 +153,9 @@ typedef struct Racer {
     /* 0x188 */ u8 squashCheck;
     /* 0x189 */ u8 pad189[0x18E - 0x189];
     /* 0x18E */ u8 unk18E;
-    /* 0x18F */ u8 pad18F[0x198 - 0x18F];
+    /* 0x18F */ u8 pad18F[0x196 - 0x18F];
+    /* 0x196 */ u8 unk196;
+    /* 0x197 */ u8 pad197;
     /* 0x198 */ u8 unk198;
     /* 0x199 */ u8 pad199[0x19C - 0x199];
     /* 0x19C */ s8 unk19C;
@@ -187,7 +191,13 @@ typedef struct Racer {
     /* 0x1FA */ u8 unk1FA;
     /* 0x1FB */ u8 pad1FB;
     /* 0x1FC */ s16 unk1FC;
-    /* 0x1FE */ u8 pad1FE[0x360 - 0x1FE];
+    /* 0x1FE */ s16 unk1FE; // what module 0xB's call returned (func_80032A48)
+    /* 0x200 */ s32 unk200;
+    /* 0x204 */ f32 unk204;
+    /* 0x208 */ u8 pad208[0x354 - 0x208];
+    /* 0x354 */ f32 unk354; // decay while the character is 3 or 7
+    /* 0x358 */ f32 unk358;
+    /* 0x35C */ f32 unk35C;
     /* 0x360 */ u8 *pose;
     /* 0x364 */ f32 points[8][3]; // the pose points (relative to the object)
     /* 0x3C4 */ u8 pad3C4[0x484 - 0x3C4];
@@ -200,7 +210,8 @@ typedef struct Racer {
     /* 0x524 */ f32 prevPos[3];
     /* 0x530 */ s8 numPoints;
     /* 0x531 */ u8 pointMask;
-/* 0x532 */ u8 pad532[0x538 - 0x532];
+/* 0x532 */ u8 pad532[0x536 - 0x532];
+    /* 0x536 */ s16 unk536;
     /* 0x538 */ s8 unk538;
     /* 0x539 */ u8 pad539;
     /* 0x53A */ u16 soundId;
@@ -209,14 +220,17 @@ typedef struct Racer {
     /* 0x53E */ s16 unk53E;
     /* 0x540 */ RacerFlags flags;
     /* 0x544 */ f32 overridePos[3];
-    /* 0x550 */ u8 pad550[0x558 - 0x550];
+    /* 0x550 */ void *unk550; // made at spawn by a module call (func_80054530_iiiffr)
+    /* 0x554 */ u8 *unk554;  // a corona (corona_add at spawn)
     /* 0x558 */ void *light;
-    /* 0x55C */ u8 pad55C[0x560 - 0x55C];
+    /* 0x55C */ u8 *unk55C;  // an object kept at the player's position (type 0xAC, made at spawn)
     /* 0x560 */ u8 *attachment;
 /* 0x564 */ void *unk564;
     /* 0x568 */ u8 unk568;
     /* 0x569 */ u8 unk569;
-    /* 0x56A */ u8 pad56A[0x574 - 0x56A];
+    /* 0x56A */ u8 pad56A[0x56F - 0x56A];
+    /* 0x56F */ s8 unk56F;   // damage still to take, 16 health a frame
+    /* 0x570 */ u8 *unk570;  // the object that dealt it (scored as the killer)
     /* 0x574 */ u8 unk574;
     /* 0x575 */ u8 pad575;
     /* 0x576 */ u8 unk576;
@@ -226,9 +240,14 @@ typedef struct Racer {
     /* 0x57A */ u8 unk57A;
     /* 0x57B */ u8 pad57B[0x585 - 0x57B];
     /* 0x585 */ u8 unk585;
-    /* 0x586 */ u8 pad586[0x5C0 - 0x586];
+    /* 0x586 */ s16 unk586; // three values that decay to 0 (copied to the character record's unkC)
+    /* 0x588 */ s16 unk588;
+    /* 0x58A */ s16 unk58A;
+    /* 0x58C */ u8 pad58C[0x5C0 - 0x58C];
     /* 0x5C0 */ s32 unk5C0; // JFG: a module camera (run with the camera and this)
-    /* 0x5C4 */ u8 pad5C4[0x5CC - 0x5C4];
+    /* 0x5C4 */ u8 pad5C4[0x5C8 - 0x5C4];
+    /* 0x5C8 */ s16 unk5C8; // frames the player's hit spheres stay flagged (func_80032A48)
+    /* 0x5CA */ u8 pad5CA[2];
     /* 0x5CC */ u8 *held;
     /* 0x5D0 */ struct ALSoundState *lockSound; // the aim lock's sound (func_80039FCC)
     /* 0x5D4 */ struct ALSoundState *unk5D4;
@@ -1564,7 +1583,7 @@ typedef struct AimLock {
 } AimLock;
 
 u8 **objGetObjList(s32 *start, s32 *end);
-s32 func_8007C2E8(s32 arg0, void *query, s32 count, u8 **objs, u8 **hitObj, u8 *self);
+s32 func_8007C2E8(void *owner, void *query, s32 count, u8 **objs, u8 **hitObj, u8 *self);
 f32 sqrtf(f32 x);
 
 /* JFG: how many solid objects (interaction kind 1 or 2, not types 1 or 0x98) the line from start to end hits;
@@ -2125,7 +2144,410 @@ void func_80032130(u8 *obj, RespawnInfo *info) {
     racer[0x5EE] = 0;
 }
 
+/* JFG: a character's record in the game state (0x76 bytes; 45750.c's CharacterData, char_record_lookup) */
+typedef struct CharSave2B {
+    /* 0x00 */ s16 health;
+    /* 0x02 */ u8 pad2[2];
+    /* 0x04 */ u16 level : 11;
+    /* 0x04 */ u16 unk4_lo : 5;
+    /* 0x06 */ u8 pad6[0xC - 0x6];
+    /* 0x0C */ s16 unkC[4];
+    /* 0x14 */ s16 ammo[16]; // per weapon
+    /* 0x34 */ s16 unk34[16];
+    /* 0x54 */ u8 unk54[16]; // per weapon
+    /* 0x64 */ u16 worlds;   // one bit per world
+    /* 0x66 */ u8 items[8];
+    /* 0x6E */ u8 pad6E[2];
+    /* 0x70 */ u8 weapon;
+    /* 0x71 */ u8 pad71[5];
+} CharSave2B;
+
+/* JFG: the parts of the game state (get_settings; 45750.c's GameStats) func_80032A48 uses */
+typedef struct GameSave2B {
+    /* 0x000 */ u8 slot; // the character record in use (& 3)
+    /* 0x001 */ u8 pad1[0x15C - 0x1];
+    /* 0x15C */ CharSave2B chars[4];
+    /* 0x334 */ u8 pad334[0x514 - 0x334];
+    /* 0x514 */ u32 unk514; // two frame counters, stopped at 0xF0000000
+    /* 0x518 */ u32 unk518;
+} GameSave2B;
+
+/* JFG: one of the player's hit spheres (0x34 bytes; 7A7D0.c's) */
+typedef struct PlayerHitSet2B {
+    /* 0x00 */ u8 pad0[0x30];
+    /* 0x30 */ u32 unk31 : 1;
+    /* 0x30 */ u32 flagged : 1; // set on every sphere while the racer's unk5C8 runs
+    /* 0x30 */ u32 unk0 : 30;
+} PlayerHitSet2B;
+
+/* JFG: the player object's interaction block (its 0x4C) */
+typedef struct PlayerInteract2B {
+    /* 0x00 */ u8 pad0[6];
+    /* 0x06 */ s16 health;
+    /* 0x08 */ u8 pad8[0x32 - 0x8];
+    /* 0x32 */ s16 numSets;
+    /* 0x34 */ u8 pad34[0x40 - 0x34];
+    /* 0x40 */ PlayerHitSet2B *sets;
+} PlayerInteract2B;
+
+/* JFG: a flag byte of the racer's unk564 object (0x622) */
+typedef struct PlayerFlags622 {
+    u8 unk7 : 1;
+    u8 unk6 : 1;
+    u8 fireUp : 1; // the fire button is up
+    u8 unk0 : 5;
+} PlayerFlags622;
+
+extern u8 *D_800A18B0;  // the button map in use: +0 the fire button
+extern u8 D_800A18B4[]; // the two button maps
+extern u8 D_800A18D8[];
+extern u8 D_800A4FD8;   // the multiplayer game type
+extern u8 D_800A4FB4;
+void *get_settings(void);
+void *cam_get_cameras(void);
+u8 options_player_toggle_get(s32 player);
+s32 leveltable_world(s32 level);
+void level_goto(s32 level, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+s16 pending_level_character(void);
+u8 menu_mode_get(void);
+void func_800468A4(s32 arg0);
+s32 runlink_module_loaded(s32 index);
+s32 multiplayer_score_kill(void *killer, void *victim);
+void player_input_lock_set(s32 arg0);
+void player_aim_origin_get(u8 *obj, Racer *racer, f32 *x, f32 *y, f32 *z);
+void racer_ease_to_target(u8 *obj, f32 rate);
+void light_intensity_set(void *light, u8 intensity);
+void light_enable(void *light);
+void light_disable(void *light);
+s32 func_80054530_ret();
+/* The module trap with floats in a1-a3 (aliases in undefined_syms.us.txt). */
+s32 func_80054530_ifffppr(s32 arg0, f32 x, f32 y, f32 z, s32 *arg4, f32 *arg5);
+void func_80054530_pfffi(void *arg0, f32 x, f32 y, f32 z, s32 arg4);
+void func_80054530_pf(void *arg0, f32 arg1);
+
+#ifdef NON_MATCHING
+/* JFG: the per-frame player update: game timers, the player's camera and button map, a pending level exit (its
+ * world marked visited), the hit-sphere flag timer, damage taken over time, the character's module update, the
+ * held object, the module objects and light that follow the player, and the record's health and counters.
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). */
+void func_80032A48(u8 *obj, s32 updateRate) {
+    Racer *racer;
+    u8 *entry;
+    CharSave2B *chr;
+    u8 *held;
+    u8 *light;
+    GameSave2B *settings;
+    s32 level;
+    f32 ratio;
+    s32 n;
+    CharSave2B *save;
+    PlayerInteract2B *interact;
+    PlayerHitSet2B *set;
+    s16 health;
+    s32 weapon;
+    u8 *model;
+    f32 rate;
+    f32 decay;
+
+    settings = get_settings();
+    racer = *(Racer **) (obj + 0x68);
+    if (racer->player == 0) {
+        if (settings->unk514 < 0xF0000000) {
+            settings->unk514 += updateRate;
+        }
+        if (settings->unk518 < 0xF0000000) {
+            settings->unk518 += updateRate;
+        }
+    }
+    D_800F6DC0 = cam_get_cameras();
+    n = camera_count_get() - 1;
+    if (racer->player < n) {
+        n = racer->player;
+    }
+    D_800F6DC0 = (Transform2BAA0 *) D_800F6DC0 + n;
+    if (options_player_toggle_get(racer->player)) {
+        D_800A18B0 = D_800A18D8;
+    } else {
+        D_800A18B0 = D_800A18B4;
+    }
+    racer->flags.useOverride = 0;
+    racer->unk3 = racer->unk2;
+    if (!func_80054530_ret() && func_80048E2C(0, 1000) >= 0x3DF) {
+        (*(PlayerInteract2B **) (obj + 0x4C))->health -= 0x40;
+    }
+    if (racer->unkF4 != NULL) {
+        if ((*(PlayerInteract2B **) (obj + 0x4C))->health >= 0x100) {
+            entry = *(u8 **) (racer->unkF4 + 0x3C);
+            level = entry[0xA];
+            if (entry[0xB] != 0xFF) {
+                level |= entry[0xB] << 8;
+            }
+            if ((s8) entry[0x14] != -1) {
+                save = &settings->chars[settings->slot & 3];
+                if (save->worlds & (1 << (s8) entry[0x14])) {
+                    save->worlds |= 1 << leveltable_world(save->level);
+                    level_goto(0, 0, 0, 0x11, 1, 1);
+                } else {
+                    save->worlds |= 1 << leveltable_world(save->level);
+                    save->worlds |= 1 << (s8) entry[0x14];
+                    n = pending_level_character();
+                    level_goto(level, n, (s8) entry[0xC], menu_mode_get(), (s8) entry[0x1A], 1);
+                    if ((s8) entry[0x16] != -1) {
+                        func_800468A4((s8) entry[0x16]);
+                    }
+                }
+            } else {
+                n = pending_level_character();
+                level_goto(level, n, (s8) entry[0xC], menu_mode_get(), (s8) entry[0x1A], 1);
+            }
+            racer->unk5C8 = 60;
+            if ((s8) entry[0x16] != -1) {
+                func_800468A4((s8) entry[0x16]);
+            }
+            racer->unk196 = 0;
+            free_object(racer->unkF4);
+        }
+        racer->unkF4 = NULL;
+    }
+    if (racer->unk1F9 && racer->unk5C8 < 10) {
+        racer->unk5C8 = 10;
+    }
+    if (racer->unk1FC == -2) {
+        racer->unk1FC = -1;
+        if (runlink_module_loaded(0xB) && func_80054530_ret(0, 0)) {
+            racer->unk1FE = func_80054530_ifffppr(0, *(f32 *) (obj + 0xC), *(f32 *) (obj + 0x10),
+                                                  *(f32 *) (obj + 0x14), &racer->unk200, &racer->unk204);
+            racer->unk1FC = 0;
+        }
+    }
+    if (racer->unk564 != NULL) {
+        ((PlayerFlags622 *) ((u8 *) racer->unk564 + 0x622))->fireUp = !(*(s32 *) D_800A18B0 & gPlayerButtonsHeld);
+        func_80054530_pfffi(racer->unk564, racer->overridePos[0], racer->overridePos[1], racer->overridePos[2],
+                            updateRate);
+    }
+    if (racer->unk56F > 0) {
+        if (racer->unk5C8 <= 0 && racer->character != 1 && racer->character != 5) {
+            n = (updateRate < racer->unk56F) ? updateRate : racer->unk56F;
+            interact = *(PlayerInteract2B **) (obj + 0x4C);
+            health = interact->health;
+            interact->health = health - n * 16;
+            racer->unk56F -= n;
+            if (D_800A4FC4 && (*(PlayerInteract2B **) (obj + 0x4C))->health < 0x100 && health >= 0x100) {
+                if (racer->unk570 != NULL) {
+                    multiplayer_score_kill(racer->unk570, obj);
+                } else {
+                    multiplayer_score_kill(obj, obj);
+                }
+            }
+        } else {
+            racer->unk56F = 0;
+        }
+    }
+    if (racer->unk56F <= 0) {
+        racer->unk570 = NULL;
+    }
+    if ((D_800A4FC4 && D_800A4FD8 == 4) || D_800A4FB4) {
+        if (func_80054530_ret()) {
+            player_input_lock_set(1);
+        }
+    }
+    if (racer->unkFC != 0) {
+        switch ((u8) racer->character) {
+            case 0:
+            case 4:
+                func_80054530(obj, updateRate);
+                break;
+            case 1:
+            case 5:
+                func_80054530(obj, updateRate);
+                break;
+            case 2:
+            case 6:
+                func_80054530(obj, updateRate);
+                break;
+        }
+    } else {
+        switch ((u8) racer->character) {
+            case 0:
+            case 4:
+                func_80054530(obj, updateRate);
+                break;
+            case 1:
+            case 5:
+                func_80054530(obj, updateRate);
+                break;
+            case 2:
+            case 6:
+                func_80054530(obj, updateRate);
+                break;
+            case 3:
+            case 7:
+                func_80054530(obj, updateRate);
+                break;
+        }
+    }
+    held = racer->held;
+    if (held != NULL) {
+        player_aim_origin_get(obj, racer, (f32 *) (held + 0xC), (f32 *) (held + 0x10), (f32 *) (held + 0x14));
+        *(s16 *) (held + 0x2E) = *(s16 *) (obj + 0x2E);
+    }
+    if (racer->unk149) {
+        decay = func_80049BEC(0.9f, updateRate);
+        racer->pushX *= decay;
+        racer->pushZ *= decay;
+    }
+    if (racer->unk564 != NULL) {
+        func_80054530(racer->unk564);
+        func_80054530(racer->unk564);
+    }
+    if (racer->unk10E != 0) {
+        racer->unk10E -= updateRate;
+        if (racer->unk10E < 0) {
+            racer->unk10E = 0;
+        }
+    } else {
+        /* NOT PORTABLE: enemy_module_notify takes the object's address as an s32 */
+        enemy_module_notify((s32) obj, *(f32 *) (obj + 0xC), *(f32 *) (obj + 0x10), *(f32 *) (obj + 0x14), 4, 1, 0);
+    }
+    if (racer->unk4C != racer->unk48) {
+        racer_ease_to_target((u8 *) racer, updateRate);
+    }
+    rate = updateRate;
+    if (racer->unk5C8 != 0) {
+        interact = *(PlayerInteract2B **) (obj + 0x4C);
+        set = interact->sets;
+        if (!set->flagged) {
+            n = interact->numSets;
+            do {
+                set->flagged = 1;
+                set++;
+            } while (--n > 0);
+        }
+        racer->unk5C8 -= updateRate;
+        if (racer->unk5C8 <= 0) {
+            racer->unk5C8 = 0;
+            /* (as in the ROM: when the spheres were flagged above in this same frame, this walks on from the end of
+             * the list instead of its start) */
+            n = interact->numSets;
+            do {
+                set->flagged = 0;
+                set++;
+            } while (--n > 0);
+        }
+    }
+    set_active_camera(racer->player);
+    player_camera_update(obj, racer, rate);
+    player_input_lock_set(0);
+    chr = (CharSave2B *) char_record_lookup(racer->player, racer->character & 3);
+    if (racer->unk586 < 0) {
+        racer->unk586 += updateRate * 8;
+    }
+    if (racer->unk586 > 0) {
+        racer->unk586 -= updateRate * 8;
+    }
+    if (racer->unk588 < 0) {
+        racer->unk588 += updateRate * 4;
+    }
+    if (racer->unk588 > 0) {
+        racer->unk588 -= updateRate * 4;
+    }
+    if (racer->unk58A < 0) {
+        racer->unk58A += updateRate * 2;
+    }
+    if (racer->unk58A > 0) {
+        racer->unk58A -= updateRate * 2;
+    }
+    if (osCicId != 6105 && func_80048E2C(0, 10000) >= 0x270C) {
+        chr->ammo[chr->weapon] = 0;
+    }
+    chr->unkC[0] = racer->unk586;
+    chr->unkC[1] = racer->unk588;
+    chr->unkC[2] = racer->unk58A;
+    chr->health = (*(PlayerInteract2B **) (obj + 0x4C))->health;
+    if (racer->unk550 != NULL && racer->unk10D == 0) {
+        if (racer->flags.unk31 && chr->weapon == 3) {
+            ratio = (f32) racer->unk53E / (f32) (chr->unk54[3] << 5);
+        } else {
+            ratio = 0.0f;
+            if (racer->unkF0 != NULL) {
+                audspat_point_stop(racer->unkF0);
+            }
+        }
+        func_80054530_pf(racer->unk550, ratio);
+        func_80054530(racer->unk550, updateRate);
+        if (racer->unk554 != NULL) {
+            *(f32 *) (racer->unk554 + 0xC) = racer->overridePos[0];
+            *(f32 *) (racer->unk554 + 0x10) = racer->overridePos[1];
+            *(f32 *) (racer->unk554 + 0x14) = racer->overridePos[2];
+            racer->unk554[0x3B] = (s32) (64.0f * ratio);
+        }
+    }
+    light = racer->light;
+    if (light != NULL) {
+        if (racer->flags.unk25) {
+            *(f32 *) (light + 0x18) = racer->overridePos[0];
+            *(f32 *) (light + 0x1C) = racer->overridePos[1];
+            *(f32 *) (light + 0x20) = racer->overridePos[2];
+            light_intensity_set(light, 0xFF);
+            light_enable(light);
+        } else {
+            light_intensity_set(light, 0);
+            light_disable(light);
+        }
+    }
+    if (racer->unk55C != NULL) {
+        *(f32 *) (racer->unk55C + 0xC) = *(f32 *) (obj + 0xC);
+        *(f32 *) (racer->unk55C + 0x10) = *(f32 *) (obj + 0x10);
+        *(f32 *) (racer->unk55C + 0x14) = *(f32 *) (obj + 0x14);
+        *(s16 *) (racer->unk55C + 0x2E) = *(s16 *) (obj + 0x2E);
+    }
+    if (racer->attachment != NULL) {
+        *(f32 *) (racer->attachment + 0xC) = racer->overridePos[0];
+        *(f32 *) (racer->attachment + 0x10) = racer->overridePos[1];
+        *(f32 *) (racer->attachment + 0x14) = racer->overridePos[2];
+        *(s16 *) (racer->attachment + 0x0) = racer->unk1CA;
+        *(s16 *) (racer->attachment + 0x2) = racer->unk1CC;
+        *(s16 *) (racer->attachment + 0x2E) = *(s16 *) (obj + 0x2E);
+    }
+    if (*(u8 **) (obj + 0x60) != NULL && (model = *(u8 **) (*(u8 **) (obj + 0x60) + 4)) != NULL) {
+        weapon = chr->weapon;
+        if (weapon >= 9 ||
+            ((racer->unk1FA || racer->unk568 == 4) && racer->character != 2 && racer->character != 6)) {
+            weapon = 8;
+        }
+        if (weapon < *(s8 *) (*(u8 **) (model + 0x40) + 0x1F)) {
+            held = (*(u8 ***) (model + 0x6C))[weapon];
+            if (held != NULL) {
+                held[0xA] = updateRate;
+            }
+            *(f32 *) (model + 0xC) = racer->overridePos[0];
+            *(f32 *) (model + 0x10) = racer->overridePos[1];
+            *(f32 *) (model + 0x14) = racer->overridePos[2];
+            *(s16 *) (model + 0x0) = racer->unk1CA;
+            *(s16 *) (model + 0x4) = 0;
+            *(s16 *) (model + 0x2) = racer->unk1CC;
+        }
+    }
+    if (racer->character == 3 || racer->character == 7) {
+        decay = func_80049BEC(0.9f, updateRate);
+        racer->unk354 *= decay;
+        if (-0.1f < racer->unk354 && racer->unk354 < 0.1f) {
+            racer->unk354 = 0.0f;
+        }
+        racer->unk35C *= decay;
+        if (-0.1f < racer->unk35C && racer->unk35C < 0.1f) {
+            racer->unk35C = 0.0f;
+        }
+    } else {
+        racer->unk354 = 0.0f;
+        racer->unk35C = 0.0f;
+    }
+    racer->unk536 = 0;
+    racer->unk358 = 0.0f;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80032A48);
+#endif
 
 extern u8 D_800A4FC4;
 extern u8 D_800A4FEC;
