@@ -1370,13 +1370,14 @@ void sound_volume_set_relative(u16 soundID, struct ALSoundState *soundHandle, u8
  *   three command words, func_800319C0, and the four flight sounds.
  * corona and cam are only set in the flown branch and only read in the later flown branch, as in the ROM.
  * The three float-to-u8 conversions (the corona's brightness and two volumes) stay in 0..255 in play.
- * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation).
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). 1635 words against 1626,
+ * frame 0x128 against 0x120: every declared slot is the ROM's from the top, with two more words below them.
  */
 void func_8002F728(u8 *obj, s32 updateRate) {
     PointHit hit;
     s32 nearest;
     PlayerCam2B *state;
-    f32 *dir;
+    u8 *target;
     Racer *racer;
     u8 *corona;
     u8 *cam;
@@ -1393,7 +1394,7 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     f32 z;
     f32 dot;
     f32 pitch;
-    UNUSED s32 pad;
+    f32 *dir;
     f32 hum;
     s32 ix;
     s32 iy;
@@ -1411,11 +1412,12 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     s16 *box;
 
     state = *(PlayerCam2B **) (obj + 0x68);
-    if (state->target == NULL) {
+    target = state->target;
+    if (target == NULL) {
         return;
     }
     D_800F6DE8 = state->cmd;
-    racer = *(Racer **) (state->target + 0x68);
+    racer = *(Racer **) (target + 0x68);
     if (racer->unk10D == 0 && D_800A4FC4 == 0) {
         if (D_800A4FC8 == 0) {
             if (input_pressed(1) & 0x1000) {
@@ -1465,12 +1467,14 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             if (stick > 65) {
                 stick = 65;
             }
-            stick = (12 - stick) * 8;
+            stick = 12 - stick;
+            stick <<= 3;
         } else if (stick < -12) {
             if (stick < -65) {
                 stick = -65;
             }
-            stick = -((stick + 12) * 8);
+            stick += 12;
+            stick = -(stick << 3);
         } else {
             stick = 0;
         }
@@ -1540,9 +1544,9 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             state->dir[0] *= state->speed;
             state->dir[1] *= state->speed;
             state->dir[2] *= state->speed;
-            p[0] = vec[0] + state->dir[0];
-            p[1] = vec[1] + state->dir[1];
-            p[2] = vec[2] + state->dir[2];
+            p[0] = state->dir[0] + vec[0];
+            p[1] = state->dir[1] + vec[1];
+            p[2] = state->dir[2] + vec[2];
             t = 1.0f - func_80049BEC(0.8f, updateRate);
             dir = state->dir;
             dir[0] += (p[0] - dir[0]) * t;
@@ -1558,7 +1562,8 @@ void func_8002F728(u8 *obj, s32 updateRate) {
                 }
             }
         } else {
-            state->speed *= func_80049BEC(0.98f, updateRate);
+            t = func_80049BEC(0.98f, updateRate);
+            state->speed *= t;
             if (state->speed < 0.1f) {
                 state->speed = 0.0f;
             }
@@ -1589,7 +1594,10 @@ void func_8002F728(u8 *obj, s32 updateRate) {
         if (racer->unk10D == 1) {
             old = state->unk1C;
             i = updateRate;
-            while (state->unk1C > 0 && i--) {
+            while (state->unk1C > 0) {
+                if (!i--) {
+                    break;
+                }
                 D_800A3204++;
                 state->unk1E--;
                 if (state->unk1E <= 0) {
@@ -1643,8 +1651,9 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             dot = x * hit.normal[0] + y * hit.normal[1] + z * hit.normal[2];
             if (nearest >= 0) {
                 len = sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]);
+                i = func_80049C84(hit.normal[1], len);
                 x = hit.normal[0];
-                y = func_80049C34((s16) (func_80049C84(hit.normal[1], len) - 0x4000));
+                y = func_80049C34((s16) (i - 0x4000));
                 z = hit.normal[2];
                 len = sqrtf(x * x + y * y + z * z);
                 state->speed = 8.0f;
@@ -1652,11 +1661,10 @@ void func_8002F728(u8 *obj, s32 updateRate) {
                 state->dir[2] = z / len;
                 state->dir[1] = y / len;
             } else if (state->unk20 == 0 && state->speed >= 2.0f && (dot < -0.2f || dot > 0.2f)) {
-                len = state->speed;
                 state->dir[0] = hit.normal[0] * (dot + dot) - x;
                 state->dir[1] = hit.normal[1] * (dot + dot) - y;
                 state->dir[2] = hit.normal[2] * (dot + dot) - z;
-                state->unk40 = len * 2.5f;
+                state->unk40 = state->speed * 2.5f;
                 *(f32 *) (cam + 0x30) = hit.normal[0] * state->unk40;
                 *(f32 *) (cam + 0x34) = hit.normal[1] * state->unk40;
                 *(f32 *) (cam + 0x38) = hit.normal[2] * state->unk40;
@@ -1674,8 +1682,8 @@ void func_8002F728(u8 *obj, s32 updateRate) {
                 *(f32 *) (obj + 0x10) = state->pos[1] - hit.normal[1] * radius;
                 *(f32 *) (obj + 0x14) = state->pos[2] - hit.normal[2] * radius;
                 *(s16 *) obj = func_80049C84(hit.normal[0], hit.normal[2]);
-                *(s16 *) (obj + 2) =
-                    func_80049C84(sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]), hit.normal[1]);
+                len = sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]);
+                *(s16 *) (obj + 2) = func_80049C84(len, hit.normal[1]);
                 *(s32 *) (obj + 0x84) = 1;
                 obj_spawn_particle(obj, updateRate);
                 *(s16 *) (obj + 2) = tilt;
@@ -1737,9 +1745,12 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     if (segment != -1) {
         *(s16 *) (obj + 0x2E) = segment;
     }
-    *D_800F6DE8++ = 0x2008;
-    *D_800F6DE8++ = state->unk1A;
-    *D_800F6DE8++ = 0x1000;
+    *D_800F6DE8 = 0x2008;
+    D_800F6DE8++;
+    *D_800F6DE8 = state->unk1A;
+    D_800F6DE8++;
+    *D_800F6DE8 = 0x1000;
+    D_800F6DE8++;
     func_800319C0(obj, (u8 *) state, (u8 *) racer, updateRate);
     if (state->flags.unk7 || (racer->unk10D & 1)) {
         if (state->unk74 == NULL) {
@@ -1758,7 +1769,8 @@ void func_8002F728(u8 *obj, s32 updateRate) {
         }
         hum = state->speed * 0.125f * 0.2f;
         sine = func_80049C34(yaw * 45);
-        pitch = 0.6f + sine * 0.1f + func_80049C34(tilt * 45) * 0.1f + hum;
+        y = func_80049C34(tilt * 45);
+        pitch = 0.6f + sine * 0.1f + y * 0.1f + hum;
         t = 1.0f - func_80049BEC(0.8f, updateRate);
         state->unk84 += (0.6f + hum - state->unk84) * t;
         sound_pitch_set(state->unk74, state->unk84);
