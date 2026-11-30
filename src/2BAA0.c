@@ -54,7 +54,7 @@ s32 gPlayerInputLocked;      /* 0x800F6DBC */
 void *D_800F6DC0;            /* the player camera */
 f32 D_800F6DC4;              /* gravity */
 ViewPoint D_800F6DC8;
-s32 D_800F6DE8;
+s16 *D_800F6DE8;             /* where the player camera's next command word goes (func_8002F728) */
 s16 D_800F6DEC;              /* the start override (player_start_override_set) */
 s16 D_800F6DEE;
 s16 D_800F6DF0;
@@ -1225,7 +1225,7 @@ void func_8002F450(s32 index, f32 scale) {
 extern f32 D_800A2D40;
 f32 func_80049BEC(f32 rate, s32 updateRate);
 
-void func_8002F50C(UNUSED s32 arg0, u8 *arg1, s32 updateRate) {
+void func_8002F50C(UNUSED u8 *obj, u8 *arg1, s32 updateRate) {
     f32 target;
     f32 rate;
     u8 *racer;
@@ -1279,7 +1279,546 @@ void func_8002F5F0(u8 *obj, u8 *arg1) {
     *(s32 *) (obj + 0x88) = 1;
 }
 
+/* JFG: what func_800163FC reports for one collision point (0x28 bytes) */
+typedef struct PointHit {
+    /* 0x00 */ u8 *obj; /* the object touched, if any */
+    /* 0x04 */ f32 normal[3];
+    /* 0x10 */ u8 pad10[0x20 - 0x10];
+    /* 0x20 */ u32 surfaceFlags;
+    /* 0x24 */ u8 surface;
+    /* 0x25 */ u8 kind;
+    /* 0x26 */ u8 unk26;
+    /* 0x27 */ s8 unk27;
+} PointHit;
+
+/* JFG: the state block (0x68) of the object that hovers by a player and can be flown (func_8002F5F0 sets it up;
+ * func_80031090's PlayerAim and line_aim_lock_test's AimLock are views of the same block) */
+typedef struct PlayerCam2B {
+    /* 0x00 */ f32 pos[3];  /* where it is, without the bobbing */
+    /* 0x0C */ f32 prev[3]; /* and where it was */
+    /* 0x18 */ s16 unk18;   /* the bobbing's phase */
+    /* 0x1A */ s16 unk1A;
+    /* 0x1C */ s16 unk1C;   /* the flight's time left (a beep at each ten, the flight ends at 0) */
+    /* 0x1E */ s16 unk1E;   /* frames to the next step of unk1C (6 a step) */
+    /* 0x20 */ s16 unk20;   /* frames spent sliding along a surface */
+    /* 0x22 */ s16 unk22;   /* set on the frame it bounces off one */
+    /* 0x24 */ u8 *target;  /* the player object */
+    /* 0x28 */ f32 dir[3];  /* the flight direction (unit) */
+    /* 0x34 */ f32 speed;   /* and speed (up to 8) */
+    /* 0x38 */ f32 unk38;   /* forward thrust (0..1) */
+    /* 0x3C */ f32 unk3C;   /* backward thrust (0..1) */
+    /* 0x40 */ f32 unk40;
+    /* 0x44 */ f32 unk44;   /* the corona's brightness */
+    /* 0x48 */ f32 cursorX;
+    /* 0x4C */ f32 cursorY;
+    /* 0x50 */ s32 unk50;
+    /* 0x54 */ u8 *unk54;
+    /* 0x58 */ u8 *unk58;
+    /* 0x5C */ u8 pad5C[4];
+    /* 0x60 */ s16 rot[3]; /* yaw, pitch, roll while flown */
+    /* 0x66 */ s16 unk66;  /* yaw speed */
+    /* 0x68 */ s16 unk68;  /* pitch speed */
+    /* 0x6C */ f32 unk6C;  /* the bobbing's size, sideways and up */
+    /* 0x70 */ f32 unk70;
+    /* 0x74 */ struct ALSoundState *unk74; /* the flight sounds' handles */
+    /* 0x78 */ struct ALSoundState *unk78;
+    /* 0x7C */ struct ALSoundState *unk7C;
+    /* 0x80 */ struct ALSoundState *unk80;
+    /* 0x84 */ f32 unk84; /* their pitches and the scrape's volume */
+    /* 0x88 */ f32 unk88;
+    /* 0x8C */ f32 unk8C;
+    /* 0x90 */ s16 unk90; /* 0 on the first frame, then counts up to 255 */
+    /* 0x92 */ s16 unk92;
+    /* 0x94 */ Flags94 flags; /* unk7: flown by the second controller (single player) */
+    /* 0x96 */ s16 cmd[3];    /* three command words written each frame */
+} PlayerCam2B;
+
+struct PlayerAim;
+extern u8 D_800A4FC4;
+extern s32 D_800A3204;
+u16 input_pressed(s32 player);
+void player_input_latch(s32 player);
+void player_input_lock_set(s32 arg0);
+void *cam_get_active_camera(void);
+void cam_shake_off(void);
+void func_8004944C(s16 *rotation, f32 *vec); /* DKR: vec3f_rotate_py */
+f32 func_80049C34(s32 angle);
+s32 func_80049C84(f32 x, f32 z);
+void func_8001CE10(s32 arg0, f32 *from, f32 *to, f32 *radius, s32 arg4, s32 arg5, s32 arg6);
+s32 func_800163FC(u8 *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *offsets, u16 *flags, PointHit *hits,
+                  s32 count, s32 *nearest, f32 *push);
+void obj_spawn_particle(u8 *obj, s32 updateRate);
+void func_80031090(u8 *obj, struct PlayerAim *aim, u8 keepFacing, s32 updateRate);
+s16 *block_boundbox(s32 segmentID); /* x1, y1, z1, x2, y2, z2 */
+void func_800319C0(u8 *obj, u8 *arg1, u8 *racer, s32 updateRate);
+/* NOT PORTABLE: audio.c defines the pitch as a u32 that holds a float's bits; the ROM's callers pass an f32 in a1 */
+void sound_pitch_set(struct ALSoundState *soundHandle, f32 pitch);
+void sound_volume_set_relative(u16 soundID, struct ALSoundState *soundHandle, u8 volume);
+
+#ifdef NON_MATCHING
+/*
+ * JFG: the per-frame update of the object that hovers by a player (state: PlayerCam2B).
+ * - In a single-player game with the player's unk10D clear, the second controller's START switches flags.unk7;
+ *   then (or while unk10D is odd) the input is latched for it.
+ * - unk10D even: it eases to camera_point_around_player's point. unk10D odd: it is flown: the stick turns it
+ *   (eased yaw/pitch speeds, roll into the turn), buttons 0x8000/0x4000 thrust forwards/backwards, the speed
+ *   decays, and (unk10D == 1) the time left counts down with a beep at each ten; at 0 unk10D becomes 3.
+ * - Flown, it is swept against the level (func_8001CE10/func_800163FC): against a point's surface (nearest >= 0)
+ *   it leaves along the surface at full speed, fast and steep enough it bounces (and shakes the camera), otherwise
+ *   it slides along the surface and throws particles. The corona goes ahead of it, brighter the longer it slides.
+ * - Then the bobbing, the facing (func_80031090 when aimed, else the player's angles), the level segment, the
+ *   three command words, func_800319C0, and the four flight sounds.
+ * corona and cam are only set in the flown branch and only read in the later flown branch, as in the ROM.
+ * The three float-to-u8 conversions (the corona's brightness and two volumes) stay in 0..255 in play.
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). 1635 words against 1626,
+ * frame 0x128 against 0x120: every declared slot is the ROM's from the top, with two more words below them.
+ */
+void func_8002F728(u8 *obj, s32 updateRate) {
+    PointHit hit;
+    s32 nearest;
+    PlayerCam2B *state;
+    u8 *target;
+    Racer *racer;
+    u8 *corona;
+    u8 *cam;
+    f32 p[3];
+    f32 vec[3];
+    f32 push[3];
+    f32 len;
+    f32 t;
+    f32 radius;
+    f32 rate = updateRate;
+    f32 accel;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 dot;
+    f32 pitch;
+    f32 *dir;
+    f32 hum;
+    s32 ix;
+    s32 iy;
+    s32 iz;
+    s32 segment;
+    s32 roll;
+    s32 stick;
+    s32 i;
+    s32 old;
+    s16 yaw;
+    s16 tilt;
+    u16 flags;
+    u8 volume;
+    f32 sine;
+    s16 *box;
+
+    state = *(PlayerCam2B **) (obj + 0x68);
+    target = state->target;
+    if (target == NULL) {
+        return;
+    }
+    D_800F6DE8 = state->cmd;
+    racer = *(Racer **) (target + 0x68);
+    if (racer->unk10D == 0 && D_800A4FC4 == 0) {
+        if (D_800A4FC8 == 0) {
+            if (input_pressed(1) & 0x1000) {
+                D_800A4FC8 = 1;
+                state->flags.unk7 = 1;
+            }
+        } else if (input_pressed(1) & 0x1000) {
+            D_800A4FC8 = 0;
+            state->flags.unk7 = 0;
+        }
+    }
+    if (state->flags.unk7) {
+        player_input_latch(1);
+    } else if (racer->unk10D & 1) {
+        if (racer->unk10D != 1) {
+            player_input_lock_set(1);
+        }
+        player_input_latch((*(Racer **) (state->target + 0x68))->player);
+    }
+    player_input_lock_set(0);
+    state->unk18 += updateRate << 8;
+    state->unk1A += updateRate * 0x4800;
+    state->prev[0] = state->pos[0];
+    state->prev[1] = state->pos[1];
+    state->prev[2] = state->pos[2];
+    if (!(racer->unk10D & 1)) {
+        func_8002F50C(obj, (u8 *) state, updateRate);
+        camera_point_around_player(obj, &p[0], &p[1], &p[2], updateRate);
+        if (state->unk90 == 0) {
+            t = 1.0f;
+        } else {
+            t = 1.0f - func_80049BEC(0.925f, updateRate);
+        }
+        state->pos[0] += (p[0] - state->pos[0]) * t;
+        state->pos[1] += (p[1] - state->pos[1]) * t;
+        state->pos[2] += (p[2] - state->pos[2]) * t;
+        state->unk6C = 1.5f;
+        state->unk70 = 3.0f;
+        if (state->unk90 != 0) {
+            *(s16 *) (obj + 6) &= ~0x400;
+        }
+    } else {
+        *(s16 *) (obj + 6) |= 0x400;
+        t = 1.0f - func_80049BEC(0.9f, updateRate);
+        stick = D_800F6DB4;
+        if (stick > 12) {
+            if (stick > 65) {
+                stick = 65;
+            }
+            stick = 12 - stick;
+            stick <<= 3;
+        } else if (stick < -12) {
+            if (stick < -65) {
+                stick = -65;
+            }
+            stick += 12;
+            stick = -(stick << 3);
+        } else {
+            stick = 0;
+        }
+        state->unk66 += (s32) ((stick - state->unk66) * t);
+        if (stick == 0 && state->unk66 > -18 && state->unk66 < 18) {
+            state->unk66 = 0;
+        }
+        state->rot[0] += state->unk66 * updateRate;
+        stick = D_800F6DB8;
+        if (stick > 12) {
+            if (stick > 65) {
+                stick = 65;
+            }
+            stick = (stick - 12) * 6;
+        } else if (stick < -12) {
+            if (stick < -65) {
+                stick = -65;
+            }
+            stick = (stick + 12) * 6;
+        } else {
+            stick = 0;
+        }
+        state->unk68 += (s32) ((stick - state->unk68) * t);
+        if (stick == 0 && state->unk68 > -18 && state->unk68 < 18) {
+            state->unk68 = 0;
+        }
+        state->rot[1] += state->unk68 * updateRate;
+        if (state->rot[1] > 0x4000) {
+            state->rot[1] = 0x4000;
+        }
+        if (state->rot[1] < -0x4000) {
+            state->rot[1] = -0x4000;
+        }
+        if (racer->unk10D == 3) {
+            state->rot[1] -= (state->rot[1] * updateRate) >> 3;
+        }
+        t = 1.0f - func_80049BEC(0.95f, updateRate);
+        state->rot[2] = angle_lerp(state->rot[2], -state->unk66 * 20, t);
+        *(s16 *) (obj + 4) = state->rot[2];
+        *(s16 *) (obj + 2) = state->rot[1];
+        *(s16 *) obj = state->rot[0];
+        corona = racer->unk554;
+        cam = cam_get_active_camera();
+        cam_shake_off();
+        if (gPlayerButtonsHeld & 0x8000) {
+            state->unk38 += updateRate * 0.02f;
+            if (state->unk38 > 1.0f) {
+                state->unk38 = 1.0f;
+            }
+        } else {
+            state->unk38 = 0.0f;
+        }
+        if (gPlayerButtonsHeld & 0x4000) {
+            state->unk3C += updateRate * 0.02f;
+            if (state->unk3C > 1.0f) {
+                state->unk3C = 1.0f;
+            }
+        } else {
+            state->unk3C = 0.0f;
+        }
+        accel = (state->unk38 - state->unk3C) * rate;
+        vec[0] = 0.0f;
+        vec[1] = 0.0f;
+        vec[2] = accel;
+        func_8004944C(state->rot, vec);
+        if (accel != 0.0f) {
+            state->dir[0] *= state->speed;
+            state->dir[1] *= state->speed;
+            state->dir[2] *= state->speed;
+            p[0] = state->dir[0] + vec[0];
+            p[1] = state->dir[1] + vec[1];
+            p[2] = state->dir[2] + vec[2];
+            t = 1.0f - func_80049BEC(0.8f, updateRate);
+            dir = state->dir;
+            dir[0] += (p[0] - dir[0]) * t;
+            dir[1] += (p[1] - dir[1]) * t;
+            dir[2] += (p[2] - dir[2]) * t;
+            state->speed = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+            if (state->speed > 0.0f) {
+                dir[0] /= state->speed;
+                dir[1] /= state->speed;
+                dir[2] /= state->speed;
+                if (state->speed > 8.0f) {
+                    state->speed = 8.0f;
+                }
+            }
+        } else {
+            t = func_80049BEC(0.98f, updateRate);
+            state->speed *= t;
+            if (state->speed < 0.1f) {
+                state->speed = 0.0f;
+            }
+        }
+        if (state->unk20 != 0) {
+            if (state->speed > 2.0f) {
+                state->speed -= 0.5f * updateRate;
+                if (state->speed < 2.0f) {
+                    state->speed = 2.0f;
+                }
+            }
+        } else if (state->unk22 != 0) {
+            state->speed *= 0.5f;
+        }
+        *(f32 *) (obj + 0x1C) = state->dir[0] * state->speed;
+        *(f32 *) (obj + 0x20) = state->dir[1] * state->speed;
+        *(f32 *) (obj + 0x24) = state->dir[2] * state->speed;
+        state->pos[0] += *(f32 *) (obj + 0x1C) * rate;
+        state->pos[1] += *(f32 *) (obj + 0x20) * rate;
+        state->pos[2] += *(f32 *) (obj + 0x24) * rate;
+        t = func_80049BEC(0.95f, updateRate);
+        state->unk6C *= t;
+        if (state->speed > 0.0f) {
+            state->unk70 *= t;
+        } else {
+            state->unk70 += (3.0f - state->unk70) * (1.0f - t);
+        }
+        if (racer->unk10D == 1) {
+            old = state->unk1C;
+            i = updateRate;
+            while (state->unk1C > 0) {
+                if (!i--) {
+                    break;
+                }
+                D_800A3204++;
+                state->unk1E--;
+                if (state->unk1E <= 0) {
+                    state->unk1E = 6;
+                    state->unk1C--;
+                }
+            }
+            if (state->unk1C < 0) {
+                state->unk1C = 0;
+            }
+            if (state->unk1C <= 100) {
+                for (i = 1; i < 11; i++) {
+                    if (state->unk1C <= i * 10 && i * 10 < old) {
+                        sound_play(i + 0x15F, NULL);
+                        break;
+                    }
+                }
+            }
+        }
+        if (racer->unk10D == 1 && state->unk1C == 0) {
+            sound_play(0x15F, NULL);
+            racer->unk10D = 3;
+        }
+    }
+    if (state->unk90 == 0) {
+        state->unk20 = 0;
+        state->unk22 = 0;
+        state->unk66 = 0;
+        state->unk68 = 0;
+        state->speed = 0.0f;
+        state->unk38 = 0.0f;
+        state->unk3C = 0.0f;
+        state->dir[0] = 0.0f;
+        state->dir[1] = 0.0f;
+        state->dir[2] = 0.0f;
+        state->prev[0] = state->pos[0];
+        state->prev[1] = state->pos[1];
+        state->prev[2] = state->pos[2];
+        if (!(racer->unk10D & 1)) {
+            *(s16 *) (obj + 6) &= ~0x400;
+        }
+    } else if (racer->unk10D & 1) {
+        radius = *(f32 *) (*(u8 **) (*(u8 **) (obj + 0x40) + 0x50) + 0xC);
+        flags = *(u8 *) (*(u8 **) (*(u8 **) (obj + 0x40) + 0x50) + 0x10);
+        state->unk22 = 0;
+        func_8001CE10(1, state->prev, state->pos, &radius, (s32) 0x8E002000, 0, 0);
+        if (func_800163FC(obj, NULL, state->prev, state->pos, &radius, NULL, &flags, &hit, 1, &nearest, push)) {
+            x = -state->dir[0];
+            y = -state->dir[1];
+            z = -state->dir[2];
+            dot = x * hit.normal[0] + y * hit.normal[1] + z * hit.normal[2];
+            if (nearest >= 0) {
+                len = sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]);
+                i = func_80049C84(hit.normal[1], len);
+                x = hit.normal[0];
+                y = func_80049C34((s16) (i - 0x4000));
+                z = hit.normal[2];
+                len = sqrtf(x * x + y * y + z * z);
+                state->speed = 8.0f;
+                state->dir[0] = x / len;
+                state->dir[2] = z / len;
+                state->dir[1] = y / len;
+            } else if (state->unk20 == 0 && state->speed >= 2.0f && (dot < -0.2f || dot > 0.2f)) {
+                state->dir[0] = hit.normal[0] * (dot + dot) - x;
+                state->dir[1] = hit.normal[1] * (dot + dot) - y;
+                state->dir[2] = hit.normal[2] * (dot + dot) - z;
+                state->unk40 = state->speed * 2.5f;
+                *(f32 *) (cam + 0x30) = hit.normal[0] * state->unk40;
+                *(f32 *) (cam + 0x34) = hit.normal[1] * state->unk40;
+                *(f32 *) (cam + 0x38) = hit.normal[2] * state->unk40;
+                state->unk22 = 1;
+            } else {
+                p[0] = hit.normal[1] * state->dir[2] - state->dir[1] * hit.normal[2];
+                p[1] = hit.normal[2] * state->dir[0] - state->dir[2] * hit.normal[0];
+                p[2] = hit.normal[0] * state->dir[1] - state->dir[0] * hit.normal[1];
+                state->dir[0] = p[1] * hit.normal[2] - hit.normal[1] * p[2];
+                state->dir[1] = p[2] * hit.normal[0] - hit.normal[2] * p[0];
+                state->dir[2] = p[0] * hit.normal[1] - hit.normal[0] * p[1];
+                tilt = *(s16 *) (obj + 2);
+                yaw = *(s16 *) obj;
+                *(f32 *) (obj + 0xC) = state->pos[0] - hit.normal[0] * radius;
+                *(f32 *) (obj + 0x10) = state->pos[1] - hit.normal[1] * radius;
+                *(f32 *) (obj + 0x14) = state->pos[2] - hit.normal[2] * radius;
+                *(s16 *) obj = func_80049C84(hit.normal[0], hit.normal[2]);
+                len = sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]);
+                *(s16 *) (obj + 2) = func_80049C84(len, hit.normal[1]);
+                *(s32 *) (obj + 0x84) = 1;
+                obj_spawn_particle(obj, updateRate);
+                *(s16 *) (obj + 2) = tilt;
+                *(s16 *) obj = yaw;
+                state->unk20 += updateRate;
+            }
+        } else {
+            state->unk20 = 0;
+            state->unk22 = 0;
+        }
+        vec[0] = 0.0f;
+        vec[1] = 0.0f;
+        vec[2] = 1.0f;
+        func_8004944C(state->rot, vec);
+        *(f32 *) (corona + 0xC) = vec[0] + state->pos[0];
+        *(f32 *) (corona + 0x10) = vec[1] + state->pos[1];
+        *(f32 *) (corona + 0x14) = vec[2] + state->pos[2];
+        x = state->unk20 * 4.0f;
+        if (x > 200.0f) {
+            x = 200.0f;
+        }
+        t = 1.0f - func_80049BEC(0.95f, updateRate);
+        state->unk44 += (x - state->unk44) * t;
+        corona[0x3B] = state->unk44;
+    }
+    state->unk90 += updateRate << 2;
+    if (state->unk90 > 0xFF) {
+        state->unk90 = 0xFF;
+    }
+    *(f32 *) (obj + 0xC) = func_80049C34(state->unk18 << 1) * state->unk6C + state->pos[0];
+    *(f32 *) (obj + 0x10) = func_80049C34(state->unk18) * state->unk70 + state->pos[1];
+    *(f32 *) (obj + 0x14) = state->pos[2];
+    if (state->flags.unk7 || (racer->unk10D & 1)) {
+        func_80031090(obj, (struct PlayerAim *) state, racer->unk10D, updateRate);
+    } else {
+        if (state->target != NULL) {
+            if ((racer->character & 3) == 2 || racer->unk568 == 2) {
+                roll = 0;
+            } else {
+                roll = *(s16 *) (state->target + 4);
+            }
+            t = 1.0f - func_80049BEC(0.9f, updateRate);
+            *(s16 *) obj = angle_lerp(*(s16 *) obj, *(s16 *) state->target + 0x8000, t);
+            *(s16 *) (obj + 2) = angle_lerp(*(s16 *) (obj + 2), -*(s16 *) (state->target + 2), t);
+            *(s16 *) (obj + 4) = angle_lerp(*(s16 *) (obj + 4), roll, t);
+        }
+        state->rot[0] = *(s16 *) obj;
+        state->rot[2] = 0;
+        state->rot[1] = *(s16 *) (obj + 2);
+    }
+    ix = *(f32 *) (obj + 0xC);
+    iy = *(f32 *) (obj + 0x10);
+    iz = *(f32 *) (obj + 0x14);
+    segment = *(s16 *) (obj + 0x2E);
+    box = block_boundbox(segment);
+    if (box == NULL || ix < box[0] || box[3] < ix || iy < box[1] || box[4] < iy || iz < box[2] || box[5] < iz) {
+        segment = get_level_segment_index_from_position(ix, iy, iz);
+    }
+    if (segment != -1) {
+        *(s16 *) (obj + 0x2E) = segment;
+    }
+    *D_800F6DE8 = 0x2008;
+    D_800F6DE8++;
+    *D_800F6DE8 = state->unk1A;
+    D_800F6DE8++;
+    *D_800F6DE8 = 0x1000;
+    D_800F6DE8++;
+    func_800319C0(obj, (u8 *) state, (u8 *) racer, updateRate);
+    if (state->flags.unk7 || (racer->unk10D & 1)) {
+        if (state->unk74 == NULL) {
+            sound_play(0xF6, &state->unk74);
+        }
+        if (state->unk78 == NULL) {
+            sound_play(0xF5, &state->unk78);
+        }
+        yaw = state->unk66;
+        if (yaw < 0) {
+            yaw = -yaw;
+        }
+        tilt = state->unk68;
+        if (tilt < 0) {
+            tilt = -tilt;
+        }
+        hum = state->speed * 0.125f * 0.2f;
+        sine = func_80049C34(yaw * 45);
+        y = func_80049C34(tilt * 45);
+        pitch = 0.6f + sine * 0.1f + y * 0.1f + hum;
+        t = 1.0f - func_80049BEC(0.8f, updateRate);
+        state->unk84 += (0.6f + hum - state->unk84) * t;
+        sound_pitch_set(state->unk74, state->unk84);
+        t = 1.0f - func_80049BEC(0.8f, updateRate);
+        state->unk88 += (pitch - state->unk88) * t;
+        sound_pitch_set(state->unk78, state->unk88);
+        if (state->unk22 != 0) {
+            if (state->unk7C != NULL) {
+                sound_stop(state->unk7C);
+            }
+            volume = state->speed * 15.875f;
+            sound_play(0x137, &state->unk7C);
+            sound_volume_set_relative(0x137, state->unk7C, volume);
+        }
+        x = state->unk20 * 4.233333f;
+        if (x > 127.0f) {
+            x = 127.0f;
+        }
+        t = 1.0f - func_80049BEC(0.9f, updateRate);
+        state->unk8C += (x - state->unk8C) * t;
+        volume = state->unk8C;
+        if (volume != 0) {
+            if (state->unk80 == NULL) {
+                sound_play(0x138, &state->unk80);
+            }
+            sound_pitch_set(state->unk80, state->speed * 0.125f + 0.75f);
+            sound_volume_set_relative(0x138, state->unk80, volume);
+        } else if (state->unk80 != NULL) {
+            sound_stop(state->unk80);
+        }
+    } else {
+        if (state->unk74 != NULL) {
+            sound_stop(state->unk74);
+        }
+        if (state->unk78 != NULL) {
+            sound_stop(state->unk78);
+        }
+        if (state->unk7C != NULL) {
+            sound_stop(state->unk7C);
+        }
+        if (state->unk80 != NULL) {
+            sound_stop(state->unk80);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002F728);
+#endif
 
 typedef struct Spawn50 {
     /* 0x00 */ s16 objectID;
@@ -3065,17 +3604,7 @@ typedef struct PosePointInfo {
     /* 0x11 */ u8 rotate;  /* turned with the object (pose_points_update) */
 } PosePointInfo;
 
-/* JFG: what func_800163FC reports for one collision point (0x28 bytes) */
-typedef struct PointHit {
-    /* 0x00 */ u8 *obj; /* the object touched, if any */
-    /* 0x04 */ f32 normal[3];
-    /* 0x10 */ u8 pad10[0x20 - 0x10];
-    /* 0x20 */ u32 surfaceFlags;
-    /* 0x24 */ u8 surface;
-    /* 0x25 */ u8 kind;
-    /* 0x26 */ u8 unk26;
-    /* 0x27 */ s8 unk27;
-} PointHit;
+/* (PointHit, what func_800163FC reports for one collision point, is declared above func_8002F728.) */
 
 /* JFG: the collision fields of the racer data (the object's 0x68 block) */
 typedef struct PointRacer {
