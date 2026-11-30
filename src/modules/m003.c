@@ -2357,21 +2357,20 @@ typedef struct M003Body24 {
 } M003Body24;
 #define BODY24(b) ((M003Body24 *) &(b)->unk24)
 
-#ifdef NON_MATCHING
-/*
- * ROM length and frame, 18 aligned diffs (R68): every s-register and stack slot is the ROM's; left are the
- * t-registers, one lower throughout (the ROM's ugen used one more temporary before the loop, t6), and the
- * anims[2] store, which IDO sinks into the guard's delay slot where the ROM stores it before the guard.
- */
 /*
  * Starts the first of the member's animations anim1, anim2, anim3 (up to a 0) that its body has, for
  * animation kind `kind`; -1 if none can start now
+ */
+#ifdef NON_MATCHING
+/*
+ * Portable twin of the matching body below: the same code, but `last` starts at 0. When anim1 is 0 the loop
+ * never runs and the ROM passes troop_anim_start whatever its stack word for `last` held (an unset read).
  */
 s32 func_m003_04D08(s32 kind, s32 anim1, s32 anim2, s32 anim3) {
     s32 anims[3];
     s32 i;
     s32 index; /* also the result: index is dead once passed */
-    s32 last;
+    s32 last = 0;
 
     if (!troop_anim_kind_allowed(kind)) {
         return -1;
@@ -2382,7 +2381,6 @@ s32 func_m003_04D08(s32 kind, s32 anim1, s32 anim2, s32 anim3) {
     index = -1;
     i = 2;
     if (anims[2] != 0) {
-        if (kind) {} /* no code: splits the guard from the loop's set-up, as in the ROM */
         do {
             last = anims[i];
             if (BODY24(sBody)->unk5 && last >= 0x16 && last < 0x20 && sMember->unkA >= 0x16 &&
@@ -2405,7 +2403,45 @@ s32 func_m003_04D08(s32 kind, s32 anim1, s32 anim2, s32 anim3) {
     return index;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/modules/m003", func_m003_04D08);
+/* NOT PORTABLE: reads `last` unset when anim1 is 0 (as the ROM does); the port builds the twin above */
+s32 func_m003_04D08(s32 kind, s32 anim1, s32 anim2, s32 anim3) {
+    s32 anims[3];
+    s32 i;
+    s32 index; /* also the result: index is dead once passed */
+    s32 last;
+
+    if (!troop_anim_kind_allowed(kind)) {
+        return -1;
+    }
+    anims[0] = anim3;
+    anims[1] = anim2;
+    anims[2] = anim1;
+    if (kind && anim2 && anim3) {} /* no code: splits blocks as the ROM's registers need */
+    index = -1;
+    i = 2;
+    if (anims[2] != 0) {
+        if (anim2) {} /* no code */
+        do {
+            last = anims[i];
+            if (BODY24(sBody)->unk5 && last >= 0x16 && last < 0x20 && sMember->unkA >= 0x16 &&
+                sMember->unkA < 0x20) {
+                return -1;
+            }
+            if (last == sMember->unkA) {
+                return -1;
+            }
+            if (sMember->unkA == 0x21 || sMember->unkA == 0x25) {
+                return -1;
+            }
+            index = troop_anim_pick(anims[i], 0);
+        } while (i-- && index == -1 && anims[i]);
+    }
+    index = troop_anim_start(index, last, 1);
+    if (index != -1) {
+        sMember->unk4B = kind;
+    }
+    return index;
+}
 #endif
 
 /* Starts animation `index` of the member's body, unless it may not move now; returns what 04968 does */
