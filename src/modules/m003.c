@@ -6348,9 +6348,12 @@ extern void rl_m003_09680(void);
  * The troop member's update: counters, the shooter it blames, the event it noticed, the body parts hit this
  * frame (thrown off as pieces), its hit points (hurt and death sounds, the death fall), then, alive, where it
  * heads, its turn, its animation and move, and its tilt from the change of speed.
- * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words) and frame (0x168);
- * registers differ (t-registers mostly one off). Faithful to the ROM (NOT PORTABLE where noted): a
- * body part's thrown-off pieces read the hit's shooter even when there is none.
+ * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words), frame (0x168)
+ * and stack slots, 96 rows. Both temporary queues follow the ROM's (tools/treg_queue.py: 0 divergences); what
+ * is left is uopt's register for a few values (the member's word 0: ROM a2, here t1; sBody: t2, here a2; the
+ * hit part's byte: a2, here v0; the last part loop's index: v0, here t1; unk30/unk32: a0/v1, here v1/a0).
+ * Faithful to the ROM (NOT PORTABLE where noted): a body part's thrown-off pieces read the hit's shooter even
+ * when there is none.
  */
 void func_m003_10600(Object *obj, s32 updateRate) {
     s16 hi;
@@ -6624,7 +6627,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
     if (sMember->unkA6 < sObj->interactObj->hitPoints) {
         sObj->interactObj->hitPoints = sMember->unkA6;
     }
-    if (sObj->interactObj->hitPoints != sMember->unkA6) {
+    if (sMember->unkA6 != sObj->interactObj->hitPoints) {
         FLAGS8(sMember)->unk28 = 5;
         if (sHomeData->kind == 0xE6) {
             sMember->unkA4 |= 1 << ((M003Interact *) obj->interactObj)->part;
