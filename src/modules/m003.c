@@ -6541,8 +6541,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
 
         i = sBody->numParts;
         while (i--) {
-            part = &sBody->parts[i];
-            if (((1 << part->bit) & sMember->unkA0) && part != NULL) {
+            if (((1 << sBody->parts[i].bit) & sMember->unkA0) && (part = &sBody->parts[i]) != NULL) {
                 piece.objectID = 0x36;
                 piece.size = sizeof(M003Piece);
                 piece.unk3 = 0;
@@ -6993,7 +6992,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
     }
     if (sMember->unkC != sMember->unk10) {
         c = sBody->turnStep << sMember->unk9; /* (computed first, into a float variable, as the ROM does) */
-        sMember->unkE += func_m003_079D8(sMember->unk10 - sMember->unkC, sMember->unk4C + 2.0f * sMember->unkE, c);
+        sMember->unkE += func_m003_079D8(sMember->unk10 - sMember->unkC, 2.0f * sMember->unkE + sMember->unk4C, c);
         sMember->unkC += sMember->unkE * sUpdateRate * 0.5f;
     }
     if (sMember->shotBy != 0) {
@@ -7217,9 +7216,9 @@ void func_m003_10600(Object *obj, s32 updateRate) {
         rl_m003_142F0(sHitPart, sHitCount);
     }
     if (!FLAGS8(sMember)->shocked) {
-        s32 n = FLAGS8(sMember)->unk24;
+        UNUSED s32 n; /* (the ROM's frame word) */
 
-        if (n != 0) {
+        if (FLAGS8(sMember)->unk24 != 0) {
             FLAGS8(sMember)->unk24--;
         }
     }
