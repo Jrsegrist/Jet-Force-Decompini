@@ -619,10 +619,7 @@ f32 func_80049C30(s32 angle); // cosine of a 16-bit angle
 f32 func_80049C34(s32 angle); // sine of a 16-bit angle
 void func_800496B0(s32 arg0, Vec3s *rotation, Vec3f *in, Vec3f *out); // DKR: vec3f_rotate
 
-#ifdef NON_MATCHING
-/* First body, from the ROM: the ROM's length, frame and stack slots, but t1/t2 swap from the first vertex command
-   on and one store is scheduled differently (107 rows); verified against the ROM by simulation.
-   JFG: draw a list's textured particles (kinds 0 and 1). Each one is the list's shape (vertsPer points),
+/* JFG: draw a list's textured particles (kinds 0 and 1). Each one is the list's shape (vertsPer points),
    scaled, turned by its angles (as rotFlags says) and moved to its position, as vertices in its colour.
    Particles in a row with the same texture, frame and alpha are drawn as one batch of at most 24 vertices,
    with the triangles for the texture's width; kind 0x80 marks a free slot. */
@@ -696,9 +693,9 @@ void func_8005D93C(Gfx **dList, Vertex **vtxList, WeatherParticleList *list) {
                     lastAlpha = alpha;
                 }
                 if (tex != lastTex || frame != lastFrame) {
+                    func_80055C00(&gfx, tex, 0x12, frame * 65536.0f);
                     lastTex = tex;
                     lastFrame = frame;
-                    func_80055C00(&gfx, tex, 0x12, frame * 65536.0f);
                 }
                 if (tex != NULL) {
                     switch (tex->width) {
@@ -825,9 +822,9 @@ void func_8005D93C(Gfx **dList, Vertex **vtxList, WeatherParticleList *list) {
                 lastAlpha = alpha;
             }
             if (tex != lastTex || frame != lastFrame) {
-                lastFrame = frame;
-                lastTex = tex;
                 func_80055C00(&gfx, tex, 0x12, frame * 65536.0f);
+                lastTex = tex;
+                lastFrame = frame;
             }
             if (tex != NULL) {
                 switch (tex->width) {
@@ -850,9 +847,6 @@ void func_8005D93C(Gfx **dList, Vertex **vtxList, WeatherParticleList *list) {
     *dList = gfx;
     *vtxList = vtx;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5DA60", func_8005D93C);
-#endif
 
 /**
  * Initializes the emitter with the specified particle type and behaviour.
