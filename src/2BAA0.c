@@ -1010,10 +1010,6 @@ extern f32 D_800A2CCC[];
 extern f32 D_800A2CF0[]; /* the fifth and sixth camera records */
 extern f32 D_800A2D14[];
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: 23 words, all one stack slot: (s32) updateRate is kept at 0x3C around the calls (target 0x40: the
-   target has one temporary word fewer above it and one more below). ROM length, frame, every other slot and every
-   register. Checked equal to the ROM by simulation. */
 /**
  * JFG: the player's normal camera (the last case of player_camera_update).
  * - Buttons 1 and 2 turn it around the player (racer 0x10A, +-0x2000); the turn eases back while the player moves,
@@ -1061,6 +1057,10 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
     f32 **heights;
     ZoneTrack *track;
 
+    /* First in the source: the compiler lays out its temporary words in the order the expressions first appear, and
+       this conversion's word comes before the one the state read below takes. (The code for it is still emitted
+       after the button block.) */
+    rate = updateRate;
     if (racer->unk568 == 2 && (racer->velX < -0.5f || 0.5f < racer->velX)) {
         racer->unk10C = 1;
     } else if (racer->velX < -0.75f || 0.75f < racer->velX) {
@@ -1075,15 +1075,14 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
     if (lock != 0 || held != 0) {
         racer->unk10C = 1;
     } else if (gPlayerButtonsHeld & 1) {
-        racer->unk10A -= (s32) updateRate << 8;
+        racer->unk10A -= rate << 8;
         turned = 1;
         racer->unk10C = 0;
     } else if (gPlayerButtonsHeld & 2) {
-        racer->unk10A += (s32) updateRate << 8;
+        racer->unk10A += rate << 8;
         turned = 1;
         racer->unk10C = 0;
     }
-    rate = updateRate;
     if (racer->unk10A > 0x2000) {
         racer->unk10A = 0x2000;
     }
@@ -1399,9 +1398,6 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
         move_object(obj, dx, 0.0f, dz);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002CF6C);
-#endif
 
 /* JFG: an overhead player camera: buttons 8/4 lower/raise the height level at 0x3D (0..80), the camera follows the
    object's x and z and eases its y towards 512 * (level + 40) / 40 above the object, looking straight down. */
@@ -1779,8 +1775,9 @@ void sound_volume_set_relative(u16 soundID, struct ALSoundState *soundHandle, u8
  *   three command words, func_800319C0, and the four flight sounds.
  * corona and cam are only set in the flown branch and only read in the later flown branch, as in the ROM.
  * The three float-to-u8 conversions (the corona's brightness and two volumes) stay in 0..255 in play.
- * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). 1635 words against 1626,
- * frame 0x128 against 0x120: every declared slot is the ROM's from the top, with two more words below them.
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). 1629 words against 1626,
+ * the ROM's frame 0x120 (`box` holds the ROM's register-only word at 0x90; `i--` as a value cost a compiler
+ * temporary word, so the countdown tests `i == 0` first). Registers left.
  */
 void func_8002F728(u8 *obj, s32 updateRate) {
     PointHit hit;
@@ -1803,7 +1800,7 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     f32 z;
     f32 dot;
     f32 pitch;
-    f32 *dir;
+    s16 *box;
     f32 hum;
     s32 ix;
     s32 iy;
@@ -1818,7 +1815,6 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     u16 flags;
     u8 volume;
     f32 sine;
-    s16 *box;
 
     state = *(PlayerCam2B **) (obj + 0x68);
     target = state->target;
@@ -1957,15 +1953,14 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             p[1] = state->dir[1] + vec[1];
             p[2] = state->dir[2] + vec[2];
             t = 1.0f - func_80049BEC(0.8f, updateRate);
-            dir = state->dir;
-            dir[0] += (p[0] - dir[0]) * t;
-            dir[1] += (p[1] - dir[1]) * t;
-            dir[2] += (p[2] - dir[2]) * t;
-            state->speed = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+            state->dir[0] += (p[0] - state->dir[0]) * t;
+            state->dir[1] += (p[1] - state->dir[1]) * t;
+            state->dir[2] += (p[2] - state->dir[2]) * t;
+            state->speed = sqrtf(state->dir[0] * state->dir[0] + state->dir[1] * state->dir[1] + state->dir[2] * state->dir[2]);
             if (state->speed > 0.0f) {
-                dir[0] /= state->speed;
-                dir[1] /= state->speed;
-                dir[2] /= state->speed;
+                state->dir[0] /= state->speed;
+                state->dir[1] /= state->speed;
+                state->dir[2] /= state->speed;
                 if (state->speed > 8.0f) {
                     state->speed = 8.0f;
                 }
@@ -2004,9 +1999,10 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             old = state->unk1C;
             i = updateRate;
             while (state->unk1C > 0) {
-                if (!i--) {
+                if (i == 0) {
                     break;
                 }
+                i--;
                 D_800A3204++;
                 state->unk1E--;
                 if (state->unk1E <= 0) {
