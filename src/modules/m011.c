@@ -121,12 +121,7 @@ void *func_m011_0007C(s32 list, s32 index) {
     return sNodeLists[list][index];
 }
 
-#ifdef NON_MATCHING
 static Object *func_m011_01BD0(s32 path, s32 *index, s32 count, Object **objs, M011Node **node);
-#else
-extern Object *rl_m011_01BD0(s32 path, s32 *index, s32 count, Object **objs, M011Node **node);
-#define func_m011_01BD0 rl_m011_01BD0
-#endif
 
 /* Collects the nodes of path `path` from the level's objects and links them */
 void func_m011_000D4(s32 path) {
@@ -705,25 +700,24 @@ void func_m011_015FC(M011Cam *cam, M011Cam *cam2, M011Target *target, f32 *x, f3
     }
 }
 
-#ifdef NON_MATCHING
 /*
  * The next path node object (behaviour 0x12) of path `path` from objs[*index] on, or NULL.
- * NON_MATCHING: same code but for two registers: `out` and the node pointer are in v0/t1 where the
- * ROM has t1/v0 (the `out` copy and the empty `if (objs)` came from the permuter: 18 diffs -> 4).
  */
 static Object *func_m011_01BD0(s32 path, s32 *index, s32 count, Object **objs, M011Node **node) {
-    M011Node **out;
     Object *obj;
     Object *found;
+    M011Node *n;
 
     found = NULL;
+    /* An unread initialiser: it makes n a variable of its own (IDO gives it the first register). */
+    n = NULL;
+    /* No code: keeps *index in a0. */
     if (objs) {
     }
-    out = node;
     while (*index < count) {
         obj = objs[*index];
-        if (obj->behaviorId == 0x12 && path == ((M011Node *) obj->unk68)->path) {
-            *out = obj->unk68;
+        if (obj->behaviorId == 0x12 && path == (n = obj->unk68)->path) {
+            *node = n;
             found = obj;
         }
         (*index)++;
@@ -733,9 +727,5 @@ static Object *func_m011_01BD0(s32 path, s32 *index, s32 count, Object **objs, M
     }
     return found;
 }
-#else
-#undef func_m011_01BD0
-INCLUDE_ASM("asm/nonmatchings/modules/m011", func_m011_01BD0);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/modules/m011", bss);
