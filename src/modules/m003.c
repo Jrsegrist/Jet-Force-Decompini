@@ -6349,9 +6349,8 @@ extern void rl_m003_09680(void);
  * frame (thrown off as pieces), its hit points (hurt and death sounds, the death fall), then, alive, where it
  * heads, its turn, its animation and move, and its tilt from the change of speed.
  * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words), frame (0x168)
- * and stack slots, 96 rows. Both temporary queues follow the ROM's (tools/treg_queue.py: 0 divergences); what
- * is left is uopt's register for a few values (the member's word 0: ROM a2, here t1; sBody: t2, here a2; the
- * hit part's byte: a2, here v0; the last part loop's index: v0, here t1; unk30/unk32: a0/v1, here v1/a0).
+ * and stack slots, and every register; one row is left: in case 2/8 the ROM compares the state with 3 as
+ * `bne t3, a0` (the constant's register first), here `bne a0, t3`.
  * Faithful to the ROM (NOT PORTABLE where noted): a body part's thrown-off pieces read the hit's shooter even
  * when there is none.
  */
@@ -6501,7 +6500,8 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     break;
                 case 2:
                 case 8:
-                    if ((sHomeData->unk30 == 2 || sHomeData->unk30 == 3) &&
+                    /* (the state goes through `angle`, unset until the throw: the ROM's register for it) */
+                    if (((angle = sHomeData->unk30) == 2 || angle == 3) &&
                         (sHomeData->unk32 == 0xE || sHomeData->unk32 == 0xF || sHomeData->unk32 == 9 ||
                          sHomeData->unk32 == 0xA || sHomeData->unk32 == 0xB)) {
                         if (sMember->event != (s16) (e - sEvents)) {
@@ -6778,26 +6778,27 @@ void func_m003_10600(Object *obj, s32 updateRate) {
             if (func_m003_04260(0xA, 0xC, 0, 0, 0)) {
                 if (updateRate < 4) {
                     M003Shot0C flash;
-                    Object *o;
 
                     flash.objectID = 0x1B2;
                     flash.x = sObj->trans.x_position;
                     flash.y = sObj->trans.y_position + 50.0f;
                     flash.z = sObj->trans.z_position;
                     flash.unkB = 0x40;
-                    o = func_80005F14(&flash, 1);
-                    if (o != NULL) {
-                        o->level_entry = NULL;
-                        ((Object **) o)[0x8C / 4] = sObj;
+                    by = func_80005F14(&flash, 1); /* (through `by`, as the splash below: no word of its own) */
+                    if (by != NULL) {
+                        by->level_entry = NULL;
+                        ((Object **) by)[0x8C / 4] = sObj;
                     }
                 }
                 func_m003_04D08(0xD, 0x25, 0, 0);
                 sMember->unk0_8 = TRUE;
             }
         } else {
-            for (i = 0; i < sBody->numParts; i++) {
-                if (((M003Interact *) obj->interactObj)->part == sBody->parts[i].part) {
-                    sHitPart = i;
+            s32 j; /* (its own index: the ROM colours it apart from `i`, and the frame has its word here) */
+
+            for (j = 0; j < sBody->numParts; j++) {
+                if (((M003Interact *) obj->interactObj)->part == sBody->parts[j].part) {
+                    sHitPart = j;
                     sHitCount = 1;
                     break;
                 }
@@ -6861,10 +6862,12 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     sMember->unk55 = 1;
                 }
                 if (sMember->unk55 != 0) {
-                    if (0xFF - D_800FE9F8 * 2 < (sound = sMember->unk55)) {
+                    /* (the step in a variable, as the ROM's operand order shows; the parameter is dead by now) */
+                    updateRate = D_800FE9F8 * 2;
+                    if (0xFF - updateRate < (sound = sMember->unk55)) {
                         func_m003_09FF0(sObj);
                     } else {
-                        sMember->unk55 = sound + D_800FE9F8 * 2;
+                        sMember->unk55 = sound + updateRate;
                     }
                 }
                 if (((sHomeData->unk34 & 3) || sMember->unk0_26) && !sMember->unk0_25) {
@@ -6998,14 +7001,16 @@ void func_m003_10600(Object *obj, s32 updateRate) {
         sMember->unkE += func_m003_079D8(sMember->unk10 - sMember->unkC, 2.0f * sMember->unkE + sMember->unk4C, c);
         sMember->unkC += sMember->unkE * sUpdateRate * 0.5f;
     }
-    if (sMember->shotBy != 0) {
+    {
         Object *o = (Object *) sMember->shotBy;
 
-        turn = func_80049D80(sObj->trans.rotation.y_rotation,
-                             (s16) func_80049C84(sObj->trans.x_position - o->trans.x_position,
-                                                 sObj->trans.z_position - o->trans.z_position));
-    } else {
-        turn = 0;
+        if (o != NULL) {
+            turn = func_80049D80(sObj->trans.rotation.y_rotation,
+                                 (s16) func_80049C84(sObj->trans.x_position - o->trans.x_position,
+                                                     sObj->trans.z_position - o->trans.z_position));
+        } else {
+            turn = 0;
+        }
     }
     switch (sMember->unk4B) {
         case 1: {
@@ -7119,8 +7124,7 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     }
                 }
             } else {
-                if (sHomeData->unk30 == 3 || sHomeData->unk30 == 4 ||
-                    (sHomeData->unk30 == 1 && (sHomeData->flags & 0x40))) {
+                if ((angle = sHomeData->unk30) == 3 || angle == 4 || (angle == 1 && (sHomeData->flags & 0x40))) {
                     if (sHomeData->kind == 0x121) {
                         anim = 0xB;
                     } else if (troop_anim_pick(0xE, 1) == -1) {

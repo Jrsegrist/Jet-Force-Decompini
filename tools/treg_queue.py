@@ -27,8 +27,18 @@ follow the model; a divergence marked [ours is off the model here too] means lit
 marked [invisible in the ROM ...] was placed by inference: as1 folded that temporary away (sll+srl bit
 tests, a double mask, a forwarded load), so the cause is in that statement but maybe one temporary to
 the side. "pool" is the free list each side works with: if the two differ, uopt gave a variable a
-t-register on one side only, and that is the thing to fix. The pairing needs our code at (or within a
-word or two of) the ROM's length: on a body that is longer or shorter the list fills with noise.
+t-register on one side only, and that is the thing to fix. uopt's registers are found from evidence,
+printed after each one. Ours, in cc -S: a t-register whose life crosses a block boundary (a branch, a
+label, a call) holds a variable, unless every allocation of it sits at the head of the queue; "model's
+guess" marks one dropped only because the queue fits better without it. The ROM's: a t-register that
+stands, in the paired words, where ours has a variable ("as ours": the same uopt t-register; "our v0":
+a v/a register of ours that lives across blocks) at least as often as where ours has a temporary. (The
+ROM's own lives are no evidence: as1 forwards loads and splits macros across blocks.) No register is
+taken out of the ROM's pool on a guess. The pairing needs our code at (or within a word or two of) the
+ROM's length: on a body that is longer or shorter a warning is printed, the words are paired by
+mnemonic, fixed registers and stack offsets as well as can be done, and divergences near the words
+that have no partner mean little. `--trace L700:L716` selects the instructions of those C lines (cc -S
+is not in line order); `--trace 150:180` is a cc -S index range.
 
 What the kinds have meant so far (the C that fixed them):
   hidden 1-2     a no-op conversion the original had (an `(s16)` cast on a narrower store), a value
@@ -50,6 +60,7 @@ examples:
 Options --file/--asm/--module/--nm are ccs_side.py's. Scratch output: build/match/ccs_side-TAG/.
 """
 import argparse
+import bisect
 import difflib
 import os
 import re
@@ -65,6 +76,7 @@ FP_POOL = ["f4", "f6", "f8", "f10", "f16", "f18"]
 INPLACE = {"addu", "add", "subu", "sub", "and", "or", "xor", "nor", "sll", "srl", "sra", "mul", "slt", "sltu",
            "add.s", "sub.s", "mul.s", "div.s", "add.d", "sub.d", "mul.d", "div.d"}
 SCRATCH = re.compile(r"(trunc|round|ceil|floor)\.w\.[sd]")
+FIXED = {"r0", "r29", "r30", "r31"} | {"r%d" % k for k in range(16, 24)}
 
 
 class Temp:
@@ -125,6 +137,12 @@ def lives(seq, ops_of, pool):
                 live[d] = Temp(d, i)
                 out.append(live[d])
     return out
+
+
+def spans(t, cuts):
+    """a life over a block boundary (CUTS: the sorted indexes that start a block), or one used before any
+    definition: the register holds one of uopt's variables there, not a temporary"""
+    return (bool(t.uses) and t.uses[0] == t.start) or bisect.bisect(cuts, t.start) < bisect.bisect(cuts, t.end)
 
 
 def events(temps, rev, alloc_first):
@@ -260,22 +278,37 @@ def replay(ev, pool, given, look=8):
     return out
 
 
-def fit(temps, start, reg_of, keep, rev, af, strict=1):
-    """the free list ugen has (uopt's t-registers taken out of START), and the replay with it"""
-    pool = list(start)
+def fit(temps, full, cross, rev, af):
+    """our free list (FULL without uopt's t-registers) and the replay with it. The registers in CROSS have
+    a life over a block boundary: uopt's, unless every allocation of one sits at the head of the queue.
+    After that a register is dropped only when the queue fits clearly better without it (a guess)."""
+    def run(pool):
+        return replay(events([t for t in temps if t.reg in pool], rev, af), pool, lambda t: t.reg)
+
+    def offs(res):
+        return sum(1 for x in res if x[1] == "off")
+
+    pool = [r for r in full if r not in cross]
     while True:
-        res = replay(events([t for t in temps if keep(t, pool)], rev, af), pool, reg_of)
+        res = run(pool)
         good, bad = {}, {}
         for x in res:
-            if x[1] == "ok" or (x[1] == "romonly" and x[4] == 0):
+            if x[1] == "ok":
                 good[x[2]] = good.get(x[2], 0) + 1
-            elif x[1] in ("off", "romonly"):
+            elif x[1] == "off":
                 for rg in [x[2]] + x[3][:max(x[4], 0)]:
                     bad[rg] = bad.get(rg, 0) + 1
         worst = max(pool, key=lambda rg: bad.get(rg, 0) - good.get(rg, 0))
-        if bad.get(worst, 0) < 2 * strict or bad[worst] <= strict * good.get(worst, 0) or len(pool) < 3:
-            return pool, res
+        if bad.get(worst, 0) < 2 or bad[worst] <= good.get(worst, 0) or len(pool) < 3:
+            break
         pool.remove(worst)
+    for r in cross:
+        p2 = [x for x in full if x in pool or x == r]
+        res2 = run(p2)
+        mine = [x for x in res2 if x[2] == r]
+        if mine and all(x[1] == "ok" for x in mine) and offs(res2) <= offs(res):
+            pool, res = p2, res2
+    return pool, res
 
 
 def main():
@@ -291,8 +324,8 @@ def main():
                     "then one line each)")
     ap.add_argument("--brief", action="store_true", help="one line per divergence (for sweeps)")
     ap.add_argument("--context", type=int, default=6, help="cc -S instructions shown each side of a divergence")
-    ap.add_argument("--trace", metavar="A:B", help="also print every event between cc -S indexes (or C lines, "
-                    "with L: L6400:L6500) A and B with both queues")
+    ap.add_argument("--trace", metavar="A:B", help="also print every event with both queues for cc -S indexes A "
+                    "to B, or for the instructions of C lines A to B (with L: L6400:L6500)")
     ap.add_argument("--tag", default="treg", help="ccs_side's scratch directory tag")
     args = ap.parse_args()
 
@@ -324,7 +357,12 @@ def main():
     S.match_ccs(oins, oseg, S.map_segments(osigs, csigs), cins, cseg)
     S.rescue(oins, cins)
     o2r = {}
-    sm = difflib.SequenceMatcher(None, [x.mn for x in oins], [x.mn for x in rins], autojunk=False)
+    uneven = len(oins) != len(rins)
+
+    def sig(x):
+        # at another length the mnemonics alone pair runs of stores badly: add what as1 can't change
+        return (x.mn, x.sp_off, tuple(r for r in x.regs if r in FIXED)) if uneven else x.mn
+    sm = difflib.SequenceMatcher(None, [sig(x) for x in oins], [sig(x) for x in rins], autojunk=False)
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag in ("equal", "replace"):
             for k in range(min(i2 - i1, j2 - j1)):
@@ -348,9 +386,8 @@ def main():
             return None, None  # ccs_side matched a far word (as1's copy of a branch target): no evidence
         return o, rins[ri]
 
-    # the ROM's register for each of our temporaries, from the paired words
-    claimed = set()
-    for t in temps:
+    def rom_of(t):
+        """[(ROM word, ROM register)] standing where our life T has its register, from the paired words"""
         cand = []
         for i in [t.start] + t.uses:
             for tp in cins[i].tpls:
@@ -358,10 +395,16 @@ def main():
                 if o is None:
                     continue
                 hit = [k for k, x in enumerate(o.regs) if x == t.reg]
-                if (not hit and i == t.start and tp.primary and o.dest() is not None and o.dest() not in full
-                        and r_.dest() in full):
+                if (not hit and i == t.start and t.reg in full and tp.primary and o.dest() is not None
+                        and o.dest() not in full and r_.dest() in full):
                     hit = [o.regs.index(o.dest())]  # as1 retargeted ours; the ROM still shows a temporary
                 cand += [(r_.idx, r_.regs[k]) for k in hit]
+        return cand
+
+    # the ROM's register for each of our temporaries
+    claimed = set()
+    for t in temps:
+        cand = rom_of(t)
         for j in (t.start - 1, t.start - 2):
             # as1 folded the instruction before into this one (sll+srl, lbu+and 255): its word has our register
             if cand or j < 0 or t.reg in c_ops(cins[j])[0]:
@@ -375,15 +418,37 @@ def main():
             claimed |= {c for c in cand if c[1] == t.rom}
 
     # our side: the model's two free-order choices and uopt's registers, settled on our own code
+    ccut = sorted({c.idx for c in cins if c.labels} | {c.idx + 1 for c in cins if c.is_br()})
+    ocross = [r for r in full if any(t.reg == r and spans(t, ccut) for t in temps)]
     best = None
     for rev in (False, True):
         for af in (False, True):
-            opool, ours = fit(temps, full, lambda t: t.reg, lambda t, p: t.reg in p, rev, af)
+            opool, ours = fit(temps, full, ocross, rev, af)
             off = sum(1 for x in ours if x[1] == "off")
             if best is None or (off, -len(opool)) < best[0]:
                 best = ((off, -len(opool)), rev, af, opool, ours)
     (off, _), rev, af, opool, ours = best
     ourq = {id(x[0][2]): x for x in ours}
+
+    # the ROM's uopt registers: a t-register that stands where ours has a variable (one of our uopt
+    # t-registers, or a v/a register's life over a block boundary) more often than where ours has a
+    # temporary. The ROM's own lives are no evidence: as1 forwards loads and splits macros across blocks.
+    var, tmp, rvar = {}, {}, {}
+    for t in temps:
+        if t.rom in full:
+            d = tmp if t.reg in opool else var
+            d[t.rom] = d.get(t.rom, 0) + 1
+            if t.reg not in opool:
+                rvar.setdefault(t.rom, "as ours" if t.rom == t.reg else "our " + S.rname(t.reg))
+    for t in lives(cins, c_ops, ["f0", "f2", "f12", "f14"] if args.fp else ["r%d" % k for k in range(2, 8)]):
+        got = [c[1] for c in rom_of(t)] if t.uses and t.uses[0] != t.start and spans(t, ccut) else []
+        r = max(got, key=got.count) if got else None
+        if r in full and got.count(r) > 1:
+            var[r] = var.get(r, 0) + 1
+            rvar.setdefault(r, "our " + S.rname(t.reg))
+    rvar = {r: why for r, why in rvar.items() if var[r] >= tmp.get(r, 0)}
+    rpool = [r for r in full if r not in rvar]
+    rlives = lives(rins, m_ops, full)
 
     # temporaries only the ROM shows, placed by the cc -S index of the paired word
     key, last = [], 0
@@ -393,11 +458,11 @@ def main():
             last = oins[o].ccs.ci.idx
         key.append(last)
     extra = []
-    for rt in lives(rins, m_ops, full):
+    for rt in rlives:
         o = r2o.get(rt.start)
         if rins[rt.start].mn == "cfc1" or any((ri, rt.reg) in claimed for ri in [rt.start] + rt.uses):
             continue
-        if rt.reg not in opool or (o is not None and oins[o].mn == rins[rt.start].mn and oins[o].dest() in full):
+        if rt.reg not in rpool or (o is not None and oins[o].mn == rins[rt.start].mn and oins[o].dest() in full):
             continue  # a uopt register; or ours has a temporary in that word too (as1's copy of a branch target)
         near = [t for t in temps if t.rom is None and t.reg in opool and abs(t.start - key[rt.start]) <= 4]
         if near:  # an invisible temporary of ours stands there: the ROM shows its register
@@ -410,8 +475,8 @@ def main():
 
     for t in temps:
         t.rom_only = t.reg not in opool
-    rpool, rom = fit(temps + extra, full, lambda t: t.rom if t.rom or t.reg in opool else "-",
-                     lambda t, p: t.reg in opool or t.rom in p, rev, af, strict=4)
+    rom = replay(events([t for t in temps + extra if t.reg in opool or t.rom in rpool], rev, af), rpool,
+                 lambda t: t.rom if t.rom or t.reg in opool else "-")
     div = [x for x in rom if x[1] in ("off", "none", "romonly")]
 
     def nm(regs):
@@ -438,10 +503,15 @@ def main():
                                                                     len(cins)))
     if words:
         print(words.group(0).rstrip())
-    print("   pool (ours): %s%s" % (nm(opool), "".join("; uopt has " + nm(x) for x in [
+    if uneven:
+        print("   WARNING: our code is %d words, the ROM's %d: the pairing may be unreliable. Divergences near "
+              "words with no partner mean little; bring the body to the ROM's length first." % (len(oins), len(rins)))
+    print("   pool (ours): %s%s" % (nm(opool), "".join("; uopt has " + ", ".join(
+        "%s (%s)" % (S.rname(r), "crosses blocks" if r in ocross else "model's guess") for r in x) for x in [
         [x for x in full if x not in opool]] if x)))
-    print("   pool (ROM):  %s%s" % (nm(rpool), "  <== NOT OURS: uopt's use of the t-registers differs"
-                                    if rpool != opool else ""))
+    print("   pool (ROM):  %s%s%s" % (nm(rpool), "".join("; uopt has " + ", ".join(
+        "%s (%s)" % (S.rname(r), rvar[r]) for r in x) for x in [[x for x in full if x in rvar]] if x),
+        "  <== NOT OURS: uopt's use of the t-registers differs" if rpool != opool else ""))
     print("   model check (ours): %d allocations, %d off the FIFO model; frees %s the allocation, operands %s" % (
         len(ours), off, "after" if af else "before", "right to left" if rev else "left to right"))
     print("   ROM replay: %d allocations seen in the ROM, %d predicted (invisible), %d divergences (%s)" % (
@@ -511,16 +581,16 @@ def main():
 
     if args.trace:
         a, b = args.trace.split(":")
-
-        def bound(s, first):
-            if s[:1] != "L":
-                return int(s)
-            hit = [c.idx for c in cins if c.line == int(s[1:])]
-            return (min(hit) if first else max(hit)) if hit else 0
-        a, b = bound(a, True), bound(b, False)
+        if a[:1] == "L":  # by C line: cc -S is not in line order, so select, don't span
+            sel = [c.idx for c in cins if c.line and int(a[1:]) <= c.line <= int(b.lstrip("L"))]
+        else:
+            sel = list(range(int(a), min(int(b) + 1, len(cins))))
         rq = {id(x[0][2]): x for x in rom}
-        print("-- trace cc -S %d..%d (allocations: ours [queue before] | ROM [queue before])" % (a, b))
-        for j in range(a, min(b + 1, len(cins))):
+        print("-- trace %s: %d cc -S instructions (allocations: ours [queue before] | ROM [queue before])" % (
+            args.trace, len(sel)))
+        for k, j in enumerate(sel):
+            if k and j != sel[k - 1] + 1:
+                print("        ...")
             print(row(j))
             for t in temps + extra:
                 mo, ro = ourq.get(id(t)), rq.get(id(t))
