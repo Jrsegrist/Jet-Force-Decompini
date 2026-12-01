@@ -170,15 +170,14 @@ extern s32 D_800A6520;
  * the crash screen, 1 a memory dump at an address edited digit by digit (with its module and offset),
  * 2-4 the faulted thread's saved stack, 5 a memory pool's slots, and the pages after that the log. Hangs
  * unless the RDRAM and CIC checks passed and debug mode is on.
- * NON_MATCHING: at the ROM's length and frame (472 words, 0xA8), 26 aligned rows differ: the mode
- * global's reset (the ROM stores through the address register of its increment, and frees that
- * statement's two temporaries the other way round, which swaps t4/t5 in the slot tag code), the
- * placement of the constant 25 and lastPage's first store, and the digit loop's shift.
+ * NON_MATCHING: at the ROM's length and frame (472 words, 0xA8), 12 aligned rows differ, in two places:
+ * the slot tag (the ROM takes value's mask temporary first and frees it after kind's: t4/t5 swapped,
+ * and its shift is scheduled first) and the digit loop (the ROM shifts x right after the call).
  */
 void func_80066EB0(OSThread *thread) {
-    s32 page = 0;
-    s32 redraw = TRUE;
-    s32 lastPage = -1;
+    s32 page;
+    s32 redraw;
+    s32 lastPage;
     s32 scroll;
     s32 numPages;
     s32 buttons;
@@ -196,10 +195,12 @@ void func_80066EB0(OSThread *thread) {
     s32 kind;
     u32 tag;
 
+    lastPage = -1;
+    page = 0;
+    redraw = TRUE;
     if (!D_800A3320 || osCicId != 6105) {
         while (TRUE) {}
     }
-    scroll = 0;
     if (!gLogWrapped) {
         numPages = gLogLine / 20;
         if (gLogLine % 20) {
@@ -209,6 +210,7 @@ void func_80066EB0(OSThread *thread) {
         numPages = 25;
     }
     numPages += 5;
+    scroll = 0;
     region = 0;
     if (fb_mode()) {
         D_800A651C = 1;
@@ -299,11 +301,11 @@ void func_80066EB0(OSThread *thread) {
             }
         }
         if (buttons & 0x10) {
-            redraw = TRUE;
             D_800A651C++;
             if (D_800A651C >= 3) {
                 D_800A651C = 0;
             }
+            redraw = TRUE;
         }
         if (lastPage != page || redraw) {
             switch (page) {
