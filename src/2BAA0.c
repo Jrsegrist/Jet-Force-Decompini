@@ -111,18 +111,23 @@ typedef struct Racer {
     /* 0x0FC */ s32 unkFC;
     /* 0x100 */ u8 pad100[0x104 - 0x100];
     /* 0x104 */ s16 unk104; // the chase camera's yaw
-    /* 0x106 */ u8 pad106[0x10A - 0x106];
-    /* 0x10A */ s16 unk10A;
-    /* 0x10C */ u8 pad10C;
+    /* 0x106 */ s16 unk106; // last frame's unk11C (func_8002CF6C)
+    /* 0x108 */ u8 unk108;  // set while the player keeps turning: the camera's side offset eases out
+    /* 0x109 */ u8 unk109;  // frames until unk108 changes
+    /* 0x10A */ s16 unk10A; // the camera's turn around the player (+-0x2000, buttons 1 and 2)
+    /* 0x10C */ u8 unk10C;  // the turn eases back to 0
     /* 0x10D */ u8 unk10D;
     /* 0x10E */ s16 unk10E; // a countdown; while 0 the enemy modules are told where the player is
-    /* 0x110 */ u8 pad110[0x11C - 0x110];
+    /* 0x110 */ f32 unk110; // 0..1 by the camera's distance (func_8002CF6C)
+    /* 0x114 */ f32 unk114;
+    /* 0x118 */ f32 unk118; // the camera target's side offset (+-50)
     /* 0x11C */ s16 unk11C;
     /* 0x11E */ u8 pad11E[0x122 - 0x11E];
     /* 0x122 */ s16 unk122;
     /* 0x124 */ u8 pad124[2];
     /* 0x126 */ s16 unk126;
-    /* 0x128 */ u8 pad128[0x12E - 0x128];
+    /* 0x128 */ s16 unk128;
+    /* 0x12A */ u8 pad12A[0x12E - 0x12A];
     /* 0x12E */ s8 breathTimer;
     /* 0x12F */ u8 breathNow;
     /* 0x130 */ f32 breathPhase;
@@ -133,7 +138,8 @@ typedef struct Racer {
     /* 0x13F */ u8 unk13F;
     /* 0x140 */ u8 pad140[0x149 - 0x140];
     /* 0x149 */ s8 unk149; // frames of push
-    /* 0x14A */ u8 pad14A[0x14C - 0x14A];
+    /* 0x14A */ s8 unk14A;
+    /* 0x14B */ u8 pad14B;
     /* 0x14C */ f32 segStart[3]; // a segment in the platform's local space, and the position along it
     /* 0x158 */ f32 segEnd[3];
     /* 0x164 */ f32 segT;
@@ -160,7 +166,7 @@ typedef struct Racer {
     /* 0x199 */ u8 pad199[0x19C - 0x199];
     /* 0x19C */ s8 unk19C;
     /* 0x19D */ u8 unk19D;
-    /* 0x19E */ u8 pad19E;
+    /* 0x19E */ u8 unk19E;
     /* 0x19F */ u8 unk19F;
     /* 0x1A0 */ u8 *unk1A0; // an object (weapon 12's)
     /* 0x1A4 */ s32 unk1A4;
@@ -189,7 +195,7 @@ typedef struct Racer {
     /* 0x1F8 */ s8 unk1F8;
     /* 0x1F9 */ u8 unk1F9;
     /* 0x1FA */ u8 unk1FA;
-    /* 0x1FB */ u8 pad1FB;
+    /* 0x1FB */ u8 unk1FB;
     /* 0x1FC */ s16 unk1FC;
     /* 0x1FE */ s16 unk1FE; // what module 0xB's call returned (func_80032A48)
     /* 0x200 */ s32 unk200;
@@ -210,7 +216,8 @@ typedef struct Racer {
     /* 0x524 */ f32 prevPos[3];
     /* 0x530 */ s8 numPoints;
     /* 0x531 */ u8 pointMask;
-/* 0x532 */ u8 pad532[0x536 - 0x532];
+    /* 0x532 */ u8 unk532; // a mask of the pose's byte 5
+    /* 0x533 */ u8 pad533[0x536 - 0x533];
     /* 0x536 */ s16 unk536;
     /* 0x538 */ s8 unk538;
     /* 0x539 */ u8 pad539;
@@ -238,7 +245,9 @@ typedef struct Racer {
     /* 0x578 */ s8 unk578;
     /* 0x579 */ s8 unk579;
     /* 0x57A */ u8 unk57A;
-    /* 0x57B */ u8 pad57B[0x585 - 0x57B];
+    /* 0x57B */ u8 pad57B;
+    /* 0x57C */ f32 unk57C; // a height (the camera looks down to it while the player is above)
+    /* 0x580 */ u8 pad580[0x585 - 0x580];
     /* 0x585 */ u8 unk585;
     /* 0x586 */ s16 unk586; // three values that decay to 0 (copied to the character record's unkC)
     /* 0x588 */ s16 unk588;
@@ -915,7 +924,7 @@ s32 func_8001A218(f32 x, f32 z, f32 bottom, f32 top, f32 radius, s32 arg5, s32 a
 /* JFG: move pos to where the track stops the way from `from` (passing through objects 0x30/0x31 once), then out
    of the floors and ceilings around it; on a clear way also not below its starting height. The int copies of x
    and z are unused (the target keeps only their rounding-mode switches). */
-void func_8002CC70(f32 *from, f32 *pos, UNUSED s32 arg2) {
+void func_8002CC70(f32 *from, f32 *pos, UNUSED f32 arg2) {
     f32 **p;
     TrackHit2BAA0 hit;
     s32 i;
@@ -992,7 +1001,407 @@ void func_8002CC70(f32 *from, f32 *pos, UNUSED s32 arg2) {
 INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002CC70);
 #endif
 
+u8 options_player_toggle_get(s32 player);
+u8 func_800446E4(void);
+void func_8002CC70(f32 *from, f32 *pos, f32 arg2);
+void player_zone_offset_update(s32 player, f32 *z, f32 *x, s32 *hasPos, f32 *pos, s32 *keep, s32 ease, s32 updateRate);
+s32 move_object(u8 *obj, f32 xPos, f32 yPos, f32 zPos);
+extern f32 D_800A2CCC[];
+extern f32 D_800A2CF0[]; /* the fifth and sixth camera records */
+extern f32 D_800A2D14[];
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: 23 words, all one stack slot: (s32) updateRate is kept at 0x3C around the calls (target 0x40: the
+   target has one temporary word fewer above it and one more below). ROM length, frame, every other slot and every
+   register. Checked equal to the ROM by simulation. */
+/**
+ * JFG: the player's normal camera (the last case of player_camera_update).
+ * - Buttons 1 and 2 turn it around the player (racer 0x10A, +-0x2000); the turn eases back while the player moves,
+ *   while button 0x10 is held or during the aim lock.
+ * - The zone track's blends ease by the player's state: [1] a scale by state 0x568, [2] the aim lock, [3] racer 0x14A,
+ *   [4] racer 0x19E, [6] racer 0x1FB; they mix the six 9-float camera records (0x800A2C60...) into `cam`: a target
+ *   offset (0..2), the distance behind (3), the height (4) and four ease rates (5..8).
+ * - The camera's yaw (racer 0x104) eases to behind the player (plus the turn), or stays on the line from the player
+ *   to the camera while nothing drives it; the eye is put `back` behind and `up` above the player (with the zone's
+ *   offsets, or at the zone's fixed position), then kept clear of the level (one camera) or on the nearer of the
+ *   floors around it (two cameras), and the camera eases to it.
+ * - The camera then turns to look at the target offset, shifted sideways (racer 0x118) while the player is not
+ *   turning and lowered towards racer 0x57C by blend [5]; closer than 32 units it is moved away from the player.
+ */
+void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
+    s32 rate;
+    s32 i;
+    s32 apart;
+    s32 hasPos;
+    s32 held;
+    s32 lock;
+    s32 keep;
+    s32 n;
+    s16 angle;
+    s16 turned;
+    f32 edge;
+    f32 wide;
+    f32 dist;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 back;
+    f32 up;
+    f32 t;
+    f32 t2;
+    f32 off[3];
+    f32 pos[3];
+    f32 cam[9];
+    f32 ease; /* an ease rate; a floor's height in the two-camera part */
+    f32 above;
+    f32 below;
+    s16 yaw;
+    s16 pitch;
+    UNUSED s32 pad;
+    f32 **heights;
+    ZoneTrack *track;
+
+    if (racer->unk568 == 2 && (racer->velX < -0.5f || 0.5f < racer->velX)) {
+        racer->unk10C = 1;
+    } else if (racer->velX < -0.75f || 0.75f < racer->velX) {
+        racer->unk10C = 1;
+    }
+    turned = 0;
+    held = gPlayerButtonsHeld & 0x10;
+    lock = racer->flags.aimLock;
+    if (options_player_toggle_get(racer->player)) {
+        lock = 0;
+    }
+    if (lock != 0 || held != 0) {
+        racer->unk10C = 1;
+    } else if (gPlayerButtonsHeld & 1) {
+        racer->unk10A -= (s32) updateRate << 8;
+        turned = 1;
+        racer->unk10C = 0;
+    } else if (gPlayerButtonsHeld & 2) {
+        racer->unk10A += (s32) updateRate << 8;
+        turned = 1;
+        racer->unk10C = 0;
+    }
+    rate = updateRate;
+    if (racer->unk10A > 0x2000) {
+        racer->unk10A = 0x2000;
+    }
+    if (racer->unk10A < -0x2000) {
+        racer->unk10A = -0x2000;
+    }
+    if (racer->unk10C) {
+        if (held != 0) {
+            racer->unk10A *= 0.8f;
+        } else {
+            racer->unk10A *= 0.95f;
+        }
+        if (racer->unk10A > -0x200 && racer->unk10A < 0x200) {
+            racer->unk10A = 0;
+        }
+    }
+    track = &D_800F6E58[racer->player & 3];
+    if (racer->pose[5] & racer->unk532) {
+        track->unk10[5] = 1.0f;
+    }
+    t = 1.0f;
+    t2 = 1.0f;
+    if (racer->unk568 == 2 || racer->unk568 == 10) {
+        track->unk10[1] = track->unk10[1] + (0.35f - track->unk10[1]) * (1.0f - func_80049BEC(0.95f, rate));
+    } else if (racer->unk568 == 1 || (racer->unk568 == 2 && racer->character != 2)) {
+        track->unk10[1] = track->unk10[1] + (0.6f - track->unk10[1]) * (1.0f - func_80049BEC(0.95f, rate));
+    } else {
+        track->unk10[1] = track->unk10[1] + (1.0f - track->unk10[1]) * (1.0f - func_80049BEC(0.875f, rate));
+    }
+    if (racer->unk574) {
+        t = 1.0f - func_80049BEC(0.98f, rate);
+    }
+    if (lock == 0 || racer->unk568 == 6 || racer->unk568 == 7 || racer->unk568 == 8) {
+        track->unk10[2] += (0.0f - track->unk10[2]) * t;
+        if (track->unk10[2] < 0.05f) {
+            track->unk10[2] = 0.0f;
+        }
+    } else {
+        track->unk10[2] += (1.0f - track->unk10[2]) * t;
+    }
+    if (racer->unk14A == 0) {
+        track->unk10[3] = track->unk10[3] + (0.0f - track->unk10[3]) * (1.0f - func_80049BEC(0.875f, rate));
+        if (track->unk10[3] < 0.01f) {
+            track->unk10[3] = 0.0f;
+        }
+    } else {
+        track->unk10[3] = track->unk10[3] + (1.0f - track->unk10[3]) * (1.0f - func_80049BEC(0.95f, rate));
+    }
+    if (racer->unk19E == 0) {
+        track->unk10[4] = track->unk10[4] + (0.0f - track->unk10[4]) * (1.0f - func_80049BEC(0.97f, rate));
+        if (track->unk10[4] < 0.01f) {
+            track->unk10[4] = 0.0f;
+        }
+    } else {
+        track->unk10[4] = track->unk10[4] + (1.0f - track->unk10[4]) * (1.0f - func_80049BEC(0.98f, rate));
+    }
+    if (racer->unk1FB == 0) {
+        track->unk10[6] = track->unk10[6] + (0.0f - track->unk10[6]) * (1.0f - func_80049BEC(0.97f, rate));
+        if (track->unk10[6] < 0.01f) {
+            track->unk10[6] = 0.0f;
+        }
+    } else {
+        track->unk10[6] = track->unk10[6] + (1.0f - track->unk10[6]) * (1.0f - func_80049BEC(0.98f, rate));
+    }
+    func_8002F450(racer->character, track->unk10[1]);
+    *(f32 *) ((u8 *) cam_get_active_camera() + 0x2C) = (1.0f - track->unk10[3]) * track->unk10[2] * 8.0f + 52.0f;
+    for (i = 0; i < 9; i++) {
+        cam[i] = D_800A2C60[i];
+    }
+    if (0.0f != track->unk10[2]) {
+        for (i = 0; i < 9; i++) {
+            cam[i] += (D_800A2C84[i] - cam[i]) * track->unk10[2];
+        }
+    }
+    if (0.0f != track->unk10[3]) {
+        for (i = 0; i < 9; i++) {
+            cam[i] += (D_800A2CCC[i] - cam[i]) * track->unk10[3];
+        }
+    }
+    if (0.0f != track->unk10[4]) {
+        for (i = 0; i < 9; i++) {
+            cam[i] += (D_800A2CF0[i] - cam[i]) * track->unk10[4];
+        }
+    }
+    if (0.0f != track->unk10[6]) {
+        for (i = 0; i < 9; i++) {
+            cam[i] += (D_800A2D14[i] - cam[i]) * track->unk10[6];
+        }
+    }
+    dx = PLAYERCAM->position[0] - *(f32 *) (obj + 0xC);
+    dz = PLAYERCAM->position[2] - *(f32 *) (obj + 0x14);
+    dist = sqrtf(dx * dx + dz * dz);
+    if (240.0f < dist) {
+        edge = 1.0f;
+        wide = 1.0f;
+    } else if (220.0f < dist) {
+        edge = 1.0f;
+        wide = (dist - 220.0f) / 20.0f;
+    } else if (200.0f < dist) {
+        edge = (dist - 200.0f) / 20.0f;
+        wide = 0.0f;
+    } else if (115.0f < dist) {
+        edge = 0.0f;
+        wide = 0.0f;
+    } else if (85.0f < dist) {
+        edge = (dist - 115.0f) / -30.0f;
+        wide = 0.0f;
+    } else {
+        edge = 1.0f;
+        wide = 0.0f;
+    }
+    racer->unk110 += (edge - racer->unk110) * (1.0f - func_80049BEC(0.75f, rate));
+    racer->unk114 += (wide - racer->unk114) * (1.0f - func_80049BEC(0.75f, rate));
+    up = cam[4];
+    back = cam[3];
+    player_zone_offset_update(racer->player, &back, &up, &hasPos, pos, &keep, racer->unk574, rate);
+    if (racer->squashTimer) {
+        pos[0] = PLAYERCAM->position[0];
+        pos[1] = PLAYERCAM->position[1];
+        pos[2] = PLAYERCAM->position[2];
+        hasPos = 1;
+    }
+    if (held != 0 || lock != 0 || !racer->unk574 || 0.05f < racer->unk114 || 0.0f != track->unk10[3] ||
+        racer->unk568 == 6 || racer->unk568 == 7 || racer->unk568 == 8 || racer->unk568 == 12 ||
+        ((racer->unk10A != 0 || turned != 0) && keep != 0 && !racer->unk10C)) {
+        if (held != 0 && lock == 0) {
+            ease = 0.125f;
+        } else {
+            ease = cam[5];
+        }
+        if (racer->unk574) {
+            t = 1.0f - func_80049BEC(1.0f - ease, rate);
+        }
+        if ((racer->character & 3) == 3) {
+            angle = 0x8000 - racer->unk128;
+        } else {
+            angle = 0x8000 - *(s16 *) obj;
+        }
+        if (keep != 0) {
+            angle += racer->unk10A;
+        }
+        racer->unk104 = angle_lerp(racer->unk104, angle, t);
+    } else {
+        racer->unk104 = 0x8000 - func_80049C84(dx, dz);
+    }
+    if (hasPos == 0) {
+        if (0.0f != track->unk10[2] || (turned != 0 && keep != 0)) {
+            up += (cam[4] - up) * track->unk10[2];
+            back = cam[3];
+        } else {
+            ease = func_80049BEC(1.0f - racer->unk110, rate);
+            dist += (cam[3] - dist) * (1.0f - ease);
+            back = track->unk10[0] * dist;
+        }
+        pos[0] = *(f32 *) (obj + 0xC) + func_80049C34(racer->unk104) * back;
+        pos[1] = *(f32 *) (obj + 0x10) + up;
+        pos[2] = *(f32 *) (obj + 0x14) - func_80049C30(racer->unk104) * back;
+    }
+    if (racer->unk568 == 8 || (racer->unk568 == 3 && 0.0f == track->unk10[2])) {
+        if (racer->unk57C < *(f32 *) (obj + 0x10)) {
+            pos[1] += racer->unk57C - *(f32 *) (obj + 0x10);
+        }
+    }
+    PLAYERCAM->unk49 = func_800446E4() + 1;
+    if (PLAYERCAM->unk49 == 1 && hasPos == 0) {
+        off[0] = 0.0f;
+        off[2] = 0.0f;
+        off[1] = 40.0f;
+        func_800496B0(1, (s16 *) obj, off, (u8 *) off);
+        off[0] += *(f32 *) (obj + 0xC);
+        off[1] += *(f32 *) (obj + 0x10);
+        off[2] += *(f32 *) (obj + 0x14);
+        if (racer->unk568 == 8 || racer->unk568 == 6 || racer->unk568 == 7) {
+            off[1] += 60.0f;
+        } else if (racer->unk1FB) {
+            off[1] = *(f32 *) (obj + 0x10);
+        }
+        func_8002CC70(off, pos, up);
+    } else if (PLAYERCAM->unk49 == 2 && hasPos == 0) {
+        apart = 0;
+        n = func_8001A218(pos[0], pos[2], -32000.0f, 32000.0f, 16.0f, 0xC00, 0, &heights);
+        if (n > 0) {
+            above = 32767.0f;
+            for (i = 0; i < n - 1 && pos[1] < *heights[i]; i++) {}
+            if (i > 0) {
+                above = pos[1] - *heights[i];
+                if (above < 0.0f) {
+                    above = -above;
+                }
+                i--;
+            }
+            below = pos[1] - *heights[i];
+            if (below < 0.0f) {
+                below = -below;
+            }
+            if (below < above) {
+                if (128.0f < below) {
+                    apart = 1;
+                }
+                pos[1] = *heights[i] + up;
+            } else {
+                if (128.0f < above) {
+                    apart = 1;
+                }
+                pos[1] = *heights[i + 1] + up; /* the floor above (the ROM reads it even when there is none) */
+            }
+        }
+        if (racer->unk574) {
+            t = 1.0f - func_80049BEC(0.95f, rate);
+        }
+        if (apart != 0) {
+            track->unk10[0] += (0.15f - track->unk10[0]) * t;
+        } else {
+            track->unk10[0] += (1.0f - track->unk10[0]) * t;
+        }
+    }
+    ease = cam[8];
+    if (racer->unk574) {
+        t = 1.0f - func_80049BEC(1.0f - ease, rate);
+    }
+    PLAYERCAM->position[0] = PLAYERCAM->position[0] + (pos[0] - PLAYERCAM->position[0]) * t;
+    PLAYERCAM->position[1] = PLAYERCAM->position[1] + (pos[1] - PLAYERCAM->position[1]) * t;
+    PLAYERCAM->position[2] = PLAYERCAM->position[2] + (pos[2] - PLAYERCAM->position[2]) * t;
+    PLAYERCAM->prevPosition[0] = PLAYERCAM->position[0];
+    PLAYERCAM->prevPosition[1] = PLAYERCAM->position[1];
+    PLAYERCAM->prevPosition[2] = PLAYERCAM->position[2];
+    yaw = racer->unk11C;
+    angle = yaw - racer->unk106;
+    if (angle < 0) {
+        angle = -angle;
+    }
+    if (racer->unk108) {
+        if (angle < 0x500) {
+            racer->unk109--;
+        } else {
+            racer->unk109 = 5;
+        }
+        if (racer->unk109 == 0) {
+            racer->unk108 = 0;
+        }
+    } else {
+        if (angle > 0x680) {
+            racer->unk109--;
+        } else {
+            racer->unk109 = 5;
+        }
+        if (racer->unk109 == 0) {
+            racer->unk108 = 1;
+        }
+    }
+    racer->unk106 = yaw;
+    if (racer->unk108 || lock != 0 || racer->unk568 == 10) {
+        if (racer->unk574) {
+            t = 1.0f - func_80049BEC(0.75f, rate);
+        }
+        racer->unk118 *= t;
+    } else {
+        if (racer->unk574) {
+            t = 1.0f - func_80049BEC(0.995f, rate);
+        }
+        if (racer->unk569) {
+            racer->unk118 += (50.0f - racer->unk118) * t;
+        } else {
+            racer->unk118 += (-50.0f - racer->unk118) * t;
+        }
+    }
+    dx = PLAYERCAM->position[0] - *(f32 *) (obj + 0xC);
+    dz = PLAYERCAM->position[2] - *(f32 *) (obj + 0x14);
+    dist = sqrtf(dx * dx + dz * dz);
+    if (dist < 90.0f) {
+        edge = 0.0f;
+    } else if (dist < 140.0f) {
+        edge = (dist - 90.0f) / 50.0f;
+    } else {
+        edge = 1.0f;
+    }
+    off[0] = cam[0];
+    off[1] = cam[1];
+    off[2] = cam[2] + racer->unk118 * edge;
+    func_800496B0(1, (s16 *) obj, off, (u8 *) off);
+    dx = PLAYERCAM->position[0] - (*(f32 *) (obj + 0xC) + off[0]);
+    dy = PLAYERCAM->position[1] - (*(f32 *) (obj + 0x10) + off[1]);
+    dz = PLAYERCAM->position[2] - (*(f32 *) (obj + 0x14) + off[2]);
+    if (!(racer->pose[5] & racer->unk532) && 0.0f == track->unk10[3] && 0.0f == track->unk10[2] &&
+        racer->unk568 != 4 && racer->unk57C < *(f32 *) (obj + 0x10) &&
+        *(f32 *) (obj + 0x10) - racer->unk57C < 108.0f) {
+        track->unk10[5] += (1.0f - track->unk10[5]) * (1.0f - func_80049BEC(0.95f, rate));
+    } else {
+        track->unk10[5] *= func_80049BEC(0.95f, rate);
+    }
+    dy += (*(f32 *) (obj + 0x10) - racer->unk57C) * track->unk10[5];
+    yaw = 0x8000 - func_80049C84(dx, dz);
+    pitch = func_80049C84(dy, sqrtf(dx * dx + dz * dz));
+    ease = cam[6];
+    if (racer->unk574) {
+        t = 1.0f - func_80049BEC(1.0f - ease, rate);
+        ease = cam[7];
+        t2 = 1.0f - func_80049BEC(1.0f - ease, rate);
+    }
+    PLAYERCAM->rotation[0] = angle_lerp(PLAYERCAM->rotation[0], yaw, t);
+    PLAYERCAM->rotation[1] = angle_lerp(PLAYERCAM->rotation[1], pitch, t2);
+    PLAYERCAM->rotation[2] = angle_lerp(PLAYERCAM->rotation[2], 0, t);
+    dx = *(f32 *) (obj + 0xC) - PLAYERCAM->position[0];
+    dz = *(f32 *) (obj + 0x14) - PLAYERCAM->position[2];
+    back = dx * dx + dz * dz;
+    sqrtf(back);
+    if (back < 1024.0f) {
+        if (back != 0.0f) {
+            back = 32.0f / sqrtf(back) - 1.0f;
+            dx *= back;
+            dz *= back;
+        }
+        move_object(obj, dx, 0.0f, dz);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002CF6C);
+#endif
 
 /* JFG: an overhead player camera: buttons 8/4 lower/raise the height level at 0x3D (0..80), the camera follows the
    object's x and z and eases its y towards 512 * (level + 40) / 40 above the object, looking straight down. */
