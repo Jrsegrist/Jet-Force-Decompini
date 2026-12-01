@@ -2770,23 +2770,27 @@ void func_80054530_pf(void *arg0, f32 arg1);
  * held object, the module objects and light that follow the player, and the record's health and counters.
  * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). */
 void func_80032A48(u8 *obj, s32 updateRate) {
+    /* (declared in the order of the ROM's stack words: entry 0x80, chr 0x78, held 0x70, light 0x60, settings 0x58,
+     * level 0x54, ratio 0x44; the others stay in registers) */
     Racer *racer;
-    u8 *entry;
-    CharSave2B *chr;
-    u8 *held;
-    u8 *light;
-    GameSave2B *settings;
-    s32 level;
-    f32 ratio;
     s32 n;
-    CharSave2B *save;
-    PlayerInteract2B *interact;
-    PlayerHitSet2B *set;
-    s16 health;
+    UNUSED s32 pad1;
+    u8 *entry;
+    UNUSED s32 pad2;
+    CharSave2B *chr;
+    UNUSED s32 pad3;
+    u8 *held;
     s32 weapon;
     u8 *model;
+    PlayerInteract2B *interact;
+    u8 *light;
     f32 rate;
+    GameSave2B *settings;
+    s32 level;
     f32 decay;
+    PlayerHitSet2B *set;
+    s16 health;
+    f32 ratio;
 
     settings = get_settings();
     racer = *(Racer **) (obj + 0x68);
@@ -2822,7 +2826,8 @@ void func_80032A48(u8 *obj, s32 updateRate) {
                 level |= entry[0xB] << 8;
             }
             if ((s8) entry[0x14] != -1) {
-                save = &settings->chars[settings->slot & 3];
+                CharSave2B *save = &settings->chars[settings->slot & 3]; // block-scoped: the ROM spills it below
+
                 if (save->worlds & (1 << (s8) entry[0x14])) {
                     save->worlds |= 1 << leveltable_world(save->level);
                     level_goto(0, 0, 0, 0x11, 1, 1);
