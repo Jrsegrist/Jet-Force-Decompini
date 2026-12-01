@@ -169,6 +169,10 @@ extern s32 D_800A6520;
  * the crash screen, 1 a memory dump at an address edited digit by digit (with its module and offset),
  * 2-4 the faulted thread's saved stack, 5 a memory pool's slots, and the pages after that the log. Hangs
  * unless the RDRAM and CIC checks passed and debug mode is on.
+ * The slot's kind is read before value is stored: value's address is taken (for the symbol lookup), so the
+ * store may alias slot->colourTag and the compiler keeps the two reads in this order.
+ * NOT PORTABLE: a console debug screen. It dumps RDRAM by raw address (the address is kept in a u32 and
+ * edited as a number) and prints pointers with %08x.
  */
 void func_80066EB0(OSThread *thread) {
     s32 page;
