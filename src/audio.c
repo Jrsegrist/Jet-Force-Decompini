@@ -598,8 +598,9 @@ void sound_pan_set(SoundHandle soundHandle, u32 pan) {
  * Updates the pitch of the given sound mask.
  * Official name: amSndSetPitchDirect
  */
-void sound_pitch_set(SoundHandle soundHandle, u32 pitch) {
-    u32 *pitchAddr = &pitch;
+void sound_pitch_set(SoundHandle soundHandle, f32 pitch) {
+    /* the event takes the float's bits (as DKR) */
+    u32 *pitchAddr = (u32 *) &pitch;
     if (soundHandle != NULL) {
         sndp_set_param(soundHandle, AL_SNDP_PITCH_EVT, *pitchAddr);
     }
