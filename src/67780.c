@@ -170,15 +170,14 @@ extern s32 D_800A6520;
  * the crash screen, 1 a memory dump at an address edited digit by digit (with its module and offset),
  * 2-4 the faulted thread's saved stack, 5 a memory pool's slots, and the pages after that the log. Hangs
  * unless the RDRAM and CIC checks passed and debug mode is on.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (472 words, 0xA8), 74
- * aligned rows differ: t-register numbering in the address edit and the page-5 key tests, the row
- * position `(y + 3) * 8` (the ROM adds first and keeps a copy), the slot tag's shift order, and a few
- * hoisted constants (25, 5, the a0 of the default case).
+ * NON_MATCHING: at the ROM's length and frame (472 words, 0xA8), 12 aligned rows differ, in two places:
+ * the slot tag (the ROM takes value's mask temporary first and frees it after kind's: t4/t5 swapped,
+ * and its shift is scheduled first) and the digit loop (the ROM shifts x right after the call).
  */
 void func_80066EB0(OSThread *thread) {
-    s32 page = 0;
-    s32 redraw = TRUE;
-    s32 lastPage = -1;
+    s32 page;
+    s32 redraw;
+    s32 lastPage;
     s32 scroll;
     s32 numPages;
     s32 buttons;
@@ -196,10 +195,12 @@ void func_80066EB0(OSThread *thread) {
     s32 kind;
     u32 tag;
 
+    lastPage = -1;
+    page = 0;
+    redraw = TRUE;
     if (!D_800A3320 || osCicId != 6105) {
         while (TRUE) {}
     }
-    scroll = 0;
     if (!gLogWrapped) {
         numPages = gLogLine / 20;
         if (gLogLine % 20) {
@@ -209,6 +210,7 @@ void func_80066EB0(OSThread *thread) {
         numPages = 25;
     }
     numPages += 5;
+    scroll = 0;
     region = 0;
     if (fb_mode()) {
         D_800A651C = 1;
@@ -258,11 +260,12 @@ void func_80066EB0(OSThread *thread) {
                 redraw = TRUE;
                 // only the digit under the cursor changes (no carry); kept in RDRAM
                 if (buttons & 8) {
-                    value = address + (1 << (digit * 4));
+                    value = (s32) address + (1 << (digit * 4));
                 } else {
                     value = address - (1 << (digit * 4));
                 }
-                value = (value & (0xF << (digit * 4))) | (address & ~(0xF << (digit * 4)));
+                value &= 0xF << (digit * 4);
+                value |= address & ~(0xF << (digit * 4));
                 if ((u32) value >= 0x803FFF60) {
                     value = 0x803FFF60;
                 }
@@ -298,11 +301,11 @@ void func_80066EB0(OSThread *thread) {
             }
         }
         if (buttons & 0x10) {
-            redraw = TRUE;
             D_800A651C++;
             if (D_800A651C >= 3) {
                 D_800A651C = 0;
             }
+            redraw = TRUE;
         }
         if (lastPage != page || redraw) {
             switch (page) {
@@ -335,7 +338,7 @@ void func_80066EB0(OSThread *thread) {
                         y = 20;
                         do {
                             p--;
-                            epc_printf(x, (y + 3) * 8, "%08x:%08x", p, *p);
+                            epc_printf(x, (y + 3) << 3, "%08x:%08x", p, *p);
                             if (page == 1 && y == 1) {
                                 y = 0;
                             }
@@ -385,9 +388,9 @@ void func_80066EB0(OSThread *thread) {
                     redraw = FALSE;
                     break;
                 default:
+                    log_show((page - 4) * 20);
                     lastPage = page;
                     redraw = FALSE;
-                    log_show((page - 4) * 20);
                     break;
             }
             if (page == 1) {
