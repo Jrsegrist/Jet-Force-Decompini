@@ -1279,26 +1279,21 @@ extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */
 extern s32 anim_path_free_slot(void);                   /* a free D_801045B0 slot, or -1 */
 extern M003AnimPath *anim_path_for_obj(Object *obj);  /* the path an object is on */
 extern void anim_path_spawn_object(u8 index);
-s32 func_m003_061FC(void);
+static s32 func_m003_061FC(void);
 
-#ifdef NON_MATCHING
 /*
  * A troop with no path group takes a free one: a new path of its own, four nodes long (in sGroupPaths), copied
  * from the leader's path and looping, whose object becomes the leader.
- * NON_MATCHING: ROM length and frame, 52 aligned diffs. The ROM computes the group's g * 4 in a t-register
- * (t6, first), multiplies that by the node size for the nodes address and copies it into g's s6; with
- * `&sGroupPaths[g * 4]` ours kept the g * 4 in a1 (88 diffs). `sGroupPaths + g * 4` stops that (IDO folds the
- * address to g * 176 instead), which leaves the t-registers of the copy loop right; what is left is the address
- * set-up, the s-register order (ROM: nodes s4, the 3 s5, g s6) and one temp word above the (u8) index's spill
- * (0x40 here, 0x44 in the ROM). `g *= 4` first gives the ROM's t6 shape but 8 bytes more frame.
+ * (Matched in round 76. There is no variable for the group's first node: the frame has seven named locals, the
+ * `i--` copy's word and the (u8) index. The first node's address is written out where it is needed, the walking
+ * node is set from it before the path's fields are copied, and g is the group's first node index from the start.)
  */
 static void func_m003_01EB8(void) {
     s32 index;
     M003AnimPath *src;
     M003AnimPath *path;
-    M003PathNode *nodes;
-    M003PathNode *node;
     s32 g;
+    M003PathNode *node;
     M003PathNode *from;
     s32 i;
 
@@ -1310,7 +1305,8 @@ static void func_m003_01EB8(void) {
         src = anim_path_for_obj(sHomeData->leader);
         if (src != NULL) {
             path = D_801045B0[index];
-            g = sHomeData->group;
+            g = sHomeData->group * 4;
+            node = &sGroupPaths[g];
             path->unk0 = src->unk0;
             path->unk1 = src->unk1;
             path->unk2 = 0x53;
@@ -1321,15 +1317,12 @@ static void func_m003_01EB8(void) {
             path->unkC = src->unkC;
             path->unk10 = src->unk10;
             path->unk14 = src->unk14;
-            nodes = sGroupPaths + g * 4;
-            g *= 4;
-            path->numNodes = 4;
-            path->flags = 0x80;
-            path->curNode = nodes;
-            path->nodes = nodes;
             path->unk15 = src->unk15;
+            path->flags = 0x80;
+            path->numNodes = 4;
+            path->curNode = node;
+            path->nodes = node;
             path->unk1C = 0.0f;
-            node = nodes;
             anim_path_spawn_object(index);
             from = src->curNode;
             i = 3;
@@ -1348,7 +1341,7 @@ static void func_m003_01EB8(void) {
                 node->unk18[2] = from->unk18[2];
                 node->junction = from->junction;
                 node->unk20 = from->unk20;
-                node->prev = (i == 3) ? &nodes[3] : node - 1;
+                node->prev = (i == 3) ? &sGroupPaths[g + 3] : node - 1;
                 if (i == 0) {
                     node->next = &sGroupPaths[g];
                 } else {
@@ -1360,18 +1353,12 @@ static void func_m003_01EB8(void) {
             path->obj->trans.flags |= 0x400;
             sGroupNodes[sHomeData->group] = from;
             anim_path_enable_run(index);
-            if (g) {} /* g is always set here: no code, it only moves g down the s-registers */
             sHomeData->leader = path->obj;
             sHomeData->unk79 = 1;
             path->curNode = path->nodes->next;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m003", func_m003_01EB8);
-extern void rl_m003_01EB8(void);
-#define func_m003_01EB8 rl_m003_01EB8
-#endif
 
 /*
  * A troop on a path group follows the group's path: when the path's current node has moved on from the one
@@ -2984,7 +2971,7 @@ centre:
  * The first path group no troop home uses, or -1. (The search starts from the count left by the loop,
  * -1, as the original does.) Called from 01EB8.
  */
-s32 func_m003_061FC(void) {
+static s32 func_m003_061FC(void) {
     s32 count;
     Object **homes;
     s32 used;
