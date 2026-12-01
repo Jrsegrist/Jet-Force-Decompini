@@ -1951,9 +1951,6 @@ typedef struct SweepHit {
     /* 0x27 */ u8 unk27;
 } SweepHit;
 
-#ifdef NON_MATCHING
-/* NON_MATCHING (33 words, from 116, after the empty ifs on always-set values below): the target copies flags to $s0 (in the delay slot of the first branch) and takes the 0x40 test
-   from that copy, which also moves the hit-field stores after the float stores; IDO propagates my copies away */
 void track_edges_build(void);
 void func_800805F4(void);
 // the callee reads flags as u16 (lhu), but a u16 parameter here makes this caller mask the argument (126 words)
@@ -1963,19 +1960,21 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags);
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags);
 
 /* JFG: sweep a sphere from `from` to `to` against objects and the level (and, with flag 0x10, the extra tests),
- * repeating while something is hit (up to 6 times; then `to` goes back to `from`); flag 0x40: test once. */
+ * repeating while something is hit (up to 6 times; then `to` goes back to `from`); flag 0x40: test once.
+ * The tests get the flags through a u32 copy (the same value, 0-0xFFFF): that copy is the ROM's second register. */
 s32 func_80016208(void *obj, f32 *from, f32 *to, f32 radius, u16 flags, SweepHit *hit) {
     s32 found;
     s32 result;
     s32 tries;
     s32 once;
     s32 extra;
+    u32 testFlags;
 
+    testFlags = flags;
     extra = flags & 0x10;
     if (extra) {
         track_edges_build();
         func_800805F4();
-        if (extra) {}
     }
     hit->obj = NULL;
     hit->unk25 = 0;
@@ -1985,6 +1984,7 @@ s32 func_80016208(void *obj, f32 *from, f32 *to, f32 radius, u16 flags, SweepHit
     hit->normal[0] = 0.0f;
     hit->normal[1] = 0.0f;
     hit->normal[2] = 0.0f;
+    hit->unk1C = 1024000000.0f;
     once = flags & 0x40;
     result = 0;
     tries = 0;
@@ -1992,24 +1992,23 @@ s32 func_80016208(void *obj, f32 *from, f32 *to, f32 radius, u16 flags, SweepHit
     hit->unk20 = 0;
     hit->unk26 = 0;
     hit->unk27 = 0;
-    hit->unk1C = 1024000000.0f;
     found = TRUE;
     while (found && !once) {
         found = FALSE;
-        if (func_8007F280(obj, from, to, hit, radius, flags, radius)) {
+        if (func_8007F280(obj, from, to, hit, radius, testFlags, radius)) {
             found = TRUE;
             result = TRUE;
         }
-        if (func_80017094(from, to, hit, radius, flags, radius)) {
+        if (func_80017094(from, to, hit, radius, testFlags, radius)) {
             found = TRUE;
             result = TRUE;
         }
         if (extra) {
-            if (func_8007FC0C(from, to, hit, radius, flags)) {
+            if (func_8007FC0C(from, to, hit, radius, testFlags)) {
                 found = TRUE;
                 result = TRUE;
             }
-            if (func_80017794(from, to, hit, radius, flags)) {
+            if (func_80017794(from, to, hit, radius, testFlags)) {
                 found = TRUE;
                 result = TRUE;
             }
@@ -2026,12 +2025,8 @@ s32 func_80016208(void *obj, f32 *from, f32 *to, f32 radius, u16 flags, SweepHit
             }
         }
     }
-    if (obj) {}
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/12D50", func_80016208);
-#endif
 
 #ifdef NON_MATCHING
 void track_edges_build(void);

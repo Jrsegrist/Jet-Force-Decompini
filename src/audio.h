@@ -57,7 +57,7 @@ void music_jingle_volume_set(u8 arg0);
 void music_jingle_pan_set(ALPan pan);
 u32 music_jingle_playing(void);
 u16 sound_count(void);
-void sound_pitch_set(SoundHandle soundHandle, u32 pitch);
+void sound_pitch_set(SoundHandle soundHandle, f32 pitch);
 void sound_table_properties(SoundData **table, s32 *size, s32 *count);
 u8 sound_is_looped(u16 soundID);
 void music_sequence_start(u8 seqID, ALCSPlayer *seqPlayer);
