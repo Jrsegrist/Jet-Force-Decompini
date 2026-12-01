@@ -6090,12 +6090,12 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
     if (chr[0x70] == 0 && character_has_item(racer->player, racer->character, 0x12)) {
         flag = 1;
     }
-    o = (AimObject *) racer->unk1A4; // the target kept from the last frame
-    if (o != NULL) {
-        hit = o->hit;
-        racer->unk1A4 = 0;
+    if (racer->unk1A4 != 0) {
+        o = (AimObject *) racer->unk1A4; // the target kept from the last frame
         yawLimit = lockYawRange * 182.0444f;
         pitchLimit = lockPitchRange * 182.0444f;
+        hit = o->hit;
+        racer->unk1A4 = 0;
         if (o->behaviourID == 0x9B && flag) {
             yawLimit = 0x2AAA;
             pitchLimit = 0x3800;
@@ -6146,7 +6146,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                             dx = x - parts[b].x;
                             dz = z - parts[b].z;
                             dist = parts[b].y - y;
-                            racer->unk1CC = func_80049C84(dist, sqrtf(dx * dx + dz * dz));
+                            d = sqrtf(dx * dx + dz * dz);
+                            racer->unk1CC = func_80049C84(dist, d);
                             racer->unk1CA = func_80049C84(dx, dz);
                         }
                     }
@@ -6181,7 +6182,7 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                 racer->flags.aimLock = 10;
                 yaw = func_80049C84(dx, dz) - obj->yaw;
                 if (-yawLimit < yaw && yaw < yawLimit) {
-                    dy = hit->y - y;
+                    (&dy)[0] = hit->y - y; // kept in its stack word across sqrtf, as the ROM has it
                     d = sqrtf(dist);
                     pitch = func_80049C84(dy, d) - obj->pitch;
                     if (-pitchLimit < pitch && pitch < pitchLimit) {
@@ -6235,7 +6236,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
             dx = x - parts[b].x;
             dz = z - parts[b].z;
             dist = parts[b].y - y;
-            racer->unk1CC = func_80049C84(dist, sqrtf(dx * dx + dz * dz));
+            d = sqrtf(dx * dx + dz * dz);
+            racer->unk1CC = func_80049C84(dist, d);
             racer->unk1CA = func_80049C84(dx, dz);
         }
     }
@@ -6254,7 +6256,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
     }
     if (racer->unk50C != 0 && character_module_handler_call((u8 *) obj, (u8 *) racer) &&
         racer->flags.aimLock != 0 && lockLeft == 0 && racer->lockSound == NULL) {
-        sound_play(func_80048E2C(0, 1) + 0x1E4, &racer->lockSound);
+        total = func_80048E2C(0, 1) + 0x1E4;
+        sound_play(total, &racer->lockSound);
     }
     player_items_unlink(racer);
 }
