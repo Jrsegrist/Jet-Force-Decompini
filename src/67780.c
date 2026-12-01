@@ -164,15 +164,11 @@ extern s32 D_800A32D0; // debug mode (toggled by a button sequence)
 extern s32 D_800A651C;
 extern s32 D_800A6520;
 
-#ifdef NON_MATCHING
 /*
  * JFG: the debug crash screen's page loop (the L/R-style buttons 0x8000/0x4000 turn the page): page 0 is
  * the crash screen, 1 a memory dump at an address edited digit by digit (with its module and offset),
  * 2-4 the faulted thread's saved stack, 5 a memory pool's slots, and the pages after that the log. Hangs
  * unless the RDRAM and CIC checks passed and debug mode is on.
- * NON_MATCHING: at the ROM's length and frame (472 words, 0xA8), 12 aligned rows differ, in two places:
- * the slot tag (the ROM takes value's mask temporary first and frees it after kind's: t4/t5 swapped,
- * and its shift is scheduled first) and the digit loop (the ROM shifts x right after the call).
  */
 void func_80066EB0(OSThread *thread) {
     s32 page;
@@ -193,7 +189,6 @@ void func_80066EB0(OSThread *thread) {
     s32 region;
     MemoryPoolSlot *slot;
     s32 kind;
-    u32 tag;
 
     lastPage = -1;
     page = 0;
@@ -365,9 +360,8 @@ void func_80066EB0(OSThread *thread) {
                     do {
                         if (slot->flags != 0) {
                             if (i >= scroll && i < scroll + 18) {
-                                tag = slot->colourTag;
-                                value = tag & 0xFFFFFF;
-                                kind = (tag >> 24) & 0xFF;
+                                kind = (slot->colourTag >> 24) & 0xFF;
+                                value = slot->colourTag & 0xFFFFFF;
                                 if (kind == 0xFF) {
                                     epc_printf(32, y, "Texture %d", value);
                                 } else if (kind == 0xFE) {
@@ -400,13 +394,15 @@ void func_80066EB0(OSThread *thread) {
                     D_800A6520 = 0;
                 }
                 x = address;
-                for (y = 0; y < 8; y++) {
+                y = 0;
+                while (y < 8) {
                     if (y == digit) {
                         D_800A6520 = 1;
                     }
                     epc_printf(76 - y * 8, 32, "%1x", x & 0xF);
                     D_800A6520 = 0;
                     x >>= 4;
+                    y++;
                 }
             }
             if (!gLogWrapped) {
@@ -420,9 +416,6 @@ void func_80066EB0(OSThread *thread) {
         osWritebackDCacheAll();
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/67780", func_80066EB0);
-#endif
 
 void epc_clear_framebuffer(void);
 void epc_printf(s32 arg0, s32 x, const char *format, ...);
