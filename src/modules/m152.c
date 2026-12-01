@@ -103,9 +103,9 @@ static Object *sPlayer;
 #define sReachBlendSpeed B.reachBlendSpeed
 
 /*
- * NON_MATCHING: func_m152_004AC and func_m152_00B8C are not matched yet (see the notes at them).
- * The module has no .data of its own: the ROM's 0x10 bytes after .text are the .rodata floats, so
- * there is no data INCLUDE_ASM; func_m152_004AC keeps its floats in ro/.
+ * NON_MATCHING: func_m152_00B8C is not matched yet (see the note at it).
+ * The module has no .data of its own: the ROM's 0x10 bytes after .text are func_m152_004AC's .rodata
+ * floats, so there is no data INCLUDE_ASM.
  */
 void func_m152_00000(Object *obj, M152Chain *chain, s32 index, f32 *outX, f32 *outY, f32 *outZ) {
     f32 radius;
@@ -168,10 +168,14 @@ void func_m152_00228(Object *obj, M152Chain *chain, s32 index, f32 *outX, f32 *o
     *outZ = obj->trans.z_position + dz * (index / (f32) 8);
 }
 
-#ifdef NON_MATCHING
-/* 1 aligned diff: the first case's dead loop-counter copy is in v1 where the ROM has v0. The original
-   tests n != 0 before each j loop (beq n, zero) although n is the constant 8: an empty `if (n) {}` after
-   each `j = n;` keeps that test (16 -> 1 aligned diffs; the two `if (obj) {}` it used before are gone). */
+/*
+ * The hydra's update: the chains' points (five chains of eight) from the idle sway (reach mode 1), the reach
+ * towards the player (3) or a blend of the two (2), then each point's radius ripple and hit sphere.
+ * (The original tests n != 0 before each j loop (beq n, zero) although n is the constant 8: an empty
+ * `if (n) {}` after each `j = n;` keeps that test. The clamped turn time is held in n before n gets its 8, and
+ * the first case's loop keeps its counter's old value in t: IDO gives every `x--` test of the function one
+ * shared copy, and the ROM's first case has a copy of its own.)
+ */
 void func_m152_004AC(Object *obj) {
     M152Hydra *hydra;
     M152HitSphere *sphere;
@@ -242,8 +246,8 @@ void func_m152_004AC(Object *obj) {
             break;
     }
     sRippleAngle -= D_800FE9F8 * 522;
-    t = (sTurnTime < 0xFFFF) ? sTurnTime : 0xFFFF;
-    sTurnAngle = func_m152_00E34(sTurnFrom, sTurnTo, t);
+    n = (sTurnTime < 0xFFFF) ? sTurnTime : 0xFFFF;
+    sTurnAngle = func_m152_00E34(sTurnFrom, sTurnTo, n);
     sTurnTime += sTurnRate * D_800FE9F8;
     if (sTurnTime + sTurnRate * D_800FE9F8 > 100000) {
         sTurnFrom = sTurnAngle;
@@ -266,12 +270,17 @@ void func_m152_004AC(Object *obj) {
             case 1:
                 j = n;
                 if (n) {}
-                while (j--) {
-                    func_m152_00000(obj, chain, n - j, &x, &y, &z);
-                    p[0] = x;
-                    p[1] = y;
-                    p[2] = z;
-                    p += 4;
+                /* (`while (j--)` with the old count held in t) */
+                if (j--) {
+                    do {
+                        func_m152_00000(obj, chain, n - j, &x, &y, &z);
+                        p[0] = x;
+                        p[1] = y;
+                        p[2] = z;
+                        p += 4;
+                        t = j;
+                        j--;
+                    } while (t);
                 }
                 break;
             case 2:
@@ -317,6 +326,7 @@ void func_m152_004AC(Object *obj) {
     }
 }
 
+#ifdef NON_MATCHING
 /* Differs only in the render loop: the original keeps the chain array's address in s6 (set before
    the loop, then base + chain * 0x90 + point * 0x10) and the hoisted arguments in s3-s5 in a
    different order; IDO rebuilds the address in the loop here. `if (arg4) {}` at the top takes it
@@ -386,8 +396,6 @@ void func_m152_00B8C(Object *obj, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
     }
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/modules/m152/ro", func_m152_004AC);
-
 INCLUDE_ASM("asm/nonmatchings/modules/m152", func_m152_00B8C);
 #endif
 
