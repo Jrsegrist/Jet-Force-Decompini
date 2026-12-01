@@ -2393,14 +2393,18 @@ extern u16 D_800A6B40[]; // JFG: the debug font's glyphs, as offsets into D_800A
  * shaded block (8-11, 15), 4-7 a marker shape from a table (mirrored by flag 0x40), 12/13 a thick line
  * (func_8006DB6C), 14 a number (frame_number_draw). Flag 0x10 draws in red, 0x20 doubles the green, 0x80 dims it.
  * The texts use the last line's colour doubled, in a 6-row font of digits and a few letters.
- * NON_MATCHING: a first body written from the ROM (IDO -O2), verified against it by simulation: 793 of 794 words,
- * frame 0xF0 against 0xE0 (the declared slots down to start in the ROM's order; more temporaries below). The
- * marker offset casts stride to s32 for the port, where the ROM multiplies unsigned (the same 32-bit address).
+ * NON_MATCHING: written from the ROM (IDO -O2) and verified against it by simulation: 793 of 794 words, the ROM's
+ * frame (0xE0) and every stack slot; about 226 aligned rows differ. The ROM's frame has 12 words for the
+ * register-only locals, so some carry two values (a, i, prev and base below; which ones the original shared is a
+ * guess that keeps the code the same). Left: the ROM reloads entry from its stack word in type 2 (ours keeps it
+ * in t1 one block longer, which shifts the later temporaries by one); the ROM stores the text's first character
+ * and reloads it at the loop top; statement order at the two loop ends. The marker offset is cast to s32 for the
+ * port, where the ROM multiplies unsigned (the same 32-bit address).
  */
 void func_8006E188(void) {
     s32 rows;
     s32 acc;
-    s32 prev;
+    s32 prev; // the stepped line's last whole minor coordinate; first, whether the entry is type 13
     s32 slope;
     s32 n;
     s32 dy;
@@ -2410,248 +2414,248 @@ void func_8006E188(void) {
     u32 height;
     s32 count;
     s32 dx;
-    s32 adx;
-    s32 ady;
+    s32 a; // the entry's flags, then |dx| (stepped line) or a marker point's x offset
+    s32 b; // |dy| (stepped line) or a marker point's y offset
     s32 step;
     ScreenLine *entry;
     DebugText *text;
-    u16 *q;
+    u16 *pixel;
     s8 *pat;
     u8 *p;
     u8 ch;
     u8 gw;
-    s32 flags;
-    s32 type;
-    s32 x;
-    s32 u;
-    u16 *start;
-    u16 *pixel;
     s8 red;
     s8 green;
+    s32 i; // the line's type; in the texts, the columns left in a glyph row
+    s32 x;
+    s32 u;
     u8 *glyph;
-    s32 cols;
-    s32 shift;
+    u16 *base; // the row above or below (type 3), or a glyph's first pixel
+    u8 shift;
 
     fb_size(&width, &height);
+    stride = width;
     D_80103B90 ^= 1;
-    count = D_80103B80[D_80103B90];
     entry = D_80102DC0[D_80103B90];
+    count = D_80103B80[D_80103B90];
     red = 0;
     green = 8;
-    stride = width;
     for (; count != 0; count--, entry++) {
-        flags = entry->flags;
-        type = flags & 0xF;
-        if (type == 14) {
-            frame_number_draw(entry->x, entry->u, entry->y, entry->v, flags & 0x10);
-            continue;
-        }
-        if (type == 13 || type == 12) {
-            func_8006DB6C(D_800FECB0, entry->x, entry->u, entry->y, entry->v, type == 13);
-            continue;
-        }
-        u = entry->u;
-        x = entry->x;
-        pat = NULL;
-        red = 0;
-        green = 8;
-        pixel = D_800FECB0 + u * stride + x;
-        if (flags & 0x10) {
-            red = 0x18;
-            green = 0;
-        }
-        if (flags & 0x20) {
-            green <<= 1;
-        } else if (flags & 0x80) {
-            green = 6;
-        }
-        switch (type) {
-            case 3:
-            case 8:
-            case 9:
-            case 10:
-            case 11:
-            case 15:
-                dx = x - entry->y;
-                dy = u - entry->v;
-                prev = -1;
-                if (dx < 0) {
-                    adx = -dx;
+        a = entry->flags;
+        i = a & 0xF;
+        if (i == 14) {
+            frame_number_draw(entry->x, entry->u, entry->y, entry->v, a & 0x10);
+        } else {
+            prev = i == 13;
+            if (prev || i == 12) {
+                func_8006DB6C(D_800FECB0, entry->x, entry->u, entry->y, entry->v, prev);
+            } else {
+                u = entry->u;
+                x = entry->x;
+                pat = NULL;
+                pixel = D_800FECB0 + u * stride + x;
+                if (a & 0x10) {
+                    red = 0x18;
+                    green = 0;
                 } else {
-                    adx = dx;
+                    red = 0;
+                    green = 8;
                 }
-                if (dy < 0) {
-                    ady = -dy;
-                } else {
-                    ady = dy;
+                if (a & 0x20) {
+                    green <<= 1;
+                } else if (a & 0x80) {
+                    green = 6;
                 }
-                if (ady < adx) {
-                    slope = (dy << 16) / adx;
-                    n = adx;
-                    acc = u << 16;
-                    step = -1;
-                    if (dx < 0) {
-                        step = 1;
-                    }
-                    if (dy < 0) {
-                        minor = stride;
-                    } else {
-                        minor = -stride;
-                    }
-                } else {
-                    slope = (dx << 16) / ady;
-                    n = ady;
-                    acc = x << 16;
-                    step = -stride;
-                    if (dy < 0) {
-                        step = stride;
-                    }
-                    if (dx < 0) {
-                        minor = 1;
-                    } else {
-                        minor = -1;
-                    }
-                }
-                while (n--) {
-                    switch (entry->flags & 0xF) {
-                        case 3:
-                            q = pixel - stride;
-                            rgba5551_brighten_rg(q - 1, red, green);
-                            rgba5551_brighten_rg(q, red * 2, green * 2);
-                            rgba5551_brighten_rg(q + 1, red, green);
-                            rgba5551_brighten_rg(pixel - 1, red * 2, green * 2);
-                            rgba5551_brighten_rg(pixel, red * 4, green * 4);
-                            rgba5551_brighten_rg(pixel + 1, red * 2, green * 2);
-                            q = pixel + stride;
-                            rgba5551_brighten_rg(q - 1, red, green);
-                            rgba5551_brighten_rg(q, red * 2, green * 2);
-                            rgba5551_brighten_rg(q + 1, red, green);
-                            break;
-                        case 8:
-                            rgba5551_brighten_rg(pixel - stride, 0, 16);
-                            rgba5551_brighten_rg(pixel - 1, 0, 16);
-                            rgba5551_brighten_rg(pixel, 0, 16);
-                            rgba5551_brighten_rg(pixel + 1, 0, 16);
-                            rgba5551_add_clamped(pixel + stride, 16, 16, 16);
-                            break;
-                        case 9:
-                            rgba5551_brighten_rg(pixel - stride, 0, 16);
-                            rgba5551_brighten_rg(pixel - 1, 0, 16);
-                            rgba5551_brighten_rg(pixel, 0, 16);
-                            rgba5551_brighten_rg(pixel + 1, 0, 16);
-                            rgba5551_add_clamped(pixel + stride, -16, -16, -16);
-                            break;
-                        case 10:
-                            rgba5551_brighten_rg(pixel - stride, 16, 0);
-                            rgba5551_brighten_rg(pixel - 1, 16, 0);
-                            rgba5551_brighten_rg(pixel, 16, 0);
-                            rgba5551_brighten_rg(pixel + 1, 16, 0);
-                            rgba5551_add_clamped(pixel + stride, 16, 16, 16);
-                            break;
-                        case 11:
-                            rgba5551_brighten_rg(pixel - stride, 16, 0);
-                            rgba5551_brighten_rg(pixel - 1, 16, 0);
-                            rgba5551_brighten_rg(pixel, 16, 0);
-                            rgba5551_brighten_rg(pixel + 1, 16, 0);
-                            rgba5551_add_clamped(pixel + stride, -16, -16, -16);
-                            break;
-                        case 15:
-                            rgba5551_add_clamped(pixel - stride, 0, 0, 16);
-                            rgba5551_add_clamped(pixel - 1, 0, 0, 16);
-                            rgba5551_add_clamped(pixel, 0, 0, 16);
-                            rgba5551_add_clamped(pixel + 1, 0, 0, 16);
-                            rgba5551_add_clamped(pixel + stride, 16, 16, 16);
-                            break;
-                    }
-                    acc += slope;
-                    pixel += step;
-                    if (prev != acc >> 16) {
-                        prev = acc >> 16;
-                        pixel += minor;
-                    }
-                }
-                break;
-            case 2:
-                if (x < entry->y) {
-                    n = entry->y - x;
-                    step = 1;
-                } else {
-                    n = x - entry->y;
-                    step = -1;
-                }
-                step += (u < entry->v) ? (s32) stride : -(s32) stride;
-                while (n--) {
-                    if (pixel < D_800FECB0) {
+                switch (i) {
+                    case 3:
+                    case 8:
+                    case 9:
+                    case 10:
+                    case 11:
+                    case 15:
+                        dx = x - entry->y;
+                        dy = u - entry->v;
+                        prev = -1;
+                        if (dx < 0) {
+                            a = -dx;
+                        } else {
+                            a = dx;
+                        }
+                        if (dy < 0) {
+                            b = -dy;
+                        } else {
+                            b = dy;
+                        }
+                        if (b < a) {
+                            n = a;
+                            acc = u << 16;
+                            slope = (dy << 16) / a;
+                            if (dx < 0) {
+                                step = 1;
+                            } else {
+                                step = -1;
+                            }
+                            if (dy < 0) {
+                                minor = stride;
+                            } else {
+                                minor = -stride;
+                            }
+                        } else {
+                            n = b;
+                            acc = x << 16;
+                            slope = (dx << 16) / b;
+                            if (dy < 0) {
+                                step = stride;
+                            } else {
+                                step = -stride;
+                            }
+                            if (dx < 0) {
+                                minor = 1;
+                            } else {
+                                minor = -1;
+                            }
+                        }
+                        while (n--) {
+                            switch (entry->flags & 0xF) {
+                                case 3:
+                                    base = pixel - stride;
+                                    rgba5551_brighten_rg(base - 1, red, green);
+                                    rgba5551_brighten_rg(base, red * 2, green * 2);
+                                    rgba5551_brighten_rg(base + 1, red, green);
+                                    rgba5551_brighten_rg(pixel - 1, red * 2, green * 2);
+                                    rgba5551_brighten_rg(pixel, red * 4, green * 4);
+                                    rgba5551_brighten_rg(pixel + 1, red * 2, green * 2);
+                                    base = pixel + stride;
+                                    rgba5551_brighten_rg(base - 1, red, green);
+                                    rgba5551_brighten_rg(base, red * 2, green * 2);
+                                    rgba5551_brighten_rg(base + 1, red, green);
+                                    break;
+                                case 8:
+                                    rgba5551_brighten_rg(pixel - stride, 0, 16);
+                                    rgba5551_brighten_rg(pixel - 1, 0, 16);
+                                    rgba5551_brighten_rg(pixel, 0, 16);
+                                    rgba5551_brighten_rg(pixel + 1, 0, 16);
+                                    rgba5551_add_clamped(pixel + stride, 16, 16, 16);
+                                    break;
+                                case 9:
+                                    rgba5551_brighten_rg(pixel - stride, 0, 16);
+                                    rgba5551_brighten_rg(pixel - 1, 0, 16);
+                                    rgba5551_brighten_rg(pixel, 0, 16);
+                                    rgba5551_brighten_rg(pixel + 1, 0, 16);
+                                    rgba5551_add_clamped(pixel + stride, -16, -16, -16);
+                                    break;
+                                case 10:
+                                    rgba5551_brighten_rg(pixel - stride, 16, 0);
+                                    rgba5551_brighten_rg(pixel - 1, 16, 0);
+                                    rgba5551_brighten_rg(pixel, 16, 0);
+                                    rgba5551_brighten_rg(pixel + 1, 16, 0);
+                                    rgba5551_add_clamped(pixel + stride, 16, 16, 16);
+                                    break;
+                                case 11:
+                                    rgba5551_brighten_rg(pixel - stride, 16, 0);
+                                    rgba5551_brighten_rg(pixel - 1, 16, 0);
+                                    rgba5551_brighten_rg(pixel, 16, 0);
+                                    rgba5551_brighten_rg(pixel + 1, 16, 0);
+                                    rgba5551_add_clamped(pixel + stride, -16, -16, -16);
+                                    break;
+                                case 15:
+                                    rgba5551_add_clamped(pixel - stride, 0, 0, 16);
+                                    rgba5551_add_clamped(pixel - 1, 0, 0, 16);
+                                    rgba5551_add_clamped(pixel, 0, 0, 16);
+                                    rgba5551_add_clamped(pixel + 1, 0, 0, 16);
+                                    rgba5551_add_clamped(pixel + stride, 16, 16, 16);
+                                    break;
+                            }
+                            acc += slope;
+                            pixel += step;
+                            if (prev != acc >> 16) {
+                                prev = acc >> 16;
+                                pixel += minor;
+                            }
+                        }
                         break;
-                    }
-                    rgba5551_brighten_rg(pixel, red, green);
-                    pixel += step;
+                    case 2:
+                        if (x < entry->y) {
+                            n = entry->y - x;
+                            step = 1;
+                        } else {
+                            n = x - entry->y;
+                            step = -1;
+                        }
+                        step += (u < entry->v) ? (s32) stride : -(s32) stride;
+                        while (n--) {
+                            if (pixel < D_800FECB0) {
+                                break;
+                            }
+                            rgba5551_brighten_rg(pixel, red, green);
+                            pixel += step;
+                        }
+                        break;
+                    case 1:
+                        n = entry->y - x + 1;
+                        while (n--) {
+                            rgba5551_brighten_rg(pixel - stride, red, green);
+                            rgba5551_brighten_rg(pixel, red, green);
+                            rgba5551_brighten_rg(pixel + stride, red, green);
+                            pixel++;
+                        }
+                        break;
+                    case 4:
+                        n = 18;
+                        pat = D_800A6968;
+                        break;
+                    case 5:
+                        n = 16;
+                        pat = D_800A698C;
+                        break;
+                    case 6:
+                        n = 15;
+                        pat = D_800A69AC;
+                        break;
+                    case 7:
+                        n = 15;
+                        pat = D_800A69CC;
+                        break;
+                    case 0:
+                        if (entry->v == u) {
+                            n = entry->y - x + 1;
+                            while (n--) {
+                                rgba5551_brighten_rg(pixel++, red, green);
+                            }
+                        } else if (entry->y == x) {
+                            n = entry->v - u + 1;
+                            while (n--) {
+                                rgba5551_brighten_rg(pixel, red, green);
+                                pixel += stride;
+                            }
+                        }
+                        break;
                 }
-                break;
-            case 1:
-                n = entry->y - x + 1;
-                while (n--) {
-                    rgba5551_brighten_rg(pixel - stride, red, green);
-                    rgba5551_brighten_rg(pixel, red, green);
-                    rgba5551_brighten_rg(pixel + stride, red, green);
-                    pixel++;
-                }
-                break;
-            case 4:
-                n = 18;
-                pat = D_800A6968;
-                break;
-            case 5:
-                n = 16;
-                pat = D_800A698C;
-                break;
-            case 6:
-                n = 15;
-                pat = D_800A69AC;
-                break;
-            case 7:
-                n = 15;
-                pat = D_800A69CC;
-                break;
-            case 0:
-                if (entry->v == u) {
-                    n = entry->y - x + 1;
+                if (pat != NULL) {
                     while (n--) {
-                        rgba5551_brighten_rg(pixel++, red, green);
-                    }
-                } else if (entry->y == x) {
-                    n = entry->v - u + 1;
-                    while (n--) {
-                        rgba5551_brighten_rg(pixel, red, green);
-                        pixel += stride;
+                        a = *pat++;
+                        b = *pat++;
+                        if (entry->flags & 0x40) {
+                            a = -a;
+                        }
+                        rgba5551_brighten_rg(pixel + (s32) (b * stride) + a, red, green);
                     }
                 }
-                break;
-        }
-        if (pat != NULL) {
-            while (n--) {
-                dx = pat[0];
-                dy = pat[1];
-                if (entry->flags & 0x40) {
-                    dx = -dx;
-                }
-                pat += 2;
-                rgba5551_brighten_rg(pixel + dy * (s32) stride + dx, red, green);
             }
         }
     }
+    D_80103B80[D_80103B90] = 0;
     red <<= 1;
     green <<= 1;
-    D_80103B80[D_80103B90] = 0;
-    count = D_80103B88[D_80103B90];
     text = D_80103700[D_80103B90];
+    count = D_80103B88[D_80103B90];
     for (; count != 0; count--, text++) {
         pixel = D_800FECB0 + text->x + text->y * stride;
         n = 31;
-        p = (u8 *) &text->text[1];
-        if ((ch = text->text[0]) != 0) {
+        p = (u8 *) text->text;
+        if ((ch = *p++) != 0) {
             do {
-                start = pixel;
+                base = pixel;
                 switch (ch) {
                     case '.':
                         ch = 10;
@@ -2682,8 +2686,8 @@ void func_8006E188(void) {
                 glyph = &D_800A69EC[D_800A6B40[ch]];
                 rows = 6;
                 while (rows--) {
-                    cols = gw;
-                    while (cols--) {
+                    i = gw;
+                    while (i--) {
                         shift = *glyph++;
                         if (shift) {
                             rgba5551_brighten_rg(pixel, red >> shift, green >> shift);
@@ -2692,7 +2696,7 @@ void func_8006E188(void) {
                     }
                     pixel += stride - gw;
                 }
-                pixel = start + gw + 1;
+                pixel = base + gw + 1;
                 if (ch == 16) {
                     pixel--;
                 }
