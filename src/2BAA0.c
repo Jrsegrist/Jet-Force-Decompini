@@ -6144,8 +6144,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                                 b--;
                             }
                             dx = x - parts[b].x;
-                            dz = z - parts[b].z;
                             dist = parts[b].y - y;
+                            dz = z - parts[b].z;
                             d = sqrtf(dx * dx + dz * dz);
                             racer->unk1CC = func_80049C84(dist, d);
                             racer->unk1CA = func_80049C84(dx, dz);
@@ -6160,8 +6160,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
     list = (AimObject **) objGetObjList(&a, &b);
     best = NULL;
     bestYaw = obj->yaw;
-    bestScore = -32768.0f;
     bestPitch = obj->pitch;
+    bestScore = -32768.0f;
     for (; a < b; a++) {
         o = list[a];
         hit = o->hit;
@@ -6192,8 +6192,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                         }
                         if (bestScore < score) {
                             best = o;
-                            bestPitch = pitch + obj->pitch;
                             bestYaw = yaw + obj->yaw;
+                            bestPitch = pitch + obj->pitch;
                             bestScore = score;
                         }
                     }
@@ -6234,8 +6234,8 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                 b--;
             }
             dx = x - parts[b].x;
-            dz = z - parts[b].z;
             dist = parts[b].y - y;
+            dz = z - parts[b].z;
             d = sqrtf(dx * dx + dz * dz);
             racer->unk1CC = func_80049C84(dist, d);
             racer->unk1CA = func_80049C84(dx, dz);
