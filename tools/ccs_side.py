@@ -24,12 +24,17 @@ Marks:
   1st      the first use of a t-register in that column (c: cc -S order, o: object, r: ROM)
 Then a stack-slot map for both sides: each $sp offset, the C value it holds where that can be
 inferred (saved registers, parameter homes, `x = ...` stores, `&x` arguments, the variable a spilled
-register last held), and the first instruction that uses it; and a summary.
+register last held), and the first instruction that uses it; and a summary. The summary says whether the
+function's jump tables group their cases as the ROM's do; --jtables lists every table's targets for both
+sides (index, case value, target offset, and the target's rank among the table's distinct targets), so a
+case that has a target of its own on one side only shows (func_8006E188's first body: case 15 of its
+first switch shared the default's target in ours and had its own in the ROM).
 
 examples:
   .venv/bin/python3 tools/ccs_side.py func_m061_0043C
   .venv/bin/python3 tools/ccs_side.py func_8003733C --only-diff
   .venv/bin/python3 tools/ccs_side.py weapon_ammo_capacity --summary
+  .venv/bin/python3 tools/ccs_side.py func_8006E188 --nm --summary --jtables
   .venv/bin/python3 tools/ccs_side.py func_8003733C --file build/match/try.c   (a scratch copy)
 Needs `make extract` (the .s files). Scratch output goes to build/match/ccs_side[-TAG]/.
 """
@@ -1006,6 +1011,174 @@ def ccs_slot_values(cins, frame, params, lines):
     return vals
 
 
+# ---------------------------------------------------------------- jump tables
+
+def table_load(ins, k):
+    """the `lw` of the table entry that feeds the `jr` at index K (a switch), or None"""
+    x = ins[k]
+    if x.mn != "jr" or not x.regs or x.regs[0] == "r31":
+        return None
+    for p in range(k - 1, max(-1, k - 8), -1):
+        if ins[p].mn == "lw" and ins[p].regs[:1] == x.regs[:1] and ins[p].sym:
+            return ins[p]
+        if ins[p].dest() == x.regs[0]:
+            break
+    return None
+
+
+def switch_range(ins, k):
+    """(lowest case value, entry count) from the bounds test before the `jr` at K: `addiu r, x, -LOW` (when
+    the cases don't start at 0) and `sltiu at, r, COUNT`; (0, None) when there is no test (a masked value)"""
+    for p in range(k - 1, max(-1, k - 14), -1):
+        x = ins[p]
+        if x.mn == "sltiu" and x.regs[:1] == ["r1"] and len(x.regs) == 2 and isinstance(x.imm, int):
+            for q in range(p - 1, max(-1, p - 5), -1):
+                if ins[q].dest() == x.regs[1]:
+                    if ins[q].mn == "addiu" and isinstance(ins[q].imm, int) and ins[q].mask == 0xFFFFFFFF:
+                        return -ins[q].imm, x.imm
+                    break
+            return 0, x.imm
+        if x.is_jump:
+            break
+    return 0, None
+
+
+def read_tables(ins, addr_of, entry):
+    """[(jr index, table name, lowest case, [target offsets])] for each switch `jr`. ADDR_OF(lw) gives
+    (table address, name) or None; ENTRY(address) a target's function offset, or None past the table."""
+    refs = []
+    for k in range(len(ins)):
+        lw = table_load(ins, k)
+        got = addr_of(lw) if lw is not None else None
+        if got:
+            refs.append((k,) + got)
+    starts = {a for _, a, _ in refs}
+    out = []
+    for k, a, name in refs:
+        low, count = switch_range(ins, k)
+        tgts = []
+        while len(tgts) < (count or 4096):
+            t = entry(a + 4 * len(tgts))
+            if t is None or not 0 <= t < 4 * len(ins) or (tgts and a + 4 * len(tgts) in starts):
+                break
+            tgts.append(t)
+        out.append((k, name, low, tgts))
+    return out
+
+
+def rom_tables(rins, vram, paths):
+    """the ROM's jump tables: `.word .Lxxxx` lines of the function's .s (a module's are in its ro/ copy);
+    a main-segment table that splat left in a shared rodata file is read from the ROM"""
+    words = {}
+    for p in paths:
+        for line in open(p):
+            m = re.match(r"\s*/\*([^*]*)\*/\s*\.word\s+\.L([0-9A-Fa-f]+)\s*$", line)
+            if m:
+                toks = m.group(1).split()
+                words[int(toks[1] if len(toks) >= 3 else toks[0], 16)] = int(m.group(2), 16)
+    rom = []
+
+    def addr_of(lw):
+        m = re.search(r"_([0-9A-Fa-f]{5,8})(?:\s*\+\s*(0x[0-9A-Fa-f]+|\d+))?$", lw.sym.strip())
+        return (int(m.group(1), 16) + int(m.group(2) or "0", 0), "".join(lw.sym.split())) if m else None
+
+    def entry(a):
+        if a in words:
+            return words[a] - vram
+        if not C.MAIN_VRAM <= a < 0x80400000 or not os.path.exists(C.path(C.ROM_NAME)):
+            return None
+        if not rom:
+            rom.append(C.read_rom())
+        o = C.main_rom_offset(a)
+        return C.u32(rom[0], o) - vram if o + 4 <= len(rom[0]) else None
+    return read_tables(rins, addr_of, entry)
+
+
+def obj_tables(ofile, cname, oins):
+    """our jump tables: the object's .rodata words that have a relocation against .text"""
+    text, _, dump = C.text_and_relocs(ofile)
+    start = next((o for o, s, n in C.text_functions(dump) if n == cname), 0)
+    rdump = subprocess.run([C.OBJDUMP, "-r", "-j", ".rodata", ofile], capture_output=True, text=True).stdout
+    rel = {int(m.group(1), 16) for m in re.finditer(r"^([0-9a-f]{8}) R_MIPS_32\s+\.text\b", rdump, re.M)}
+    rodata = b""
+    if rel:
+        subprocess.run([C.OBJCOPY, "-O", "binary", "-j", ".rodata", ofile, ofile + ".rodata"], check=True)
+        with open(ofile + ".rodata", "rb") as f:
+            rodata = f.read()
+
+    def addr_of(lw):
+        if not lw.sym.startswith(".rodata"):
+            return None
+        hi = next((x.word & 0xFFFF for x in oins[max(0, lw.idx - 4):lw.idx][::-1]
+                   if x.mn == "lui" and x.regs[:1] == lw.regs[-1:]), 0)
+        a = (hi << 16) + sx16(lw.word & 0xFFFF)
+        return a, ".rodata+0x%X" % a
+
+    def entry(a):
+        return C.u32(rodata, a) - start if a in rel and a + 4 <= len(rodata) else None
+    return read_tables(oins, addr_of, entry)
+
+
+def case_groups(tgts):
+    """the n-th distinct target (by address, from 1) of each entry: equal lists = the same grouping of cases"""
+    rank = {t: n + 1 for n, t in enumerate(sorted(set(tgts)))}
+    return [rank[t] for t in tgts]
+
+
+def span_text(vals):
+    """[3, 8, 9, 10, 15] -> '3 8-10 15'"""
+    out = []
+    for v in sorted(vals):
+        if out and v == out[-1][1] + 1:
+            out[-1][1] = v
+        else:
+            out.append([v, v])
+    return " ".join("%d" % a if a == b else "%d-%d" % (a, b) for a, b in out)
+
+
+def tables_differ(ot, rt):
+    """the numbers (from 1) of the tables whose length, lowest case or case grouping is not the ROM's"""
+    bad = [n + 1 for n, (o, r_) in enumerate(zip(ot, rt))
+           if o[2] != r_[2] or case_groups(o[3]) != case_groups(r_[3])]
+    return bad + list(range(min(len(ot), len(rt)) + 1, max(len(ot), len(rt)) + 1))
+
+
+def print_tables(ot, rt, oins, rins):
+    print("-- jump tables: object %d, ROM %d (targets are function offsets; #n = the table's n-th distinct "
+          "target by address. * = the case shares its target with other cases than in the ROM; ~ = the same "
+          "cases together, but their code at another place among the targets)" % (len(ot), len(rt)))
+
+    def line_of(off):
+        for x in oins[off // 4:off // 4 + 8]:
+            if x.ccs is not None and x.ccs.ci.line:
+                return "L%d" % x.ccs.ci.line
+        return ""
+
+    for n in range(max(len(ot), len(rt))):
+        o = ot[n] if n < len(ot) else None
+        r_ = rt[n] if n < len(rt) else None
+        print("   table %d: object %s | ROM %s" % (n + 1, *(
+            "jr +0x%03X, %s, %d entries, cases from %d" % (ins[t[0]].off, t[1], len(t[3]), t[2]) if t else "none"
+            for t, ins in ((o, oins), (r_, rins)))))
+        og, rg = (case_groups(t[3]) if t else [] for t in (o, r_))
+        low = (r_ or o)[2]
+        if o and r_ and o[2] != r_[2]:
+            print("   * the lowest case differs: rows are paired by table index")
+        print("        %5s %5s  %-26s %s" % ("index", "case", "object", "ROM"))
+        for k in range(max(len(og), len(rg))):
+            ours = "+0x%03X #%-2d %s" % (o[3][k], og[k], line_of(o[3][k])) if k < len(og) else "-"
+            theirs = "+0x%03X #%-2d" % (r_[3][k], rg[k]) if k < len(rg) else "-"
+            both = k < len(og) and k < len(rg)
+            mark = " " if both and og[k] == rg[k] else "~"
+            if not both or [j for j, x in enumerate(og) if x == og[k]] != [j for j, x in enumerate(rg) if x == rg[k]]:
+                mark = "*"
+            print("      %s %5d %5d  %-26s %s" % (mark, k, k + low, ours, theirs))
+        for side, t, g in (("object", o, og), ("ROM   ", r_, rg)):
+            if t:
+                print("      cases per target, %s: %s" % (side, " | ".join("#%d: %s" % (
+                    m, span_text([k + t[2] for k, x in enumerate(g) if x == m])) for m in sorted(set(g)))))
+
+
 # ---------------------------------------------------------------- main
 
 def tfirst(seq, regs_of):
@@ -1033,6 +1206,8 @@ def main():
                     "installing only this function's body")
     ap.add_argument("--only-diff", action="store_true", help="list only the blocks where ROM and object differ")
     ap.add_argument("--summary", action="store_true", help="print only the stack map and the summary")
+    ap.add_argument("--jtables", action="store_true", help="list every jump table's targets, ours and the ROM's "
+                    "(a case with a target of its own on one side only shows nowhere else)")
     ap.add_argument("--no-lines", action="store_true", help="don't print the C source lines in the listing")
     ap.add_argument("--tag", default="", help="own scratch directory build/match/ccs_side-TAG (parallel runs)")
     ap.add_argument("--keep", action="store_true", help="print the paths of the scratch .c/.s/.o files")
@@ -1394,6 +1569,13 @@ def main():
             ("+%03X %s" % (ox.off, ox.text()))[:34] if ox else "-",
             ("+%03X %s" % (rx.off, rx.text()))[:34] if rx else "-", note))
 
+    # ---- jump tables
+    ro_s = os.path.join(os.path.dirname(rom_s), "ro", os.path.basename(rom_s))
+    rtabs = rom_tables(rins, vram, [p for p in (rom_s, ro_s) if os.path.exists(p)])
+    otabs = obj_tables(ofile, cname, oins)
+    if args.jtables:
+        print_tables(otabs, rtabs, oins, rins)
+
     # ---- summary
     pos = sum(1 for i in range(min(len(oins), len(rins)))
               if (oins[i].word & oins[i].mask & rins[i].mask) != (rins[i].word & oins[i].mask & rins[i].mask))
@@ -1402,6 +1584,11 @@ def main():
     print("   words: object %d, ROM %d; frame object 0x%X, ROM 0x%X; positional diffs %d; aligned rows that "
           "differ %d; stack slots that differ %d%s" % (len(oins), len(rins), ofr, rfr, pos, ndiff, nstack,
                                                      "  => MATCH" if pos == 0 else ""))
+    if otabs or rtabs:
+        bad = tables_differ(otabs, rtabs)
+        print("   jump tables: object %d, ROM %d; %s" % (len(otabs), len(rtabs), (
+            "table %s: the cases are NOT grouped as the ROM's (--jtables lists them)" % ", ".join(map(str, bad)))
+            if bad else "same lengths and case groups (--jtables lists them)"))
     if regpairs:
         print("   registers (object/ROM): " + ", ".join("%s/%s x%d" % (a, b, n) for (a, b), n in
                                                           sorted(regpairs.items(), key=lambda x: -x[1])))
