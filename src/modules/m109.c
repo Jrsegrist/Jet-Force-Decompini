@@ -119,9 +119,9 @@ static s32 sFlybySound = 0;
 static Object *sFlybyShot = NULL;
 
 #ifdef NON_MATCHING
-/* 10 diffs: from the model index on, the ROM's argument registers are one higher (a3/a2 for the index and the
-   texture, the call's 1 and 4 loaded the other way round). `!setup->strength` and the empty ifs on w, tex and
-   h (all set above) took it from 73. */
+/* 6 diffs: h is in a1 and `h << 5` in t1, the other way round in the ROM; everything else is the ROM's. The two
+   unread initialisers (h, tex) make uopt colour those variables before the model index, and the empty if on tex
+   (set above) keeps the texture in a2. */
 void func_m109_00000(Object *obj, M109Setup *setup) {
     s32 pad0;
     s32 pad1;
@@ -132,6 +132,9 @@ void func_m109_00000(Object *obj, M109Setup *setup) {
     s32 w;
     s32 h;
 
+    /* Unread initialisers (both are set again before any read): they only steer the register allocation. */
+    h = 0;
+    tex = NULL;
     obj->velocity.x = 0.0f;
     obj->velocity.y = 0.0f;
     b = obj->unk68;
@@ -160,13 +163,11 @@ void func_m109_00000(Object *obj, M109Setup *setup) {
     b->tris[1].flags = 0x40;
     b->tris[1].vi0 = 1;
     b->tris[1].uv[0][0] = w << 5;
-    if (w) {}
     if (tex) {}
     b->tris[1].uv[0][1] = h << 5;
     b->tris[1].vi1 = 2;
     b->tris[1].uv[1][0] = 0;
     b->tris[1].uv[1][1] = 0;
-    if (h) {}
     b->tris[1].vi2 = 3;
     b->tris[1].uv[2][0] = 0;
     b->tris[1].uv[2][1] = h << 5;
@@ -182,7 +183,6 @@ void func_m109_00000(Object *obj, M109Setup *setup) {
     b->unk7C = setup->unk12;
     b->flybyPlayed = 0;
     if (b->splitCount >= 5) {
-        if (w) {}
         b->splitCount = 4;
     }
     if (!setup->strength) {
