@@ -170,10 +170,10 @@ extern s32 D_800A6520;
  * the crash screen, 1 a memory dump at an address edited digit by digit (with its module and offset),
  * 2-4 the faulted thread's saved stack, 5 a memory pool's slots, and the pages after that the log. Hangs
  * unless the RDRAM and CIC checks passed and debug mode is on.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (472 words, 0xA8), 74
- * aligned rows differ: t-register numbering in the address edit and the page-5 key tests, the row
- * position `(y + 3) * 8` (the ROM adds first and keeps a copy), the slot tag's shift order, and a few
- * hoisted constants (25, 5, the a0 of the default case).
+ * NON_MATCHING: at the ROM's length and frame (472 words, 0xA8), 26 aligned rows differ: the mode
+ * global's reset (the ROM stores through the address register of its increment, and frees that
+ * statement's two temporaries the other way round, which swaps t4/t5 in the slot tag code), the
+ * placement of the constant 25 and lastPage's first store, and the digit loop's shift.
  */
 void func_80066EB0(OSThread *thread) {
     s32 page = 0;
@@ -258,11 +258,12 @@ void func_80066EB0(OSThread *thread) {
                 redraw = TRUE;
                 // only the digit under the cursor changes (no carry); kept in RDRAM
                 if (buttons & 8) {
-                    value = address + (1 << (digit * 4));
+                    value = (s32) address + (1 << (digit * 4));
                 } else {
                     value = address - (1 << (digit * 4));
                 }
-                value = (value & (0xF << (digit * 4))) | (address & ~(0xF << (digit * 4)));
+                value &= 0xF << (digit * 4);
+                value |= address & ~(0xF << (digit * 4));
                 if ((u32) value >= 0x803FFF60) {
                     value = 0x803FFF60;
                 }
@@ -335,7 +336,7 @@ void func_80066EB0(OSThread *thread) {
                         y = 20;
                         do {
                             p--;
-                            epc_printf(x, (y + 3) * 8, "%08x:%08x", p, *p);
+                            epc_printf(x, (y + 3) << 3, "%08x:%08x", p, *p);
                             if (page == 1 && y == 1) {
                                 y = 0;
                             }
@@ -385,9 +386,9 @@ void func_80066EB0(OSThread *thread) {
                     redraw = FALSE;
                     break;
                 default:
+                    log_show((page - 4) * 20);
                     lastPage = page;
                     redraw = FALSE;
-                    log_show((page - 4) * 20);
                     break;
             }
             if (page == 1) {
