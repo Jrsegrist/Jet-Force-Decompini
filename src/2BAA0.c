@@ -1010,10 +1010,6 @@ extern f32 D_800A2CCC[];
 extern f32 D_800A2CF0[]; /* the fifth and sixth camera records */
 extern f32 D_800A2D14[];
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: 23 words, all one stack slot: (s32) updateRate is kept at 0x3C around the calls (target 0x40: the
-   target has one temporary word fewer above it and one more below). ROM length, frame, every other slot and every
-   register. Checked equal to the ROM by simulation. */
 /**
  * JFG: the player's normal camera (the last case of player_camera_update).
  * - Buttons 1 and 2 turn it around the player (racer 0x10A, +-0x2000); the turn eases back while the player moves,
@@ -1061,6 +1057,10 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
     f32 **heights;
     ZoneTrack *track;
 
+    /* First in the source: the compiler lays out its temporary words in the order the expressions first appear, and
+       this conversion's word comes before the one the state read below takes. (The code for it is still emitted
+       after the button block.) */
+    rate = updateRate;
     if (racer->unk568 == 2 && (racer->velX < -0.5f || 0.5f < racer->velX)) {
         racer->unk10C = 1;
     } else if (racer->velX < -0.75f || 0.75f < racer->velX) {
@@ -1075,15 +1075,14 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
     if (lock != 0 || held != 0) {
         racer->unk10C = 1;
     } else if (gPlayerButtonsHeld & 1) {
-        racer->unk10A -= (s32) updateRate << 8;
+        racer->unk10A -= rate << 8;
         turned = 1;
         racer->unk10C = 0;
     } else if (gPlayerButtonsHeld & 2) {
-        racer->unk10A += (s32) updateRate << 8;
+        racer->unk10A += rate << 8;
         turned = 1;
         racer->unk10C = 0;
     }
-    rate = updateRate;
     if (racer->unk10A > 0x2000) {
         racer->unk10A = 0x2000;
     }
@@ -1399,9 +1398,6 @@ void func_8002CF6C(u8 *obj, Racer *racer, f32 updateRate) {
         move_object(obj, dx, 0.0f, dz);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002CF6C);
-#endif
 
 /* JFG: an overhead player camera: buttons 8/4 lower/raise the height level at 0x3D (0..80), the camera follows the
    object's x and z and eases its y towards 512 * (level + 40) / 40 above the object, looking straight down. */
