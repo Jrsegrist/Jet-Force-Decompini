@@ -5888,10 +5888,13 @@ extern void func_m141_00280(Object *obj, s16 **cmd);
 /*
  * The member's joint commands for this frame: its turn shared out over the body's turn joints, its aiming
  * joints turned towards its shooter (or back to rest), and its lost parts' joints. Returns the list.
- * NON_MATCHING (first body, round 54): 1379/1384 words, frame 160 (ROM 152). Every declared local's slot is
- * the ROM's + 8; the ROM has 3 words fewer between the s16s and the temp of `turn * w0`. The ROM computes
- * w1/w2 before `if (flag)` (ours sinks them to their uses), and in case 0x21 keeps sMember in v0 from the
- * rate. The turn joints' `* 6U` is unsigned in the ROM (multu by a register 6); the aim joints' isn't.
+ * NON_MATCHING: ROM length and frame (1384 words, 152), 970 aligned rows (round 76; the first body of round 54
+ * was 1379 words at frame 160). The frame came from two places: each `speed += func_m003_079D8(...)` held a
+ * temp word (the step is now carried in dy, unused otherwise), and the lost part's joint index was a ninth
+ * register local (now `part *= 6`). Left: the ROM computes w1/w2 before `if (flag)` (ours sinks them to their
+ * uses), computes the aim blocks' `turn * w0` before the sqrt call into its one temp word, and in case 0x21
+ * keeps sMember in v0 from the rate; uopt takes t4/t5 in ours (only t0-t3 in the ROM). The turn joints'
+ * `* 6U` is unsigned in the ROM (multu by a register 6); the aim joints' isn't.
  */
 s16 *func_m003_0EB40(Object *obj) {
     u32 a;
@@ -5922,7 +5925,6 @@ s16 *func_m003_0EB40(Object *obj) {
     s16 lo;
     s32 d;
     s32 part;
-    s32 n;
 
     cmd = sCmdList;
     sObj = obj;
@@ -6019,8 +6021,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (yaw < lo) {
                 yaw = lo;
             }
-            sMember->aim0YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, yaw),
-                                                     sMember->aim0YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, yaw), sMember->aim0YawSpeed, rate);
+            sMember->aim0YawSpeed += dy;
             sMember->aim0Yaw += sMember->aim0YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
@@ -6035,8 +6037,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (pitch < -0x1000) {
                 pitch = -0x1000;
             }
-            sMember->aim0PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, pitch),
-                                                       sMember->aim0PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, pitch), sMember->aim0PitchSpeed, rate);
+            sMember->aim0PitchSpeed += dy;
             sMember->aim0Pitch += sMember->aim0PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6;
             *cmd++ = sMember->aim0Pitch;
@@ -6062,8 +6064,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (yaw < lo) {
                 yaw = lo;
             }
-            sMember->aim1YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, yaw),
-                                                     sMember->aim1YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, yaw), sMember->aim1YawSpeed, rate);
+            sMember->aim1YawSpeed += dy;
             sMember->aim1Yaw += sMember->aim1YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
@@ -6078,8 +6080,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (pitch < -0x1000) {
                 pitch = -0x1000;
             }
-            sMember->aim1PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, pitch),
-                                                       sMember->aim1PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, pitch), sMember->aim1PitchSpeed, rate);
+            sMember->aim1PitchSpeed += dy;
             sMember->aim1Pitch += sMember->aim1PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6;
             *cmd++ = sMember->aim1Pitch;
@@ -6087,25 +6089,25 @@ s16 *func_m003_0EB40(Object *obj) {
     } else {
         /* back to rest (the second pair writes the yaw twice, as the original does) */
         if (sBody->aim0Joint != 0) {
-            sMember->aim0YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, 0),
-                                                     sMember->aim0YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, 0), sMember->aim0YawSpeed, rate);
+            sMember->aim0YawSpeed += dy;
             sMember->aim0Yaw += sMember->aim0YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
-            sMember->aim0PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, 0),
-                                                       sMember->aim0PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, 0), sMember->aim0PitchSpeed, rate);
+            sMember->aim0PitchSpeed += dy;
             sMember->aim0Pitch += sMember->aim0PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
         }
         if (sBody->aim1Joint != 0) {
-            sMember->aim1YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, 0),
-                                                     sMember->aim1YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, 0), sMember->aim1YawSpeed, rate);
+            sMember->aim1YawSpeed += dy;
             sMember->aim1Yaw += sMember->aim1YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
-            sMember->aim1PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, 0),
-                                                       sMember->aim1PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, 0), sMember->aim1PitchSpeed, rate);
+            sMember->aim1PitchSpeed += dy;
             sMember->aim1Pitch += sMember->aim1PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
@@ -6122,12 +6124,12 @@ s16 *func_m003_0EB40(Object *obj) {
                     }
                 }
                 if (part != -1) {
-                    n = part * 6;
-                    *cmd++ = n | 0x4000;
+                    part *= 6;
+                    *cmd++ = part | 0x4000;
                     *cmd++ = 0x20;
-                    *cmd++ = (n + 2) | 0x4000;
+                    *cmd++ = (part + 2) | 0x4000;
                     *cmd++ = 0x20;
-                    *cmd++ = (n + 4) | 0x4000;
+                    *cmd++ = (part + 4) | 0x4000;
                     *cmd++ = 0x20;
                 }
             }
