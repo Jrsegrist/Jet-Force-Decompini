@@ -6292,7 +6292,6 @@ typedef struct M003SlotSound {
 } M003SlotSound;
 extern M003SlotSound rl_m003_19460[];
 
-#ifdef NON_MATCHING
 /* The word at the member's 0x10 as bit fields (10600 reads unk13_0 through it; NOT PORTABLE: IDO's big-endian bit fields) */
 typedef struct M003Word10 {
     u32 pad4 : 28;
@@ -6348,11 +6347,11 @@ extern void rl_m003_09680(void);
  * The troop member's update: counters, the shooter it blames, the event it noticed, the body parts hit this
  * frame (thrown off as pieces), its hit points (hurt and death sounds, the death fall), then, alive, where it
  * heads, its turn, its animation and move, and its tilt from the change of speed.
- * NON_MATCHING: first body, written from the ROM (IDO output): the ROM's length (3299 words), frame (0x168)
- * and stack slots, and every register; one row is left: in case 2/8 the ROM compares the state with 3 as
- * `bne t3, a0` (the constant's register first), here `bne a0, t3`.
- * Faithful to the ROM (NOT PORTABLE where noted): a body part's thrown-off pieces read the hit's shooter even
- * when there is none.
+ * Which variable carries which value is the ROM's (uopt colours each variable as one): the last part loop has
+ * its own index `j`, the flash's object goes through `by`, the fall's step through the dead parameter, and the
+ * troop's state through `angle` where that is unset.
+ * NOT PORTABLE: the bit-field views (IDO's big-endian layout). Faithful to the ROM: a body part's thrown-off
+ * pieces read the hit's shooter even when there is none (guarded under NON_MATCHING, the portable build).
  */
 void func_m003_10600(Object *obj, s32 updateRate) {
     s16 hi;
@@ -6500,8 +6499,10 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                     break;
                 case 2:
                 case 8:
-                    /* (the state goes through `angle`, unset until the throw: the ROM's register for it) */
-                    if (((angle = sHomeData->unk30) == 2 || angle == 3) &&
+                    /* (the state goes through `angle`, unset until the throw: the ROM's register for it. The
+                     * `| 0` changes no value and makes no code: with it IDO compares as it does an expression,
+                     * the constant's register first, `bne t3, a0`; the plain variable gives `bne a0, t3`) */
+                    if (((angle = sHomeData->unk30) == 2 || (angle | 0) == 3) &&
                         (sHomeData->unk32 == 0xE || sHomeData->unk32 == 0xF || sHomeData->unk32 == 9 ||
                          sHomeData->unk32 == 0xA || sHomeData->unk32 == 0xB)) {
                         if (sMember->event != (s16) (e - sEvents)) {
@@ -6613,7 +6614,11 @@ void func_m003_10600(Object *obj, s32 updateRate) {
                         o->velocity.z = hitBy->velocity.z * scale;
                     }
                 } else {
-                    /* NOT PORTABLE: hitBy may be NULL here; the ROM reads through it all the same */
+                    /* NOT PORTABLE: hitBy may be NULL here; the ROM reads through it all the same (a trap on
+                     * the console). The portable build skips the emitter then. */
+#ifdef NON_MATCHING
+                    if (hitBy != NULL)
+#endif
                     obj_fire_emitter(obj, hitBy->velocity.x * scale, hitBy->velocity.y * scale,
                                   hitBy->velocity.z * scale, part->unk6);
                 }
@@ -7245,9 +7250,6 @@ void func_m003_10600(Object *obj, s32 updateRate) {
         sMember->partsSet = FALSE;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m003/ro", func_m003_10600);
-#endif
 
 extern void func_800035E8(s32 handle, f32 x, f32 y, f32 z); /* moves a positioned sound */
 extern void audspat_point_set_pitch(s32 handle, u8 pitch);
