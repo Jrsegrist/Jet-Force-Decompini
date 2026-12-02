@@ -184,13 +184,32 @@ static LONG WINAPI on_fault(EXCEPTION_POINTERS *e) {
                                                                                                          : "execute",
                (unsigned long) r->ExceptionInformation[1]);
     printf("\nlast milestone: %s\n", g_milestone);
-#ifdef _M_IX86
-    stack_scan(e->ContextRecord->Esp);
-#elif defined(__i386__)
+#if defined(_M_IX86) || defined(__i386__)
+    {
+        const CONTEXT *c = e->ContextRecord;
+        printf("registers: eax %08lX ebx %08lX ecx %08lX edx %08lX esi %08lX edi %08lX ebp %08lX esp %08lX\n",
+               (unsigned long) c->Eax, (unsigned long) c->Ebx, (unsigned long) c->Ecx, (unsigned long) c->Edx,
+               (unsigned long) c->Esi, (unsigned long) c->Edi, (unsigned long) c->Ebp, (unsigned long) c->Esp);
+    }
     stack_scan(e->ContextRecord->Esp);
 #endif
     host_exit(4);
     return EXCEPTION_CONTINUE_SEARCH;
+}
+
+/* stage2.py --ssp builds the game's C with stack canaries (clang -fstack-protector-all): a function that wrote
+ * past its own frame lands here on its way out, and the report names it.  (Matched C can write past a local the
+ * way IDO's frame absorbs, into a pad the original declared; the host's frame has no such pad.) */
+uintptr_t __stack_chk_guard = 0x5A3C96E1u;
+
+__attribute__((noreturn)) void __stack_chk_fail(void) {
+    printf("FAULT stack canary overwritten: the function at 0x%08X wrote past its own frame\n",
+           (unsigned) (uintptr_t) __builtin_return_address(0));
+    printf("last milestone: %s\n", g_milestone);
+    stack_scan((uintptr_t) __builtin_frame_address(0));
+    host_exit(4);
+    for (;;) {
+    }
 }
 
 static DWORD WINAPI watchdog(void *arg) {
@@ -220,6 +239,9 @@ static DWORD WINAPI watchdog(void *arg) {
 #endif
             }
         }
+        /* (no renderer shut-down from this thread: with the game's thread suspended, the windowed build's
+         * shut-down waited for it for ever and the process never ended) */
+        g_live_end = NULL;
         host_exit(5);
     }
     return 0;

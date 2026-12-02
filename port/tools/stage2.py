@@ -91,11 +91,48 @@ PI_TABLES = [
     ("__ASSETS_LUT_START", "__ASSETS_LUT_END", "4", "asset lookup table"),
 ]
 
+# Level entry views beyond the behaviour's init function (entry_layouts): (behaviour, struct in the init
+# function's file).  m135's aim points (71) are read as M135AimEntry by the room camera and the screen camera
+# (its screen region s16 x, y and size), though their init function takes only the common start.
+ENTRY_VIEWS = [
+    (71, "M135AimEntry"),
+]
+
+# ROM ranges outside the build's symbols that the game reads as words after a PI DMA: the boot-code words the
+# copy-protection modules compare (m071 reads 0xF80 and m098 0xDC0 with func_8004D640, then compares the first
+# two words).  Left in ROM order, m071's check failed, and m024 then swapped every level texture for the texture
+# with the same index in the global table (the stretched, wrong level textures of stage 3c).
+PI_ROM_WORDS = [
+    (0xDC0, 0xDD0, "4", "boot code words (m098's check)"),
+    (0xF80, 0xF90, "4", "boot code words (m071's check)"),
+]
+
 # main data the scan sees read only through pointers, whose element width the code that reads it gives
 WIDTH_OVERRIDES = {
     "D_800A2EC4": 2,   # the bone poser's default command list, u16 pairs (func_80073E80, port/game/handwritten.c)
     "gFontConversionTable": 1,   # each character's font code from ' ', u8 (707F0.c fontConvertString reads it through a local)
     "D_800A0838": 2,   # the texture offsets of a model with no animated textures, s16 (53C0.c), read by the RSP
+    # (a string: the widths of one record's fields, repeated over the symbol)
+    "D_800A0BEC": "444 1111",   # muzzle flash pieces (53C0.c MuzzlePart, read through `part` in func_8000C0B8)
+    "D_800A0C0C": "444 1111",
+    "D_800A0C1C": "444 1111",
+    # vertices and triangles only the RSP reads (F3DDKR's Vertex {s16 x, y, z; u8 rgba} and Triangle {u8 flags,
+    # v0-v2; s16 uv[3][2]}, in host order for the windowed build): the muzzle flash pieces' (the MuzzlePart
+    # records above point at them) and 53C0.c's beam and quad
+    "D_800A09A8": "1111 222222",
+    "D_800A09C8": "222 1111",
+    "D_800A09F0": "1111 222222",
+    "D_800A0A3C": "222 1111",
+    "D_800A0A70": "1111 222222",
+    "D_800A0AB0": "222 1111",
+    "D_800A0AF0": "1111 222222",
+    "D_800A0B30": "222 1111",
+    "D_800A0B78": "1111 222222",
+    # menu items' defaults (59060.c MenuItem, 0x20 bytes, copied field by field by menu_item_reset): indexed at
+    # widths 1, 2 and 4, which the scan can only treat as words
+    "D_800A51DC": "2222 44444 1111",
+    # each character's effect meshes (2BAA0.c PlayerMeshSet, 0x10 bytes): indexed at widths 1 and 2
+    "D_800A18FC": "11 2222222",
 }
 
 LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),
@@ -643,6 +680,8 @@ def entry_layouts(lines, fns):
                     acc.setdefault(int(off, 0), ENTRY_MACRO[mac])
             types = [pm.group(1)] if pm else []
             types += re.findall(r"\(\s*(?:struct\s+)?(\w+)\s*\*\s*\)\s*%s\b" % re.escape(pname), body)
+            # views of the entry that other functions of the module take (through an object's level_entry)
+            types += [t for (beh, t) in ENTRY_VIEWS if beh == b]
             for t in types:
                 if t in structs:
                     struct_widths(structs, t, 0, acc)
@@ -690,6 +729,46 @@ def scan_module_objects(by_name, img_lo, img_hi, acc):
     return n
 
 
+def module_blobs(dec, modmap):
+    """the modules whose .data/.rodata/.bss is still (partly) assembly: the stubs' blob of each (its image, text +
+    data + bss; runlink.c fills the data from the ROM at each install), and the runs of the data the C reads at
+    another width than words (lo relocations against rl_mNNN_XXXXX names in the matching module objects, the
+    names giving the image offset; as for main's data, one width read at a name covers it up to the next name).
+    [(module number, blob name, text, data, bss)], [(module << 20 | offset, length, width)]"""
+    mods = sorted(set(d[1] for d in dec.values() if d[0] == "blob"))
+    seen = {m: collections.defaultdict(set) for m in mods}
+    for path in sorted(glob.glob("build/src/modules/m*.o")):
+        for name, _, insn in read_rel_elf(path) or []:
+            mm = re.match(r"rl_(m\d{3})_([0-9A-F]{5})$", name or "")
+            if not mm or mm.group(1) not in seen:
+                continue
+            ws = seen[mm.group(1)][int(mm.group(2), 16)]
+            if (insn >> 26) in LOAD_STORE:
+                ws.add(LOAD_STORE[insn >> 26][0])
+    blobs, runs = [], []
+    for m in mods:
+        text, data, bss = modmap[m]
+        num = int(m[1:])
+        blobs.append((num, "stage2_%s_image" % m, text, data, bss))
+        w = bytearray([4]) * data
+        starts = sorted(o for o in seen[m] if text <= o < text + data)
+        for i, s in enumerate(starts):
+            ws = seen[m][s]
+            e = starts[i + 1] if i + 1 < len(starts) else text + data
+            k = 4 if not ws or 4 in ws else min(ws)
+            if k != 4:
+                w[s - text:e - text] = bytes([k]) * (e - s)
+        i = 0
+        while i < data:
+            j = i
+            while j < data and w[j] == w[i]:
+                j += 1
+            if w[i] != 4:
+                runs.append((num << 20 | (text + i), j - i, w[i]))
+            i = j
+    return blobs, runs
+
+
 def looks_like_text(b):
     if len(b) < 2 or b[-1] != 0:
         return False
@@ -733,6 +812,12 @@ def image_widths(elf, img_lo, img_hi, text_end, report):
     for s in starts:
         e = sym_of(s)[1]
         ws = indexed.get(s, set())
+        known = [k for n in by_addr.get(s, []) for k in [WIDTH_OVERRIDES.get(n)] if k]
+        if known and isinstance(known[0], str):
+            # a record pattern: the fields' widths, whatever the scan saw
+            rec = b"".join(bytes([int(d)]) * int(d) for d in known[0].replace(" ", ""))
+            w[s - img_lo:e - img_lo] = (rec * ((e - s) // len(rec) + 1))[:e - s]
+            continue
         if len(ws) == 1:
             k = next(iter(ws))
             if k != 4:
@@ -747,7 +832,6 @@ def image_widths(elf, img_lo, img_hi, text_end, report):
             # read only through pointers: a known width (WIDTH_OVERRIDES), a string by its shape, else words
             # (a guess, listed)
             raw = b"".join(struct.pack(">I", elf.word(a) or 0) for a in range(s & ~3, e, 4))[s & 3:][:e - s]
-            known = [k for n in by_addr.get(s, []) for k in [WIDTH_OVERRIDES.get(n)] if k]
             if known:
                 w[s - img_lo:e - img_lo] = bytes([known[0]]) * (e - s)
             elif looks_like_text(raw):
@@ -819,7 +903,7 @@ def image_pointers(elf, img_lo, img_hi, text_end, data_end, native, wmap):
     return ptrs
 
 
-def write_image_tab(out, img_lo, img_hi, runs, ptrs, pi):
+def write_image_tab(out, img_lo, img_hi, runs, ptrs, pi, mods=((), ()), mod_rom=(0, 0)):
     with open(os.path.join(out, "image_tab.c"), "w") as f:
         f.write("/* generated by port/tools/stage2.py from the matching build: addresses and widths only */\n")
         f.write("const unsigned port_img_vram = 0x%08X, port_img_rom = 0x%X, port_img_size = 0x%X;\n" % (
@@ -843,6 +927,20 @@ def write_image_tab(out, img_lo, img_hi, runs, ptrs, pi):
         lut = [t for t in pi if t[3] == "asset lookup table"]
         f.write("const unsigned port_assets_lut = 0x%X, port_assets_base = 0x%X;\n" % (
             (lut[0][0], lut[0][1]) if lut else (0, 0)))
+        # the modules whose data is still assembly (module_blobs): runlink.c fills each blob's data at install
+        blobs, mruns = mods
+        for b in blobs:
+            f.write("extern unsigned char %s[];\n" % b[1])
+        f.write("typedef struct { unsigned module; unsigned char *blob; unsigned text, data, bss; } PortModBlob;\n")
+        f.write("const PortModBlob port_mod_blobs[] = {\n")
+        for num, name, text, data, bss in blobs:
+            f.write("    {%d, %s, 0x%X, 0x%X, 0x%X},\n" % (num, name, text, data, bss))
+        f.write("    {0, 0, 0, 0, 0}};\nconst unsigned port_mod_nblobs = %d;\n" % len(blobs))
+        f.write("const unsigned port_mod_runs[][3] = {\n")
+        for sym, n, k in mruns:
+            f.write("    {0x%08X, 0x%X, %d},\n" % (sym, n, k))
+        f.write("    {0, 0, 0}};\nconst unsigned port_mod_nruns = %d;\n" % len(mruns))
+        f.write("const unsigned port_mod_images_rom = 0x%X, port_mod_symtab_rom = 0x%X;\n" % mod_rom)
 
 
 # ---- main ------------------------------------------------------------------------------------------
@@ -877,9 +975,17 @@ def main():
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--rom", default="baserom.us.z64")
     ap.add_argument("--clean", action="store_true", help="recompile everything")
+    ap.add_argument("--ssp", action="store_true",
+                    help="a diagnostic build (default folder build/port/stage2ssp): the game's C with stack canaries, "
+                         "so a function that writes past its own frame is named when it returns")
     ap.add_argument("args", nargs="*", help="arguments for the exe (after --)")
     args = ap.parse_args()
     out = args.out
+    game_flags = list(COMMON)
+    if args.ssp:
+        if out == ap.get_default("out"):
+            out = "build/port/stage2ssp"
+        game_flags += ["-fstack-protector-all"]
     os.makedirs(os.path.join(out, "obj"), exist_ok=True)
     if not os.path.exists("build/jfg.us.elf"):
         sys.exit("stage2: build/jfg.us.elf is missing: run `make` first")
@@ -900,8 +1006,8 @@ def main():
         for gname, files, inc in s1.groups():
             for p in files:
                 extra, deps = ([], ()) if p not in weak_hdr else (["-include", weak_hdr[p]], (weak_hdr[p],))
-                jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + COMMON + inc + extra, args.clean,
-                                              deps)))
+                jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + game_flags + inc + extra,
+                                              args.clean, deps)))
         for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c")):
             if p.endswith("/host.c"):
                 flags = [s1.CLANG] + HOST_CFLAGS
@@ -960,7 +1066,7 @@ def main():
         f.write(p.stderr)
     # (ld prints C names: the i686 underscore already taken off; image_tab.c comes later)
     missing = set(n for n in s1.UNDEF.findall(p.stderr) if not n.startswith(("port_img_", "port_pi_", "port_rl_", "port_assets_",
-                                                                         "port_entry_")))
+                                                                         "port_entry_", "port_mod_")))
     multi = sorted(set(s1.MULTI.findall(p.stderr)))
     print("probe link: %d names undefined, %d defined twice" % (len(missing), len(multi)))
     for m in multi[:20]:
@@ -991,7 +1097,12 @@ def main():
             pi.append((by_name[lo_n]["value"], by_name[hi_n]["value"], widths, what))
         else:
             print("  (no %s in the ELF: its PI swap is left out)" % lo_n)
-    write_image_tab(out, img_lo, img_hi, runs, ptrs, pi)
+    pi.extend(PI_ROM_WORDS)
+    mods = module_blobs(dec, s1.read_modmap("build/runlink/modules.map"))
+    write_image_tab(out, img_lo, img_hi, runs, ptrs, pi, mods,
+                    (sym("runlink_modules_ROM_START", 0), sym("runlink_symtab_ROM_START", 0)))
+    print("modules: %d with data still in assembly (filled from the ROM at install), %d runs not words" % (
+        len(mods[0]), len(mods[1])))
     print("image: main data 0x%08X-0x%08X: %d accesses from main's text, %d from modules; %d symbols guessed as words, "
           "%d strings, %d conflicts; %d runs not words; %d pointers to host objects (%s/widths.txt)" % (
               (img_lo, img_hi) + stats + (len(runs), len(ptrs), out)))

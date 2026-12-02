@@ -77,7 +77,8 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   then put into host order by the width the original code reads it at (`image_tab.c`, generated
   from the matching build's MIPS loads and stores; `widths.txt` lists the guesses), and each word
   pointing at code or data the host build defines aimed at the host object.
-- **PI byte order**: the runlink tables and the asset table are swapped as they are read.
+- **PI byte order**: the runlink tables and the asset table are swapped as they are read, and so are the two
+  16-byte runs of boot code (ROM 0xDC0 and 0xF80) that the copy-protection modules 98 and 71 read as words.
 - **Assets by record type** (`platform/assets.c`, the approach of Blast Corps' load layer): each
   asset the game reads has a schema written from the C that reads it (the struct is named in each
   comment): a walker that lays the asset's fields out over a per-byte width map, following counts
@@ -193,6 +194,36 @@ user's ROM: keep them out of the repository.
   message that only a retrace's work sends, so without that the run hung at the first level's load.
 - Each frame dump's log line now carries the F3DDKR counters (triangles, texture offset tables 0x02, offsets
   applied).
+
+**Stage 3d** (the first level's geometry):
+- **The level's textures were the wrong ones.** When m024 loads a level model it calls m071, which DMAs 16
+  bytes of the boot code (ROM 0xF80) and compares the first two words with two constants; if they differ it
+  replaces every texture id of the level with its own index, so the level is drawn with the first textures of
+  the global table (stretched, clamped and black surfaces). The DMA'd bytes were left in the ROM's order, so the
+  words never matched. `stage2.py`'s `PI_ROM_WORDS` now has the PI swap those bytes as words (and m098's 0xDC0
+  run, read the same way). The geometry itself, the batches and F3DDKR's handling of them were right.
+- **Main data read only through pointers, or indexed at several widths**: `WIDTH_OVERRIDES` also takes a record
+  pattern (`"444 1111"`: the widths of one record's fields, repeated over the symbol), which wins over the scan.
+  The muzzle flash pieces (53C0.c `MuzzlePart`) were guessed as words, so a u8 texture slot came from the byte
+  beside it; the menu items' defaults (59060.c `MenuItem`, indexed at widths 1, 2 and 4) were words; a character's
+  effect meshes (2BAA0.c `PlayerMeshSet`) were bytes. Vertices and triangles that only the RSP reads (the
+  muzzle flash's, 53C0.c's beam and quad) get F3DDKR's field widths.
+- **`stage2.py --ssp`** (a diagnostic build in `build/port/stage2ssp`): the game's C with clang's stack canaries;
+  `host.c`'s `__stack_chk_fail` reports the function that wrote past its own frame when it returns. Matched C can
+  write past a local into a word the IDO frame has to spare (a pad the original declared); the host's frame has
+  no such word, so a saved register of the caller gets the value.
+- The fault report prints the registers. The watchdog no longer shuts the renderer down from its own thread (with
+  the game's thread suspended that waited for ever, and the process never ended).
+- **Module data still in assembly** (33 modules' .data/.rodata or .bss, which their C reaches as `rl_mNNN_XXXXX`
+  names in each module's blob) was all zeros: m135's camera targets then had no flags to pass, and its target
+  search never ended. `runlink.c` now fills the blob at each install as the original loader copies the image: the
+  data block from your ROM (words into host order, with the runs the C reads at other widths: `image_tab.c`'s
+  `port_mod_runs`, from the matching module objects' %lo relocations against those names), the .bss cleared, and
+  the image's own whole-word relocations in the data block applied (module code: the host function of that runlink
+  symbol, or a trap if it has no C; module data: the blob; main data: its N64 address). Still to do: module data
+  in C is not reset at a re-install.
+- **Level entry views beyond the init function** (`ENTRY_VIEWS`): m135's aim points (behaviour 71) are read as
+  `M135AimEntry` (the screen camera's s16 region) by other functions, though their init takes the common start.
 
 ## RL_CALL checker
 
