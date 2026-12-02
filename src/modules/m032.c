@@ -15,9 +15,9 @@ typedef struct M032Line {
 
 /* A speaker kind's animation (12 bytes) */
 typedef struct M032Pose {
-    /* 0x0 */ u8 pad0[2];
+    /* 0x0 */ s16 unk0; /* (kind 18's: nonzero lets 002E8 pick kind 18) */
     /* 0x2 */ s16 anim;
-    /* 0x4 */ u8 pad4[4];
+    /* 0x4 */ f32 speed; /* the animation's speed (002E8) */
     /* 0x8 */ f32 unk8;
 } M032Pose;
 
@@ -27,7 +27,18 @@ typedef struct M032Lines {
     /* 0x02 */ s16 yaw;      /* added to the setup's facing */
     /* 0x04 */ M032Pose *poses; /* by kind */
     /* 0x08 */ M032Line *lines;
-    /* 0x0C */ u8 padC[0x38 - 0xC];
+    /* 0x0C */ s8 *reactions; /* by the part hit: 0 or 1 picks the kind by the hit's flag, else at random */
+    /* 0x10 */ f32 unk10; /* kind 13: the frame of sound 0xFA */
+    /* 0x14 */ f32 unk14; /* kind 13: the frame of m007's effect */
+    /* 0x18 */ f32 unk18; /* kind 13: emitters unk20 between these frames */
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ u16 unk20;
+    /* 0x22 */ s16 unk22; /* kind 13: the effect's distance in front */
+    /* 0x24 */ f32 unk24; /* kind 14: the frame of m007 0284C */
+    /* 0x28 */ f32 unk28; /* kind 14: emitters unk30 between these frames */
+    /* 0x2C */ f32 unk2C;
+    /* 0x30 */ u32 unk30;
+    /* 0x34 */ u32 unk34; /* the emitters while none are set */
 } M032Lines;
 
 /* A speaker's state (obj->unk68) */
@@ -46,7 +57,7 @@ typedef struct M032Speaker {
     /* 0x24 */ f32 unk24;
     /* 0x28 */ f32 unk28;
     /* 0x2C */ s32 sound;
-    /* 0x30 */ u8 unk30;
+    /* 0x30 */ s8 unk30; /* a countdown (002E8) */
     /* 0x31 */ u8 unk31;
     /* 0x32 */ u8 flag; /* its bit in the settings' flags from 8 on */
     /* 0x33 */ u8 kind2;
@@ -88,13 +99,18 @@ typedef struct M032Header {
 
 /* A model instance and its model, as used here */
 typedef struct M032Model {
-    /* 0x00 */ u8 pad0[0x4E];
+    /* 0x00 */ u8 pad0[0x11];
+    /* 0x11 */ u8 unk11; /* animated textures */
+    /* 0x12 */ u8 pad12[0x4E - 0x12];
     /* 0x4E */ s8 unk4E;
 } M032Model;
 typedef struct M032Inst {
-    /* 0x0 */ M032Model *model;
-    /* 0x4 */ u8 pad4[0xA - 0x4];
-    /* 0xA */ s8 unkA;
+    /* 0x00 */ M032Model *model;
+    /* 0x04 */ u8 pad4[0xA - 0x4];
+    /* 0x0A */ s8 unkA;
+    /* 0x0B */ s8 matrixIndex;
+    /* 0x0C */ u8 padC[0x10 - 0xC];
+    /* 0x10 */ u8 *matrices[5];
 } M032Inst;
 
 typedef struct M032BobSetup {
@@ -205,7 +221,611 @@ void func_m032_00000(Object *obj, M032SpeakerSetup *setup) {
     rl_m032_031CC = NULL;
 }
 
+#ifdef NON_MATCHING
+/* What obj->interactObj points at, as read here */
+typedef struct M032Hit {
+    /* 0x00 */ u8 pad0[6];
+    /* 0x06 */ s16 hitPoints; /* < 0x100: hit this frame */
+    /* 0x08 */ u32 flags;     /* bit 29 swaps the two reactions */
+    /* 0x0C */ u8 padC[0x31 - 0xC];
+    /* 0x31 */ u8 part;       /* the part hit (the lines' reactions index) */
+} M032Hit;
+
+/* The player object's data (unk68), as read here */
+typedef struct M032Player {
+    /* 0x000 */ u8 pad0[0x1F9];
+    /* 0x1F9 */ u8 unk1F9; /* set while a character is answering it */
+    /* 0x1FA */ u8 pad1FA[0x568 - 0x1FA];
+    /* 0x568 */ u8 unk568; /* 0xB: the button does not start an answer */
+    /* 0x569 */ u8 pad569[0x5C8 - 0x569];
+    /* 0x5C8 */ s16 unk5C8; /* raised to at least 10 */
+} M032Player;
+
+/* The speaker's state in the object (OBJ_STATE) */
+typedef struct M032SpeakerState {
+    /* 0x0 */ u8 pad0[4];
+    /* 0x4 */ s32 active; /* 01DD8's condition when set up: 0 frees the object */
+    /* 0x8 */ u8 pad8[3];
+    /* 0xB */ u8 unkB;
+} M032SpeakerState;
+
+extern void rl_m032_01D84(M032Speaker *st);
+extern s16 rl_m032_02068(s16 angle, s16 target, s16 steps);
+extern void rl_m032_025F0(Object *obj, void *walk, void *anim);
+extern u8 rl_m032_031C4[]; /* a screen transition */
+extern s32 func_80049C84(f32 x, f32 z); /* the angle of a direction */
+extern u16 func_80043510(s32 player); /* the buttons pressed */
+extern void func_80048518(s32 arg0);
+extern void func_80000510(u8 song); /* plays a song */
+extern s32 transition_begin(void *transition);
+extern f32 func_80049BEC(f32 rate, s32 updateRate);
+extern void func_800221F0(Object *obj, M032Inst *inst, ObjectShading *shading, u8 *mtx);
+extern void obj_tex_animate(Object *obj, M032Model *model, M032Inst *inst, s32 updateRate);
+extern void func_800035E8(s32 handle, f32 x, f32 y, f32 z); /* moves a positioned sound */
+extern void func_m007_00148(s32 hint, s32 arg1);
+extern void func_m007_00D6C(void);
+extern s32 func_m007_00D80(void);
+extern s32 func_m007_00D90(void);
+extern void func_m007_00DA0(void);
+extern s32 func_m007_00DE0(void);
+extern void func_m007_02704(f32 x, f32 y, f32 z, f32 angle, f32 scale);
+extern void func_m007_0284C(void);
+
+/*
+ * The speaker's update: a state machine on st->kind, with the animation of each kind in its poses.
+ * - Hit: the kinds that stand or walk react (0x10 or 0x11, by the part hit).
+ * - The player close enough, in its height band and facing it (or pressing the button) starts kind 3:
+ *   it turns to stand in front of the player (3, 4), faces it (5) and answers through m007 (6/7, 8/9);
+ *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
+ * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
+ * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
+ * NON_MATCHING: a first body written from the ROM (not compared with IDO's output yet).
+ */
+void func_m032_002E8(Object *obj, s32 updateRate) {
+    M032Speaker *st;
+    M032Lines *l;
+    M032Pose *poses;
+    Object *player;
+    M032Player *pdata;
+    M032Hit *hit;
+    M032Inst *inst;
+    M032Model *model;
+    f32 rate;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 d2;
+    f32 prev;
+    f32 dist;
+    f32 frame;
+    s32 angle;
+    s32 kind;
+    s32 reaction;
+    s16 r;
+    s16 diff;
+    s16 target;
+    s16 ended;
+
+    rate = updateRate;
+    st = obj->unk68;
+    player = NULL;
+    ended = FALSE;
+    if (OBJ_STATE(obj, M032SpeakerState)->active == 0) {
+        func_800079B8(obj);
+        return;
+    }
+    l = rl_m032_02F24;
+    while (l->objectID != obj->objectID && l->objectID >= 0) {
+        l++;
+    }
+    poses = l->poses;
+    obj->trans.rotation.y_rotation -= l->yaw;
+    obj->particleEmittersEnabled = 0;
+
+    hit = (M032Hit *) obj->interactObj;
+    if (hit->hitPoints < 0x100) {
+        kind = st->kind;
+        if (kind == 0 || kind == 1 || kind == 2 || kind == 10 || kind == 11 || kind == 12 || kind == 15) {
+            st->unk34 = 1;
+            reaction = l->reactions[hit->part];
+            if (reaction == 0) {
+                st->kind = (hit->flags & 0x20000000) ? 0x11 : 0x10;
+            } else if (reaction == 1) {
+                st->kind = (hit->flags & 0x20000000) ? 0x10 : 0x11;
+            } else if (func_80048E2C(1, 10) >= 6) {
+                st->kind = 0x10;
+            } else {
+                st->kind = 0x11;
+            }
+            st->unk28 = poses[st->kind].unk8;
+            obj_anim_set(obj, poses[st->kind].anim, 0.0f);
+        }
+        ((M032Hit *) obj->interactObj)->hitPoints = 0x100;
+    }
+
+    if (st->unk35 < 2 && st->unk36 == 0 && (st->kind == 0 || st->kind == 1 || st->kind == 11 || st->kind == 12)) {
+        player = func_8000E4D0(0);
+        if (player != NULL && player->interactObj != NULL && player->interactObj->hitPoints >= 0x100) {
+            pdata = player->unk68;
+            dx = obj->trans.x_position - player->trans.x_position;
+            dy = player->trans.y_position - obj->trans.y_position;
+            dz = obj->trans.z_position - player->trans.z_position;
+            diff = func_80049C84(dx, dz) - player->trans.rotation.y_rotation - 0x8000;
+            if (dx * dx + dz * dz < st->unk18 * st->unk18 && st->unk20 < dy && dy < st->unk1C && diff >= -0x2AA9 &&
+                diff < 0x2AAA &&
+                ((rl_m032_01D2C(st) && st->unk34 == 0) ||
+                 ((func_80043510(0) & 0x8000) && pdata->unk568 != 0xB))) {
+                st->kind = 3;
+                st->unk28 = poses[3].unk8;
+                obj_anim_set(obj, poses[3].anim, obj->unk28);
+                pdata->unk1F9 = 1;
+                if (pdata->unk5C8 < 10) {
+                    pdata->unk5C8 = 10;
+                }
+                func_80048518(10);
+                rl_m032_01D84(st);
+                if (st->radius != 0.0f) {
+                    st->unk35++;
+                }
+            } else {
+                player = NULL;
+            }
+        }
+    }
+
+    switch (st->kind) {
+        case 0:
+            dx = st->x - obj->trans.x_position;
+            dz = st->z - obj->trans.z_position;
+            if (st->unk30 >= 31) {
+                st->unk30 = 30;
+            } else if (st->unk30 > 0) {
+                st->unk30 = st->unk30 - updateRate;
+            }
+            if (OBJ_STATE(obj, M032SpeakerState)->unkB != 0) {
+                st->kind = 15;
+                st->kind2 = 0;
+                st->unk28 = poses[15].unk8;
+                obj_anim_set(obj, poses[15].anim, 0.0f);
+            } else if (st->unk36 != 0) {
+                if (dx * dx + dz * dz < 144.0f || updateRate >= st->unk37) {
+                    st->unk36 = 0;
+                    st->unk37 = 0;
+                    st->unk30 = 60;
+                } else {
+                    st->unk37 = st->unk37 - updateRate;
+                }
+            } else if (st->unk35 >= 2) {
+                st->unk36 = 1;
+                st->unk35 = 0;
+                st->unk37 = 240;
+                rl_m032_025F0(obj, st, poses);
+            } else if (st->radiusSq < dx * dx + dz * dz && st->unk30 <= 0) {
+                st->kind = 1;
+                st->kind2 = 0;
+                angle = func_80049C84(dx, dz);
+                st->yaw = func_80048E2C(-0x720, 0x720) + angle;
+                st->unk28 = poses[1].unk8;
+                obj_anim_set(obj, poses[1].anim, obj->unk28);
+            } else {
+                player = func_8000E4D0(0);
+                if (player != NULL) {
+                    dx = obj->trans.x_position - player->trans.x_position;
+                    dz = obj->trans.z_position - player->trans.z_position;
+                    if (st->unk34 == 0) {
+                        d2 = dx * dx + dz * dz;
+                        if (40000.0f < d2 && d2 < 640000.0f) {
+                            r = func_80048E2C(0, 1000);
+                            if (r >= 995) {
+                                st->kind = 1;
+                                st->yaw = func_80049C84(-dx, -dz);
+                                st->unk28 = poses[1].unk8;
+                                obj_anim_set(obj, poses[1].anim, obj->unk28);
+                                if (r == 1000 && poses[18].unk0 != 0) {
+                                    st->kind2 = 18;
+                                } else if (r < 999 && rl_m032_01D2C(st)) {
+                                    st->kind2 = 11;
+                                } else {
+                                    st->kind2 = 12;
+                                }
+                            }
+                        }
+                    }
+                    player = NULL;
+                }
+            }
+            obj_anim_frame_advance(obj, poses[0].speed * st->unk24, rate);
+            break;
+        case 1:
+            obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, st->yaw, updateRate);
+            diff = st->yaw - obj->trans.rotation.y_rotation;
+            if (diff >= -0x3FF && diff < 0x400) {
+                kind = st->kind2;
+                st->kind = kind;
+                frame = obj->unk28;
+                if (kind != 10 && kind != 11 && kind != 12 && kind != 18) {
+                    st->kind = 0;
+                    st->unk30 = 30;
+                    kind = 0;
+                } else {
+                    frame = 0.0f;
+                }
+                st->unk28 = poses[kind].unk8;
+                obj_anim_set(obj, poses[kind].anim, frame);
+            }
+            obj_anim_frame_advance(obj, poses[1].speed * st->unk24, rate);
+            break;
+        case 2:
+            obj_anim_frame_advance(obj, poses[2].speed, rate);
+            player = func_8000E4D0(0);
+            if (player != NULL && player->interactObj != NULL && player->interactObj->hitPoints >= 0x100) {
+                pdata = player->unk68;
+                if (((func_80043510(0) & 0x8000) && pdata->unk568 != 0xB) ||
+                    (rl_m032_01D2C(st) && st->unk34 == 0)) {
+                    dx = obj->trans.x_position - player->trans.x_position;
+                    dy = player->trans.y_position - obj->trans.y_position;
+                    dz = obj->trans.z_position - player->trans.z_position;
+                    if (dx * dx + dz * dz < st->unk18 * st->unk18 && st->unk20 < dy && dy < st->unk1C) {
+                        if (obj->objectID == 0x264) {
+                            diff = func_80049C84(-dx, -dz) - player->trans.rotation.y_rotation;
+                            if (diff >= -0x1554 && diff < 0x1555) {
+                                st->kind = 5;
+                                pdata->unk1F9 = 1;
+                            }
+                        } else {
+                            diff = player->trans.rotation.y_rotation - obj->trans.rotation.y_rotation;
+                            if (diff >= -0x1554 && diff < 0x1555) {
+                                diff = func_80049C84(dx, dz) - obj->trans.rotation.y_rotation;
+                                if (diff < -0x6AAA || diff >= 0x6AAB) {
+                                    if (st->unk34 != 0) {
+                                        st->kind = 7;
+                                    } else {
+                                        st->kind = 6;
+                                    }
+                                    pdata->unk1F9 = 1;
+                                }
+                            }
+                        }
+                        if (pdata->unk1F9 != 0) {
+                            if (pdata->unk5C8 < 10) {
+                                pdata->unk5C8 = 10;
+                            }
+                            st->unk28 = poses[st->kind].unk8;
+                            obj_anim_set(obj, poses[st->kind].anim, 0.0f);
+                            func_80048518(10);
+                            rl_m032_01D84(st);
+                        }
+                    }
+                }
+            }
+            break;
+        case 3:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (player != NULL) {
+                dx = player->trans.x_position - func_80049C34(player->trans.rotation.y_rotation) * 80.0f -
+                     obj->trans.x_position;
+                dz = player->trans.z_position - func_80049C30(player->trans.rotation.y_rotation) * 80.0f -
+                     obj->trans.z_position;
+                target = func_80049C84(dx, dz);
+                obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, target, updateRate);
+                diff = target - obj->trans.rotation.y_rotation;
+                if (diff >= -0xFF && diff < 0x100) {
+                    st->kind = 4;
+                    st->unk30 = 120;
+                    st->unk28 = poses[4].unk8;
+                    obj_anim_set(obj, poses[4].anim, obj->unk28);
+                }
+                /* the frame passed as the update rate, as the ROM does */
+                obj_anim_frame_advance(obj, poses[3].speed * st->unk24, obj->unk28);
+            }
+            break;
+        case 4:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (player != NULL) {
+                dx = player->trans.x_position - func_80049C34(player->trans.rotation.y_rotation) * 80.0f -
+                     obj->trans.x_position;
+                dz = player->trans.z_position - func_80049C30(player->trans.rotation.y_rotation) * 80.0f -
+                     obj->trans.z_position;
+                if (dx * dx + dz * dz < 64.0f) {
+                    st->kind = 5;
+                    st->unk28 = poses[5].unk8;
+                    obj_anim_set(obj, poses[5].anim, obj->unk28);
+                } else if (updateRate < st->unk30) {
+                    st->unk30 = st->unk30 - updateRate;
+                } else {
+                    st->kind = 3;
+                    st->unk28 = poses[3].unk8;
+                    obj_anim_set(obj, poses[3].anim, obj->unk28);
+                }
+                obj_anim_frame_advance(obj, poses[4].speed * st->unk24, rate);
+            }
+            break;
+        case 5:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (player != NULL) {
+                target = func_80049C84(player->trans.x_position - obj->trans.x_position,
+                                       player->trans.z_position - obj->trans.z_position);
+                obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, target, updateRate);
+                diff = target - obj->trans.rotation.y_rotation;
+                if (diff >= -0xFF && diff < 0x100) {
+                    if (st->unk34 != 0) {
+                        st->kind = 7;
+                    } else {
+                        st->kind = 6;
+                    }
+                    st->unk28 = poses[st->kind].unk8;
+                    obj_anim_set(obj, poses[st->kind].anim, 0.0f);
+                }
+                obj_anim_frame_advance(obj, poses[5].speed * st->unk24, rate);
+            }
+            break;
+        case 6:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (1.0f == obj->unk28) {
+                st->kind = 8;
+                st->unk28 = poses[8].unk8;
+                obj_anim_set(obj, poses[8].anim, 0.0f);
+                rl_m032_031CC = obj;
+                func_m007_00148(st->unk31, st->unk1);
+            }
+            obj_anim_frame_advance(obj, poses[6].speed, rate);
+            break;
+        case 7:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (1.0f == obj->unk28) {
+                st->kind = 9;
+                st->unk28 = poses[9].unk8;
+                obj_anim_set(obj, poses[9].anim, 0.0f);
+                rl_m032_031CC = obj;
+                if (obj->objectID != 0x304) {
+                    func_m007_00148(0x2B, st->unk1);
+                } else {
+                    func_m007_00148(0x2C, st->unk1);
+                }
+            }
+            obj_anim_frame_advance(obj, poses[7].speed, rate);
+            break;
+        case 8:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (st->sound != 0) {
+                if (obj->animationID != poses[8].anim) {
+                    obj_anim_set(obj, poses[8].anim, obj->unk28);
+                }
+                obj_anim_frame_advance(obj, poses[8].speed, rate);
+            } else {
+                if (obj->animationID != poses[2].anim) {
+                    obj_anim_set(obj, poses[2].anim, obj->unk28);
+                }
+                obj_anim_frame_advance(obj, poses[2].speed, rate);
+            }
+            if (func_m007_00D80() == 0) {
+                ended = TRUE;
+                rl_m032_031CC = NULL;
+            } else if (func_m007_00D90() == 1) {
+                st->kind = 13;
+                st->unk28 = poses[13].unk8;
+                obj_anim_set(obj, poses[13].anim, 0.0f);
+                rl_m032_031CC = NULL;
+            } else if (func_m007_00D90() != 0) {
+                st->kind = 14;
+                st->unk28 = poses[14].unk8;
+                obj_anim_set(obj, poses[14].anim, 0.0f);
+                func_80000510(0x46);
+                rl_m032_031CC = NULL;
+            }
+            break;
+        case 9:
+            func_80048518(10);
+            player = func_8000E4D0(0);
+            if (st->sound != 0) {
+                if (obj->animationID != poses[9].anim) {
+                    obj_anim_set(obj, poses[9].anim, obj->unk28);
+                }
+                obj_anim_frame_advance(obj, poses[9].speed, rate);
+            } else {
+                if (obj->animationID != poses[19].anim) {
+                    obj_anim_set(obj, poses[19].anim, obj->unk28);
+                }
+                obj_anim_frame_advance(obj, poses[19].speed, rate);
+            }
+            if (func_m007_00D80() == 0) {
+                ended = TRUE;
+                rl_m032_031CC = NULL;
+            }
+            break;
+        case 10:
+            if (1.0f == obj->unk28) {
+                if (0.0f == st->radius) {
+                    st->kind = 2;
+                } else if (st->unk36 != 0) {
+                    rl_m032_025F0(obj, st, poses);
+                } else {
+                    st->kind = 0;
+                    st->unk30 = 15;
+                }
+                st->unk28 = poses[st->kind].unk8;
+                obj_anim_set(obj, poses[st->kind].anim, obj->unk28);
+            }
+            obj_anim_frame_advance(obj, poses[10].speed, rate);
+            break;
+        case 11:
+            if (1.0f == obj->unk28) {
+                st->kind = 0;
+                st->unk30 = 15;
+                st->unk28 = poses[0].unk8;
+                obj_anim_set(obj, poses[0].anim, obj->unk28);
+            }
+            obj_anim_frame_advance(obj, poses[11].speed, rate);
+            break;
+        case 12:
+            if (1.0f == obj->unk28) {
+                st->kind = 0;
+                st->unk30 = 15;
+                st->unk28 = poses[0].unk8;
+                obj_anim_set(obj, poses[0].anim, obj->unk28);
+            }
+            obj_anim_frame_advance(obj, poses[12].speed, rate);
+            break;
+        case 13:
+            func_80048518(10);
+            if (1.0f == obj->unk28) {
+                st->kind = 8;
+                st->unk28 = poses[8].unk8;
+                obj_anim_set(obj, poses[8].anim, obj->unk28);
+                func_m007_00DA0();
+            }
+            prev = obj->unk28;
+            obj_anim_frame_advance(obj, poses[13].speed, rate);
+            if (prev < l->unk10 && l->unk10 <= obj->unk28) {
+                func_80001248(0xFA, NULL);
+            } else if (prev < l->unk14 && l->unk14 <= obj->unk28) {
+                dist = l->unk22;
+                dx = func_80049C34(obj->trans.rotation.y_rotation) * dist + obj->trans.x_position;
+                dz = func_80049C30(obj->trans.rotation.y_rotation) * dist + obj->trans.z_position;
+                func_m007_02704(dx, obj->trans.y_position + 30.0f, dz, 8.0f, 1.0f);
+                transition_begin(rl_m032_031C4);
+                func_80001248(6, NULL);
+            }
+            if (l->unk18 < obj->unk28 && obj->unk28 < l->unk1C) {
+                obj->particleEmittersEnabled = l->unk20;
+            }
+            break;
+        case 14:
+            func_80048518(10);
+            prev = obj->unk28;
+            obj_anim_frame_advance(obj, poses[14].speed, rate);
+            if (prev < l->unk24 && l->unk24 <= obj->unk28) {
+                func_m007_0284C();
+            }
+            if (l->unk28 < obj->unk28 && obj->unk28 < l->unk2C) {
+                obj->particleEmittersEnabled = l->unk30;
+            }
+            break;
+        case 15:
+            obj_anim_frame_advance(obj, poses[15].speed, rate);
+            if (OBJ_STATE(obj, M032SpeakerState)->unkB == 0) {
+                if (st->unk34 != 0 && (player = func_8000E4D0(0)) != NULL) {
+                    st->kind = 1;
+                    st->kind2 = 10;
+                    st->yaw = func_80049C84(player->trans.x_position - obj->trans.x_position,
+                                            player->trans.z_position - obj->trans.z_position);
+                    player = NULL;
+                } else if (st->unk36 != 0) {
+                    rl_m032_025F0(obj, st, poses);
+                } else {
+                    st->kind = 0;
+                }
+                st->unk28 = poses[st->kind].unk8;
+                obj_anim_set(obj, poses[st->kind].anim, 0.0f);
+            }
+            break;
+        case 16:
+        case 17:
+            obj_anim_frame_advance(obj, poses[st->kind].speed, rate);
+            if (1.0f <= obj->unk28) {
+                if (OBJ_STATE(obj, M032SpeakerState)->unkB != 0 && st->radius != 0.0f) {
+                    st->kind = 15;
+                } else {
+                    player = func_8000E4D0(0);
+                    if (player != NULL) {
+                        if (0.0f == st->radius) {
+                            st->kind = 10;
+                        } else {
+                            st->kind = 1;
+                            st->kind2 = 10;
+                            st->yaw = func_80049C84(player->trans.x_position - obj->trans.x_position,
+                                                    player->trans.z_position - obj->trans.z_position);
+                            player = NULL;
+                        }
+                    } else if (st->unk36 != 0) {
+                        rl_m032_025F0(obj, st, poses);
+                    } else {
+                        st->kind = 0;
+                    }
+                }
+                st->unk28 = poses[st->kind].unk8;
+                obj_anim_set(obj, poses[st->kind].anim, 0.0f);
+            }
+            break;
+        case 18:
+            obj_anim_frame_advance(obj, poses[18].speed, rate);
+            if (1.0f <= obj->unk28) {
+                st->kind = 0;
+                st->unk28 = poses[0].unk8;
+                obj_anim_set(obj, poses[0].anim, 0.0f);
+            }
+            break;
+    }
+
+    /* the player leaves (the button, m007, or the answer ended) */
+    if (player != NULL && st->kind != 13) {
+        pdata = player->unk68;
+        if (st->unk1 == 0 || st->kind == 8 || st->kind == 9) {
+            if ((func_80043510(0) & 0x1000) || func_m007_00DE0() || ended) {
+                if (st->kind == 9) {
+                    st->kind = 8;
+                    st->unk28 = poses[8].unk8;
+                    obj_anim_set(obj, poses[8].anim, 0.0f);
+                    func_m007_00148(st->unk31, st->unk1);
+                } else {
+                    rl_m032_031CC = NULL;
+                    if (0.0f < st->radiusSq) {
+                        dx = st->x - obj->trans.x_position;
+                        dz = st->z - obj->trans.z_position;
+                        st->kind = 1;
+                        st->kind2 = 0;
+                        if (st->radiusSq < dx * dx + dz * dz) {
+                            st->yaw = func_80049C84(dx, dz);
+                        } else {
+                            st->yaw = obj->trans.rotation.y_rotation + 0x8000;
+                        }
+                    } else {
+                        st->kind = 2;
+                    }
+                    st->unk1 = 0;
+                    st->unk28 = poses[st->kind].unk8;
+                    obj_anim_set(obj, poses[st->kind].anim, obj->unk28);
+                    pdata->unk1F9 = 0;
+                    func_m007_00D6C();
+                }
+            }
+        }
+    }
+
+    st->unk24 = (1.0f - func_80049BEC(0.95f, updateRate)) * (st->unk28 - st->unk24) + st->unk24;
+    obj->velocity.z = st->unk24;
+    func_8004944C(&obj->trans.rotation, &obj->velocity);
+    obj->trans.rotation.y_rotation += l->yaw;
+    func_80009A04(obj, obj->velocity.x * rate, obj->velocity.y * rate, obj->velocity.z * rate);
+    if (obj->particleEmittersEnabled == 0) {
+        obj->particleEmittersEnabled |= l->unk34;
+    }
+    if (obj->particleEmittersEnabled != 0) {
+        inst = ((M032Inst **) obj->modelInstances)[obj->modelIndex];
+        if (inst != NULL && inst->unkA != 0) {
+            model = inst->model;
+            func_8003D21C(inst, model, obj, 1.0f, 0.0f);
+            func_800221F0(obj, inst, obj->shading, inst->matrices[inst->matrixIndex]);
+            if (model->unk11 > 0) {
+                obj_tex_animate(obj, model, inst, inst->unkA);
+            }
+            inst->unkA = 0;
+        }
+        func_8005F5AC(obj, updateRate);
+    }
+    if (st->sound != 0) {
+        func_800035E8(st->sound, obj->trans.x_position, obj->trans.y_position, obj->trans.z_position);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/modules/m032/ro", func_m032_002E8);
+#endif
 
 /* The byte of the object at 0x32: its bit in the settings' flags from 8 on */
 typedef struct M032FlagObj {
