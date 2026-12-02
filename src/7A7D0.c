@@ -161,6 +161,16 @@ extern s32 *D_801047F4; // JFG: per entry, an object address (> 0) or 0 for a tr
 extern s16 *D_801047F8; // JFG: per entry, the batch of the triangle
 extern s16 *D_801047FC; // JFG: per entry, the triangle
 extern struct ObjEdge *D_80104800; // JFG: the object edge list
+
+/* JFG: an object entry of D_801047F4 holds the object's KSEG0 address with bit 31 cleared (so it reads > 0; a
+   triangle entry's record address keeps bit 31 set). Under IDO this is the original spelling. On a host build
+   (PORT_HOST) RDRAM is mapped at 0x80000000 too, so the address is the same, but it goes through u32 and the
+   compiler's uintptr_t so that a 64-bit host zero-extends it instead of sign-extending an s32. */
+#ifdef PORT_HOST
+#define EDGE_ENTRY_OBJ(e) ((struct Obj7E *) (__UINTPTR_TYPE__) ((u32) (e) | 0x80000000U))
+#else
+#define EDGE_ENTRY_OBJ(e) ((struct Obj7E *) ((e) | 0x80000000))
+#endif
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 void mempool_free(void *data);
 
@@ -2976,7 +2986,7 @@ s32 func_8007F280(Obj7E *self, f32 *from, f32 *to, SweepHit7E *hit, f32 radius, 
     for (i = 0; i < D_801047F0; i++) {
         entry = D_801047F4[i];
         if (entry > 0) {
-            obj = (Obj7E *) (entry | 0x80000000);
+            obj = EDGE_ENTRY_OBJ(entry);
             data = obj->data;
             model = obj->modelInstances[data->modelIndex];
             header = model->header;
@@ -3389,7 +3399,7 @@ void func_800805F4(void) {
     D_80104804 = 0;
     for (i = 0; i < D_801047F0; i++) {
         if (D_801047F4[i] > 0) {
-            obj = (Obj7E *) (D_801047F4[i] | 0x80000000);
+            obj = EDGE_ENTRY_OBJ(D_801047F4[i]);
             model = obj->modelInstances[obj->data->modelIndex];
             header = model->header;
             if (model->edges == NULL) {
@@ -3927,7 +3937,7 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     found = 0;
     for (i = 0; i < D_801047F0 && !found; i++) {
         if (D_801047F4[i] > 0) {
-            obj = (Obj7E *) (D_801047F4[i] | 0x80000000);
+            obj = EDGE_ENTRY_OBJ(D_801047F4[i]);
             data = obj->data;
             model = obj->modelInstances[data->modelIndex];
             header = model->header;

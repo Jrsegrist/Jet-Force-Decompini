@@ -748,8 +748,15 @@ extern u8 rl_m009_043E0[24]; /* and of its glow */
  * Sets up the next world model: a disc of 23 triangles round a centre vertex for the icon, and one for
  * its glow. Same length, frame and stores; the four triangle and vertex pointers get other s-registers,
  * the glow radius is spilled where the ROM keeps it in f30, and the hoisted uv terms take other slots.
- * (glowSize is read even when there is no glow texture, as the ROM does.)
+ * (glowSize is read even when there is no glow texture, as the ROM does: see M009_GLOW_SIZE_DEFAULT.)
  */
+/* JFG: with no glow texture the ROM reads glowSize unset (whatever its register held) for the glow triangles' uvs.
+   A host build (PORT_HOST) gives it 0 first, so the value is defined; under IDO the macro is an empty statement. */
+#ifdef PORT_HOST
+#define M009_GLOW_SIZE_DEFAULT(x) ((x) = 0)
+#else
+#define M009_GLOW_SIZE_DEFAULT(x)
+#endif
 static void func_m009_03D0C(M009Icon *icon) {
     M009Model *model;
     Triangle *tri;
@@ -785,6 +792,7 @@ static void func_m009_03D0C(M009Icon *icon) {
     model->unk4D6 = icon->unk22;
     model->unk4D8 = icon->unk24;
     size = (model->tex[0] >> 1) - 1;
+    M009_GLOW_SIZE_DEFAULT(glowSize);
     if (model->glowTex != NULL) {
         glowSize = (model->glowTex[0] >> 1) - 1;
     }
