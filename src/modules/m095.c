@@ -168,7 +168,7 @@ void func_m095_0005C(M095Data *data, f32 x, f32 y, f32 z, s16 yaw, s16 pitch, s3
             if (player->sound != 0) {
                 sound_stop(player->sound);
             }
-            func_80001248(1, (s32) &player->sound);
+            func_80001248(1, &player->sound);
             player->sounding = 1;
         }
         texture = ((M095Header *) owner->header)->textures[3];

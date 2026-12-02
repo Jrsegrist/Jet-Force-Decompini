@@ -442,7 +442,7 @@ void func_m061_0043C(s32 count, Object **objs, s32 updateRate) {
         if (sBss1C8 != 0) {
             sound_stop(sBss1C8);
         }
-        func_80001248(0x8B, (s32) &sBss1C8); /* (module.h's prototype: the handle's address as an s32) */
+        func_80001248(0x8B, &sBss1C8);
     }
     switch (sState) {
         case 1:

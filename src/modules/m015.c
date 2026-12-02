@@ -1070,7 +1070,7 @@ void func_m015_00000(Object *obj, s32 updateRate) {
         }
     }
     if ((racer->unk520 & 0x8000) && racer->state != 10 && racer->unk5C8 == 0) {
-        func_80001248(0x214, (s32) &racer->unkD4);
+        func_80001248(0x214, &racer->unkD4);
         player_voice_play(obj, 3);
         obj->interactObj->hitPoints -= 0x900;
         if (obj->interactObj->hitPoints >= 0) {
@@ -1154,7 +1154,7 @@ void func_m015_00000(Object *obj, s32 updateRate) {
          (obj->velocity.x < -1.0f || obj->velocity.x > 1.0f || obj->velocity.z < -1.0f || obj->velocity.z > 1.0f))) {
         obj->particleEmittersEnabled |= D_m015_0832C[func_8004470C()->unkE2];
         if (racer->unkC8 == 0) {
-            func_80001248(0x1C, (s32) &racer->unkC8);
+            func_80001248(0x1C, &racer->unkC8);
         }
     } else {
         obj->particleEmittersEnabled &= ~6;
@@ -1227,7 +1227,7 @@ void func_m015_00000(Object *obj, s32 updateRate) {
     obj->particleEmittersEnabled &= ~0x18;
     if (racer->unk14A != 0) {
         if (racer->unkCC == 0) {
-            func_80001248(0x9C, (s32) &racer->unkCC);
+            func_80001248(0x9C, &racer->unkCC);
         }
     } else if (racer->unkCC != 0) {
         sound_stop(racer->unkCC);
@@ -1358,7 +1358,7 @@ static void m015_water_enter(Object *obj, Racer *racer, s32 updateRate) {
     if (volume > 0x7F) {
         volume = 0x7F;
     }
-    func_80001248(0xD, (s32) &racer->unkD4);
+    func_80001248(0xD, &racer->unkD4);
     func_800013FC(0xD, racer->unkD4, volume);
     if (racer->unk74 < -5.0f) {
         entry.objectID = 0xC0;

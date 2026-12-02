@@ -388,7 +388,7 @@ void func_m053_00038(Object *obj, s32 updateRate) {
     func_m053_01BB4(obj, s, updateRate);
     if (D_800A503C != 0) {
         if (s->unkCC == 0) {
-            func_80001248(0x18E, (s32) &s->unkCC);
+            func_80001248(0x18E, &s->unkCC);
         }
         if (s->unkCC != 0) {
             vol = 0.3f - s->unk4 * 0.035f;

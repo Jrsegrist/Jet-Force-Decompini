@@ -129,7 +129,7 @@ extern f32 func_80049C30(s32 angle); /* cosine of a 16-bit angle */
 
 /* Sound (DKR audio_spatial.c) */
 extern void func_80003410(u16 soundId, f32 x, f32 y, f32 z, u8 arg4, s32 *soundMask); /* DKR play_sound_at_position */
-extern void func_80001248(u16 sound, s32 arg1); /* DKR amSndPlay */
+extern void func_80001248(u16 sound, s32 *handlePtr); /* DKR amSndPlay: the sound's handle is stored through handlePtr */
 
 /*
  * Called first thing by most control functions with the module's own number

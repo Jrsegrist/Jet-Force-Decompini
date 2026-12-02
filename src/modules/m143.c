@@ -334,7 +334,7 @@ void func_m143_008C0(Object *obj, s32 speed) {
         func_800079B8(obj);
     }
     if (ring->radius >= 434 && ring->radius < 473 && rl_m143_02F74 == 0) {
-        func_80001248(0x20F, (s32) &rl_m143_02F74);
+        func_80001248(0x20F, &rl_m143_02F74);
     }
     if (rl_m143_02F74 != 0) {
         volume = ring->radius * 80 / 1300 + 47;
