@@ -1090,7 +1090,8 @@ void fontConvertString(u8 *in, u8 *out) {
 }
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (55 words, from 109, after the empty ifs on always-set values below): register allocation only: the target keeps 0x80/0xF in t3/t4 and the D_801040E8 address unhoisted (4 saved registers, mine 7) */
+/* NON_MATCHING (R88: 3 aligned rows at ROM length and frame, from 50): the ROM compares the inner loop's ch with
+   0x80 the other way round and tests `ch != 0x80` on a copy of the loaded byte (t2) */
 /* JFG: word wrap: from text, find where the line that fits maxWidth ends (spaces are 0x80 0x0F); the line's
  * first word goes to *lineStart. Returns NULL at the end of the text or if not even one word fits. */
 u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
@@ -1098,21 +1099,20 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
     s32 first = TRUE;
     s32 overflow = FALSE;
     s32 end = FALSE;
-    s32 brk = FALSE;
+    s32 brk;
     s32 wordWidth;
     u8 *wordStart;
-    u8 ch;
-    u8 *widths;
+    s32 ch;
 
     do {
+        brk = FALSE;
         wordWidth = 0;
         wordStart = text;
         do {
             ch = *text;
-            if (ch == 0x80 && text[1] == 0xF) {
+            if (*text == 0x80 && text[1] == 0xF) {
                 text += 2;
                 if (!first) {
-                    if (brk) {}
                     wordWidth += gFonts[font].charWidth;
                 }
             } else if (ch == 0) {
@@ -1131,11 +1131,9 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
             *lineStart = text;
         }
         ch = *text;
-        if (ch == 0x80 && text[1] != 0xF) {
-            if (brk) {}
-            widths = D_801040E8[font];
+        if (*text == 0x80 && text[1] != 0xF) {
             do {
-                wordWidth += widths[text[1]];
+                wordWidth += D_801040E8[font][text[1]];
                 ch = text[2];
                 text += 2;
             } while (ch == 0x80 && text[1] != 0xF);
@@ -1150,7 +1148,6 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
         if (ch == 0) {
             end = TRUE;
         }
-        brk = FALSE;
     } while (!overflow && !end);
     if (text == *lineStart) {
         return NULL;
