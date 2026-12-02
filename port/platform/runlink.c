@@ -15,9 +15,10 @@
  *
  * The site table (rl_tab.c) comes from the main imports table of the user's
  * ROM (port/tools/rl_calls.py's reading), so it is built locally and never
- * committed.  Still to do (stage 2b): calls between modules (generated
- * guards), data snapshots for re-installs, unload/release, slots, and the
- * module sections still in assembly. */
+ * committed.  The module sections still in assembly are filled from the ROM at
+ * each install (module_data_load).  Still to do: calls between modules
+ * (generated guards), resetting the module data in C at a re-install, and
+ * slots. */
 #include "plat.h"
 
 typedef struct {
@@ -64,6 +65,113 @@ static const void *module_fn(u32 sym) {
     return NULL;
 }
 
+/* ---- module data still in assembly ------------------------------------------
+ * The modules whose .data/.rodata (the image's data block) or .bss are still
+ * assembly have one zeroed blob each (stage 1's stage1_mNNN_image, laid out as
+ * the module's image), which their C reaches through rl_mNNN_XXXXX names.  At
+ * each install, as the original loader copies the image, the blob's data block
+ * is read from the ROM (words into host order, with the runs the C reads at
+ * other widths from image_tab.c's port_mod_runs), its .bss is cleared, and the
+ * whole-word relocations in the data block are applied from the image's own
+ * relocation tables: module code becomes the host function of that runlink
+ * symbol, module data the blob, main data its N64 address. */
+typedef struct {
+    unsigned module;
+    unsigned char *blob;
+    unsigned text, data, bss;
+} PortModBlob;
+extern const PortModBlob port_mod_blobs[];
+extern const unsigned port_mod_nblobs;
+extern const unsigned port_mod_runs[][3];
+extern const unsigned port_mod_nruns;
+extern const unsigned port_mod_images_rom, port_mod_symtab_rom;
+
+static u32 rom_be32(u32 off) {
+    const u8 *p = host_opts.rom + off;
+    if (off + 4 > host_opts.rom_size) return 0;
+    return (u32) p[0] << 24 | (u32) p[1] << 16 | (u32) p[2] << 8 | p[3];
+}
+
+static const PortModBlob *blob_of(u32 module) {
+    u32 i;
+    for (i = 0; i < port_mod_nblobs; i++)
+        if (port_mod_blobs[i].module == module) return &port_mod_blobs[i];
+    return NULL;
+}
+
+/* a module data word that points at module code with no C function behind it */
+static void module_code_without_c(void) {
+    host_fatal("a call through a module's data reached module code that has no C function");
+}
+
+/* where module << 20 | offset is in this process: 0 if nowhere known */
+static u32 runlink_addr(u32 sym) {
+    u32 m = sym >> 20, off = sym & 0xFFFFF;
+    const PortModBlob *b;
+    if (m == 4093 || m == 4094) return 0x800A0660u + off; /* main's .rodata/.data: the data image */
+    if (m == 4095) return 0x800B0B50u + off;             /* main's .bss */
+    if (m == 0 || m > 157) return 0;                     /* main's code: no table of host functions here */
+    if (off < (u32) gRunlinkModules[m].unk8) {
+        const void *f = module_fn(sym);
+        return (u32) (f != NULL ? f : (const void *) module_code_without_c);
+    }
+    b = blob_of(m);
+    return b != NULL ? (u32) b->blob + off : 0;
+}
+
+static void module_data_load(s32 module) {
+    const PortModBlob *b = blob_of((u32) module);
+    PortModuleEntry *entry = &gRunlinkModules[module];
+    u32 img, i, k, unresolved = 0, applied = 0;
+    if (b == NULL) return;
+    /* the image's ROM offset: the table's offset from the images, made absolute at boot (51AD0.c's install
+     * DMAs from entry->unk4 as it is) */
+    img = (u32) entry->unk4;
+    if (img < port_mod_images_rom) img += port_mod_images_rom;
+    if (b->text != (u32) entry->unk8 || b->data != (u32) entry->unkC || img + b->text + b->data > host_opts.rom_size)
+        host_fatal("module %03d: the ROM's image (text 0x%X, data 0x%X) is not the build's", (int) module,
+                   (unsigned) entry->unk8, (unsigned) entry->unkC);
+    PORT_MEMCPY(b->blob + b->text, host_opts.rom + img + b->text, b->data);
+    for (i = 0; i < b->bss; i++) b->blob[b->text + b->data + i] = 0;
+    for (i = 0; i + 4 <= b->data; i += 4) {
+        u8 *p = b->blob + b->text + i, t;
+        t = p[0], p[0] = p[3], p[3] = t;
+        t = p[1], p[1] = p[2], p[2] = t;
+    }
+    for (i = 0; i < port_mod_nruns; i++) {
+        u32 sym = port_mod_runs[i][0], off = sym & 0xFFFFF, n = port_mod_runs[i][1], w = port_mod_runs[i][2];
+        if (sym >> 20 != (u32) module) continue;
+        PORT_MEMCPY(b->blob + off, host_opts.rom + img + off, n);
+        for (k = 0; w == 2 && k + 2 <= n; k += 2) {
+            u8 t = b->blob[off + k];
+            b->blob[off + k] = b->blob[off + k + 1];
+            b->blob[off + k + 1] = t;
+        }
+    }
+    /* the relocation tables follow the data block: the whole-word entries that land in it */
+    for (k = 0; k < 2; k++) {
+        u32 tab = img + b->text + b->data + (k ? entry->relocSize : 0), size = k ? entry->unk16 : entry->relocSize;
+        for (i = 0; i + 8 <= size; i += 8) {
+            u32 word = rom_be32(tab + i), info = rom_be32(tab + i + 4), off = info >> 8, target = 0;
+            u32 *p;
+            if (((info >> 4) & 15) != 2 || off < b->text || off + 4 > b->text + b->data) continue;
+            p = (u32 *) (b->blob + off);
+            if ((info & 15) == 1) {
+                target = runlink_addr((u32) module << 20 | (word + *p)); /* a section start + the offset */
+            } else if ((info & 15) == 0) {
+                u32 s = rom_be32(port_mod_symtab_rom + 4 * word);
+                target = runlink_addr(s);
+                if (target != 0) target += *p;
+            }
+            if (target == 0) unresolved++;
+            *p = target;
+            applied++;
+        }
+    }
+    host_log("trace: vi %u module %03d data: 0x%X bytes from the ROM, %u pointers (%u to nothing known: 0)\n",
+             (unsigned) plat_vi_count, (int) module, (unsigned) b->data, (unsigned) applied, (unsigned) unresolved);
+}
+
 s32 runlink_module_install(s32 module) {
     PortModuleEntry *entry = &gRunlinkModules[module];
     s32 i;
@@ -92,6 +200,7 @@ s32 runlink_module_install(s32 module) {
     host_log("trace: vi %u module %03d installed: block %08X (+%X), init %s\n", (unsigned) plat_vi_count, (int) module,
              (unsigned) entry->unk0, (unsigned) (entry->unk8 + entry->unkC + entry->unk10 + entry->relocSize),
              entry->initOffset == -1 ? "none" : "yes");
+    module_data_load(module);
     if (entry->initOffset != -1) {
         const void *f = module_fn((u32) module << 20 | (u32) entry->initOffset);
         if (f == NULL) host_fatal("module %03d: its init entry +0x%X has no C", (int) module, (unsigned) entry->initOffset);

@@ -159,6 +159,14 @@ read.
    the level becomes its index, so the level is drawn with the first textures of the global table. The boot-code
    bytes were left in the ROM's byte order, so the words never matched. The PI now swaps those two 16-byte runs
    (m071's and m098's) as words, as it does the runlink and asset tables, and the ship's interior draws as it
-   should.
+   should. Scripted play then goes on through the opening sequence (the ship, Goldwood, the ship's corridors,
+   the space flight) into the next room, to 20000 retraces with no stub, once these were fixed: main data
+   records the width scan got wrong (now given as record patterns: the muzzle flash pieces and their vertices,
+   the menu items' defaults, the characters' effect meshes); the data of the modules whose data is still
+   assembly, which was all zeros (now read from the ROM at each install, with the image's relocations applied);
+   a level entry view used outside the behaviour's init function. Two faults were matched C writing past a
+   local into a word the IDO frame has to spare, which on the host was a saved register: a HitResult 4 bytes
+   short of what func_80018808 writes, and the effect cone's point array one point short (src/ fixes, Round 87
+   notes). `stage2.py --ssp` builds with stack canaries to find more of these.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
