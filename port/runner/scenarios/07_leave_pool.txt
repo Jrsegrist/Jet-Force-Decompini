@@ -1,0 +1,11 @@
+# Recorded with `runner.py record` on 2026-12-02 15:13 (from the input of 06_juno_first_level up to retrace 22000); see docs/runner.md.
+title    = 07_leave_pool (recorded)
+retraces = 26314
+window   = fast
+picture  = n64           # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt
+
+[checkpoints]
+# RETRACE  [label]      [compare [TOLERANCE]]  [dark]
+25909      mark 1       compare
+26054      mark 2       compare

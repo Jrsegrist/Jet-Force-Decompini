@@ -1,0 +1,109 @@
+# 07_leave_pool: controller 1 as recorded with `runner.py record` on 2026-12-02 15:13 (from the input of 06_juno_first_level up to retrace 22000).
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+300    START for 6
+360    START for 6
+420    START for 6
+480    START for 6
+540    START for 6
+600    START for 6
+660    START for 6
+760    A for 6
+900    stick 100 0 for 4
+930    stick 100 0 for 4
+960    stick 100 0 for 4
+990    stick 100 0 for 4
+1030   stick 0 100 for 4
+1080   A for 6
+2300   stick up for 120
+2430   A for 6
+2460   stick right for 30
+2500   stick up for 150
+2660   Z for 6
+2680   Z for 6
+2700   stick left for 40
+2750   stick up for 200
+2960   A for 6
+3000   stick down for 100
+4800   A for 6
+4950   A for 6
+5100   A for 6
+5250   A for 6
+5400   A for 6
+5550   A for 6
+6200   stick up for 200
+6450   A for 6
+6700   A for 6
+6790   A for 6
+6880   A for 6
+7050   stick down for 200
+7300   stick left
+7400   stick down for 150
+7600   A for 6
+7700   stick down
+7720   A stick down
+7726   stick down for 74
+7850   Z for 6
+7870   Z for 6
+7890   Z for 6
+7910   Z for 6
+7930   Z for 6
+8000   R
+8020   R stick 60 0
+8050   R
+8060   Z+R for 6
+8090   Z+R for 6
+8150   stick right
+8250   stick down for 250
+10769  L for 6
+10807  stick up for 6
+10844  stick up for 3
+10848  stick right
+10874  stick 80 80
+10875  stick up
+10889  stick -80 80
+10891  stick left
+10913  stick -80 80
+10930  stick up
+10937  stick -80 80
+10943  stick up
+10953  stick 80 80
+10957  stick right
+10975  stick 80 80
+10976  stick up
+10983  stick -80 80
+11019  stick up
+11031  stick -80 80
+11046  stick left
+11078  stick -80 80
+11081  stick up
+11090  stick 80 80
+11093  stick right
+11105  stick up for 8
+11115  stick down
+11140  stick right
+11154  stick down for 12
+11167  stick right
+11172  stick 80 80
+11173  stick up
+11187  stick -80 80
+11196  stick up
+11215  stick 80 80
+11216  stick right for 4
+11221  stick down
+11246  stick right for 5
+11266  stick right for 5
+11273  stick up for 5
+11280  stick left
+11290  stick -80 80
+11292  stick up
+11293  stick -80 80
+11296  stick up
+11300  stick -80 80
+11305  stick left
+11309  stick down
+11313  stick -80 -80
+11315  stick left
+11321  stick -80 80
+11325  stick up
+11349  stick -80 80
+11365  stick up for 10
