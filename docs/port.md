@@ -209,5 +209,10 @@ read.
    text words, modules 15-17's pose bytes), scripted play then goes through the first talk, walks, jumps, fires and aims to retrace 22000 with no fault. The exe takes `--hidden` (a window kept off the screen that still saves its
    pictures), `--record FILE` (controller 1's changes in the `--input` format, for the runner's `record.bat`) and
    `--watchdog N` ([port/README.md](../port/README.md), [runner.md](runner.md)).
+   **Stage 3g** (Juno's health, the water): Juno lost hit points while standing still. A hardware write
+   watchpoint on her hit points (a diagnostic, not kept) found every loss in 2BAA0.c `func_80032A48`, the
+   player's update, which takes 0x40 at random (about one frame in a hundred) unless module 156 says the boot
+   left its word in RDRAM (0xC86E2000 at 0xA00002E8, a 6105 boot check). The port seeded only 84DA0.c's two
+   words; it now seeds module 156's as well, and her health stays full.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

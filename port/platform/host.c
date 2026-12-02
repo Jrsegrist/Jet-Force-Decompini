@@ -393,10 +393,14 @@ static void load_image(void) {
 }
 
 /* RDRAM words the boot code leaves behind, which the game's boot checks read
- * through KSEG1 (src/84DA0.c: the values are in the C) */
+ * through KSEG1 (the values are in the C: src/84DA0.c, src/modules/m156.c).
+ * Module 156's word is checked by 2BAA0.c func_80032A48 on every frame of the
+ * player's update; without it the player loses 0x40 hit points at random
+ * (about one frame in a hundred), however he plays. */
 static void seed_boot_words(void) {
     *(volatile uint32_t *) 0xA02FB1F4u = 0xAD090010u;
     *(volatile uint32_t *) 0xA02FE1C0u = 0xAD170014u;
+    *(volatile uint32_t *) 0xA00002E8u = 0xC86E2000u;
 }
 
 static unsigned opt_num(const char *s) {

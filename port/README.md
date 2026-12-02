@@ -265,6 +265,11 @@ user's ROM: keep them out of the repository.
 - `WIDTH_OVERRIDES`: the characters' voice sound sets (2BAA0.c `SoundSet`, split at a byte name) and their s16 ID
   lists (as words, a set's count read 0 and `player_voice_play` looped for ever on Juno's first jump).
 
+**Stage 3g** (Juno's health, the water):
+- **The boot words**: `host.c` `seed_boot_words` also leaves module 156's word (0xC86E2000 at 0xA00002E8). The player's
+  update (2BAA0.c `func_80032A48`) asks module 156 on every frame and, when the word is missing, takes 0x40 hit
+  points at random: Juno's health drained while she stood still.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
