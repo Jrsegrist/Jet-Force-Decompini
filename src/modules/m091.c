@@ -79,14 +79,6 @@ extern s32 func_80049C84(f32 x, f32 z); /* arctangent as a 16-bit angle */
 #define SQ(x) ((x) * (x))
 s32 D_m091_00F20 = 91;
 
-/*
- * find_targets matches (R81), but only the control function (still
- * NON_MATCHING: its frame is two words bigger, with the bait branch's float
- * registers numbered differently) calls it, so it stays staged: IDO drops a
- * static that only assembly calls. It goes in with the control function.
- */
-#ifdef NON_MATCHING
-#define FISH_SCALE_UNIT 0.01f
 /* Looks for bait, prey and a leader near the fish */
 static void find_targets(Object *obj, M091Fish *fish) {
     s32 first;
@@ -160,9 +152,6 @@ static void find_targets(Object *obj, M091Fish *fish) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m091/ro", func_m091_00000);
-#endif
 
 
 void func_m091_0031C(Object *obj, M091Setup *setup, s32 arg2) {
@@ -221,14 +210,24 @@ void func_m091_0031C(Object *obj, M091Setup *setup, s32 arg2) {
     fish->leaderTimer = 0;
 }
 
-#ifdef NON_MATCHING
+/*
+ * Control (every frame). Out of the water or set to stay still the fish flops
+ * and sinks or floats to the water level; otherwise it swims to the bait's
+ * corner of its box, chases and bites its prey, follows its leader, or wanders
+ * on three sines, turning by at most maxTurn a frame.
+ * The height difference is taken once after the branches (IDO moves it into
+ * each), and pitch is a full int holding the s16 angle, reused as the phase
+ * loop's counter. The int `1`s in the clamp and the follow speed are how the
+ * ROM shares that constant (held in a register for the follow branch).
+ */
 void func_m091_005C4(Object *obj, s32 updateRate) {
+    M091Fish *fish;
+    Object *bait;
     s16 yaw;
     s16 dyaw;
-    s16 pitch;
+    s32 pitch;
     s16 dpitch;
     s16 step;
-    s16 maxTurn;
     f32 tx;
     f32 ty;
     f32 tz;
@@ -238,13 +237,11 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
     f32 dyTarget;
     f32 dz;
     f32 horiz;
-    f32 rate2;
     f32 t;
-    Object *target;
+    f32 rate2;
     s32 shift;
-    s32 i;
-    f32 rate;
-    M091Fish *fish;
+    Object *target;
+    s16 maxTurn;
 
     runlink_unload_timer_set(D_m091_00F20, 2, 2);
     if (player_count_get() >= 2) {
@@ -252,8 +249,7 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
         return;
     }
     fish = obj->unk68;
-    rate = updateRate;
-    rate2 = rate;
+    rate2 = updateRate;
     if (fish->inWater == 0) {
         return;
     }
@@ -269,22 +265,23 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
         fish->speed *= func_80049BEC(0.99f, updateRate);
         if (fish->inWater) {
             speed = (fish->waterY - obj->trans.y_position) * 0.020833334f;
-            if (speed > 1.0f) {
-                speed = 1.0f;
+            if (speed > 1) {
+                speed = 1;
             }
             obj->velocity.y += (speed - obj->velocity.y) * (1.0f - func_80049BEC(0.9f, updateRate));
         }
     } else {
-        if ((target = fish->bait) != NULL) {
-            if (SQ(target->trans.x_position - obj->trans.x_position) +
-                    SQ(target->trans.y_position - obj->trans.y_position) +
-                    SQ(target->trans.z_position - obj->trans.z_position) > 32400.0f) {
+        if ((bait = fish->bait) != NULL) {
+            dx = bait->trans.x_position - obj->trans.x_position;
+            dyTarget = bait->trans.y_position - obj->trans.y_position;
+            dz = bait->trans.z_position - obj->trans.z_position;
+            if (dx * dx + dyTarget * dyTarget + dz * dz > 32400.0f) {
                 fish->bait = NULL;
-                target = NULL;
+                bait = NULL;
             }
             tx = fish->homeX - fish->rangeX;
-            tz = fish->homeZ - fish->rangeZ;
             ty = fish->homeY - fish->rangeY;
+            tz = fish->homeZ - fish->rangeZ;
             if (fish->side & 1) {
                 tx += fish->rangeX + fish->rangeX;
             }
@@ -294,22 +291,24 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
             if (fish->side & 4) {
                 tz += fish->rangeZ + fish->rangeZ;
             }
-            if (target != NULL) {
-                if (SQ(tx - obj->trans.x_position) + SQ(ty - obj->trans.y_position) + SQ(tz - obj->trans.z_position) <
-                    400.0f) {
+            if (bait != NULL) {
+                dx = tx - obj->trans.x_position;
+                dyTarget = ty - obj->trans.y_position;
+                dz = tz - obj->trans.z_position;
+                if (dx * dx + dyTarget * dyTarget + dz * dz < 400.0f) {
                     fish->side = func_80048E2C(0, 7);
                 }
             }
             speed = 3.5f - obj->trans.scale * 0.35f;
-            dyTarget = ty - obj->trans.y_position;
         } else if ((target = fish->prey) != NULL) {
             find_targets(obj, fish);
             if (fish->timer > 0) {
                 fish->timer -= updateRate;
             } else {
-                if (SQ(target->trans.x_position - obj->trans.x_position) +
-                        SQ(target->trans.y_position - obj->trans.y_position) +
-                        SQ(target->trans.z_position - obj->trans.z_position) < 400.0f) {
+                dx = target->trans.x_position - obj->trans.x_position;
+                dyTarget = target->trans.y_position - obj->trans.y_position;
+                dz = target->trans.z_position - obj->trans.z_position;
+                if (dx * dx + dyTarget * dyTarget + dz * dz < 400.0f) {
                     ((M091Prey *) target)->health -= fish->damage;
                     fish->timer = fish->biteDelay;
                     if (((M091Prey *) target)->health <= 0) {
@@ -321,9 +320,9 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
                 }
             }
             tx = target->trans.x_position;
+            ty = target->trans.y_position;
             tz = target->trans.z_position;
             speed = 1.75f - obj->trans.scale * 0.3f;
-            dyTarget = target->trans.y_position - obj->trans.y_position;
         } else if ((target = fish->leader) != NULL) {
             find_targets(obj, fish);
             fish->leaderTimer -= updateRate;
@@ -331,30 +330,30 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
                 fish->leader = NULL;
             }
             tx = target->trans.x_position;
+            ty = target->trans.y_position;
             tz = target->trans.z_position;
-            speed = 1.0f - obj->trans.scale * 0.15f;
-            dyTarget = target->trans.y_position - obj->trans.y_position;
+            speed = 1 - obj->trans.scale * 0.15f;
         } else {
             find_targets(obj, fish);
             tx = func_80049C34(fish->phase[0]) * fish->rangeX + fish->homeX;
             ty = func_80049C34(fish->phase[1]) * fish->rangeY + fish->homeY;
             tz = func_80049C34(fish->phase[2]) * fish->rangeZ + fish->homeZ;
             speed = 1.25f - obj->trans.scale * 0.2f;
-            dyTarget = ty - obj->trans.y_position;
         }
         dx = obj->trans.x_position - tx;
+        dyTarget = ty - obj->trans.y_position;
         dz = obj->trans.z_position - tz;
         horiz = sqrtf(dx * dx + dz * dz);
         yaw = func_80049C84(dx, dz);
         dyaw = yaw - obj->trans.rotation.y_rotation;
-        pitch = func_80049C84(dyTarget, horiz);
+        pitch = (s16) func_80049C84(dyTarget, horiz);
         dpitch = pitch - obj->trans.rotation.x_rotation;
         if (fish->bait != NULL) {
-            t = 0.875f;
             maxTurn = updateRate * 0x5B0;
+            t = 0.875f;
             shift = 2;
         } else {
-            t = 0.95f;
+            t = .95f; /* its own literal (.rodata has 0.95f twice) */
             maxTurn = updateRate * 0x16C;
             shift = 4;
         }
@@ -392,17 +391,12 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
             speed = 0.75f;
         }
         fish->speed += (speed - fish->speed) * (1.0f - func_80049BEC(t, updateRate));
-        for (i = 0; i < 3; i++) {
-            fish->phase[i] += fish->phaseSpeed[i] * updateRate;
+        for (pitch = 0; pitch < 3; pitch++) {
+            fish->phase[pitch] += fish->phaseSpeed[pitch] * updateRate;
         }
         obj->velocity.z = -fish->speed;
         func_8004944C(&obj->trans.rotation, &obj->velocity);
     }
     func_80009A04(obj, obj->velocity.x * rate2, obj->velocity.y * rate2, obj->velocity.z * rate2);
-    obj_anim_frame_advance(obj, fish->speed * 0.03125f, rate);
+    obj_anim_frame_advance(obj, fish->speed * 0.03125f, updateRate);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m091/ro", func_m091_005C4);
-
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif
