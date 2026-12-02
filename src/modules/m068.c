@@ -1471,12 +1471,8 @@ static void func_m068_04600(Object *obj, M068State *s);
 static void func_m068_046EC(Object *obj, M068State *s, s32 updateRate, f32 rate);
 static void func_m068_04878(Object *obj, M068State *s, s32 updateRate, f32 rate);
 static void func_m068_048C0(Object *obj, M068State *s, s32 updateRate, f32 rate);
-#ifdef NON_MATCHING
 static void func_m068_04938(Object *obj, M068State *s);
 #define rl_m068_04938 func_m068_04938
-#else
-extern void rl_m068_04938(Object *obj, M068State *s);
-#endif
 static void func_m068_047F8(Object *obj, M068State *s);
 #define rl_m068_047F8 func_m068_047F8
 static void func_m068_05028(Object *obj, M068State *s);
@@ -2279,17 +2275,30 @@ static void func_m068_048C0(Object *obj, M068State *s, s32 updateRate, f32 rate)
     s->unk80 = 255;
 }
 
-#ifdef NON_MATCHING
-/* Phase 1 of the first form, step 3: it jumps to the nearer of two walls */
-/* 72 diffs: the ROM has an 8-word local block (frame 0x38, here 0x18), stores the second plane distance in it and loads both plane coordinates before negating. */
+/*
+ * Phase 1 of the first form, step 3: it jumps to the nearer of two walls.
+ * The plane coefficients go through px/pz/pd, reused for the second plane;
+ * b gets no register (IDO keeps it in its stack word, read once from the
+ * register).
+ */
 static void func_m068_04938(Object *obj, M068State *s) {
     f32 *plane;
+    f32 px;
+    f32 pz;
+    f32 pd;
     f32 a;
+    f32 nx;
+    f32 nz;
     f32 b;
 
-    plane = sPlanes[0];
-    a = obj->trans.x_position * sPlanes[0][0] + obj->trans.z_position * sPlanes[0][2] + sPlanes[0][3];
-    b = obj->trans.x_position * sPlanes[1][0] + obj->trans.z_position * sPlanes[1][2] + sPlanes[1][3];
+    px = sPlanes[0][0];
+    pz = sPlanes[0][2];
+    pd = sPlanes[0][3];
+    a = obj->trans.x_position * px + obj->trans.z_position * pz + pd;
+    px = sPlanes[1][0];
+    pz = sPlanes[1][2];
+    pd = sPlanes[1][3];
+    b = obj->trans.x_position * px + obj->trans.z_position * pz + pd;
     if (a < b) {
         plane = sPlanes[1];
         s->unkBA = 1;
@@ -2297,13 +2306,16 @@ static void func_m068_04938(Object *obj, M068State *s) {
         s->unkBC = 0;
         s->unk34 = 10.0f;
     } else {
+        plane = sPlanes[0];
         s->unkBA = 0;
+        s->unk34 = 20.0f;
         s->unkA8 = 2;
         s->unkBC = 1;
-        s->unk34 = 20.0f;
     }
-    s->unk24 = -plane[0];
-    s->unk28 = -plane[2];
+    nx = -plane[0];
+    nz = -plane[2];
+    s->unk24 = nx;
+    s->unk28 = nz;
     s->unk20 = 1.0f;
     func_m068_092F0(obj, 2, 1);
     s->unk14 = 0;
@@ -2313,9 +2325,6 @@ static void func_m068_04938(Object *obj, M068State *s) {
     s->timer = 0.0f;
     s->unk40 = 310.0f;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_04938);
-#endif
 
 static void func_m068_05964(Object *obj, M068State *s);
 #define rl_m068_05964 func_m068_05964

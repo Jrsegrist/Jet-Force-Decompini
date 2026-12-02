@@ -98,9 +98,10 @@ void func_m125_00000(Object *obj, M125Setup *setup) {
 
 #ifdef NON_MATCHING
 /*
- * Equivalent, and the frame matches. IDO keeps a second copy of `weight`
- * for the blend loop (spilled next to the first); the original uses one
- * register (t2) for both, and loads 0x193 before computing the level.
+ * Equivalent; ROM length and frame. Left: the table address IDO holds before
+ * the anim calls is a separate value copied into `weight` (spilled next to
+ * it), where the ROM keeps one register (t2, spilled at 0x20); and the level
+ * is computed in a0 and copied, where the ROM loads 0x193 into a0 first.
  */
 void func_m125_00120(Object *obj, s32 updateRate) {
     M125Target *t = obj->unk68;
@@ -153,8 +154,7 @@ void func_m125_00120(Object *obj, s32 updateRate) {
         func_80001248(0x193, 0);
         t->level = level;
     }
-    weight = &D_m125_00590[level];
-    goal = *weight;
+    goal = D_m125_00590[level];
     if (goal < obj->unk28) {
         obj_anim_frame_advance(obj, -0.01f, updateRate);
         if (obj->unk28 < goal) {
@@ -166,7 +166,7 @@ void func_m125_00120(Object *obj, s32 updateRate) {
             obj->unk28 = goal;
         }
     }
-    if (weight == &D_m125_00590[4] && t->done == 0) {
+    if ((weight = &D_m125_00590[level]) == &D_m125_00590[4] && t->done == 0) {
         t->done = 1;
         if (t->unk9 != 0) {
             func_m085_00074(t->unk9);
