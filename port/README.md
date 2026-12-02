@@ -269,6 +269,11 @@ user's ROM: keep them out of the repository.
 - **The boot words**: `host.c` `seed_boot_words` also leaves module 156's word (0xC86E2000 at 0xA00002E8). The player's
   update (2BAA0.c `func_80032A48`) asks module 156 on every frame and, when the word is missing, takes 0x40 hit
   points at random: Juno's health drained while she stood still.
+- **The pool water** (a level batch with flag 0x4000, 12D50.c `track_texture_load`: an IA8 texture's two frames, the
+  vertex colour lerped towards the white primitive colour, the texture's alpha) was drawn term by term and each term
+  is right; its pale look is the game's combiner over a pale sand bed (docs/port.md, stage 3g).
+- Runner scenario 06 (`06_juno_first_level`, input `juno_first_level.txt`): the boot to Juno's first level, the
+  first talk, walking, jumping, firing and aiming, to retrace 22000.
 
 ## RL_CALL checker
 

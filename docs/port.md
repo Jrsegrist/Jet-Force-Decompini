@@ -213,6 +213,13 @@ read.
    watchpoint on her hit points (a diagnostic, not kept) found every loss in 2BAA0.c `func_80032A48`, the
    player's update, which takes 0x40 at random (about one frame in a hundred) unless module 156 says the boot
    left its word in RDRAM (0xC86E2000 at 0xA00002E8, a 6105 boot check). The port seeded only 84DA0.c's two
-   words; it now seeds module 156's as well, and her health stays full.
+   words; it now seeds module 156's as well, and her health stays full. The pale, nearly opaque pool water was
+   checked term by term and is what the game asks for, as far as the port can tell: the pool is a level batch
+   with flag 0x4000 (12D50.c `track_texture_load`, not module 151's effect texture), whose combiner lerps the
+   deep blue vertex colour towards the white primitive colour by an animated IA8 texture (two frames blended by
+   the environment alpha) and takes that texture's alpha (about 0.5-0.8) over a pale sand bed, fogged. Drawn with
+   each term alone (a diagnostic), the vertex colour, both texture tiles, the lerp and the bed are each right;
+   only a reference picture from the hardware could say more. Scenario 06 (runner) plays Juno's first level to
+   retrace 22000.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
