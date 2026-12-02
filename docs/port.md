@@ -190,5 +190,20 @@ read.
    weapon table (`gWeaponInfo`, bytes, s16s and floats in 0x30-byte records) had been loaded as bytes, so a new
    character's ammo was byte-swapped and the HUD's three-digit counter looped past RDRAM; assets 0x43/0x44 (the
    animation event lists) had no schema.
+   **Stage 3f** (Juno under control): Juno's body wasn't drawn though her gun was. The game's CPU side was right
+   (her bone matrices, their conversion, the display list); the F3DDKR handler multiplied a bone matrix (`G_MTX` with
+   0x80) by the last matrix loaded without 0x80, which is any object's own matrix (slot 1, `mtx_cam_push`) as well
+   as the camera's (slot 0, `cam_view_matrices_set`): only a slot-0 load is the bones' base now. With her drawn she
+   lay flat: she never landed, because the characters' collision poses (2BAA0.c `PoseTarget` and `PosePointInfo`,
+   main data read only through pointers, and the same records in modules 15-17's C data written as words) had
+   their mask and flag bytes reversed; the main tables now get record widths from their pointers, and the module
+   data needs a byte spelling on the host (a src change). Calls from one module into another now install the
+   callee's module first, as the ROM's trap does: module 32 (a speaker) starts its talk in module 7, and the main loop
+   only runs module 7's text box while it is loaded, so the talk never showed and the game waited (the "frozen
+   picture"). Assets 0x08-0x12 (module 7's hint table, offsets and texts) and 0x04/0x05 (the subtitles) have
+   schemas; module 7's plain text records read a kind byte and a 24-bit offset as one word, so they stay in the
+   ROM's byte order and module 7 needs a byte-order-neutral reading (a src change). Module C calling its own static
+   function by its assembly name (`rl_m061_019E0`, `rl_m067_0025C`) gets an alias, so the trap stubs are back to the
+   12 libultra and RSP internals.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

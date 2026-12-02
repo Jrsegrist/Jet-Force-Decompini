@@ -120,7 +120,7 @@ index 0000000..3c87a40
 +
 +        struct DkrState {
 +            hlslpp::float4x4 slots[4];
-+            hlslpp::float4x4 base;           // the last matrix loaded without 0x80
++            hlslpp::float4x4 base;           // slot 0's last matrix loaded without 0x80 (the camera)
 +            uint32_t selected = 0;
 +            bool billboard = false;
 +            uint32_t mtxOffset = 0, vtxOffset = 0;
@@ -250,7 +250,7 @@ index 0000000..3c87a40
 +            }
 +            else {
 +                dkr.slots[slot] = m;
-+                dkr.base = m;
++                dkr.base = (slot == 0) ? m : dkr.base; // an object's own matrix (slot 1, 2) is not the bones' base
 +                if (slot == 0) {
 +                    // the camera (view times projection): RT64's projection, for its view-dependent features
 +                    rsp->matrixCommon(invertibleCamera(m), address, uint8_t(rsp->projMask | rsp->loadMask));
@@ -541,7 +541,7 @@ index 0000000..3384dfe
 +//  - G_TRIN (0x05) draws 1-16 triangles from RDRAM, 16 bytes each {u8 flags, v0, v1, v2; s16 uv[3][2]}, with
 +//    their own S10.5 texture coordinates; flags 0x40 draws the back face too; bit 16 turns texturing on;
 +//  - G_MTX (0x01) loads matrix slot (params & 3), already multiplied by the camera on the CPU; params 0x80
-+//    multiplies it by the last matrix loaded without 0x80 (a bone times its model); G_MOVEWORD 0x0A selects a
++//    multiplies it by slot 0's (the camera: a bone in world space times the camera); G_MOVEWORD 0x0A selects a
 +//    slot (value >> 6); G_MOVEWORD 0x02 turns billboarding on or off: each vertex then lands at vertex 0's
 +//    clip-space position plus its own transformed position (w from vertex 0);
 +//  - 0xBF (DMA offsets) sets the bases added to G_MTX and G_VTX addresses (w0's low 24 bits and w1), so a

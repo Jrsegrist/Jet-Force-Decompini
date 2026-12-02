@@ -247,6 +247,18 @@ user's ROM: keep them out of the repository.
 - `WIDTH_OVERRIDES`: each character's start level (`D_800A3314`, s16) and the weapon table (`gWeaponInfo`, by the
   address names inside it); assets 0x43/0x44 (animation event lists) have schemas.
 
+**Stage 3f** (Juno under control):
+- **F3DDKR bone matrices** (`rt64/patches/0004`): `G_MTX` with 0x80 multiplies by the last slot-0 matrix (the
+  camera), not by any matrix loaded without 0x80; objects' own matrices go to slot 1 and are not a bone's base.
+- **Calls between modules** go through generated guards (`stage2.py` `module_guards`, `guards.c`; `runlink.c`
+  `port_rl_guard`): each module object's references to another module's C functions are renamed to
+  `port_guard_NAME`, which installs that module (the trap's checks) and jumps on with the caller's arguments.
+- **Static functions called by their assembly names** (`static_rl_aliases`): a header forced into the module file
+  makes the `rl_` name an alias of the static C function.
+- **The characters' collision poses** (`POSE_TABLES`): the five pose tables, and the point lists and points their
+  pointers reach in the matching build's data, take record widths (`pose_overrides`).
+- **Assets** 0x04/0x05 (subtitles), 0x08-0x12 (module 7's hint table, offsets and texts) have schemas.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
