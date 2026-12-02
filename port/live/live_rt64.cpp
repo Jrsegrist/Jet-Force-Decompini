@@ -274,10 +274,12 @@ void hostSectionsCopy() {
         memcpy(g_cfg.rdram + h.mirror, reinterpret_cast<const void *>(uintptr_t(h.va)), h.size);
 }
 
-/* a host address in the exe's data -> the K0 address of its copy (0 if it is none) */
+/* a host address in the exe's data -> the K0 address of its copy (0 if it is none).  The game also
+ * writes such addresses plus 0x80000000 (its "+ 0x80000000" spelling of a K0 address). */
 uint32_t hostToRdram(uint32_t a) {
-    for (const HostSection &h : g_hostSecs)
-        if (a - h.va < h.size) return 0x80000000u | (h.mirror + (a - h.va));
+    for (int pass = 0; pass < 2; pass++, a ^= 0x80000000u)
+        for (const HostSection &h : g_hostSecs)
+            if (a - h.va < h.size) return 0x80000000u | (h.mirror + (a - h.va));
     return 0;
 }
 
