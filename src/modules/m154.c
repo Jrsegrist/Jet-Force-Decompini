@@ -92,6 +92,16 @@ typedef struct M154Kind {
     /* 0x28 */ u8 pad28[0x80 - 0x28];
 } M154Kind;
 
+/* Port: canOpen is bit 9 of the big-endian word at 0x24 under IDO (bit-fields from the top bit), which is bit 1
+   of byte 0x26. Host compilers lay bit-fields out from the low bit, and the port keeps bytes 0x26 and 0x27 of
+   these descriptions in N64 order (port/platform/assets.c, asset type 0x3E). So on a host build (PORT_HOST) the
+   macro reads the byte; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define KIND_CAN_OPEN(k) ((((u8 *) (k))[0x26] >> 1) & 1)
+#else
+#define KIND_CAN_OPEN(k) ((k)->canOpen)
+#endif
+
 /* The level entries this module reads (point 0x61, link 0x60) */
 typedef struct M154Setup {
     /* 0x00 */ s16 type;
@@ -452,7 +462,7 @@ static s32 wpgraph_link_check(u8 n, u8 prev) {
     if (!n) {
         return -2;
     }
-    if ((D_800FEA9C[n].flags & 4) && !sKind->canOpen) {
+    if ((D_800FEA9C[n].flags & 4) && !KIND_CAN_OPEN(sKind)) {
         return -3;
     }
     return D_800FEA9C[n].blockedBy;

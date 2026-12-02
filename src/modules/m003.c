@@ -372,6 +372,16 @@ typedef struct M003Body {
     /* 0x40 */ M003BodyPart parts[8];
 } M003Body;
 
+/* Port: bounce is the top bit of byte 0x27 under IDO (bit-fields from the top bit); host compilers take the low
+   bit. The port keeps bytes 0x26 and 0x27 of these descriptions in N64 order (port/platform/assets.c, asset
+   type 0x3E), so on a host build (PORT_HOST) the macro reads bit 7 of the byte; under IDO it is the original
+   spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define BODY_BOUNCE(b) ((((u8 *) (b))[0x27] >> 7) & 1)
+#else
+#define BODY_BOUNCE(b) ((b)->bounce)
+#endif
+
 /* What a member's interactObj points at */
 typedef struct M003Interact {
     /* 0x00 */ u8 pad0[0x6];
@@ -5804,7 +5814,7 @@ static void troop_member_level_move(void) {
         if (r != 0) {
             d = func_80097140(sObj->velocity.x * sObj->velocity.x + sObj->velocity.y * sObj->velocity.y +
                               sObj->velocity.z * sObj->velocity.z);
-            if (sBody->bounce) {
+            if (BODY_BOUNCE(sBody)) {
                 if (d != 0.0f) {
                     sObj->velocity.x /= -d;
                     sObj->velocity.y /= -d;

@@ -196,6 +196,8 @@ typedef struct LevelHeader12 {
     /* 0xE1 */ u8 skydomeSpin; // JFG: the skydome's rotation per frame
     /* 0xE2 */ u8 padE2[0xEC - 0xE2];
     /* 0xEC */ s16 maxEdges; // JFG: the edge list's size (track_edges_build)
+    /* 0xEE */ u8 padEE[0xF2 - 0xEE];
+    /* 0xF2 */ s8 unkF2; // JFG: a module draws extra (func_8001448C)
 } LevelHeader12;
 
 /* DKR include/f3ddkr.h */
@@ -490,7 +492,9 @@ typedef struct Object_Racer {
 
 typedef struct Object {
     /* 0x00 */ ObjectTransform trans;
-    /* 0x18 */ u8 pad18[0x34 - 0x18];
+    /* 0x18 */ u8 pad18[0x2E - 0x18];
+    /* 0x2E */ s16 segmentID; // DKR
+    /* 0x30 */ u8 pad30[0x34 - 0x30];
     /* 0x34 */ f32 unk34;
     /* 0x38 */ u8 pad38;
     /* 0x39 */ u8 opacity;
@@ -500,11 +504,18 @@ typedef struct Object {
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 objectID;
-    /* 0x4C */ u8 pad4C[0x68 - 0x4C];
+    /* 0x4C */ u8 pad4C[0x50 - 0x4C];
+    /* 0x50 */ struct ShadowData *shadow; // DKR
+    /* 0x54 */ u8 pad54[0x58 - 0x54];
+    /* 0x58 */ void *unk58;               // JFG: a ripple quad (ripple_quad_draw)
+    /* 0x5C */ void *unk5C;
+    /* 0x60 */ u8 pad60[0x68 - 0x60];
     /* 0x68 */ Object_Racer *racer;
     /* 0x6C */ u8 pad6C[0x88 - 0x6C];
     /* 0x88 */ f32 radius; // DKR: properties.distance.radius
     /* 0x8C */ s32 unk8C;
+    /* 0x90 */ u8 pad90[0x92 - 0x90];
+    /* 0x92 */ u8 unk92; // JFG: the shadow is drawn in the second (translucent) pass
 } Object;
 
 /* JFG: the object ID is an s16 and the size byte follows it. */
@@ -1334,7 +1345,256 @@ void racers_apply_module_values(s32 *arg0, s32 *arg1, s32 *arg2) {
     *arg2 = c;
 }
 
+/* JFG: an object's shadow, reduced (up to three meshes) */
+typedef struct ShadowData {
+    /* 0x00 */ u8 pad0[8];
+    /* 0x08 */ u16 texOffset;
+    /* 0x0A */ u8 padA[2];
+    /* 0x0C */ u8 group;
+    /* 0x0D */ u8 padD[2];
+    /* 0x0F */ u8 numMeshes;
+    /* 0x10 */ s16 meshStart[3];
+    /* 0x16 */ s16 meshEnd[3];
+    /* 0x1C */ struct ShadowData *unk1C; // JFG: a second shadow, drawn first when group has 0x18
+} ShadowData;
+
+#ifdef NON_MATCHING
+s32 get_first_active_object(s32 *retObjCount);
+void sort_objects_by_dist(s32 startIndex, s32 lastIndex);
+Object *get_object(s32 index);
+s32 func_80015ED8(Object *obj);
+void render_level_segment(s32 segmentId, s32 pass);
+void traverse_segments_bsp_tree(s32 nodeIndex, s32 segmentIndex, s32 segmentIndex2, u8 *segmentsOrder,
+                                s32 *segmentsOrderIndex);
+void shadow_render(Object *obj, ShadowData *shadow);
+void ripple_quad_draw(void *quad, Gfx **dList);
+void func_80068B54(Gfx **dList, Mtx **mtx, Vertex **vtx, void *arg3);
+void func_8000C6E0(Gfx **dList, s32 arg1, Object *obj);
+void render_all_particles(Gfx **dList, Mtx **matrix);
+extern void *D_800F2FB0;   // the list of objects drawn this frame
+extern u8 D_800F31E0[];    // [0] set, then a flag per segment (D_800F31E1)
+extern s8 D_800A0CD4;
+extern s8 D_800A0CD8;      // JFG: objects are drawn
+extern u8 D_800A4FB4;
+extern u8 D_800A4FC4;
+extern s32 D_800A3330;
+/* this function's debug_trace_add file names, read through their asm symbols (12D50's .rodata stays asm) */
+extern char D_800AB540[], D_800AB550[], D_800AB560[], D_800AB570[], D_800AB580[], D_800AB590[], D_800AB5A0[],
+    D_800AB5B0[], D_800AB5C0[], D_800AB5D0[], D_800AB5E0[], D_800AB5F0[], D_800AB600[], D_800AB610[];
+
+/* JFG: draw the level: pick and order the visible segments, draw their opaque batches, gather the objects to
+   draw (in visible segments, or behaviours 0x24 and 0x8E), then draw them in passes (solid, shadows, the rest,
+   flag 8, translucent) between the segments' other batch groups and the modules' effects; 11 module calls.
+   Written from the ROM's assembly; the matching build keeps the assembly (its .rodata holds a game string
+   that stays out of C). (DKR's render_level_geometry_and_objects plays the same part.) */
+void func_8001448C(s32 arg0, s32 arg1) {
+    s32 objCount;
+    s32 numberOfSegments;
+    u8 segmentIds[0x88];
+    Object **list;
+    Object *obj;
+    ShadowData *shadow;
+    s32 first;
+    s32 count;
+    s32 last;
+    s32 flags;
+    s32 i;
+    s32 j;
+
+    first = get_first_active_object(&objCount);
+    list = (Object **) D_800F2FB0;
+    if (gCurrentLevelModel->numberOfSegments >= 2) {
+        numberOfSegments = 0;
+        traverse_segments_bsp_tree(0, 0, gCurrentLevelModel->numberOfSegments - 1, segmentIds, &numberOfSegments);
+    } else {
+        numberOfSegments = 1;
+        segmentIds[0] = 0;
+    }
+    sort_objects_by_dist(first, objCount - 1);
+    rendermode_reset(&D_800F2F70);
+    debug_trace_add(D_800F2F70, D_800AB540, 0x63C);
+    D_800F31E0[0] = 1;
+    for (i = 1; i <= gCurrentLevelModel->numberOfSegments; i++) {
+        D_800F31E0[i] = 0;
+    }
+    if (D_800A0CD0 || D_800A0CD4) {
+        for (i = numberOfSegments - 1; i >= 0; i--) {
+            render_level_segment(segmentIds[i], 0x10000000);
+            D_800F31E0[segmentIds[i] + 1] = 1;
+        }
+    }
+    if (gCurrentLevelModel->numberOfSegments < 2) {
+        D_800F31E0[1] = 1;
+    }
+    track_lighting_update(0, arg1);
+    debug_trace_add(D_800F2F70, D_800AB550, 0x650);
+    if (D_800A0CD0) {
+        for (i = 0; i < numberOfSegments; i++) {
+            render_level_segment(segmentIds[i], 0);
+        }
+    }
+
+    /* the objects to draw */
+    count = 0;
+    for (i = D_800A0CD8 ? first : objCount; i < objCount; i++) {
+        obj = get_object(i);
+        if (obj == NULL) {
+            continue;
+        }
+        if ((D_800F31E0[obj->segmentID + 1] && func_80015ED8(obj)) || obj->behaviorId == 0x24 ||
+            obj->behaviorId == 0x8E) {
+            list[count++] = obj;
+        }
+    }
+    if (D_800A0D64->unkF2) {
+        func_80054530(count, list);
+    }
+    if (D_800A4FB4 || D_800A4FC4) {
+        /* objects 0x1FB are drawn first and taken out of the list */
+        i = 0;
+        while (i < count) {
+            obj = list[i];
+            if (obj->objectID == 0x1FB) {
+                render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+                count--;
+                for (j = i; j < count; j++) {
+                    list[j] = list[j + 1];
+                }
+            } else {
+                i++;
+            }
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB560, 0x683);
+    for (i = 0; i < count; i++) {
+        obj = list[i];
+        if (obj->unk5C != NULL && !(obj->trans.flags & 0xC) && obj->opacity == 0xFF) {
+            render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB570, 0x68F);
+    last = count - 1;
+    for (i = last; i >= 0; i--) {
+        obj = list[i];
+        shadow = obj->shadow;
+        if (shadow != NULL && obj->unk92 == 0) {
+            if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
+                shadow_render(obj, shadow->unk1C);
+            }
+            shadow_render(obj, obj->shadow);
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB580, 0x6A3);
+    for (i = 0; i < count; i++) {
+        obj = list[i];
+        if (!(obj->trans.flags & 0xC) && obj->opacity == 0xFF && obj->unk5C == NULL) {
+            render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB590, 0x6AF);
+    for (i = last; i >= 0; i--) {
+        obj = list[i];
+        if (obj->trans.flags & 8) {
+            render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+        }
+    }
+    if (runlink_module_loaded(8)) {
+        func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78);
+    }
+    debug_trace_add(D_800F2F70, D_800AB5A0, 0x6BF);
+    if (D_800A0CD0) {
+        for (i = numberOfSegments - 1; i >= 0; i--) {
+            render_level_segment(segmentIds[i], 4);
+        }
+    }
+    if (D_800A0D64->unkF2) {
+        debug_trace_add(D_800F2F70, D_800AB5B0, 0x6CD);
+        func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78);
+        if (D_800A0CD0) {
+            for (i = numberOfSegments - 1; i >= 0; i--) {
+                render_level_segment(segmentIds[i], 0x20000000);
+            }
+            for (i = last; i >= 0; i--) {
+                obj = list[i];
+                shadow = obj->shadow;
+                if (shadow != NULL && obj->unk92 != 0) {
+                    if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
+                        shadow_render(obj, shadow->unk1C);
+                    }
+                    shadow_render(obj, obj->shadow);
+                }
+            }
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB5C0, 0x6E8);
+    debug_trace_add(D_800F2F70, D_800AB5D0, 0x6F0);
+    for (i = last; i >= 0; i--) {
+        obj = list[i];
+        if (obj->unk58 != NULL) {
+            ripple_quad_draw(obj->unk58, &D_800F2F70);
+        }
+    }
+    if (runlink_module_loaded(1)) {
+        func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78);
+    }
+    if (runlink_module_loaded(0xA)) {
+        func_80054530(&D_800F2F70, &D_800F2F78);
+    }
+    func_80068B54(&D_800F2F70, &D_800F2F74, &D_800F2F78, &D_800F2F7C);
+    debug_trace_add(D_800F2F70, D_800AB5E0, 0x707);
+    for (i = last; i >= 0; i--) {
+        obj = list[i];
+        flags = obj->trans.flags;
+        if ((flags & 4) || obj->opacity < 0xFF) {
+            render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+            flags = obj->trans.flags;
+        }
+        if (!(flags & 0x200)) {
+            continue;
+        }
+        if (obj->behaviorId < 2) {
+            if (obj->behaviorId == 1) {
+                /* NOT PORTABLE: the matrix pointer's address passed in an s32 (the i686 build) */
+                func_8000C6E0(&D_800F2F70, (s32) &D_800F2F74, obj);
+            }
+            continue;
+        }
+        /* the cases in the ROM's order of their module calls (the port pairs the calls by order) */
+        switch (obj->behaviorId) {
+            case 0xA7:
+                func_80054530(&D_800F2F70, &D_800F2F74, obj);
+                break;
+            case 0x5F:
+            case 0x96:
+                func_80054530(&D_800F2F70, &D_800F2F74, obj);
+                break;
+            case 0x6C:
+                func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+                break;
+            case 0xA9:
+                func_80054530(&D_800F2F70, &D_800F2F74, obj);
+                break;
+            case 0x85:
+                func_80054530(&D_800F2F70, &D_800F2F74, obj);
+                break;
+            case 0x88:
+                func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
+                break;
+        }
+    }
+    debug_trace_add(D_800F2F70, D_800AB5F0, 0x725);
+    if (D_800A3330 == 0 && get_current_viewport() == 0) {
+        render_all_particles(&D_800F2F70, &D_800F2F74);
+    }
+    debug_trace_add(D_800F2F70, D_800AB600, 0x731);
+    /* NOT PORTABLE: the display list pointers passed as s32 words (the i686 build) */
+    racers_apply_module_values((s32 *) &D_800F2F70, (s32 *) &D_800F2F74, (s32 *) &D_800F2F78);
+    D_800F2FA0 = 0;
+    debug_trace_add(D_800F2F70, D_800AB610, 0x736);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/12D50", func_8001448C);
+#endif
 
 /* JFG's vertex and triangle commands here: length, command and parameter or'ed in that order */
 #define gSPVertexSeg(pkt, v, last)                                                                        \
@@ -3882,18 +4142,6 @@ typedef struct ShadowHeapProperties {
     /* 0x04 */ s16 triCount;
     /* 0x06 */ s16 vtxCount;
 } ShadowHeapProperties;
-
-/* JFG: an object's shadow, reduced (up to three meshes) */
-typedef struct ShadowData {
-    /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ u16 texOffset;
-    /* 0x0A */ u8 padA[2];
-    /* 0x0C */ u8 group;
-    /* 0x0D */ u8 padD[2];
-    /* 0x0F */ u8 numMeshes;
-    /* 0x10 */ s16 meshStart[3];
-    /* 0x16 */ s16 meshEnd[3];
-} ShadowData;
 
 void shadow_heap_current_ptrs(s32 flags, Vertex **verts, Triangle **tris, ShadowHeapProperties **data);
 
