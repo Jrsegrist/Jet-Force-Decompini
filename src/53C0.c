@@ -6098,7 +6098,359 @@ void run_object_loop_func(Object *obj, s32 updateRate) {
     D_800A3348 = 4;
 }
 
+#ifdef NON_MATCHING
+/* JFG: the object as func_800104C0 reads it */
+typedef struct BounceObject53 {
+    /* 0x00 */ s16 yaw;
+    /* 0x02 */ s16 pitch;
+    /* 0x04 */ s16 roll;
+    /* 0x06 */ s16 flags;
+    /* 0x08 */ f32 scale;
+    /* 0x0C */ f32 x;
+    /* 0x10 */ f32 y;
+    /* 0x14 */ f32 z;
+    /* 0x18 */ u8 pad18[0x1C - 0x18];
+    /* 0x1C */ f32 vx;
+    /* 0x20 */ f32 vy;
+    /* 0x24 */ f32 vz;
+    /* 0x28 */ u8 pad28[0x40 - 0x28];
+    /* 0x40 */ struct BounceHeader53 *header;
+    /* 0x44 */ u8 pad44[0x5C - 0x44];
+    /* 0x5C */ struct BounceObjData53 *data;
+    /* 0x60 */ u8 pad60[0x7C - 0x60];
+    /* 0x7C */ struct Bounce53 *bounce;
+    /* 0x80 */ u8 pad80[0x84 - 0x80];
+    /* 0x84 */ s32 unk84; // JFG: the particle func_8005F5AC emits
+} BounceObject53;
+
+/* JFG: an object that another can rest on: its last and current transforms (as 7A7D0.c's Obj7EData) */
+typedef struct BounceObjData53 {
+    /* 0x000 */ f32 mtx[2][16];  // JFG: per mtxIndex: the inverse of a transform
+    /* 0x080 */ f32 mtx2[2][16]; // JFG: per mtxIndex: the transform
+    /* 0x100 */ u8 pad100[0x128 - 0x100];
+    /* 0x128 */ s16 unk128; // JFG: the yaw the transform was made with
+    /* 0x12A */ u8 pad12A;
+    /* 0x12B */ u8 mtxIndex;
+    /* 0x12C */ s16 unk12C; // JFG: nonzero: it moves
+} BounceObjData53;
+
+/* JFG: the header's collision shape (header unk50) */
+typedef struct BounceShape53 {
+    /* 0x00 */ f32 offset[3];
+    /* 0x0C */ f32 radius;
+    /* 0x10 */ u8 flags; // JFG: func_80016208's flags; 0x10: never comes to rest
+} BounceShape53;
+
+/* JFG: the header's bounce settings (header unkD0) */
+typedef struct BounceParams53 {
+    /* 0x00 */ f32 gravity;
+    /* 0x04 */ f32 speedLimit;      // JFG: faster than this, it slows down; also full volume
+    /* 0x08 */ f32 gravityUnder;    // JFG: below the surface (state flag 1)
+    /* 0x0C */ f32 speedLimitUnder;
+    /* 0x10 */ s32 particle;        // JFG: emitted where it enters the surface (0: none)
+    /* 0x14 */ u8 pad14[0x18 - 0x14];
+    /* 0x18 */ f32 elasticity;      // JFG: the speed kept by a bounce (0: it stops)
+    /* 0x1C */ u16 surfaceSound;    // JFG: played when it enters the surface
+    /* 0x1E */ u16 bounceSound;     // JFG: played when it bounces or stops
+} BounceParams53;
+
+typedef struct BounceHeader53 {
+    /* 0x00 */ u8 pad0[0x50];
+    /* 0x50 */ BounceShape53 *shape;
+    /* 0x54 */ u8 pad54[0xD0 - 0x54];
+    /* 0xD0 */ BounceParams53 *params;
+} BounceHeader53;
+
+/* JFG: an object's bounce state (obj->unk7C) */
+typedef struct Bounce53 {
+    /* 0x00 */ u8 flags; // JFG: 1 below the surface, 2 at rest, 4 at rest on `other`, 8 sliding down a slope
+    /* 0x01 */ u8 pad1;
+    /* 0x02 */ s16 hit; // JFG: 1: this frame's move hit something
+    /* 0x04 */ f32 normal[3]; // JFG: the last hit's normal
+    /* 0x10 */ f32 surfaceY; // JFG: from track_height_at (0x2000)
+    /* 0x14 */ f32 speed;
+    /* 0x18 */ void *sound; // JFG: the sound it is playing
+    /* 0x1C */ BounceObject53 *other;
+    /* 0x20 */ s32 exclude; // JFG: func_8001CE10's last argument
+} Bounce53;
+
+/* JFG: what func_80016208 fills in (12D50.c's SweepHit, 0x28 bytes) */
+typedef struct BounceHit53 {
+    /* 0x00 */ BounceObject53 *obj;
+    /* 0x04 */ f32 pos[3]; // JFG: here the contact normal
+    /* 0x10 */ f32 normal[3];
+    /* 0x1C */ u8 pad1C[0x24 - 0x1C];
+    /* 0x24 */ u8 kind; // JFG: 3: a slope to slide down
+    /* 0x25 */ u8 flags; // JFG: 0x80: it stops dead
+    /* 0x26 */ u8 pad26[0x28 - 0x26];
+} BounceHit53;
+
+void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
+s32 func_80009A04(Object *obj, f32 dx, f32 dy, f32 dz);
+s32 func_8001CE10(s32 count, f32 *from, f32 *to, f32 *radius, s32 skipFlags, s32 keepFlags, s32 exclude);
+s32 func_80016208(void *obj, f32 *from, f32 *to, f32 radius, u16 flags, void *hit);
+f32 sqrtf(f32 x);
+s32 track_height_at(f32 x, f32 z, f32 *y, s32 flags);
+void func_80003410(u16 soundId, f32 x, f32 y, f32 z, u8 arg4, void **handle); // DKR play_sound_at_position
+void audspat_point_set_volume(void *point, u8 volume);
+void func_8005F5AC(Object *obj, s32 updateRate);
+void enemy_module_notify(Object *obj, s16 x, s16 y, s16 z, u8 arg4, u8 arg5, u8 arg6); // defined with the object as s32
+f32 func_80049BEC(f32 rate, s32 updateRate);
+
+/* JFG: a volume from 0 to 127. The ROM converts the float to unsigned (truncating) and keeps the low byte; it
+   gives 0xFF for NaN, for -1 and below, and for 2^32 and above. A host build (PORT_HOST) spells that out, since
+   the plain conversion is undefined there out of range. */
+#ifdef PORT_HOST
+static u8 bounce_volume(f32 v) {
+    if (v != v || v <= -1.0f || v >= 4294967296.0f) {
+        return 0xFF;
+    }
+    if (v < 0.0f) {
+        return 0;
+    }
+    return (u8) (u32) v;
+}
+#define BOUNCE_VOLUME(v) bounce_volume(v)
+#else
+#define BOUNCE_VOLUME(v) ((u8) (v))
+#endif
+
+/**
+ * NON_MATCHING: a first body written from the ROM (hand-written for the port; simulated against the ROM).
+ * JFG: an object that falls and bounces (obj->unk7C). At rest on another object it moves with that object. Else it
+ * falls under its gravity (another below the surface, none while sliding), sweeps its collision sphere along the
+ * move (func_8001CE10, func_80016208) and moves. Entering the surface plays a sound at a volume by its speed, emits
+ * a particle at the surface and tells the enemy modules. Faster than its limit it slows down. On a hit it bounces
+ * off the hit's normal, keeping `elasticity` of its speed; when the bounce is slower than 1 it slides down a slope
+ * (kind 3), leaves a wall (normal y < 0.707) or comes to rest (on the object hit, if any); a bounce or a stop plays
+ * the bounce sound.
+ */
+void func_800104C0(Object *objArg, s32 updateRate) {
+    BounceObject53 *obj;
+    Bounce53 *state;
+    BounceParams53 *params;
+    BounceShape53 *shape;
+    BounceObject53 *other;
+    BounceObjData53 *data;
+    BounceHit53 hit;
+    f32 from[3];
+    f32 to[3];
+    f32 g;
+    f32 limit;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 px;
+    f32 py;
+    f32 pz;
+    f32 radius;
+    f32 t;
+    f32 bottom;
+    f32 ratio;
+    f32 k;
+    f32 speed;
+    f32 d;
+    f32 len;
+    f32 nx;
+    f32 ny;
+    f32 nz;
+    f32 y;
+    s32 hitFound;
+    s32 notify;
+    s32 bounced;
+    s32 saved84;
+    s16 pitch;
+    s16 roll;
+    u16 collFlags;
+    u8 flags;
+
+    obj = (BounceObject53 *) objArg;
+    state = obj->bounce;
+    flags = state->flags;
+    state->hit = 0;
+    if (flags & 2) {
+        if (flags & 4) {
+            other = state->other;
+            data = other->data;
+            if (data->unk12C != 0) {
+                func_80048B60(data->mtx[data->mtxIndex ^ 1], obj->x, obj->y, obj->z, &dx, &dy, &dz);
+                func_80048B60(data->mtx2[data->mtxIndex], dx, dy, dz, &px, &py, &pz);
+                dx = px - obj->x;
+                dy = py - obj->y;
+                dz = pz - obj->z;
+                obj->yaw = obj->yaw + other->yaw - data->unk128;
+                func_80009A04(objArg, dx, dy, dz);
+            }
+        }
+        return;
+    }
+    t = updateRate;
+    params = obj->header->params;
+    state->flags = flags & ~4;
+    state->other = NULL;
+    if (state->flags & 8) {
+        g = 0.0f;
+        limit = params->speedLimit;
+    } else if (state->flags & 1) {
+        g = -params->gravityUnder;
+        limit = params->speedLimitUnder;
+    } else {
+        g = -params->gravity;
+        limit = params->speedLimit;
+    }
+    from[0] = obj->header->shape->offset[0] + obj->x;
+    from[1] = obj->header->shape->offset[1] + obj->y;
+    from[2] = obj->header->shape->offset[2] + obj->z;
+    to[0] = from[0] + obj->vx * t;
+    to[1] = from[1] + (obj->vy * t + 0.5f * g * t * t);
+    to[2] = from[2] + obj->vz * t;
+    shape = obj->header->shape;
+    collFlags = shape->flags;
+    radius = shape->radius;
+    func_8001CE10(1, from, to, &radius, 0xCE002000, 0, state->exclude);
+    hitFound = func_80016208(objArg, from, to, radius, collFlags, &hit);
+    dx = to[0] - from[0];
+    dy = to[1] - from[1];
+    dz = to[2] - from[2];
+    func_80009A04(objArg, dx, dy, dz);
+    if (!(state->flags & 8)) {
+        obj->vy = obj->vy + g * t;
+    }
+    state->speed = sqrtf(obj->vx * obj->vx + obj->vy * obj->vy + obj->vz * obj->vz);
+    bottom = to[1] - radius;
+    if ((track_height_at(obj->x, obj->z, &state->surfaceY, 0x2000) & 0x2000) && bottom < state->surfaceY) {
+        limit = params->speedLimitUnder;
+        if (!(state->flags & 1)) {
+            state->flags |= 1;
+            notify = 0;
+            if (params->surfaceSound != 0 && state->sound == NULL) {
+                func_80003410(params->surfaceSound, obj->x, obj->y, obj->z, 4, &state->sound);
+                notify = 1;
+                if (state->sound != NULL) {
+                    ratio = state->speed / params->speedLimit;
+                    if (ratio > 1.0f) {
+                        ratio = 1.0f;
+                    }
+                    audspat_point_set_volume(state->sound, BOUNCE_VOLUME(127.0f * ratio));
+                    notify = 1;
+                }
+            }
+            if (params->particle != 0) {
+                pitch = obj->pitch;
+                roll = obj->roll;
+                obj->pitch = 0;
+                obj->roll = 0;
+                saved84 = obj->unk84;
+                obj->unk84 = params->particle;
+                y = obj->y;
+                obj->y = state->surfaceY;
+                func_8005F5AC(objArg, updateRate);
+                obj->y = y;
+                obj->pitch = pitch;
+                obj->roll = roll;
+                obj->unk84 = saved84;
+                notify |= 4;
+            }
+            enemy_module_notify(objArg, (s16) (s32) obj->x, (s16) (s32) obj->y, (s16) (s32) obj->z, notify, 1, 0x47);
+        }
+    } else {
+        state->flags &= ~1;
+    }
+    if (limit < state->speed) {
+        k = func_80049BEC(0.92f, updateRate);
+        obj->vx *= k;
+        obj->vy *= k;
+        obj->vz *= k;
+        state->speed = sqrtf(obj->vx * obj->vx + obj->vy * obj->vy + obj->vz * obj->vz);
+    }
+    if (!hitFound) {
+        return;
+    }
+    state->normal[0] = hit.pos[0];
+    state->normal[1] = hit.pos[1];
+    state->hit = 1;
+    state->normal[2] = hit.pos[2];
+    if (params->elasticity == 0.0f || (hit.flags & 0x80) || (speed = state->speed) == 0.0f) {
+        obj->vx = 0.0f;
+        obj->vy = 0.0f;
+        obj->vz = 0.0f;
+        bounced = TRUE;
+        state->flags |= 2;
+    } else {
+        obj->vx /= speed;
+        obj->vy /= state->speed;
+        obj->vz /= state->speed;
+        state->speed *= params->elasticity;
+        d = -(hit.pos[0] * obj->vx + hit.pos[1] * obj->vy + hit.pos[2] * obj->vz);
+        d += d;
+        obj->vx = (hit.pos[0] * d + obj->vx) * state->speed;
+        obj->vy = (hit.pos[1] * d + obj->vy) * state->speed;
+        obj->vz = (hit.pos[2] * d + obj->vz) * state->speed;
+        bounced = FALSE;
+        if (sqrtf(obj->vx * obj->vx + obj->vy * obj->vy + obj->vz * obj->vz) < 1.0f) {
+            if (hit.kind == 3) {
+                /* down the slope: (n x (nx, 0, nz)) x n */
+                nx = hit.pos[0];
+                ny = hit.pos[1];
+                nz = hit.pos[2];
+                to[0] = ny * nz - 0.0f * nz;
+                to[1] = nz * nx - nz * nx;
+                to[2] = nx * 0.0f - nx * ny;
+                from[0] = to[1] * nz - ny * to[2];
+                from[1] = to[2] * nx - nz * to[0];
+                from[2] = to[0] * ny - nx * to[1];
+                len = sqrtf(from[0] * from[0] + from[1] * from[1] + from[2] * from[2]);
+                from[0] /= len;
+                from[1] /= len;
+                from[2] /= len;
+                obj->vx = from[0] * 8.0f;
+                obj->vy = from[1] * 8.0f;
+                obj->vz = from[2] * 8.0f;
+                state->flags |= 8;
+            } else if (hit.pos[1] < 0.707f) {
+                obj->vx = hit.pos[0];
+                obj->vy = hit.pos[1];
+                obj->vz = hit.pos[2];
+            } else {
+                obj->vx = 0.0f;
+                obj->vy = 0.0f;
+                obj->vz = 0.0f;
+                state->speed = 0.0f;
+                state->flags &= ~8;
+                if (!(collFlags & 0x10)) {
+                    state->flags |= 2;
+                    if (hit.obj != NULL) {
+                        state->flags |= 4;
+                        state->other = hit.obj;
+                    }
+                }
+            }
+        } else {
+            bounced = TRUE;
+            state->flags &= ~8;
+        }
+    }
+    if (!bounced) {
+        return;
+    }
+    notify = 0;
+    if (params->bounceSound != 0 && !(state->flags & 1) && state->sound == NULL) {
+        func_80003410(params->bounceSound, obj->x, obj->y, obj->z, 4, &state->sound);
+        notify = 1;
+        if (state->sound != NULL) {
+            ratio = state->speed / params->speedLimit;
+            if (ratio > 1.0f) {
+                ratio = 1.0f;
+            }
+            audspat_point_set_volume(state->sound, BOUNCE_VOLUME(127.0f * ratio));
+            notify = 1;
+        }
+    }
+    enemy_module_notify(objArg, (s16) (s32) obj->x, (s16) (s32) obj->y, (s16) (s32) obj->z, notify, 1, 0x47);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/53C0", func_800104C0);
+#endif
 
 /* JFG: an animation event (6 bytes) */
 typedef struct AnimTrigger {

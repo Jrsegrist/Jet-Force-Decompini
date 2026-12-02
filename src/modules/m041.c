@@ -86,6 +86,16 @@ extern void debug_text_add(s16 x, s16 y, char *text);       /* draws a text */
  * (R84: the texture index read inside its use, no `n` local: 00000 128 -> 82 rows.)
  */
 #ifdef NON_MATCHING
+/* JFG: the address a vertex or triangle command is given: the KSEG0 address plus 0x80000000 (its physical address on
+   the N64). On a host build (PORT_HOST) the pointer goes through the compiler's uintptr_t before it is narrowed to
+   the 32-bit command word, so no pointer is cast straight to u32 (the platform maps RDRAM at 0x80000000 and moves the
+   exe's own data into it for these +0x80000000 forms). */
+#ifdef PORT_HOST
+#define M041_RSP_ADDR(p) ((u32) (__UINTPTR_TYPE__) (p) + 0x80000000U)
+#else
+#define M041_RSP_ADDR(p) ((u32) (p) + 0x80000000)
+#endif
+
 static Triangle sTriangles[] = {
     { 0x40, 0, 1, 3, { { 0, 0x7E0 }, { 0x3E0, 0x7E0 }, { 0, 0 } } },
     { 0x40, 1, 4, 3, { { 0x3E0, 0x7E0 }, { 0x3E0, 0 }, { 0, 0 } } },
@@ -198,20 +208,20 @@ void func_m041_00000(s32 arg0, s32 frame) {
             v->b = 255;
             v->a = 255;
         }
-        gSPVertexJFG(D_800FF398++, (u32) verts + 0x80000000, 10, 0);
+        gSPVertexJFG(D_800FF398++, M041_RSP_ADDR(verts), 10, 0);
         tri = sTriangles;
         if (arg0 == 0) {
             model = &D_800FF3F8[sTextures[obj->modelIndex]];
             for (i = 0; i < 4; i++) {
                 func_80055C00(&D_800FF398, *model++, 0, frame << 8);
-                gSPPolygon(D_800FF398++, (u32) tri + 0x80000000, 2, 1);
+                gSPPolygon(D_800FF398++, M041_RSP_ADDR(tri), 2, 1);
                 tri += 2;
             }
         } else {
             obj = D_800FF3F8[D_800FF780[49].unk6 - 3];
             for (i = 0; i < 4; i++) {
                 func_80055C00(&D_800FF398, obj, 0, i << 16);
-                gSPPolygon(D_800FF398++, (u32) tri + 0x80000000, 2, 1);
+                gSPPolygon(D_800FF398++, M041_RSP_ADDR(tri), 2, 1);
                 tri += 2;
             }
         }
@@ -229,8 +239,8 @@ void func_m041_00000(s32 arg0, s32 frame) {
         gDPSetOtherMode(D_800FF398++, 0x082C0F, 0x504240);
         gDPSetEnvColor(D_800FF398++, 0, 0, 0, sLight >> 2);
         gDPSetPrimColor(D_800FF398++, 0, 0, 0, 0x1A, 0, sLight);
-        gSPVertexJFG(D_800FF398++, (u32) verts + 0x80000000, 10, 0);
-        gSPPolygon(D_800FF398++, (u32) &sTriangles[8] + 0x80000000, 2, 1);
+        gSPVertexJFG(D_800FF398++, M041_RSP_ADDR(verts), 10, 0);
+        gSPPolygon(D_800FF398++, M041_RSP_ADDR(&sTriangles[8]), 2, 1);
         func_80055B80(&D_800FF398);
     }
 }

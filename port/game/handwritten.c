@@ -390,6 +390,70 @@ s32 func_80049D80(s32 a, s32 b) {
 
 /* END MTX49 */
 
+/* ---- 49800: an object's transform matrix (0x80048F90, with the interpolated integer sine 0x8004960C) ----------
+ * BEGIN TRS49 (port/game: the simulation harness extracts this section) */
+
+/* 0x8004960C: the sine of a 16-bit angle as an integer (times 0x10000), interpolated between the quarter-wave
+ * table's entries by the angle's low 4 bits (the second quadrant reads it backwards); the arithmetic is the
+ * assembly's, in u32 */
+s32 func_8004960C(s32 angle) {
+    u32 a = (u32) angle;
+    u32 i, d, v;
+    if (a & 0x4000) a ^= 0x7FFF;
+    i = ((a >> 3) & 0x7FE) / 2;
+    d = (u32) D_800A7590[i + 1] - (u32) D_800A7590[i];
+    v = ((u32) D_800A7590[i] << 1) + ((d * (a & 0xF)) >> 3);
+    return (s32) ((a & 0x8000) ? 0u - v : v);
+}
+
+/* 0x80049608: the cosine (falls into the sine with the angle + 0x4000) */
+s32 func_80049608(s32 angle) {
+    return func_8004960C(angle + 0x4000);
+}
+
+/* what func_80048F90 reads of an object's transform (DKR's ObjectTransform) */
+typedef struct TrsTransform {
+    s16 rot[3]; /* y, x and z rotation */
+    s16 flags;
+    f32 scale; /* not used here */
+    f32 pos[3];
+} TrsTransform;
+
+/* 0x80048F90: an object's matrix (DKR object_transform_to_matrix, without the scale): the rotations' sines and
+ * cosines from func_8004960C over 0x10000, rows 0-2 the turned axes, row 3 the position moved by them (each
+ * element as the assembly computes it, in its order) */
+void func_80048F90(f32 *m, TrsTransform *t) {
+    const f32 k = 1.0f / 65536.0f;
+    f32 sa = (f32) func_8004960C(t->rot[0]) * k;
+    f32 ca = (f32) func_80049608(t->rot[0]) * k;
+    f32 sb = (f32) func_8004960C(t->rot[1]) * k;
+    f32 cb = (f32) func_80049608(t->rot[1]) * k;
+    f32 sc = (f32) func_8004960C(t->rot[2]) * k;
+    f32 cc = (f32) func_80049608(t->rot[2]) * k;
+    f32 x, y, z;
+    m[3] = 0.0f;
+    m[6] = sb;
+    m[7] = 0.0f;
+    m[11] = 0.0f;
+    m[0] = ca * cc - (sb * sc) * sa;
+    m[1] = (sb * cc) * sa + ca * sc;
+    m[2] = -(sa * cb);
+    m[4] = -(cb * sc);
+    m[5] = cb * cc;
+    m[8] = (sb * sc) * ca + sa * cc;
+    m[9] = sa * sc - (sb * cc) * ca;
+    m[10] = ca * cb;
+    x = t->pos[0];
+    y = t->pos[1];
+    z = t->pos[2];
+    m[12] = (m[4] * y + m[0] * x) + m[8] * z;
+    m[13] = (m[5] * y + m[1] * x) + m[9] * z;
+    m[14] = (m[6] * y + m[2] * x) + m[10] * z;
+    m[15] = 1.0f;
+}
+
+/* END TRS49 */
+
 /* ---- 74A80: the bone poser (0x80073E80, with its helpers 0x800742E8, 0x800743D0, 0x80074BAC) ----------
  * BEGIN BONES (port/game: the simulation harness extracts this section) */
 
