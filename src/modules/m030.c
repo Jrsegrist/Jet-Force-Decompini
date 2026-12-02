@@ -95,21 +95,19 @@ extern void func_8004AA08(s32 state);
 
 static void model_hit_build(M030ModelInstance *inst, M030Model *model, M030Hit **slot);
 static s32 hit_edges_compare(M030Vertex *v, s32 a, s32 b, s32 c, s32 d);
+static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
 #ifdef NON_MATCHING
 static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
 static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
-static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
 static s32 hit_edge_find(M030ModelInstance *inst, M030Model *model, s32 tri, M030Vertex *p, M030Vertex *q);
 s32 func_m030_01134(M030ModelInstance *inst, M030Model *model, s32 skip, s32 a, s32 b, s32 *outBatch,
                     s32 *outEdge);
 #else
-/* the statics at 00288, 00C14 and 01508 (still assembly) */
+/* the statics at 00288 and 00C14 (still assembly) */
 extern void rl_m030_00288(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
 #define hit_planes_build rl_m030_00288
 extern void rl_m030_00C14(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
 #define hit_edges_link rl_m030_00C14
-extern void rl_m030_01508(M030ModelInstance *inst, M030Model *model, M030Hit *hit);
-#define hit_cells_build rl_m030_01508
 #endif
 
 void func_m030_00000(Object *obj, s32 flags) {
@@ -567,13 +565,6 @@ static s32 hit_edges_compare(M030Vertex *v, s32 a, s32 b, s32 c, s32 d) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* register choice: the ROM gives lo/hi/n a0/v0/v1 and the mask t0 */
-/*
- * 104 -> 69 diffs with the empty ifs on hi and lo; aligned distance 108 -> 67 with n an s8, then 67 -> 39
- * with hi first holding the max (the ROM loads it into its own register, s1) and n back to s16 (the ROM
- * narrows the counter with sll/sra 16); left: the t-registers around each band's set-up
- */
 /*
  * For each triangle, a mask of the cells of an 8x8x8 grid over the model's
  * bounds that its bounding box touches (x in bits 0-7, z in 8-15, y in 16-23).
@@ -596,12 +587,13 @@ static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *
     s16 maxZ;
     s16 minZ;
     s16 x;
-    s16 y;
+    s16 y; /* a vertex's y, then each band's low edge */
     s16 z;
-    s16 lo;
+    s16 min;
     s16 hi;
     s16 step;
     s16 n;
+    s16 max;
 
     for (i = 0; i < model->numBatches; i++) {
         start = model->batches[i].start;
@@ -611,7 +603,8 @@ static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *
             end = start - 1;
         }
         for (j = start; j < end; j++) {
-            if (model->triangles[j].flags & 0x80) {
+            t = model->triangles;
+            if (t[j].flags & 0x80) {
                 ((u32 *) hit->unk4)[j] = 0;
                 continue;
             }
@@ -621,8 +614,7 @@ static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *
             minX = 32000;
             minY = 32000;
             minZ = 32000;
-            t = &model->triangles[j];
-            mask = 0;
+            t += j;
             for (k = 0; k < 3; k++) {
                 v = &inst->vertices[t->vertices[k] + base];
                 x = v->x;
@@ -647,54 +639,51 @@ static void hit_cells_build(M030ModelInstance *inst, M030Model *model, M030Hit *
                     minZ = z;
                 }
             }
+            mask = 0;
             bit = 1;
-            lo = inst->minX;
-            hi = inst->maxX;
-            step = ((hi - inst->minX) >> 3) + 1;
-            hi = step + inst->minX;
+            min = inst->minX;
+            max = inst->maxX;
+            step = ((max - min) >> 3) + 1;
+            hi = step + min;
+            y = min;
             for (n = 0; n < 8; n++) {
-                if (hi >= minX && maxX >= lo) {
+                if (hi >= minX && maxX >= y) {
                     mask |= bit;
                 }
                 hi += step;
-                lo += step;
+                y += step;
                 bit <<= 1;
             }
-            lo = inst->minZ;
-            hi = inst->maxZ;
-            step = ((hi - inst->minZ) >> 3) + 1;
-            hi = inst->minZ + step;
+            min = inst->minZ;
+            max = inst->maxZ;
+            step = ((max - min) >> 3) + 1;
+            hi = step + min;
+            y = min;
             for (n = 0; n < 8; n++) {
-                if (hi >= minZ && maxZ >= lo) {
+                if (hi >= minZ && maxZ >= y) {
                     mask |= bit;
                 }
                 hi += step;
-                lo += step;
+                y += step;
                 bit <<= 1;
             }
-            if (hi) {
-            }
-            if (lo) {
-            }
-            lo = inst->minY;
-            hi = inst->maxY;
-            step = ((hi - inst->minY) >> 3) + 1;
-            hi = inst->minY + step;
+            min = inst->minY;
+            max = inst->maxY;
+            step = ((max - min) >> 3) + 1;
+            hi = step + min;
+            y = min;
             for (n = 0; n < 8; n++) {
-                if (hi >= minY && maxY >= lo) {
+                if (hi >= minY && maxY >= y) {
                     mask |= bit;
                 }
                 hi += step;
-                lo += step;
+                y += step;
                 bit <<= 1;
             }
             ((u32 *) hit->unk4)[j] = mask;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m030", func_m030_01508);
-#endif
 
 #ifdef NON_MATCHING
 /* 2 diffs: the batch-count bound's stack temporary is one word above the ROM's (as m024 016E0, its twin) */
