@@ -168,5 +168,27 @@ read.
    local into a word the IDO frame has to spare, which on the host was a saved register: a HitResult 4 bytes
    short of what func_80018808 writes, and the effect cone's point array one point short (src/ fixes, Round 87
    notes). `stage2.py --ssp` builds with stack canaries to find more of these.
+   **Stage 3e** (shadows, the next room, module data): object shadows drew as hard black outlines. Module 4
+   renders each shadow into a 64x64 8-bit texture with its own display list, matrices and viewport, which sit
+   in its data still in assembly (0x1660); the width scan had seen only a byte read past that block (the copy
+   count), so it was loaded as bytes, the matrices and commands came out byte-reversed, nothing was drawn into
+   the textures and the main frame's texture load ran garbage commands. The block now has its widths by hand
+   (`MODULE_WIDTH_OVERRIDES`), and the soft shadows draw. RT64 does write the 8-bit render target back to
+   RDRAM for the game's blur. The "black room" after the space flight (module 135's character room) was not
+   a framebuffer readback problem (RT64 writes the frame back, and the room's screen shows the camera's copy of
+   it): the room camera reads its fog and distances from its level entry outside its init function, so they
+   stayed in ROM byte order and the fog covered everything; `ENTRY_VIEWS` now gives that view (and m080's
+   flyers' range). Module data in C is now put back to its initial values at every install, as the original
+   loader copies the module's data again. From the character room, scripted play goes on through the Goldwood
+   landing into Juno's first level (level 92, the player's module 16 loaded), with the camera following the
+   stick, to retrace 18000 with no fault. On the way: each character's start level (an s16 table the code
+   walks with a pointer, so the scan saw only its first element) came out byte-swapped and the game went to
+   level 0x6D01; module 32's speaker table (records of halfwords, pointers and floats, read as halfwords
+   throughout) gave its speakers NULL poses (`MODULE_DATA_VIEWS`: a record table and the arrays its pointers
+   reach, laid out from the C structs and the module's data.s); module C that calls its own functions by
+   their assembly names (`rl_m032_01D2C`) reached a place in the data blob instead of the C function; the
+   weapon table (`gWeaponInfo`, bytes, s16s and floats in 0x30-byte records) had been loaded as bytes, so a new
+   character's ammo was byte-swapped and the HUD's three-digit counter looped past RDRAM; assets 0x43/0x44 (the
+   animation event lists) had no schema.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

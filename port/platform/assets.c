@@ -784,6 +784,8 @@ static const Schema g_schemas[] = {
     {0x41, s_words, NULL, "sequence table offsets into 0x42 (76C20.c D_801045B4)"},
     {0x3E, s_bodies, NULL, "troop body descriptions (51AD0.c D_800A38E0; m003 M003Body, m154 M154Kind)"},
     {0x42, s_sequences, NULL, "sequence tables, paths and commands (76C20.c)"},
+    {0x43, s_words, NULL, "animation event list offsets into 0x44 (3C470.c asset_cache2_get)"},
+    {0x44, s_halves, NULL, "animation event lists (53C0.c AnimTriggerList: s16 count, u16 animation, frame, event)"},
     {0x45, s_movies, NULL, "movie definitions (84690.c D_80104E50; m055 M055MovieDef)"},
     {0x46, s_bytes, NULL, "movie frames (m055: texels, loaded as textures)"},
 };

@@ -226,6 +226,27 @@ user's ROM: keep them out of the repository.
 - **Level entry views beyond the init function** (`ENTRY_VIEWS`): m135's aim points (behaviour 71) are read as
   `M135AimEntry` (the screen camera's s16 region) by other functions, though their init takes the common start.
 
+**Stage 3e** (shadows, the character room, module data):
+- **Module data in assembly with hand-given widths** (`MODULE_WIDTH_OVERRIDES`, record patterns by `rl_` name,
+  as `WIDTH_OVERRIDES`): m004's 0x1660 block (the shadow texture's load list, the shadow camera's two MtxF and
+  its Vp, then the copy count). Left as bytes, the shadow tasks drew nothing and the shadows were black outlines.
+- **`ENTRY_VIEWS`** adds m135's room camera (70, `M135CamEntry`: its fog near and far were in ROM order, so the
+  room was black) and m080's flyers (22, `M080Entry`).
+- **Module data in C goes back to its initial values at each install** (`runlink.c` `module_cdata_reset`): each
+  module object's `.data` and `.bss` are renamed `.data$jfgmNNNb`/`c` (GNU objcopy; llvm-objcopy can't rename COFF
+  sections), the generated `mod_data.c` puts markers in `.data$jfgmNNNa`/`d`, and the linker sorts them by name, so
+  each module's C data lies between its two markers. The ranges are copied before the first install; each install
+  copies its module's range back and logs how many bytes changed. Module files are compiled with `-fno-common` so
+  no module variable is left in COMMON.
+- **`MODULE_DATA_VIEWS`** (rl_ name -> C file and record struct): a table of records in module data still in
+  assembly, and the arrays its pointer fields reach (each up to the next pointer target or name), laid out from the
+  C structs; the targets come from the module's `asm/nonmatchings/modules/mNNN/data.s` (`make extract`). Used for
+  m032's speaker table.
+- **`rl_mNNN_XXXXX` code names** that module C calls (its own functions by the assembly's local names) are aliases
+  of the C function `func_mNNN_XXXXX` when there is one (a trap otherwise); they were places in the data blob.
+- `WIDTH_OVERRIDES`: each character's start level (`D_800A3314`, s16) and the weapon table (`gWeaponInfo`, by the
+  address names inside it); assets 0x43/0x44 (animation event lists) have schemas.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

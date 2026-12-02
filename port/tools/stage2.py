@@ -58,6 +58,8 @@ TARGET = "i686-w64-mingw32"
 GCC = "i686-w64-mingw32-gcc"
 ADDR2LINE = "i686-w64-mingw32-addr2line"
 OBJCOPY = "llvm-objcopy-18"
+OBJDUMP = "llvm-objdump-18"
+GNU_OBJCOPY = "i686-w64-mingw32-objcopy"   # (llvm-objcopy can't rename COFF sections)
 NM = "llvm-nm-18"
 PFX = "_"   # i686 C symbols carry a leading underscore
 
@@ -70,6 +72,8 @@ COMMON += ["-mllvm", "-enable-tail-merge=false", "-mllvm", "-simplifycfg-sink-co
 PLAT_FLAGS = ["-Iport/platform", "-Wall", "-Wno-unknown-pragmas", "-Wno-pointer-to-int-cast",
               "-Wno-int-to-pointer-cast", "-Wno-unused-function"]
 HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall", "-Iport/platform"]
+# module files: tentative definitions as real ones, so all of a module's C data is in its own .data/.bss
+MODULE_FLAGS = ["-fno-common"]
 LDFLAGS = ["-Wl,--image-base,0x40000000", "-Wl,--disable-dynamicbase", "-Wl,--large-address-aware",
            "-Wl,--disable-reloc-section"]
 
@@ -96,6 +100,11 @@ PI_TABLES = [
 # (its screen region s16 x, y and size), though their init function takes only the common start.
 ENTRY_VIEWS = [
     (71, "M135AimEntry"),
+    # m135's room camera (70): its init takes the common start, its control reads the distances, heights and
+    # fog (s16 near and far) as M135CamEntry; left in ROM order, the fog came out wrong and the room black
+    (70, "M135CamEntry"),
+    # m080's flyers (22): the init reads the texture and scale bytes, the control the home range (u16 at 0xA)
+    (22, "M080Entry"),
 ]
 
 # ROM ranges outside the build's symbols that the game reads as words after a PI DMA: the boot-code words the
@@ -133,6 +142,37 @@ WIDTH_OVERRIDES = {
     "D_800A51DC": "2222 44444 1111",
     # each character's effect meshes (2BAA0.c PlayerMeshSet, 0x10 bytes): indexed at widths 1 and 2
     "D_800A18FC": "11 2222222",
+    # each character's start level (45750.c D_800A3314[4], s16, read in a loop through a moving pointer, so the scan
+    # saw only the first element as a halfword; the second character of a new game started in level 0x6D01)
+    "D_800A3314": "2",
+    # weapon info (2BAA0.c gWeaponInfo, 0x30 bytes, read through `info`: bytes 0-7, s16 spreads at 8 and 0xA, floats
+    # 0xC-0x20 (m015 M015WeaponInfo), s16 0x24 and 0x28 (45750.c char_record_reset), the unread rest as s16); as
+    # bytes, a new character's ammo came out byte-swapped and the HUD's 3-digit counter wrote past RDRAM. 16
+    # records, 0x800A1490-0x800A1790; the build names bytes inside it (D_800A1492, D_800A1496 and D_800A1553,
+    # 2BAA0.c), so each name takes the pattern from its place in a record (2, 6 and 3 bytes in). (The table's own
+    # name is only a linker PROVIDE, not in the ELF's symbols: a key may also be an address, "0x800A1490".)
+    "0x800A1490": "11111111 22 444444 222222",
+    "D_800A1492": "111111 22 444444 222222 11",
+    "D_800A1496": "11 22 444444 222222 111111",
+    "D_800A1553": "11111 22 444444 222222 111",
+}
+
+# module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
+# rl_ name). m004's 0x1660 block is a display list (14 words: the shadow texture's load, which the texture's
+# header points at), two MtxF (the shadow camera's projection and view, 32 floats) and the shadow viewport (Vp,
+# 8 s16, read by the RSP), then the copy count (s8) and its padding; the scan saw only that byte (lb
+# %lo(rl_m004_01660 + 0xC8) in the assembly), so the whole block was left as bytes: the floats and commands
+# byte-reversed, the shadow textures never drawn (all zero) and the main frame's texture load running garbage.
+MODULE_WIDTH_OVERRIDES = {
+    "rl_m004_01660": "4" * 14 + "4" * 32 + "2" * 8 + "1" * 8,
+}
+
+# module data still in assembly read as a table of C records with pointers to other records (module_data_view):
+# rl_ name -> (the C file, the record struct). m032's speakers (M032Lines: s16 object ID and yaw, then pointers to
+# the poses, lines and reactions; floats; u16/s16) were read as halfwords throughout, so every pointer came out
+# half-swapped and its relocation pointed nowhere (a NULL pose: the first level's speaker init faulted).
+MODULE_DATA_VIEWS = {
+    "rl_m032_02F24": ("src/modules/m032.c", "M032Lines"),
 }
 
 LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),
@@ -151,6 +191,34 @@ def compile_cached(out, path, flags, force, deps=()):
     if p.returncode == 0:
         return path, o, "ok", ""
     return path, None, "fail", p.stderr
+
+
+def module_data_c(o, path):
+    """a module object with its .data and .bss renamed .data$jfgmNNNb/c (cached), and whether it has any: the
+    linker sorts .data$* sections by name, so the module's C data lands between mod_data.c's markers a and d"""
+    num = os.path.basename(path)[1:-2]
+    ro = o[:-2] + ".mdat.o"
+    if not os.path.exists(ro) or os.path.getmtime(ro) < os.path.getmtime(o):
+        subprocess.run([GNU_OBJCOPY, "--rename-section", ".data=.data$jfgm%sb" % num,
+                        "--rename-section", ".bss=.data$jfgm%sc" % num, o, ro], check=True)
+    sizes = subprocess.run([OBJDUMP, "-h", o], capture_output=True, text=True).stdout
+    has = any(len(p) >= 3 and p[1] in (".data", ".bss") and int(p[2], 16) > 0
+              for p in (line.split() for line in sizes.splitlines()))
+    return ro, has
+
+
+def write_mod_data(out, mods):
+    """mod_data.c: the markers around each module's C data, and their table (runlink.c module_cdata_reset)"""
+    with open(os.path.join(out, "mod_data.c"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py: the bounds of each module's C data (.data and .bss) */\n")
+        for n in mods:
+            f.write('__attribute__((section(".data$jfgm%s" "a"))) unsigned char port_mdata_a%s[1] = {1};\n' % (n, n))
+            f.write('__attribute__((section(".data$jfgm%s" "d"))) unsigned char port_mdata_d%s[1] = {1};\n' % (n, n))
+        f.write("typedef struct { unsigned module; unsigned char *start, *end; } PortModCData;\n")
+        f.write("const PortModCData port_mod_cdata[] = {\n")
+        for n in mods:
+            f.write("    {%d, port_mdata_a%s, port_mdata_d%s},\n" % (int(n), n, n))
+        f.write("    {0, 0, 0}};\nconst unsigned port_mod_ncdata = %d;\n" % len(mods))
 
 
 def nm_defined(obj):
@@ -235,7 +303,12 @@ def resolve(out, undefined, native, elf, modmap, text_end, img_end):
         if m and "m" + m.group(1) in modmap:
             mod, off = "m" + m.group(1), int(m.group(2), 16)
             text, data, bss = modmap[mod]
-            if off < text and not name.startswith("rl_"):
+            fn = "func_%s_%05X" % (mod, off)
+            if off < text and name.startswith("rl_") and fn in native:
+                # module C calling one of its own functions by the assembly's local name (m032 rl_m032_01D2C): the
+                # C function; it was a place in the image blob, and the call ran the blob's zeros
+                dec[name] = ("alias", fn)
+            elif off < text:
                 dec[name] = ("trap", "%s image+0x%X (.text)" % (mod, off))
             elif off <= text + data + bss:
                 blobs[mod] = text + data + bss
@@ -755,9 +828,17 @@ def module_blobs(dec, modmap):
         for i, s in enumerate(starts):
             ws = seen[m][s]
             e = starts[i + 1] if i + 1 < len(starts) else text + data
+            pat = MODULE_WIDTH_OVERRIDES.get("rl_%s_%05X" % (m, s))
+            if pat:
+                rec = b"".join(bytes([int(d)]) * int(d) for d in pat.replace(" ", ""))
+                w[s - text:e - text] = (rec * ((e - s) // len(rec) + 1))[:e - s]
+                continue
             k = 4 if not ws or 4 in ws else min(ws)
             if k != 4:
                 w[s - text:e - text] = bytes([k]) * (e - s)
+        for name, (path, typ) in MODULE_DATA_VIEWS.items():
+            if name.startswith("rl_%s_" % m):
+                module_data_view(m, int(name[-5:], 16), path, typ, text, data, starts, w)
         i = 0
         while i < data:
             j = i
@@ -767,6 +848,54 @@ def module_blobs(dec, modmap):
                 runs.append((num << 20 | (text + i), j - i, w[i]))
             i = j
     return blobs, runs
+
+
+def struct_size(structs, typ):
+    fields = structs.get(typ, [])
+    end = max([o + (4 if p else SCALAR.get(t) or struct_size(structs, t)) * max(k, 1) for o, t, _, k, p in fields]
+              or [0])
+    align = 4 if any(p or SCALAR.get(t, 4) == 4 for _, t, _, _, p in fields) else \
+        (2 if any(SCALAR.get(t) == 2 for _, t, _, _, _ in fields) else 1)
+    return (end + align - 1) // align * align
+
+
+def module_data_view(m, start, path, typ, text, data, starts, w):
+    """MODULE_DATA_VIEWS: the widths of a table of `typ` records at image offset `start` (up to the next name) and,
+    through its pointer fields, of the arrays they point at (each up to the next pointer target or name), from the
+    C that reads them; the pointers' targets from the module's data.s (`.word rl_mNNN_XXXXX + 0xOFF`, made by
+    `make extract` from your ROM, as the module tables are)"""
+    structs = c_structs(open(path, encoding="utf-8", errors="replace").read())
+    words = {}
+    for line in open("asm/nonmatchings/modules/%s/data.s" % m, encoding="utf-8", errors="replace"):
+        g = re.match(r"\s*/\* ([0-9A-F]{5}) \*/ \.word rl_%s_([0-9A-F]{5})(?: \+ 0x([0-9A-F]+))?" % m, line)
+        if g:
+            words[int(g.group(1), 16)] = int(g.group(2), 16) + int(g.group(3) or "0", 16)
+    bounds = sorted(set(starts) | set(words.values()) | {text + data})
+    done = set()
+
+    def walk(t, s, depth):
+        if (t, s) in done or depth > 4 or not text <= s < text + data:
+            return
+        done.add((t, s))
+        e = next(b for b in bounds if b > s)
+        if t in SCALAR:
+            w[s - text:e - text] = bytes([SCALAR[t]]) * (e - s)
+            return
+        size = struct_size(structs, t)
+        if not size:
+            return
+        w[s - text:e - text] = b"\x01" * (e - s)   # (pads and unknown bytes: left in ROM order)
+        for base in range(s, e, size):
+            acc = {}
+            struct_widths(structs, t, base, acc)
+            for o, k in acc.items():
+                if o + k <= e:
+                    w[o - text:o - text + k] = bytes([k]) * k
+            for off, ft, _, n, ptr in structs.get(t, []):
+                if ptr and (ft in structs or ft in SCALAR) and base + off in words:
+                    walk(ft, words[base + off], depth + 1)
+
+    walk(typ, start, 0)
 
 
 def looks_like_text(b):
@@ -812,7 +941,7 @@ def image_widths(elf, img_lo, img_hi, text_end, report):
     for s in starts:
         e = sym_of(s)[1]
         ws = indexed.get(s, set())
-        known = [k for n in by_addr.get(s, []) for k in [WIDTH_OVERRIDES.get(n)] if k]
+        known = [k for n in by_addr.get(s, []) + ["0x%08X" % s] for k in [WIDTH_OVERRIDES.get(n)] if k]
         if known and isinstance(known[0], str):
             # a record pattern: the fields' widths, whatever the scan saw
             rec = b"".join(bytes([int(d)]) * int(d) for d in known[0].replace(" ", ""))
@@ -1002,10 +1131,18 @@ def main():
             with open(h, "w") as f:
                 f.write(text)
         weak_hdr[src] = h
+    # modules: no common symbols, so all of a module's C data is in its object's .data and .bss (module_data_c);
+    # the flags file makes a change of these flags recompile the modules
+    mod_flags = os.path.join(out, "weak", "module_flags.txt")
+    if not os.path.exists(mod_flags) or open(mod_flags).read() != " ".join(MODULE_FLAGS):
+        with open(mod_flags, "w") as f:
+            f.write(" ".join(MODULE_FLAGS))
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
         for gname, files, inc in s1.groups():
             for p in files:
                 extra, deps = ([], ()) if p not in weak_hdr else (["-include", weak_hdr[p]], (weak_hdr[p],))
+                if gname == "modules":
+                    extra, deps = extra + MODULE_FLAGS, deps + (mod_flags,)
                 jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + game_flags + inc + extra,
                                               args.clean, deps)))
         for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c")):
@@ -1016,7 +1153,7 @@ def main():
                 flags = [x for x in flags if x != "-w"]
             jobs.append(("platform", ex.submit(compile_cached, out, p, flags, True)))
         res = [(g, j.result()) for g, j in jobs]
-    objs, plat, failed = [], [], []
+    objs, plat, failed, mod_objs = [], [], [], {}
     with open(os.path.join(out, "compile.txt"), "w") as f:
         for g, (path, o, status, err) in res:
             f.write("== %s %s %s\n%s" % (g, path, status, err))
@@ -1025,6 +1162,9 @@ def main():
                 print("  FAILED: %s\n%s" % (path, err[:3000]))
             elif g == "platform":
                 plat.append(o)
+            elif g == "modules":
+                o, mod_objs[path] = module_data_c(o, path)
+                objs.append(o)
             else:
                 objs.append(o)
     cnt = collections.Counter(g for g, _ in res)
@@ -1120,7 +1260,10 @@ def main():
     fns = module_functions(native_final)
     write_rl_tab(out, [], fns)
     write_entry_tab(out, {})
-    gen = [gen_obj(c) for c in ("stubs.c", "image_tab.c", "rl_tab.c", "entry_tab.c")]
+    cdata = sorted(os.path.basename(p)[1:-2] for p, has in mod_objs.items() if has)
+    write_mod_data(out, cdata)
+    print("module data in C: %d modules (put back at each install)" % len(cdata))
+    gen = [gen_obj(c) for c in ("stubs.c", "image_tab.c", "rl_tab.c", "entry_tab.c", "mod_data.c")]
     mapfile = os.path.join(out, "jfg_stage2.map")
     exe = os.path.join(out, "jfg_stage2.exe")
     for npass in (1, 2):
