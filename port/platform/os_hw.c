@@ -176,100 +176,15 @@ static void pi_swap(u8 *dst, u32 off, u32 n) {
     }
 }
 
-/* ---- assets: byte order by asset ------------------------------------------------
- * The game's assets sit after the asset table (asset_loading.c: a count, then
- * count + 1 offsets from the table's end).  An asset the game reads by type
- * straight from a DMA (asset_table_load, asset_load) is put into host order
- * here by its schema; compressed ones (asset_table_load_zipped) are left as
- * bytes, since the inflate reads them so (their contents need the same after
- * inflating: still to do).  Schemas so far, from the code that reads each: */
-static const struct {
-    u32 index;
-    const char *widths; /* one digit per field of a repeating record */
-    const char *what;
-} g_asset_schemas[] = {
-    {0x19, "4", "the misc table: offsets into asset 0x18, -1 ended (m034 func_m034_00000 reads words)"},
-    {0x33, "4", "the sound banks' offsets (m025 func_m025_00308 reads words)"},
-    {0x3F, "4", "the explosions' offsets into asset 0x40, -1 ended (m033 func_m033_00000)"},
-    {0x35, "4", "the particle descriptors' offsets into asset 0x36, -1 ended (m026 func_m026_002F8)"},
-    {0x37, "4", "the particle behaviours' offsets into asset 0x38, -1 ended (m026 func_m026_002F8)"},
-};
-
-static u32 asset_start(u32 k);
-static u32 rom_be32(u32 off);
-
-/* the bytes [at, at+w) of the ROM, if inside this DMA, into host order */
-static void swap_at(u8 *dst, u32 off, u32 n, u32 at, int w) {
-    if (at >= off && at + (u32) w <= off + n) swap_bytes(dst + (at - off), w);
-}
-
-/* asset 0x40, the explosions (m033 M033Explosion): the header's s16 and the eight offsets at 0x0C-0x2B of
- * each record named by asset 0x3F (the rest of a record: not known yet, left as bytes) */
-static void swap_explosions(u8 *dst, u32 off, u32 n) {
-    u32 tab = asset_start(0x3F), base = asset_start(0x40), i, k;
-    for (i = 0; rom_be32(tab + 4 * i) != 0xFFFFFFFFu && rom_be32(tab + 4 * (i + 1)) != 0xFFFFFFFFu; i++) {
-        u32 r = base + rom_be32(tab + 4 * i);
-        swap_at(dst, off, n, r, 2);
-        for (k = 0x0C; k < 0x2C; k += 4) swap_at(dst, off, n, r + k, 4);
-    }
-}
-
-static const struct {
-    u32 index;
-    void (*swap)(u8 *dst, u32 off, u32 n);
-} g_asset_walkers[] = {
-    {0x40, swap_explosions},
-};
-
-extern const u32 port_assets_lut, port_assets_base; /* __ASSETS_LUT_START, __ASSETS_LUT_END (ROM) */
-
-static u32 rom_be32(u32 off) {
-    const u8 *p = host_opts.rom + off;
-    return off + 4 <= host_opts.rom_size ? ((u32) p[0] << 24) | ((u32) p[1] << 16) | ((u32) p[2] << 8) | p[3] : 0;
-}
-
-static void swap_range(u8 *dst, u32 off, u32 n, u32 start, u32 end, const char *widths) {
-    u32 lo = off > start ? off : start, hi = off + n < end ? off + n : end, rec = 0, a;
-    const char *w;
-    if (lo >= hi) return;
-    for (w = widths; *w; w++) rec += (u32) (*w - '0');
-    for (a = start + (lo - start) / rec * rec; a < hi; a += rec) {
-        u32 f = a;
-        for (w = widths; *w; w++) {
-            u32 fw = (u32) (*w - '0');
-            if (f >= lo && f + fw <= hi) swap_bytes(dst + (f - off), (int) fw);
-            f += fw;
-        }
-    }
-}
-
-static u32 asset_start(u32 k) {
-    return port_assets_base + rom_be32(port_assets_lut + 4 * (k + 1));
-}
-
-static void asset_swap(u8 *dst, u32 off, u32 n) {
-    u32 count, i;
-    if (port_assets_base == 0 || off < port_assets_base) return;
-    count = rom_be32(port_assets_lut);
-    for (i = 0; i < sizeof g_asset_walkers / sizeof g_asset_walkers[0]; i++) {
-        u32 k = g_asset_walkers[i].index;
-        if (k < count && off < asset_start(k + 1) && off + n > asset_start(k)) g_asset_walkers[i].swap(dst, off, n);
-    }
-    for (i = 0; i < sizeof g_asset_schemas / sizeof g_asset_schemas[0]; i++) {
-        u32 k = g_asset_schemas[i].index, start, end;
-        if (k >= count) continue;
-        start = port_assets_base + rom_be32(port_assets_lut + 4 * (k + 1));
-        end = port_assets_base + rom_be32(port_assets_lut + 4 * (k + 2));
-        swap_range(dst, off, n, start, end, g_asset_schemas[i].widths);
-    }
-}
+/* the assets: byte order by record type (assets.c) */
+void port_assets_dma(u8 *dst, u32 off, u32 n);
 
 static void rom_read(u8 *dst, u32 off, u32 n) {
     u32 avail = off < host_opts.rom_size ? host_opts.rom_size - off : 0, m = n < avail ? n : avail;
     if (m) PORT_MEMCPY(dst, host_opts.rom + off, m);
     if (m < n) PORT_MEMSET_FF(dst + m, n - m);
     pi_swap(dst, off, m);
-    asset_swap(dst, off, m);
+    port_assets_dma(dst, off, m);
 }
 
 static void flash_dma(u8 *dst, u32 devAddr, u32 n, s32 direction);

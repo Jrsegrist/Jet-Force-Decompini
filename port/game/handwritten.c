@@ -5,9 +5,13 @@
  * flags (port/tools/stage2.py). */
 #include "ultra64.h"
 
-/* cvt.w.s in the default rounding mode (to nearest, ties to even) */
+/* cvt.w.s in the default rounding mode (to nearest, ties to even); out of range
+ * (or NaN) gives 0x7FFFFFFF, the R4300's result with the invalid-operation
+ * trap disabled */
 static s32 cvt_w_s(f32 f) {
-    s32 i = (s32) f;
+    s32 i;
+    if (!(f > -2147483648.0f && f < 2147483648.0f)) return 0x7FFFFFFF;
+    i = (s32) f;
     f32 frac = f - (f32) i;
     if (frac > 0.5f || (frac == 0.5f && (i & 1))) i++;
     else if (frac < -0.5f || (frac == -0.5f && (i & 1))) i--;
@@ -144,6 +148,106 @@ void func_800496B0(s32 n, s16 *rot, f32 *in, f32 *out) {
         out[0] = x, out[1] = y, out[2] = z;
         in += 3, out += 3;
     } while (--n);
+}
+
+/* ---- matrices ------------------------------------------------------------------ */
+
+/* 0x80048C7C: out = a x b for 4x4 float matrices (rows of a times columns of b), each
+ * element summed as (a1*b1 + a2*b2) + (a0*b0 + a3*b3), as the assembly does.  A row
+ * of a is read whole before that row of out is written (out may be a). */
+void func_80048C7C(f32 *a, f32 *b, f32 *out) {
+    s32 i, j;
+    for (i = 0; i < 4; i++) {
+        f32 a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
+        for (j = 0; j < 4; j++) {
+            f32 p = a1 * b[4 + j] + a2 * b[8 + j];
+            f32 q = a0 * b[j] + a3 * b[12 + j];
+            out[j] = p + q;
+        }
+        a += 4;
+        out += 4;
+    }
+}
+
+/* 0x80048D84: a float matrix to the RSP's fixed-point Mtx: each element times
+ * 65536 (cvt.w.s, rounded to nearest); the integer halves (the top 16 bits) as
+ * halfwords at 0x00-0x1F, the fractions (the low 16 bits) at 0x20-0x3F, row by
+ * row.  Halfword stores at the assembly's offsets (sh), in host order. */
+void func_80048D84(f32 *in, u16 *out) {
+    s32 i, j;
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            u32 v = (u32) cvt_w_s(in[j] * 65536.0f);
+            out[16 + j] = (u16) v;
+            out[j] = (u16) (v >> 16);
+        }
+        in += 4;
+        out += 4;
+    }
+}
+
+/* 0x80048C00: out = v x m for a 3-vector and the upper 3x3 of a 4x4 float
+ * matrix (out[j] = (v0*m[0][j] + v1*m[1][j]) + v2*m[2][j]). */
+void func_80048C00(f32 *m, f32 *v, f32 *out) {
+    f32 x = v[0], y = v[1], z = v[2];
+    out[0] = (x * m[0] + y * m[4]) + z * m[8];
+    out[1] = (x * m[1] + y * m[5]) + z * m[9];
+    out[2] = (x * m[2] + y * m[6]) + z * m[10];
+}
+
+/* 0x80074E50 (74A80): converts lists of float matrices to the RSP's Mtx in place.
+ * list: 8-byte entries {u32 address of the first matrix; s16 count at 4}, ended by a
+ * count <= 0.  Each 0x40-byte matrix: its twelve affine floats (rows 0-3, columns
+ * 0-2) times 65536 (cvt.w.s) as integer halves at 0x00 and fractions at 0x20, the
+ * last column 0 except the integer of [3][3], which is 1.  All twelve are read
+ * before the first store.  (a0 is not used.  The assembly's second entry,
+ * 0x80074E5C, takes the [3][3] value in t1: not called from C.) */
+void func_80074E50(s32 unused, u8 *list) {
+    (void) unused;
+    for (;; list += 8) {
+        s32 n = *(s16 *) (list + 4), k;
+        u8 *m = (u8 *) *(u32 *) list; /* NOT PORTABLE: a 32-bit N64 pointer (the i686 build) */
+        if (n <= 0) return;
+        for (k = 0; k < n; k++, m += 0x40) {
+            f32 v[12];
+            u16 *h = (u16 *) m;
+            s32 r, c;
+            for (r = 0; r < 4; r++)
+                for (c = 0; c < 3; c++) v[r * 3 + c] = ((f32 *) m)[r * 4 + c];
+            for (r = 0; r < 4; r++) {
+                for (c = 0; c < 3; c++) {
+                    u32 x = (u32) cvt_w_s(v[r * 3 + c] * 65536.0f);
+                    h[r * 4 + c] = (u16) (x >> 16);
+                    h[16 + r * 4 + c] = (u16) x;
+                }
+                h[r * 4 + 3] = r == 3 ? 1 : 0;
+                h[16 + r * 4 + 3] = 0;
+            }
+        }
+    }
+}
+
+/* 0x80049BEC: x to the integer power n, by repeated multiplication (n > 0) or
+ * division (n < 0) of 1.0, one operation at a time as the assembly does. */
+f32 func_80049BEC(f32 x, s32 n) {
+    f32 r = 1.0f;
+    if (n > 0) {
+        while (n-- > 0) r *= x;
+    } else {
+        while (n++ < 0) r /= x;
+    }
+    return r;
+}
+
+/* 0x80097140 (ultralib's assembly sqrtf: sqrt.s): the IEEE square root.  On the
+ * i686 build, x87 fsqrt (53 or 64 significand bits, by the precision control)
+ * rounded to single: correctly rounded, since a square root's double rounding
+ * from at least 2 x 24 + 2 bits is exact (no libm call, which the game's link
+ * would trap). */
+f32 func_80097140(f32 x) {
+    long double d = x;
+    __asm__("fsqrt" : "+t"(d));
+    return (f32) d;
 }
 
 /* the random number generator's state (asm data) */
