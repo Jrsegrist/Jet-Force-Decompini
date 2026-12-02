@@ -1,0 +1,17 @@
+# Juno's first level: from the boot through the character room and the landing into the first level, then the
+# first talk (three A presses), walking, jumping, firing and aiming, to 22000 retraces (about 6 minutes of game
+# time). Needs round 90's main (mt90's src fixes: module 7's text words, modules 15-17's pose bytes, 7457664),
+# module 156's boot word (host.c, round 90: without it Juno's health drains) and the F3DDKR bone fix (round 89).
+# The format: docs/runner.md.
+
+title    = Juno's first level, to 22000 retraces
+retraces = 22000
+window   = fast
+input    = juno_first_level.txt
+picture  = n64          # the game's own picture: the same on every run
+
+[checkpoints]
+15150      Juno on the bridge           compare
+15600      the first talk               compare
+18600      aiming in the pool           compare
+21900      still running near the end
