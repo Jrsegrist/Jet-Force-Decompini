@@ -630,6 +630,7 @@ void plat_report(void) {
              (unsigned) plat_stats.gfx_tasks, (unsigned) plat_stats.aud_tasks, (unsigned) plat_stats.other_tasks,
              (unsigned) plat_stats.pi_dmas, (unsigned) (plat_stats.pi_bytes >> 10), (unsigned) plat_stats.si_dmas,
              (unsigned) plat_stats.module_installs);
+    plat_report_cic();
     for (i = 0; i < MAX_THREADS; i++)
         if (g_threads[i].t != NULL)
             host_log("report: thread %s pri %d state %d%s%s\n", plat_thread_name(g_threads[i].t),

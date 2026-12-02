@@ -195,6 +195,16 @@ void func_80048C00(f32 *m, f32 *v, f32 *out) {
     out[2] = (x * m[2] + y * m[6]) + z * m[10];
 }
 
+/* 0x800495D8 (DKR mtxf_from_scale): a scale matrix: all 16 floats zeroed, then the diagonal x, y, z, 1. */
+void func_800495D8(f32 *out, f32 x, f32 y, f32 z) {
+    s32 i;
+    for (i = 0; i < 16; i++) out[i] = 0.0f;
+    out[0] = x;
+    out[5] = y;
+    out[10] = z;
+    out[15] = 1.0f;
+}
+
 /* 0x80074E50 (74A80): converts lists of float matrices to the RSP's Mtx in place.
  * list: 8-byte entries {u32 address of the first matrix; s16 count at 4}, ended by a
  * count <= 0.  Each 0x40-byte matrix: its twelve affine floats (rows 0-3, columns

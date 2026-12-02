@@ -31,7 +31,9 @@ Steps (all output under OUTDIR, default build/port/stage2, outside git):
    Addresses and widths only: no ROM bytes.  `--widths-report` lists the
    symbols whose width is a guess.
 5. link: OUTDIR/jfg_stage2.exe (image base 0x40000000, large address aware,
-   no ASLR).
+   no ASLR), twice: the second time with the tables made from the user's
+   ROM between the two (rl_tab.c: main's module call sites; entry_tab.c:
+   each behaviour's view of its level entry, from its init function's C).
 6. run (--run): `jfg_stage2.exe ROM` under `timeout`, its output in
    OUTDIR/run.txt, addresses in the output named with addr2line.  The ROM is
    the user's (baserom.us.z64, or --rom PATH); the exe reads it at run time.
@@ -60,6 +62,11 @@ NM = "llvm-nm-18"
 PFX = "_"   # i686 C symbols carry a leading underscore
 
 COMMON = [("--target=" + TARGET if a.startswith("--target=") else a) for a in s1.COMMON]
+# Main's module calls are told apart by their host return address (rl_tab.c), so clang must not merge two
+# identical trap calls from different C lines into one call instruction (tail merging in the branch folder,
+# sinking or hoisting common code in SimplifyCFG): each ROM call site keeps its own host call.
+COMMON += ["-mllvm", "-enable-tail-merge=false", "-mllvm", "-simplifycfg-sink-common=false",
+           "-mllvm", "-simplifycfg-hoist-common=false"]
 PLAT_FLAGS = ["-Iport/platform", "-Wall", "-Wno-unknown-pragmas", "-Wno-pointer-to-int-cast",
               "-Wno-int-to-pointer-cast", "-Wno-unused-function"]
 HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall", "-Iport/platform"]
@@ -126,6 +133,23 @@ def elf_syms(elf):
     return by_name, by_addr
 
 
+NM_BLOCK = re.compile(r"^#ifdef NON_MATCHING\n(.*?)^#else\s*\nINCLUDE_ASM\(\"[^\"]+\",\s*(\w+)\);\s*\n#endif", re.S | re.M)
+C_DEF = re.compile(r"^[A-Za-z_][\w \t\*]*?\b(\w+)\s*\([^;{)]*\)\s*\{", re.M)
+
+
+def nm_body_aliases():
+    """asm name -> C name, for NON_MATCHING bodies written under another name than their INCLUDE_ASM's
+    (58CC0.c screenimage_draw for func_80058204): the matching ELF only has the asm name"""
+    out = {}
+    for path in sorted(glob.glob("src/*.c") + glob.glob("src/modules/*.c")):
+        text = open(path, encoding="utf-8", errors="replace").read()
+        for m in NM_BLOCK.finditer(text):
+            defs = [d for d in C_DEF.findall(m.group(1)) if d not in ("if", "while", "for", "switch")]
+            if m.group(2) not in defs and len(defs) == 1:
+                out[m.group(2)] = defs[0]
+    return out
+
+
 def resolve(out, undefined, native, elf, modmap, text_end, img_end):
     """stage 1's rules (stage1.resolve), for i686 names, with main's data told from its code by address"""
     by_name, _ = elf_syms(elf)
@@ -133,9 +157,13 @@ def resolve(out, undefined, native, elf, modmap, text_end, img_end):
     for s in elf.symbols:
         if s["name"] in native and s["shndx"] != 0:
             addr_native.setdefault(s["value"], s["name"])
+    nm_alias = nm_body_aliases()
     dec = collections.OrderedDict()
     blobs = collections.OrderedDict()
     for name in sorted(undefined):
+        if nm_alias.get(name) in native:
+            dec[name] = ("alias", nm_alias[name])
+            continue
         s = by_name.get(name)
         if s is not None:
             a = s["value"]
@@ -426,6 +454,214 @@ def write_rl_tab(out, sites, fns):
         f.write("    {0, 0}};\nconst unsigned port_rl_nfns = %d;\n" % len(fns))
 
 
+# ---- level object entries: each behaviour's view of its entry (for assets.c's object map schema) ----------
+
+TYPEDEF = re.compile(r"typedef\s+struct\s+(\w+)\s*\{(.*?)\}\s*(\w+)\s*;", re.S)
+FIELD = re.compile(r"/\*\s*0x([0-9A-Fa-f]+)\s*\*/\s*([^;]+);")
+SCALAR = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "f32": 4, "int": 4, "f64": 8}
+ENTRY_MACRO = {"U8": 1, "S8": 1, "U16": 2, "S16": 2, "U32": 4, "S32": 4, "F32": 4}
+
+
+def parse_decl(decl):
+    """a member declaration -> (type, name, element count, is pointer, bit-field width or None)"""
+    bits = None
+    if ":" in decl:
+        decl, b = decl.split(":", 1)
+        try:
+            bits = int(b.strip(), 0)
+        except ValueError:
+            bits = 1
+    decl = decl.strip()
+    n = 1
+    for d in re.findall(r"\[([^\]]*)\]", decl):
+        try:
+            n *= int(eval(d, {}))
+        except Exception:
+            n = 0
+    core = re.sub(r"\[[^\]]*\]", "", decl)
+    toks = core.replace("*", " * ").split()
+    if len(toks) < 2:
+        return None
+    typ = [t for t in toks[:-1] if t not in ("struct", "const", "volatile", "*", "signed", "UNUSED")]
+    return (typ[-1] if typ else "?", toks[-1], n, "*" in core, bits)
+
+
+def c_structs(text):
+    """struct name -> [(offset, type, name, element count, is pointer)]: from the `/* 0xNN */` annotations, or,
+    in a struct without them, laid out as IDO does (natural alignment; bit-fields packed into their type's unit)"""
+    text = re.sub(r"//[^\n]*", "", text)
+    raw = {}
+    for m in TYPEDEF.finditer(text):
+        body = m.group(2)
+        if "{" in body:
+            continue   # (nested struct or union bodies: not laid out here)
+        ann = FIELD.findall(body)
+        decls = [d.strip() for d in re.sub(r"/\*.*?\*/", "", body, flags=re.S).split(";") if d.strip()]
+        raw[m.group(1)] = raw[m.group(3)] = (ann, decls)
+    out, sizes = {}, {}
+
+    def size_align(typ, ptr, depth=0):
+        if ptr:
+            return 4, 4
+        if typ in SCALAR:
+            return SCALAR[typ], SCALAR[typ]
+        if typ in raw and depth < 6:
+            fields = layout(typ, depth + 1)
+            if typ in sizes:
+                return sizes[typ]
+        return None, None
+
+    def layout(name, depth=0):
+        if name in out:
+            return out[name]
+        ann, decls = raw[name]
+        fields = []
+        if ann:
+            end, align = 0, 1
+            out[name] = fields
+            for off, d in ann:
+                p = parse_decl(re.sub(r"/\*.*?\*/", "", d))
+                if p:
+                    fields.append((int(off, 16),) + p[:4])
+                    sz, al = size_align(p[0], p[3], depth)
+                    if sz:
+                        end = max(end, int(off, 16) + sz * max(p[2], 1))
+                        align = max(align, al)
+            sizes[name] = ((end + align - 1) // align * align, align)
+            return fields
+        off, align, unit = 0, 1, None   # unit: (start, size, bits used) of the open bit-field unit
+        for d in decls:
+            p = parse_decl(d)
+            if p is None:
+                out[name] = []
+                return []
+            typ, fname, n, ptr, bits = p
+            sz, al = size_align(typ, ptr, depth)
+            if sz is None:
+                out[name] = fields
+                sizes[name] = (None, None)
+                return fields
+            align = max(align, al)
+            if bits is not None:
+                if unit and unit[1] == sz and unit[2] + bits <= 8 * sz:
+                    unit = (unit[0], sz, unit[2] + bits)
+                    continue
+                off = (off + al - 1) // al * al
+                unit = (off, sz, bits)
+                fields.append((off, typ, fname, 1, False))
+                off += sz
+                continue
+            unit = None
+            off = (off + al - 1) // al * al
+            fields.append((off, typ, fname, n, ptr))
+            off += sz * n
+        sizes[name] = ((off + align - 1) // align * align, align)
+        out[name] = fields
+        return fields
+
+    for name in list(raw):
+        layout(name)
+    return out
+
+
+def struct_widths(structs, name, base, acc, depth=0):
+    for off, typ, fname, n, ptr in structs.get(name, []):
+        if fname.startswith("pad") or n == 0 or depth > 4:
+            continue
+        if not ptr and SCALAR.get(typ) == 1 and n > 8:
+            continue   # (a byte blob standing for fields not described yet, m136's `b`: no view)
+        w = 4 if ptr else SCALAR.get(typ)
+        if w is None and typ in structs:
+            size = max([o + (4 if p else SCALAR.get(t, 0)) * k for o, t, _, k, p in structs[typ]] or [0])
+            for k in range(n):
+                struct_widths(structs, typ, base + off + k * size, acc, depth + 1)
+            continue
+        for k in range(n if w else 0):
+            acc.setdefault(base + off + k * w, w)
+
+
+def entry_layouts(lines, fns):
+    """behaviour -> (init function, {offset: width}) from run_object_init_func's cases (53C0.c), each case's
+    init function (a module function through the ROM's import table, or a main one by name), its entry
+    parameter's struct and the ENTRY_* reads in its body"""
+    names = dict(fns)
+    src = open("src/53C0.c", encoding="utf-8", errors="replace").read().splitlines()
+    start = next((i for i, l in enumerate(src)
+                  if l.startswith("void run_object_init_func(") and l.rstrip().endswith("{")), None)
+    if start is None:
+        return {}
+    init, pending = {}, []
+    for i in range(start + 1, len(src)):
+        l = src[i]
+        if l.startswith("}"):
+            break
+        cases = re.findall(r"case\s+((?:0x)?[0-9A-Fa-f]+):", l)
+        if cases:
+            pending += [int(c, 0) for c in cases]
+            continue
+        c = re.match(r"\s*(\w+)\(", l)
+        if pending and c:
+            fn = c.group(1)
+            if fn == "func_80054530":
+                syms = lines.get(("53C0.c", i + 1), [])
+                fn = names.get(syms[0]) if syms else None
+            for b in pending:
+                init[b] = fn
+        pending = []
+    texts = {p: open(p, encoding="utf-8", errors="replace").read()
+             for p in sorted(glob.glob("src/*.c") + glob.glob("src/modules/*.c"))}
+    common = c_structs(open("include/modules/object.h").read())
+    out = {}
+    for b, fn in sorted(init.items()):
+        if not fn:
+            continue
+        for path, text in texts.items():
+            m = re.search(r"^[A-Za-z_][\w \t\*]*\b%s\(([^)]*)\)\s*\{" % re.escape(fn), text, re.M)
+            if not m:
+                continue
+            params = [p.strip() for p in m.group(1).split(",")]
+            if len(params) < 2:
+                break
+            pm = re.match(r"(?:struct\s+)?(\w+)\s*\*\s*(\w+)$", params[1])
+            pname = pm.group(2) if pm else params[1].split()[-1].lstrip("*")
+            body_end = text.find("\n}", m.end())
+            body = text[m.end():body_end if body_end > 0 else len(text)]
+            structs = dict(common)
+            structs.update(c_structs(text))
+            acc = {}
+            # (the explicit reads first: they win over a struct's view of the same bytes)
+            for mac, off in re.findall(r"ENTRY_(\w+)\(\s*%s\s*,\s*((?:0x)?[0-9A-Fa-f]+)\s*\)" % re.escape(pname),
+                                       body):
+                if mac in ENTRY_MACRO:
+                    acc.setdefault(int(off, 0), ENTRY_MACRO[mac])
+            types = [pm.group(1)] if pm else []
+            types += re.findall(r"\(\s*(?:struct\s+)?(\w+)\s*\*\s*\)\s*%s\b" % re.escape(pname), body)
+            for t in types:
+                if t in structs:
+                    struct_widths(structs, t, 0, acc)
+            out[b] = (fn, acc)
+            break
+    return out
+
+
+def write_entry_tab(out, layouts):
+    with open(os.path.join(out, "entry_tab.c"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py: each behaviour's level entry fields, from its init function's C\n"
+                " * (the function found through the user's ROM's import table): stays in the build directory. */\n")
+        f.write("typedef struct { short behaviour; const char *layout; } PortEntryLayout;\n")
+        f.write("const PortEntryLayout port_entry_layouts[] = {\n")
+        for b, (fn, acc) in sorted(layouts.items()):
+            size = max([o + w for o, w in acc.items()] or [0])
+            lay = ["."] * size
+            for o, w in sorted(acc.items()):
+                if all(c == "." for c in lay[o:o + w]):
+                    lay[o] = str(w)
+                    for k in range(1, w):
+                        lay[o + k] = "-"
+            f.write("    {%d, \"%s\"}, /* %s */\n" % (b, "".join(lay), fn))
+        f.write("    {-1, 0}};\n")
+
+
 def scan_module_objects(by_name, img_lo, img_hi, acc):
     n = 0
     for path in sorted(glob.glob("build/src/modules/m*.o")):
@@ -712,7 +948,8 @@ def main():
     with open(os.path.join(out, "probe_link.txt"), "w") as f:
         f.write(p.stderr)
     # (ld prints C names: the i686 underscore already taken off; image_tab.c comes later)
-    missing = set(n for n in s1.UNDEF.findall(p.stderr) if not n.startswith(("port_img_", "port_pi_", "port_rl_", "port_assets_")))
+    missing = set(n for n in s1.UNDEF.findall(p.stderr) if not n.startswith(("port_img_", "port_pi_", "port_rl_", "port_assets_",
+                                                                         "port_entry_")))
     multi = sorted(set(s1.MULTI.findall(p.stderr)))
     print("probe link: %d names undefined, %d defined twice" % (len(missing), len(multi)))
     for m in multi[:20]:
@@ -760,7 +997,8 @@ def main():
     # only, after the code: the code's addresses don't move; checked)
     fns = module_functions(native_final)
     write_rl_tab(out, [], fns)
-    gen = [gen_obj(c) for c in ("stubs.c", "image_tab.c", "rl_tab.c")]
+    write_entry_tab(out, {})
+    gen = [gen_obj(c) for c in ("stubs.c", "image_tab.c", "rl_tab.c", "entry_tab.c")]
     mapfile = os.path.join(out, "jfg_stage2.map")
     exe = os.path.join(out, "jfg_stage2.exe")
     for npass in (1, 2):
@@ -780,6 +1018,11 @@ def main():
             calls1 = trap_calls(exe)
             write_rl_tab(out, sites, fns)
             gen[2] = gen_obj("rl_tab.c")
+            layouts = entry_layouts(lines, fns)
+            write_entry_tab(out, layouts)
+            gen[3] = gen_obj("entry_tab.c")
+            print("entries: %d behaviours' level entry views (%d with fields past the common start)" % (
+                len(layouts), len([1 for _, a in layouts.values() if any(o >= 0xA for o in a)])))
             print("rl: %d module functions with C; %d of %d main call sites matched to the ROM's imports "
                   "(%d unmatched, %d C bodies whose counts differ)" % (len(fns), len(sites), len(calls1),
                                                                       len(unknown), len(problems)))
