@@ -17,8 +17,8 @@
  * ROM (port/tools/rl_calls.py's reading), so it is built locally and never
  * committed.  The module sections still in assembly are filled from the ROM at
  * each install (module_data_load), and the module data in C goes back to its
- * initial values (module_cdata_reset).  Still to do: calls between modules
- * (generated guards) and slots. */
+ * initial values (module_cdata_reset).  Calls between modules go through
+ * generated guards (port_rl_guard).  Still to do: slots. */
 #include "plat.h"
 
 typedef struct {
@@ -321,6 +321,13 @@ const void *port_rl_resolve(u32 ret) {
         host_fatal("module call from 0x%08X: module %03d +0x%05X has no C function", (unsigned) ret,
                    (int) (s->sym >> 20), (unsigned) (s->sym & 0xFFFFF));
     return s->fn;
+}
+
+/* the guard of every call from one module into another (stage2.py module_guards, generated guards.c): the
+ * callee's module installed first, as the ROM's trap does for a module's imports; 0 if that fails */
+s32 port_rl_guard(s32 module) {
+    if (host_verbose) host_log("rl: guard: module %03d\n", (int) module);
+    return runlink_module_install(module);
 }
 
 /* the trap itself: the caller's return address and arguments stay where they

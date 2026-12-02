@@ -212,9 +212,11 @@ __attribute__((noreturn)) void __stack_chk_fail(void) {
     }
 }
 
+static unsigned g_watchdog_secs = 8; /* --watchdog N */
+
 static DWORD WINAPI watchdog(void *arg) {
     LONG last = -1;
-    int still = 0;
+    unsigned still = 0;
     (void) arg;
     for (;;) {
         Sleep(1000);
@@ -223,7 +225,7 @@ static DWORD WINAPI watchdog(void *arg) {
             still = 0;
             continue;
         }
-        if (++still < 8) continue;
+        if (++still < g_watchdog_secs) continue;
         SuspendThread(g_main_thread);
         {
             CONTEXT c;
@@ -231,11 +233,11 @@ static DWORD WINAPI watchdog(void *arg) {
             c.ContextFlags = CONTEXT_CONTROL;
             if (GetThreadContext(g_main_thread, &c)) {
 #if defined(__i386__) || defined(_M_IX86)
-                printf("WATCHDOG: no progress for 8 s at 0x%08lX\n", (unsigned long) c.Eip);
+                printf("WATCHDOG: no progress for %u s at 0x%08lX\n", g_watchdog_secs, (unsigned long) c.Eip);
                 printf("last milestone: %s\n", g_milestone);
                 stack_scan(c.Esp);
 #else
-                printf("WATCHDOG: no progress for 8 s\nlast milestone: %s\n", g_milestone);
+                printf("WATCHDOG: no progress for %u s\nlast milestone: %s\n", g_watchdog_secs, g_milestone);
 #endif
             }
         }
@@ -568,7 +570,10 @@ static void usage(void) {
            "  --scale N    window size 320x240 times N (default 3)\n"
            "  --dump-frames LIST  save the pictures of these retraces (\"300,600\") as PNGs in --dump-dir\n"
            "  --dump-every N      and every N-th retrace's\n"
-           "  --dump-dir DIR      where (default: frames)\n");
+           "  --dump-dir DIR      where (default: frames)\n"
+           "  --hidden     keep the window off the screen (no taskbar button, no focus); pictures still saved\n"
+           "  --record FILE       write controller 1 to FILE at every change (\"@READ BUTTONS X Y\"; F12: a checkpoint)\n"
+           "  --watchdog N        end the run when nothing progresses for N seconds (default 8; 0: never)\n");
     ExitProcess(1);
 }
 
@@ -598,6 +603,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--switches") && i + 1 < argc) host_opts.trace_switches = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--no-audio")) host_opts.audio_off = 1;
         else if (!strcmp(argv[i], "--input") && i + 1 < argc) input_load(argv[++i]);
+        /* (jfg_live.dll reads these two from the environment: port/live/live_rt64.cpp) */
+        else if (!strcmp(argv[i], "--hidden")) SetEnvironmentVariableA("JFG_WINDOW", "hidden");
+        else if (!strcmp(argv[i], "--record") && i + 1 < argc) SetEnvironmentVariableA("JFG_RECORD", argv[++i]);
+        else if (!strcmp(argv[i], "--watchdog") && i + 1 < argc) g_watchdog_secs = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "-v")) host_verbose++;
         else if (argv[i][0] == '-') usage();
         else host_opts.rom_path = argv[i];
@@ -618,7 +627,7 @@ int main(int argc, char **argv) {
         live_start();
     }
     /* (after the renderer's start-up, which compiles its shaders) */
-    CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+    if (g_watchdog_secs != 0) CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     printf("boot: RDRAM at 0x%08X (+KSEG1), RCP registers at 0x%08X, cartridge at 0x%08X; calling mainproc\n",
            RDRAM_BASE, RCP_BASE, CART_BASE);
     plat_boot();

@@ -724,6 +724,48 @@ static void s_movies(Walk *w) {
     recs(w, 0, w->len, 0x10, "2 2 2 1 1 4 4");
 }
 
+/* 0x08: the hint table (m007 M007Hint, walked one after another by func_m007_00148): s16 count, then count
+ * M007Choice (u8 cond1, op, cond2, unk3; s16 text, unk6) */
+static void s_hints(Walk *w) {
+    u32 off = 0, n;
+    while (off + 2 <= w->len) {
+        n = w_be16(w, off);
+        f(w, off, 2);
+        off += 2;
+        if (off + n * 8 > w->len) break;
+        recs(w, off, off + n * 8, 8, "1111 22");
+        off += n * 8;
+    }
+}
+
+/* one hint text of 0x0A/0x0C/0x0E/0x10/0x12 (m007: func_m007_00988 loads text `id` from the word table one
+ * before as pages, func_m007_00C90, or as plain text, func_m007_00B00; which one is the caller's choice, so the
+ * text's first byte tells them apart: a page count is an s16 under 0x100, a plain text starts with its first
+ * record's kind, 1 to 7).
+ * Pages (M007Pages): s16 count, current; count M007PageRec (u32 text offset; s16 condition, cond2, action,
+ * elseHint, thenHint, pad); then the strings (bytes).
+ * Plain text: records of a kind byte and three bytes (1: a blank line; 2-5: a 24-bit text offset, which m007
+ * reads together with the kind byte as one big-endian word, so they stay bytes here: see the note for the
+ * lead in docs/port.md), 6/7: colours, 8 bytes read bytewise; then the strings. All bytes. */
+static void hint_text_one(Walk *w, u32 lo, u32 hi) {
+    u32 n, end;
+    if (lo + 4 <= hi && w->be[lo] == 0) {
+        n = w_be16(w, lo);
+        end = lo + 4 + n * 0x10;
+        if (end <= hi) {
+            leaves(w, lo, "2 2");
+            recs(w, lo + 4, end, 0x10, "4 222222");
+            fill_bytes(w, end, hi);
+            return;
+        }
+    }
+    fill_bytes(w, lo, hi);
+}
+static void s_hint_texts(Walk *w) {
+    table_records(w, w->index - 1, hint_text_one);
+    fill_bytes(w, 0, w->len); /* outside the offsets: bytes */
+}
+
 /* ---- the schema table ---------------------------------------------------- */
 
 typedef struct {
@@ -738,8 +780,21 @@ static const Schema g_schemas[] = {
     {0x01, s_words, NULL, "texture offsets (560B0.c gTextureAssetTable[1])"},
     {0x02, s_textures2, s_texture_inflated, "textures, section 2 (560B0.c load_texture, TextureHeader)"},
     {0x03, s_words, NULL, "texture offsets (560B0.c gTextureAssetTable[0])"},
+    {0x04, s_bytes, NULL, "subtitle texts (74270.c set_current_text, find_next_subtitle: bytewise)"},
+    {0x05, s_words, NULL, "subtitle text offsets, the top byte a flag (74270.c set_current_text)"},
     {0x06, s_menu_text, NULL, "menu text per language (59060.c load_menu_text)"},
     {0x07, s_words, NULL, "menu text offsets per language (59060.c D_800A51AC)"},
+    {0x08, s_hints, NULL, "the hint table (m007 M007Hint, M007Choice)"},
+    {0x09, s_words, NULL, "hint text offsets into 0x0A (m007 func_m007_00148)"},
+    {0x0A, s_hint_texts, NULL, "hint texts (m007 M007Pages, or plain text records: bytes)"},
+    {0x0B, s_words, NULL, "hint text offsets into 0x0C (m007, language 1)"},
+    {0x0C, s_hint_texts, NULL, "hint texts (m007, language 1)"},
+    {0x0D, s_words, NULL, "hint text offsets into 0x0E (m007, language 2)"},
+    {0x0E, s_hint_texts, NULL, "hint texts (m007, language 2)"},
+    {0x0F, s_words, NULL, "hint text offsets (m007, language 3)"},
+    {0x10, s_hint_texts, NULL, "hint texts (m007, language 3: m007 reads them from 0x0A)"},
+    {0x11, s_words, NULL, "hint text offsets into 0x12 (m007, language 4)"},
+    {0x12, s_hint_texts, NULL, "hint texts (m007, language 4)"},
     {0x13, s_bytes, s_bytes, "screen images (58CC0.c screenimage_load: the size read bytewise, then RGBA16 texels)"},
     {0x14, s_words, NULL, "screen image offsets, -1 ended (58CC0.c screenimage_load)"},
     {0x15, s_sprites, NULL, "sprites (560B0.c tex_load_sprite, SpriteAssetData)"},

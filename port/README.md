@@ -131,7 +131,11 @@ game controller, the Blast Corps port's defaults; or, headless or windowed, from
 (the Blast Corps port's format: one line per controller read, `BUTTONS STICK_X STICK_Y`, decimal or 0x hex,
 `@N BUTTONS X Y` places a line at read N, a line holds until the next, `#` starts a comment; the game reads
 controller 1 once per frame, every second retrace; the run logs each change). `--dump-frames LIST` (and `--dump-every N`) saves the
-pictures of those retraces as PNGs in `--dump-dir` (`jfg_RETRACE_n64.png`: the framebuffer the VI shows,
+pictures of those retraces as PNGs in `--dump-dir` (`--hidden` keeps the window off the screen and still saves them;
+`--record FILE` writes each change of controller 1 to FILE in the `--input` format, F12 marking a checkpoint; the
+exe passes these two to `jfg_live.dll` as the environment variables `JFG_WINDOW=hidden` and `JFG_RECORD=FILE`;
+`--watchdog N` sets the watchdog to N seconds, 0 off; the runner's `record.bat` turns a recording into a scenario,
+[docs/runner.md](../docs/runner.md)) (`jfg_RETRACE_n64.png`: the framebuffer the VI shows,
 read back from RDRAM; `jfg_RETRACE_window.png`: the window as presented). They are pictures of the
 user's ROM: keep them out of the repository.
 
@@ -246,6 +250,20 @@ user's ROM: keep them out of the repository.
   of the C function `func_mNNN_XXXXX` when there is one (a trap otherwise); they were places in the data blob.
 - `WIDTH_OVERRIDES`: each character's start level (`D_800A3314`, s16) and the weapon table (`gWeaponInfo`, by the
   address names inside it); assets 0x43/0x44 (animation event lists) have schemas.
+
+**Stage 3f** (Juno under control):
+- **F3DDKR bone matrices** (`rt64/patches/0004`): `G_MTX` with 0x80 multiplies by the last slot-0 matrix (the
+  camera), not by any matrix loaded without 0x80; objects' own matrices go to slot 1 and are not a bone's base.
+- **Calls between modules** go through generated guards (`stage2.py` `module_guards`, `guards.c`; `runlink.c`
+  `port_rl_guard`): each module object's references to another module's C functions are renamed to
+  `port_guard_NAME`, which installs that module (the trap's checks) and jumps on with the caller's arguments.
+- **Static functions called by their assembly names** (`static_rl_aliases`): a header forced into the module file
+  makes the `rl_` name an alias of the static C function.
+- **The characters' collision poses** (`POSE_TABLES`): the five pose tables, and the point lists and points their
+  pointers reach in the matching build's data, take record widths (`pose_overrides`).
+- **Assets** 0x04/0x05 (subtitles), 0x08-0x12 (module 7's hint table, offsets and texts) have schemas.
+- `WIDTH_OVERRIDES`: the characters' voice sound sets (2BAA0.c `SoundSet`, split at a byte name) and their s16 ID
+  lists (as words, a set's count read 0 and `player_voice_play` looped for ever on Juno's first jump).
 
 ## RL_CALL checker
 
