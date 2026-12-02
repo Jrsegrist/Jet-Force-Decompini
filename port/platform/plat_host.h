@@ -69,4 +69,8 @@ typedef struct HostLive {
 } HostLive;
 extern const HostLive *host_live;
 
+/* --input FILE (host.c): controller 1 read by read from a file; scripted() is 0 without it */
+int host_input_scripted(void);
+void host_input_read(unsigned index, unsigned short *buttons, signed char *x, signed char *y);
+
 #endif

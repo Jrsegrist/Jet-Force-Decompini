@@ -1,5 +1,5 @@
 /* The devices, headless: osInitialize, caches and TLB, VI, PI (the user's ROM),
- * SI (a PIF with one controller and no input), SP/DP (tasks accepted and
+ * SI (a PIF with one controller: the window's input or --input), SP/DP (tasks accepted and
  * dropped, counted), AI (a two-buffer FIFO in virtual time).
  *
  * From the Blast Corps port's src/platform/os_hw.c and os_si.c
@@ -374,6 +374,18 @@ void plat_report_cic(void) {
              r[0xD], (r[0xC] << 8 | r[0xD]) == 0xE773 ? "passes" : "FAILS");
 }
 
+static unsigned g_cont_reads; /* controller 1 reads so far (the --input file's index) */
+static unsigned short g_cont_last;
+
+/* A read's answer: libultra's __OSContReadFormat reads the buttons as a u16 field of the PIF buffer (here a
+ * native one), then the stick bytes. */
+static void pif_store_pad(u8 *r, unsigned short buttons, signed char x, signed char y) {
+    u16 b = buttons;
+    PORT_MEMCPY(r, &b, 2);
+    r[2] = (u8) x;
+    r[3] = (u8) y;
+}
+
 static void pif_process(void) {
     int i = 0, ch = 0;
     if (pif_cic_challenge()) {
@@ -405,12 +417,22 @@ static void pif_process(void) {
             r[0] = 0x05, r[1] = 0x00, r[2] = 0x02; /* a standard controller, no pak */
         } else if (ch == 0 && cmd == 0x01 && rx >= 4) {
             r[0] = r[1] = r[2] = r[3] = 0;      /* no buttons, stick centred */
-            if (host_live != NULL) {            /* the window's keyboard or game controller */
+            if (host_input_scripted()) {        /* --input FILE, by read */
+                unsigned short b;
+                signed char x, y;
+                host_input_read(g_cont_reads, &b, &x, &y);
+                if (b != g_cont_last)
+                    host_log("trace: vi %u controller read %u: buttons %04X stick %d %d\n", (unsigned) plat_vi_count,
+                             (unsigned) g_cont_reads, b, x, y);
+                g_cont_last = b;
+                pif_store_pad(r, b, x, y);
+            } else if (host_live != NULL) {     /* the window's keyboard or game controller */
                 unsigned short b;
                 signed char x, y;
                 host_live->input(&b, &x, &y);
-                r[0] = (u8) (b >> 8), r[1] = (u8) b, r[2] = (u8) x, r[3] = (u8) y;
+                pif_store_pad(r, b, x, y);
             }
+            g_cont_reads++;
         } else {
             g_pifram[i + 1] |= 0x80;           /* no response */
         }

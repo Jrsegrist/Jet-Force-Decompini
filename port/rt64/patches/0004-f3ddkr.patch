@@ -84,16 +84,18 @@ index 69c35d2..d42a718 100644
      };
 diff --git a/src/gbi/rt64_gbi_f3ddkr.cpp b/src/gbi/rt64_gbi_f3ddkr.cpp
 new file mode 100644
-index 0000000..6a21d15
+index 0000000..3c87a40
 --- /dev/null
 +++ b/src/gbi/rt64_gbi_f3ddkr.cpp
-@@ -0,0 +1,324 @@
+@@ -0,0 +1,430 @@
 +//
 +// RT64
 +//
 +
 +#include "rt64_gbi_f3ddkr.h"
 +
++#include <algorithm>
++#include <cmath>
 +#include <cstring>
 +#include <vector>
 +
@@ -107,6 +109,7 @@ index 0000000..6a21d15
 +    namespace GBI_F3DDKR {
 +        constexpr uint32_t MaxVertices = 128;
 +        constexpr uint32_t ScratchFirst = RSP_MAX_VERTICES - 48; // three per triangle, sixteen triangles
++        constexpr uint32_t MaxTexOffsets = 0x50 / 2;             // the table command's length: 40 halfwords
 +
 +        struct DkrVertex {
 +            int16_t x, y, z;
@@ -126,6 +129,11 @@ index 0000000..6a21d15
 +            std::vector<hlslpp::float4x4> mvps; // every matrix vertices were loaded with in this task
 +            int32_t mvpOfSelected = -1;      // its index while the selection and slot are unchanged
 +            int32_t rt64Mvp = -1;            // the one the RSP is set to
++            uint32_t depth = 0;              // display lists called (G_DL) and not yet ended
++            uint16_t texOffsets[MaxTexOffsets] = {};
++            uint32_t texOffsetCount = 0;     // 0: no table in force
++            uint32_t texOffsetNext = 0;
++            uint32_t texOffsetDepth = 0;     // the depth the table was loaded at
 +        };
 +
 +        static DkrState dkr;
@@ -159,6 +167,54 @@ index 0000000..6a21d15
 +                f[13], f[14], f[15]);
 +        }
 +
++        // The determinant of a 4x4 matrix given as 16 floats, row by row.
++        static float determinant4(const float *f) {
++            const float s0 = f[0] * f[5] - f[4] * f[1], s1 = f[0] * f[6] - f[4] * f[2];
++            const float s2 = f[0] * f[7] - f[4] * f[3], s3 = f[1] * f[6] - f[5] * f[2];
++            const float s4 = f[1] * f[7] - f[5] * f[3], s5 = f[2] * f[7] - f[6] * f[3];
++            const float c5 = f[10] * f[15] - f[14] * f[11], c4 = f[9] * f[15] - f[13] * f[11];
++            const float c3 = f[9] * f[14] - f[13] * f[10], c2 = f[8] * f[15] - f[12] * f[11];
++            const float c1 = f[8] * f[14] - f[12] * f[10], c0 = f[8] * f[13] - f[12] * f[9];
++            return s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0;
++        }
++
++        // The camera matrix as RT64's projection.  RT64 inverts its projection to place each matrix set directly
++        // (every F3DDKR matrix is one the game multiplied itself), so a singular camera would put every vertex at
++        // NaN.  The game's orthographic matrix (40240.c func_80042134: w = half the screen width, no z row or
++        // column) is singular: each axis with an all-zero row and column gets a 1 on the diagonal, for RT64 only
++        // (the vertices still use the game's matrix, so nothing drawn moves).  Anything still singular: identity.
++        static hlslpp::float4x4 invertibleCamera(const hlslpp::float4x4 &m) {
++            float f[16];
++            for (uint32_t i = 0; i < 4; i++) {
++                for (uint32_t j = 0; j < 4; j++) {
++                    f[i * 4 + j] = float(m[i][j]);
++                }
++            }
++
++            const float eps = 1e-12f;
++            if (fabsf(determinant4(f)) > eps) {
++                return m;
++            }
++
++            for (uint32_t i = 0; i < 4; i++) {
++                bool zero = true;
++                for (uint32_t j = 0; j < 4; j++) {
++                    zero = zero && (f[i * 4 + j] == 0.0f) && (f[j * 4 + i] == 0.0f);
++                }
++
++                if (zero) {
++                    f[i * 4 + i] = 1.0f;
++                }
++            }
++
++            if (fabsf(determinant4(f)) <= eps) {
++                return hlslpp::float4x4::identity();
++            }
++
++            return hlslpp::float4x4(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12],
++                f[13], f[14], f[15]);
++        }
++
 +        static void reset(State *state) {
 +            state->rsp->setLookAtVectors(hlslpp::float3(0.0f, 1.0f, 0.0f), hlslpp::float3(1.0f, 0.0f, 0.0f));
 +            state->rsp->setFog(0x0100, 0x0000);
@@ -174,6 +230,8 @@ index 0000000..6a21d15
 +            dkr.mvps.clear();
 +            dkr.mvpOfSelected = -1;
 +            dkr.rt64Mvp = -1;
++            dkr.depth = 0;
++            dkr.texOffsetCount = dkr.texOffsetNext = dkr.texOffsetDepth = 0;
 +
 +            // The camera's matrix is RT64's view-projection; until one is loaded, the identity.
 +            RSP *rsp = state->rsp.get();
@@ -195,7 +253,7 @@ index 0000000..6a21d15
 +                dkr.base = m;
 +                if (slot == 0) {
 +                    // the camera (view times projection): RT64's projection, for its view-dependent features
-+                    rsp->matrixCommon(m, address, uint8_t(rsp->projMask | rsp->loadMask));
++                    rsp->matrixCommon(invertibleCamera(m), address, uint8_t(rsp->projMask | rsp->loadMask));
 +                    dkr.rt64Mvp = -1;
 +                }
 +            }
@@ -387,8 +445,53 @@ index 0000000..6a21d15
 +            }
 +        }
 +
++        // 0x02: the texture offsets of a model's animated textures (53C0.c obj_tex_animate writes them: per
++        // animated texture its frame's byte offset, preceded by the next frame's when the texture blends two
++        // frames; 53C0.c and the modules send 0x02000050 with the table's address, then call the model's display
++        // list, whose texture loads (560B0.c func_80055C00 in 3C470.c model_batches_build_dlist) name frame 0's
++        // texels).  The k-th G_SETTIMG of the display list called after it gets the k-th offset added, in that
++        // order (a blending texture's first image is TEXEL0, the next frame; the second, TEXEL1, the current one,
++        // which the environment alpha leans towards); the table is in force until that display list ends.
 +        static void texDma(State *state, DisplayList **dl) {
 +            counters.texDma++;
++            const uint32_t address = state->rsp->fromSegmented((*dl)->w1) & 0xFFFFFE;
++            const uint32_t bytes = std::min<uint32_t>((*dl)->p0(0, 16), MaxTexOffsets * 2);
++            memcpy(dkr.texOffsets, state->fromRDRAM(address), bytes);
++            dkr.texOffsetCount = bytes / 2;
++            dkr.texOffsetNext = 0;
++            dkr.texOffsetDepth = dkr.depth;
++        }
++
++        static void runDl(State *state, DisplayList **dl) {
++            if ((*dl)->p0(16, 1) == 0) {
++                dkr.depth++;
++            }
++
++            GBI_F3D::runDl(state, dl);
++        }
++
++        static void endDl(State *state, DisplayList **dl) {
++            if (dkr.depth > 0) {
++                dkr.depth--;
++            }
++
++            if ((dkr.texOffsetCount != 0) && (dkr.depth <= dkr.texOffsetDepth)) {
++                dkr.texOffsetCount = 0;
++            }
++
++            GBI_F3D::endDl(state, dl);
++        }
++
++        static void setTextureImage(State *state, DisplayList **dl) {
++            uint32_t address = (*dl)->w1;
++            if ((dkr.texOffsetCount != 0) && (dkr.depth > dkr.texOffsetDepth) &&
++                (dkr.texOffsetNext < dkr.texOffsetCount)) {
++                address += dkr.texOffsets[dkr.texOffsetNext++];
++                counters.texOffsetsUsed++;
++            }
++
++            state->rsp->setTextureImage(uint8_t((*dl)->p0(21, 3)), uint8_t((*dl)->p0(19, 2)),
++                uint16_t((*dl)->p0(0, 12) + 1), address);
 +        }
 +
 +        static void noOp(State *state, DisplayList **dl) {
@@ -402,6 +505,9 @@ index 0000000..6a21d15
 +            gbi->map[0x04] = &vertex;
 +            gbi->map[0x05] = &triN;
 +            gbi->map[0x07] = &dmaDl;
++            gbi->map[F3D_G_DL] = &runDl;
++            gbi->map[F3D_G_ENDDL] = &endDl;
++            gbi->map[G_SETTIMG] = &setTextureImage;
 +            gbi->map[0xBF] = &dmaOffsets;
 +            gbi->map[0xBD] = &noOp;     // G_POPMTX: no matrix stack
 +            gbi->map[0xBC] = &moveWord;
@@ -414,10 +520,10 @@ index 0000000..6a21d15
 +};
 diff --git a/src/gbi/rt64_gbi_f3ddkr.h b/src/gbi/rt64_gbi_f3ddkr.h
 new file mode 100644
-index 0000000..7043fa9
+index 0000000..3384dfe
 --- /dev/null
 +++ b/src/gbi/rt64_gbi_f3ddkr.h
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,48 @@
 +//
 +// RT64
 +//
@@ -441,7 +547,13 @@ index 0000000..7043fa9
 +//  - 0xBF (DMA offsets) sets the bases added to G_MTX and G_VTX addresses (w0's low 24 bits and w1), so a
 +//    model's display list can use offsets into each instance's matrices and vertices;
 +//  - G_DMADL (0x07) runs the given number of commands at an address and comes back (no G_ENDDL);
-+//  - 0x02 (texture offsets for animated textures) is not implemented.
++//  - 0x02 loads a table of texture offsets (0x50 bytes of halfwords: 53C0.c obj_tex_animate's frame offsets of a
++//    model's animated textures); the k-th G_SETTIMG of the display list called next gets the k-th offset added,
++//    until that display list ends (our reading of the game's C; see texDma);
++//  - G_MTX slot 0 is also RT64's projection, made invertible for RT64 when the game's own is singular (the
++//    orthographic camera has no z row or column);
++//  - lights: the game lights its vertices on the CPU and never sets G_LIGHTING or loads a light; G_LINE3D
++//    (0xB5) only appears in the game's display-list printer, never in a list it builds: both stay no-ops.
 +// With RT64_NATIVE_HOST_LAYOUT the vertices and triangles are host-endian fields; matrices are read as
 +// halfwords at their N64 halfword offsets (F3DDKR_MTX_HALVES, the JFG port's layout).
 +
@@ -455,6 +567,7 @@ index 0000000..7043fa9
 +        // counters for the port's log
 +        struct Stats {
 +            uint64_t tris = 0, culled = 0, vtxLoads = 0, mtxLoads = 0, billboardLoads = 0, texDma = 0, dmaDl = 0;
++            uint64_t texOffsetsUsed = 0;
 +        };
 +        const Stats &stats();
 +    };

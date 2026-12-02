@@ -125,5 +125,14 @@ read.
    know; patch 0004 adds a handler written from the game's C (the commands its display-list code
    builds; DKR's `f3ddkr.h` macros), and the DLL chooses it by name, since the microcode's bytes are
    never in the port's memory.
+   **Stage 3b** (the picture, and past the title): the text was garbled because the font code table
+   (read only through a local) was swapped as words by the data image, so it now has its width by hand;
+   the title's art was drawn by the game but dropped by RT64, which inverts its projection and was
+   handed the game's orthographic camera, a singular matrix (no z), so the handler gives RT64 an
+   invertible stand-in; F3DDKR's 0x02 (the texture offsets of animated textures) is in; lights and
+   `G_LINE3D` stay no-ops, as the game never uses them. The PIF now answers the buttons in the
+   byte order libultra reads them, and `--input FILE` scripts controller 1: a scripted run goes
+   through the title into its three choices and on to the next screen's load, where it stops at the
+   first function with no C (`func_8000CC64`, the object draw dispatch).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

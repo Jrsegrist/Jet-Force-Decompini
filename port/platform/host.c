@@ -379,6 +379,99 @@ static unsigned opt_num(const char *s) {
     return (unsigned) strtoul(s, NULL, 0);
 }
 
+/* ---- scripted input (--input FILE) ------------------------------------------------
+ * Controller 1 from a file instead of the window, as the Blast Corps port's
+ * src/platform/input.c does (and in its format): one line per controller read,
+ * "BUTTONS STICK_X STICK_Y" (decimal or 0x hex, sticks signed); "@N BUTTONS X Y"
+ * places a line at read N; a line holds until the next one, so sparse files work;
+ * '#' starts a comment.  Reads are counted from the boot's first. */
+typedef struct {
+    unsigned index;
+    unsigned short buttons;
+    signed char x, y;
+} InputLine;
+static InputLine *g_input;
+static unsigned g_input_n;
+
+static int parse_num(const char **pp, long *out) {
+    const char *p = *pp;
+    long v = 0;
+    int neg = 0, any = 0, base = 10;
+    while (*p == ' ' || *p == '\t' || *p == ',') p++;
+    if (*p == '-') {
+        neg = 1;
+        p++;
+    }
+    if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+        base = 16;
+        p += 2;
+    }
+    for (;; p++) {
+        int d;
+        if (*p >= '0' && *p <= '9') d = *p - '0';
+        else if (base == 16 && *p >= 'a' && *p <= 'f') d = *p - 'a' + 10;
+        else if (base == 16 && *p >= 'A' && *p <= 'F') d = *p - 'A' + 10;
+        else break;
+        v = v * base + d;
+        any = 1;
+    }
+    *pp = p;
+    *out = neg ? -v : v;
+    return any;
+}
+
+static void input_load(const char *path) {
+    FILE *f = fopen(path, "r");
+    char line[256];
+    unsigned idx = 0, cap = 0;
+    if (f == NULL) host_fatal("--input: can't read %s", path);
+    while (fgets(line, sizeof line, f) != NULL) {
+        const char *q = line;
+        long b, x = 0, y = 0, n;
+        while (*q == ' ' || *q == '\t') q++;
+        if (*q == '@') {
+            q++;
+            if (parse_num(&q, &n)) idx = (unsigned) n;
+        }
+        if (*q == '#' || !parse_num(&q, &b)) continue;
+        parse_num(&q, &x);
+        parse_num(&q, &y);
+        if (g_input_n == cap) {
+            cap = cap ? cap * 2 : 256;
+            g_input = realloc(g_input, cap * sizeof *g_input);
+            if (g_input == NULL) host_fatal("--input: out of memory");
+        }
+        g_input[g_input_n].index = idx++;
+        g_input[g_input_n].buttons = (unsigned short) b;
+        g_input[g_input_n].x = (signed char) x;
+        g_input[g_input_n].y = (signed char) y;
+        g_input_n++;
+    }
+    fclose(f);
+    printf("input: %u lines from %s\n", g_input_n, path);
+}
+
+int host_input_scripted(void) {
+    return g_input != NULL;
+}
+
+void host_input_read(unsigned index, unsigned short *buttons, signed char *x, signed char *y) {
+    /* the last line at or before the read (indices rise through the file) */
+    unsigned lo = 0, hi = g_input_n;
+    *buttons = 0;
+    *x = *y = 0;
+    while (lo < hi) {
+        unsigned mid = (lo + hi) / 2;
+        if (g_input[mid].index <= index) lo = mid + 1;
+        else hi = mid;
+    }
+    if (lo > 0) {
+        *buttons = g_input[lo - 1].buttons;
+        *x = g_input[lo - 1].x;
+        *y = g_input[lo - 1].y;
+    }
+}
+
 /* ---- the windowed build (stage 3a): jfg_live.dll ------------------------------ */
 
 const HostLive *host_live;
@@ -437,7 +530,7 @@ static void live_start(void) {
 }
 
 static void usage(void) {
-    printf("usage: jfg_stage2.exe [ROM] [--vis N] [--gfx N] [--stubs N] [--switches N] [-v]\n"
+    printf("usage: jfg_stage2.exe [ROM] [--vis N] [--gfx N] [--stubs N] [--switches N] [--input FILE] [-v]\n"
            "                      [--window [--api d3d12|vulkan] [--no-pace] [--scale N]\n"
            "                       [--dump-frames LIST|--dump-every N] [--dump-dir DIR]]\n"
            "  ROM: the user's Jet Force Gemini (USA) ROM (or the environment variable JFG_ROM)\n"
@@ -446,6 +539,7 @@ static void usage(void) {
            "  --stubs N    let N traps return before stopping (a diagnostic)\n"
            "  --switches N log the first N thread switches (default 64)\n"
            "  --no-audio   never start the audio manager's thread (a diagnostic)\n"
+           "  --input FILE controller 1 from FILE, one line per read: \"BUTTONS X Y\", \"@READ BUTTONS X Y\"\n"
            "  --window     draw in a window (jfg_live.dll: SDL2 and RT64, next to the exe); Esc closes it\n"
            "  --api A      the window's graphics API (default d3d12)\n"
            "  --no-pace    run as fast as possible (default: 60 retraces a second)\n"
@@ -481,6 +575,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--stubs") && i + 1 < argc) host_opts.stub_limit = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--switches") && i + 1 < argc) host_opts.trace_switches = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--no-audio")) host_opts.audio_off = 1;
+        else if (!strcmp(argv[i], "--input") && i + 1 < argc) input_load(argv[++i]);
         else if (!strcmp(argv[i], "-v")) host_verbose++;
         else if (argv[i][0] == '-') usage();
         else host_opts.rom_path = argv[i];
