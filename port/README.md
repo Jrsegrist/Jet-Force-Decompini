@@ -237,6 +237,14 @@ user's ROM: keep them out of the repository.
   each module's C data lies between its two markers. The ranges are copied before the first install; each install
   copies its module's range back and logs how many bytes changed. Module files are compiled with `-fno-common` so
   no module variable is left in COMMON.
+- **`MODULE_DATA_VIEWS`** (rl_ name -> C file and record struct): a table of records in module data still in
+  assembly, and the arrays its pointer fields reach (each up to the next pointer target or name), laid out from the
+  C structs; the targets come from the module's `asm/nonmatchings/modules/mNNN/data.s` (`make extract`). Used for
+  m032's speaker table.
+- **`rl_mNNN_XXXXX` code names** that module C calls (its own functions by the assembly's local names) are aliases
+  of the C function `func_mNNN_XXXXX` when there is one (a trap otherwise); they were places in the data blob.
+- `WIDTH_OVERRIDES`: each character's start level (`D_800A3314`, s16) and the weapon table (`gWeaponInfo`, by the
+  address names inside it); assets 0x43/0x44 (animation event lists) have schemas.
 
 ## RL_CALL checker
 

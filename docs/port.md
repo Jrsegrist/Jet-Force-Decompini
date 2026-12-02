@@ -179,6 +179,16 @@ read.
    it): the room camera reads its fog and distances from its level entry outside its init function, so they
    stayed in ROM byte order and the fog covered everything; `ENTRY_VIEWS` now gives that view (and m080's
    flyers' range). Module data in C is now put back to its initial values at every install, as the original
-   loader copies the module's data again.
+   loader copies the module's data again. From the character room, scripted play goes on through the Goldwood
+   landing into Juno's first level (level 92, the player's module 16 loaded), with the camera following the
+   stick, to retrace 18000 with no fault. On the way: each character's start level (an s16 table the code
+   walks with a pointer, so the scan saw only its first element) came out byte-swapped and the game went to
+   level 0x6D01; module 32's speaker table (records of halfwords, pointers and floats, read as halfwords
+   throughout) gave its speakers NULL poses (`MODULE_DATA_VIEWS`: a record table and the arrays its pointers
+   reach, laid out from the C structs and the module's data.s); module C that calls its own functions by
+   their assembly names (`rl_m032_01D2C`) reached a place in the data blob instead of the C function; the
+   weapon table (`gWeaponInfo`, bytes, s16s and floats in 0x30-byte records) had been loaded as bytes, so a new
+   character's ammo was byte-swapped and the HUD's three-digit counter looped past RDRAM; assets 0x43/0x44 (the
+   animation event lists) had no schema.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

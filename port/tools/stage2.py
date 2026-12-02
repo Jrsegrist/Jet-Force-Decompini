@@ -142,6 +142,18 @@ WIDTH_OVERRIDES = {
     "D_800A51DC": "2222 44444 1111",
     # each character's effect meshes (2BAA0.c PlayerMeshSet, 0x10 bytes): indexed at widths 1 and 2
     "D_800A18FC": "11 2222222",
+    # each character's start level (45750.c D_800A3314[4], s16, read in a loop through a moving pointer, so the scan
+    # saw only the first element as a halfword; the second character of a new game started in level 0x6D01)
+    "D_800A3314": "2",
+    # weapon info (2BAA0.c gWeaponInfo, 0x30 bytes, read through `info`: bytes 0-7, s16 spreads at 8 and 0xA, floats
+    # 0xC-0x20 (m015 M015WeaponInfo), s16 0x24 and 0x28 (45750.c char_record_reset), the unread rest as s16); as
+    # bytes, a new character's ammo came out byte-swapped and the HUD's 3-digit counter wrote past RDRAM. 16
+    # records, 0x800A1490-0x800A1790; the build names bytes inside it (D_800A1492, D_800A1496 and D_800A1553,
+    # 2BAA0.c), so each name takes the pattern from its place in a record (2, 6 and 3 bytes in)
+    "D_800A1490": "11111111 22 444444 222222",
+    "D_800A1492": "111111 22 444444 222222 11",
+    "D_800A1496": "11 22 444444 222222 111111",
+    "D_800A1553": "11111 22 444444 222222 111",
 }
 
 # module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
@@ -152,6 +164,14 @@ WIDTH_OVERRIDES = {
 # byte-reversed, the shadow textures never drawn (all zero) and the main frame's texture load running garbage.
 MODULE_WIDTH_OVERRIDES = {
     "rl_m004_01660": "4" * 14 + "4" * 32 + "2" * 8 + "1" * 8,
+}
+
+# module data still in assembly read as a table of C records with pointers to other records (module_data_view):
+# rl_ name -> (the C file, the record struct). m032's speakers (M032Lines: s16 object ID and yaw, then pointers to
+# the poses, lines and reactions; floats; u16/s16) were read as halfwords throughout, so every pointer came out
+# half-swapped and its relocation pointed nowhere (a NULL pose: the first level's speaker init faulted).
+MODULE_DATA_VIEWS = {
+    "rl_m032_02F24": ("src/modules/m032.c", "M032Lines"),
 }
 
 LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),
@@ -282,7 +302,12 @@ def resolve(out, undefined, native, elf, modmap, text_end, img_end):
         if m and "m" + m.group(1) in modmap:
             mod, off = "m" + m.group(1), int(m.group(2), 16)
             text, data, bss = modmap[mod]
-            if off < text and not name.startswith("rl_"):
+            fn = "func_%s_%05X" % (mod, off)
+            if off < text and name.startswith("rl_") and fn in native:
+                # module C calling one of its own functions by the assembly's local name (m032 rl_m032_01D2C): the
+                # C function; it was a place in the image blob, and the call ran the blob's zeros
+                dec[name] = ("alias", fn)
+            elif off < text:
                 dec[name] = ("trap", "%s image+0x%X (.text)" % (mod, off))
             elif off <= text + data + bss:
                 blobs[mod] = text + data + bss
@@ -810,6 +835,9 @@ def module_blobs(dec, modmap):
             k = 4 if not ws or 4 in ws else min(ws)
             if k != 4:
                 w[s - text:e - text] = bytes([k]) * (e - s)
+        for name, (path, typ) in MODULE_DATA_VIEWS.items():
+            if name.startswith("rl_%s_" % m):
+                module_data_view(m, int(name[-5:], 16), path, typ, text, data, starts, w)
         i = 0
         while i < data:
             j = i
@@ -819,6 +847,54 @@ def module_blobs(dec, modmap):
                 runs.append((num << 20 | (text + i), j - i, w[i]))
             i = j
     return blobs, runs
+
+
+def struct_size(structs, typ):
+    fields = structs.get(typ, [])
+    end = max([o + (4 if p else SCALAR.get(t) or struct_size(structs, t)) * max(k, 1) for o, t, _, k, p in fields]
+              or [0])
+    align = 4 if any(p or SCALAR.get(t, 4) == 4 for _, t, _, _, p in fields) else \
+        (2 if any(SCALAR.get(t) == 2 for _, t, _, _, _ in fields) else 1)
+    return (end + align - 1) // align * align
+
+
+def module_data_view(m, start, path, typ, text, data, starts, w):
+    """MODULE_DATA_VIEWS: the widths of a table of `typ` records at image offset `start` (up to the next name) and,
+    through its pointer fields, of the arrays they point at (each up to the next pointer target or name), from the
+    C that reads them; the pointers' targets from the module's data.s (`.word rl_mNNN_XXXXX + 0xOFF`, made by
+    `make extract` from your ROM, as the module tables are)"""
+    structs = c_structs(open(path, encoding="utf-8", errors="replace").read())
+    words = {}
+    for line in open("asm/nonmatchings/modules/%s/data.s" % m, encoding="utf-8", errors="replace"):
+        g = re.match(r"\s*/\* ([0-9A-F]{5}) \*/ \.word rl_%s_([0-9A-F]{5})(?: \+ 0x([0-9A-F]+))?" % m, line)
+        if g:
+            words[int(g.group(1), 16)] = int(g.group(2), 16) + int(g.group(3) or "0", 16)
+    bounds = sorted(set(starts) | set(words.values()) | {text + data})
+    done = set()
+
+    def walk(t, s, depth):
+        if (t, s) in done or depth > 4 or not text <= s < text + data:
+            return
+        done.add((t, s))
+        e = next(b for b in bounds if b > s)
+        if t in SCALAR:
+            w[s - text:e - text] = bytes([SCALAR[t]]) * (e - s)
+            return
+        size = struct_size(structs, t)
+        if not size:
+            return
+        w[s - text:e - text] = b"\x01" * (e - s)   # (pads and unknown bytes: left in ROM order)
+        for base in range(s, e, size):
+            acc = {}
+            struct_widths(structs, t, base, acc)
+            for o, k in acc.items():
+                if o + k <= e:
+                    w[o - text:o - text + k] = bytes([k]) * k
+            for off, ft, _, n, ptr in structs.get(t, []):
+                if ptr and (ft in structs or ft in SCALAR) and base + off in words:
+                    walk(ft, words[base + off], depth + 1)
+
+    walk(typ, start, 0)
 
 
 def looks_like_text(b):
