@@ -123,6 +123,42 @@ extern s16 D_800A51D4;    // JFG: the number of menu items
 extern s16 D_800A51D8;    // JFG: the number of loaded menu items
 
 /* JFG: allocate the menu buffers and text, load the item table and mark every item unloaded. */
+/* Portable twin (user ruling): the matching body reads D_800FF3A8[-1], a pointer formed before the array's start
+   (undefined behaviour in C). The NON_MATCHING body reads that word by its own name, D_800FF3A4 (the .bss
+   variable just before the array), and builds the three buffer addresses from it with integer arithmetic, so it
+   computes the same values as the ROM: buffer i = D_800FF3A4 + (i + 1) * 0x538, the allocation overwritten.
+   D_800FF3A4 holds a 32-bit address (an s32 here, a triangle pointer in m061): NOT PORTABLE to 64-bit pointers
+   until the N64-pointer marks. */
+#ifdef NON_MATCHING
+void menu_buffers_init(void) {
+    s32 i;
+
+    D_800FF3A8[0] = mempool_alloc_safe(0xFA8, -1);
+    // As the ROM does: the first buffer becomes the word before the array (D_800FF3A4) + 0x538, not the
+    // allocation, and each next one 0x538 further.
+    for (i = 0; i < 3; i++) {
+        D_800FF3A8[i] = (u8 *) ((u32) D_800FF3A4 + (u32) (i + 1) * 0x538);
+    }
+    gMenuText = mempool_alloc_safe(0x3000, -1);
+    load_menu_text(0);
+    i = 0;
+    while (i < 180) {
+        D_800FF3F8[i++] = 0;
+    }
+    D_800A51A0 = 0;
+    D_800A51D0 = (s16 *) asset_table_load(0x1A);
+    for (D_800A51D4 = 0; D_800A51D0[D_800A51D4] != -1; D_800A51D4++) {
+    }
+    D_800A51D8 = 0;
+    for (i = 0; i < D_800A51D4; i++) {
+        D_800FF6C8[i] = 0;
+    }
+    i = 0;
+    while (i < 4) {
+        D_800FF1B4[i++] = 2;
+    }
+}
+#else
 void menu_buffers_init(void) {
     s32 i;
 
@@ -151,6 +187,7 @@ void menu_buffers_init(void) {
         D_800FF1B4[i++] = 2;
     }
 }
+#endif
 
 s32 func_80054530(); // a module function (patched in by the runtime linker)
 s32 runlink_module_install(s32 module); // JFG: load a runlink module
