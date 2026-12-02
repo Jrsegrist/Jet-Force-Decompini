@@ -4029,18 +4029,19 @@ void falling_objects_hit_box(f32 *a, f32 *b, Obj7E *self) {
  * returned (NULL if none). The search stops at the first object that gave a point. An edge whose nearest point
  * lies past its far end is tested at its first end (as the ROM does).
  * NON_MATCHING: a first body written from the ROM (IDO -O2), verified against it by simulation: 679 of 682 words,
- * frame 0x1E8 against 0x1F8 with every declared slot where the ROM has it (the ROM has four more words of compiler
- * temporaries, r * r among them, keeps scale and found in memory, and its saved FPRs hold the edge terms). The edge
- * parameter is written out three times: IDO computes the first test's division on its own, as the ROM does.
+ * the ROM's frame 0x1F8 (the ROM keeps scale, r * r and, around the edge-plane loop, the projected y in memory, and
+ * holds 0.0 in f20 there; the saved FPRs then take other values). The edge-plane test is a for loop (found then
+ * lives in memory and &qx/&qy in saved registers, as in the ROM); the edge parameter is computed once into t and the
+ * second bound written out again, so IDO computes both divisions as the ROM does.
  */
 Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
     ModelBatch7E *batch;
     u32 cell;
     f32 d0;
-    f32 d1;
+    f32 c1;
     f32 d2;
     Obj7E *result;
-    f32 m0;
+    s32 in;
     Obj7EModel *model;
     ModelHeader7E *header;
     ModelEdges7E *edges;
@@ -4053,9 +4054,9 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
     f32 a[3];
     f32 b[3];
     f32 e[3];
-    f32 c0;
+    f32 x;
     f32 y;
-    f32 c1;
+    f32 z;
     f32 qx;
     f32 qy;
     f32 qz;
@@ -4092,7 +4093,6 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
     f32 t;
     f32 len2;
     u32 mask;
-    f32 c2;
 
     min[0] = pos[0] - radius;
     min[1] = pos[1] - radius;
@@ -4108,16 +4108,16 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
         data = obj->data;
         if (obj != ignore && (obj->flags->flags & 1) && (obj->type == 0x37 || data->unk12C)) {
             j = 0;
-            hit = TRUE;
+            in = TRUE;
             do {
                 if (min[j] < data->bboxMin[j] && max[j] < data->bboxMin[j]) {
-                    hit = FALSE;
+                    in = FALSE;
                 } else if (data->bboxMax[j] < min[j] && data->bboxMax[j] < max[j]) {
-                    hit = FALSE;
+                    in = FALSE;
                 }
                 j++;
-            } while (j < 3 && hit);
-            if (hit) {
+            } while (j < 3 && in);
+            if (in) {
                 model = obj->modelInstances[data->modelIndex];
                 header = model->header;
                 if (model->edges != NULL) {
@@ -4130,13 +4130,13 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
                 mtx = data->mtx[data->mtxIndex][0];
                 func_80048B60(mtx, pos[0], pos[1], pos[2], &px, &py, &pz);
                 r = obj->scale * radius;
+                d0 = r * r;
                 mask = box_range_cell_mask(model->bboxMin, (s16) px - (s16) r, (s16) py - (s16) r, (s16) pz - (s16) r,
                                            (s16) px + (s16) r, (s16) py + (s16) r, (s16) pz + (s16) r);
                 for (bi = 0; bi < header->numBatches; bi++) {
-                    batch = &header->batches[bi];
-                    f = batch->facesOffset;
-                    end = batch[1].facesOffset;
-                    if (batch->flags & 0x880) {
+                    f = header->batches[bi].facesOffset;
+                    end = header->batches[bi + 1].facesOffset;
+                    if (header->batches[bi].flags & 0x880) {
                         f = end;
                     }
                     for (; f < end; f++) {
@@ -4155,25 +4155,32 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
                             nz = n[2] * scale;
                             nd = n[3] * scale;
                             if (ny < -0.707f) {
-                                dist = nx * pos[0] + ny * pos[1] + nz * pos[2] + nd;
+                                x = pos[0];
+                                y = pos[1];
+                                z = pos[2];
+                                dist = nx * x + ny * y + nz * z + nd;
                                 if (-radius < dist && dist < radius) {
+                                    x -= dist * nx;
+                                    y -= dist * ny;
+                                    z -= dist * nz;
+                                    func_80048B60(mtx, x, y, z, &qx, &qy, &qz);
                                     hit = TRUE;
-                                    y = pos[1] - dist * ny;
-                                    func_80048B60(mtx, pos[0] - dist * nx, y, pos[2] - dist * nz, &qx, &qy, &qz);
-                                    k = 0;
-                                    do {
+                                    for (k = 0; k < 3 && hit; k++) {
                                         ep = rec->edgePlanes[k];
                                         flip = ep & 0x8000;
                                         pl = &planes[ep ^ flip];
-                                        d = pl->a * qx + pl->b * qy + pl->c * qz + pl->d;
+                                        nx = pl->a;
+                                        ny = pl->b;
+                                        nz = pl->c;
+                                        nd = pl->d;
+                                        d = nx * qx + ny * qy + nz * qz + nd;
                                         if (flip) {
                                             d = -d;
                                         }
                                         if (0.0f < d) {
                                             hit = FALSE;
                                         }
-                                        k++;
-                                    } while (k < 3 && hit);
+                                    }
                                     if (hit && y < *outY) {
                                         *outY = y;
                                         result = obj;
@@ -4199,22 +4206,17 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
                                     e[1] = b[1] - a[1];
                                     e[2] = b[2] - a[2];
                                     len2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-                                    d0 = px - a[0];
-                                    d1 = py - a[1];
-                                    d2 = pz - a[2];
-                                    m0 = e[0] * d0;
-                                    y = e[1] * d1;
-                                    m2 = e[2] * d2;
-                                    if ((m0 + y + m2) / len2 >= 0.0f && (m0 + y + m2) / len2 <= 1.0f) {
-                                        t = (m0 + y + m2) / len2;
-                                        c0 = e[0] * t + a[0];
+                                    dist = (px - a[0]) * e[0];
+                                    t = (dist + (y = (py - a[1]) * e[1]) + (pz - a[2]) * e[2]) / len2;
+                                    if (t >= 0.0f && (dist + (py - a[1]) * e[1] + (pz - a[2]) * e[2]) / len2 <= 1.0f) {
+                                        x = e[0] * t + a[0];
                                         c1 = e[1] * t + a[1];
-                                        c2 = e[2] * t + a[2];
-                                        qx = px - c0;
+                                        z = e[2] * t + a[2];
+                                        qx = px - x;
                                         qy = py - c1;
-                                        qz = pz - c2;
-                                        if (qx * qx + qy * qy + qz * qz < r * r) {
-                                            func_80048B60(data->mtx2[data->mtxIndex][0], c0, c1, c2, &qx, &qy, &qz);
+                                        qz = pz - z;
+                                        if (qx * qx + qy * qy + qz * qz < d0) {
+                                            func_80048B60(data->mtx2[data->mtxIndex][0], x, c1, z, &qx, &qy, &qz);
                                             if (qy < *outY) {
                                                 *outY = qy;
                                                 result = obj;
@@ -4222,10 +4224,10 @@ Obj7E *func_800822D8(f32 *pos, f32 radius, Obj7E *ignore, f32 *outY) {
                                             }
                                         }
                                     } else {
-                                        qx = d0;
-                                        qy = d1;
-                                        qz = d2;
-                                        if (d0 * d0 + d1 * d1 + d2 * d2 < r * r) {
+                                        qx = px - a[0];
+                                        qy = py - a[1];
+                                        qz = pz - a[2];
+                                        if (qx * qx + qy * qy + qz * qz < d0) {
                                             func_80048B60(data->mtx2[data->mtxIndex][0], a[0], a[1], a[2], &qx, &qy,
                                                           &qz);
                                             if (qy < *outY) {
