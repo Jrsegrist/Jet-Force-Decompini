@@ -80,12 +80,10 @@ extern s32 func_80049C84(f32 x, f32 z); /* arctangent as a 16-bit angle */
 s32 D_m091_00F20 = 91;
 
 /*
- * NON_MATCHING, the whole module: find_targets is two instructions longer
- * (the prey's data pointer is loaded after its health test, and one constant
- * lands in a1), the init function differs in the scheduling of its last
- * stores, and the control function's frame is two words bigger with the
- * bait branch's float registers numbered differently. All three use the
- * .rodata, so the default build takes them all from assembly.
+ * find_targets matches (R81), but only the control function (still
+ * NON_MATCHING: its frame is two words bigger, with the bait branch's float
+ * registers numbered differently) calls it, so it stays staged: IDO drops a
+ * static that only assembly calls. It goes in with the control function.
  */
 #ifdef NON_MATCHING
 #define FISH_SCALE_UNIT 0.01f
@@ -95,13 +93,14 @@ static void find_targets(Object *obj, M091Fish *fish) {
     s32 count;
     Object **objects;
     Object *o;
+    M091PreyData *data;
+    f32 nearestLeader;
     f32 dx;
     f32 dy;
     f32 dz;
     f32 d;
     f32 nearestBait;
     f32 nearestPrey;
-    f32 nearestLeader;
 
     if (fish->still == 0) {
         nearestBait = nearestPrey = nearestLeader = 1000000.0f;
@@ -120,12 +119,14 @@ static void find_targets(Object *obj, M091Fish *fish) {
                         nearestBait = d;
                     }
                 }
-                if (o->behaviorId == 0x4D && ((M091Prey *) o)->health > 0 &&
-                    ((M091PreyData *) o->unk68)->inWater != 0) {
-                    d = dx * dx + dy * dy + dz * dz;
-                    if (d < 40000.0f && d < nearestPrey) {
-                        fish->prey = o;
-                        nearestPrey = d;
+                if (o->behaviorId == 0x4D) {
+                    data = o->unk68;
+                    if (((M091Prey *) o)->health > 0 && data->inWater != 0) {
+                        d = dx * dx + dy * dy + dz * dz;
+                        if (d < 40000.0f && d < nearestPrey) {
+                            fish->prey = o;
+                            nearestPrey = d;
+                        }
                     }
                 }
                 if (o->behaviorId == 0x9B || o->behaviorId == 0xA6) {
@@ -154,7 +155,7 @@ static void find_targets(Object *obj, M091Fish *fish) {
                 fish->side |= 4;
             }
         }
-        if (fish->prey != NULL) {
+        if ((o = fish->prey) != NULL) {
             fish->leader = NULL;
         }
     }
