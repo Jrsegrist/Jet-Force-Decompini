@@ -946,17 +946,13 @@ void mempool_free(void *data);
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 void track_segment_data_free(void);
 
-#ifdef NON_MATCHING
 /* JFG: scroll the texture coordinates of the triangles using each queued texture (tex_scroll_queue).
-   NON_MATCHING: the same code with other registers (target: outer values in t-registers, the
-   per-triangle values in s3..fp, no $ra use). `value` (dead after the entry is decoded) carrying the batch's
-   face offset gives the ROM's length and frame (129 words, 0x28; aligned distance 183 -> 65). The second,
-   no-code `& 0xFF` on the texture index (a no-op on a byte) takes the code generator's extra temporary
-   (65 -> 48). */
+   Each queue entry is decoded in place: the texture index carries the entry word, and the two 12-bit
+   steps are shifted up first and down after the index is taken. */
 void func_80013970(void) {
     s32 count;
     s32 *entry;
-    s32 value;
+    s32 first;
     s32 texIndex;
     s32 du, dv;
     s32 maskU, maskV;
@@ -971,17 +967,17 @@ void func_80013970(void) {
     s32 du1, dv1, du2, dv2;
 
     if (gCurrentLevelModel != NULL) {
-        entry = D_800F3370;
-        if (D_800A0D8C != 0) {
-            count = D_800A0D8C;
+        if ((count = D_800A0D8C) != 0) {
+            entry = D_800F3370;
             while (count--) {
-                value = *entry++;
-                texIndex = ((value >> 24) & 0xFF) & 0xFF;
-                du = (value << 8) >> 20;
-                dv = (value << 20) >> 20;
+                texIndex = *entry++;
+                du = (u32) texIndex << 8;
+                dv = (u32) texIndex << 20;
+                texIndex = (texIndex >> 24) & 0xFF;
+                du >>= 20;
+                dv >>= 20;
                 tex = gCurrentLevelModel->textures[texIndex].texture;
                 segment = gCurrentLevelModel->segments;
-                segCount = gCurrentLevelModel->numberOfSegments;
                 if (tex->width < 0x41 && tex->height < 0x41) {
                     maskU = (tex->width << 8) - 1;
                     maskV = (tex->height << 8) - 1;
@@ -989,14 +985,15 @@ void func_80013970(void) {
                     maskU = (tex->width << 6) - 1;
                     maskV = (tex->height << 6) - 1;
                 }
+                segCount = gCurrentLevelModel->numberOfSegments;
                 while (segCount--) {
                     batchCount = segment->numberOfBatches;
                     batch = segment->batches;
                     while (batchCount--) {
                         if (texIndex == batch->textureIndex) {
-                            triCount = batch[1].facesOffset - batch[0].facesOffset;
-                            value = batch->facesOffset;
-                            tri = &segment->triangles[value];
+                            first = batch->facesOffset;
+                            tri = &segment->triangles[first];
+                            triCount = batch[1].facesOffset - first;
                             while (triCount--) {
                                 u = tri->uv[0][0];
                                 v = tri->uv[0][1];
@@ -1024,9 +1021,6 @@ void func_80013970(void) {
     }
     D_800A0D8C = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/12D50", func_80013970);
-#endif
 
 /* JFG: allocate count track lights (all free) and, if asked, a copy of every segment's vertices. */
 void track_segment_data_alloc(s32 count, s32 copyVertices) {
