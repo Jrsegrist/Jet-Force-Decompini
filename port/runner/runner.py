@@ -554,7 +554,8 @@ def difference(a, b):
 
 # ---- running --------------------------------------------------------------------------------------------
 
-VI_RE = re.compile(r"\bvi (\d+)|\bretrace (\d+)|(\d+) retraces reached")
+# not "until retrace N": the DLL's play-back line names where play-back ends, not where the game is
+VI_RE = re.compile(r"\bvi (\d+)|(?<!until )\bretrace (\d+)|(\d+) retraces reached")
 
 
 def exe_args(sc, rom_w, input_w, frames_w):
