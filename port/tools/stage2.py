@@ -1,0 +1,812 @@
+#!/usr/bin/env python3
+"""Stage 2a of the port (docs/port.md): the headless clang build with the
+platform layer (port/platform/), main's data image from the user's ROM, run
+as far into boot as it goes.
+
+A 32-bit build (i686-w64-mingw32, large address aware) for now: N64 data
+keeps its N64 layout there (4-byte pointers), so main's data image, which
+the game's C reads through its own declarations, needs only its byte order
+changed.  The 64-bit build needs the N64-pointer marks in the game's headers
+first (Blast Corps went the same way: 32-bit, then x86_64 with __ptr32).
+
+Steps (all output under OUTDIR, default build/port/stage2, outside git):
+
+1. compile every src/*.c, src/modules/*.c and src/ultra/**/*.c as stage 1
+   does (its flags, for i686), only the files that changed; the platform
+   layer (port/platform/*.c) with the game's headers, host.c as host code.
+2. the platform's definitions replace the game's: every object that
+   defines a name the platform defines gets that definition renamed to
+   port_orig_NAME (llvm-objcopy), so the platform's wins and can still call
+   the original.
+3. probe link, then stubs for what nothing defines (stage 1's rules, see
+   stage1.py: aliases, traps that name themselves, absolute N64 addresses,
+   module image blobs), with main's data recognised by address.
+4. image tables (image_tab.c), from the matching build (build/jfg.us.elf and
+   the module objects): for main's .data/.rodata, the width the original
+   code reads each element at (a scan of the MIPS loads and stores: lui/%lo
+   pairs in main's text, %lo relocations in the module objects; strings by
+   shape; 4 where nothing says otherwise), and every word that points at
+   code or data the host build defines (aimed at the host object at run
+   time).  Plus the ROM tables a PI DMA swaps (runlink and asset tables).
+   Addresses and widths only: no ROM bytes.  `--widths-report` lists the
+   symbols whose width is a guess.
+5. link: OUTDIR/jfg_stage2.exe (image base 0x40000000, large address aware,
+   no ASLR).
+6. run (--run): `jfg_stage2.exe ROM` under `timeout`, its output in
+   OUTDIR/run.txt, addresses in the output named with addr2line.  The ROM is
+   the user's (baserom.us.z64, or --rom PATH); the exe reads it at run time.
+
+Usage (from the repository root, after `make`):
+  port/tools/stage2.py [--out OUTDIR] [--jobs N] [--run] [--timeout S] [--rom PATH] [--clean] [-- EXE ARGS]
+"""
+import argparse
+import collections
+import concurrent.futures
+import glob
+import os
+import re
+import struct
+import subprocess
+import sys
+
+import stage1 as s1
+from n64elf import Elf
+
+TARGET = "i686-w64-mingw32"
+GCC = "i686-w64-mingw32-gcc"
+ADDR2LINE = "i686-w64-mingw32-addr2line"
+OBJCOPY = "llvm-objcopy-18"
+NM = "llvm-nm-18"
+PFX = "_"   # i686 C symbols carry a leading underscore
+
+COMMON = [("--target=" + TARGET if a.startswith("--target=") else a) for a in s1.COMMON]
+PLAT_FLAGS = ["-Iport/platform", "-Wall", "-Wno-unknown-pragmas", "-Wno-pointer-to-int-cast",
+              "-Wno-int-to-pointer-cast", "-Wno-unused-function"]
+HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall", "-Iport/platform"]
+LDFLAGS = ["-Wl,--image-base,0x40000000", "-Wl,--disable-dynamicbase", "-Wl,--large-address-aware",
+           "-Wl,--disable-reloc-section"]
+
+# definitions the platform replaces that their own file also calls: made weak in that file (a forced
+# `#pragma weak`), so every call, the file's own included, reaches the platform's (the others are renamed)
+WEAK = {"src/51AD0.c": ["runlink_module_install", "runlink_module_run", "runlink_module_release",
+                        "runlink_module_unload"]}
+
+MAIN_VRAM, MAIN_ROM = 0x80000400, 0x1000
+RDRAM = (0x80000000, 0x80800000)
+
+# ROM tables the game reads by type straight after a PI DMA (ROM-layout
+# symbols from the matching build; widths per record field)
+PI_TABLES = [
+    ("runlink_modtab_ROM_START", "runlink_modtab_ROM_END", "444442244", "module table (ModuleEntry, 51AD0.c)"),
+    ("runlink_symtab_ROM_START", "runlink_symtab_ROM_END", "4", "runlink symbol table"),
+    ("runlink_main_imports_ROM_START", "runlink_main_imports_ROM_END", "4", "main's import table"),
+    ("runlink_nameoffs_ROM_START", "runlink_nameoffs_ROM_END", "4", "name offsets"),
+    ("__ASSETS_LUT_START", "__ASSETS_LUT_END", "4", "asset lookup table"),
+]
+
+LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),
+              0x23: (4, "l"), 0x2B: (4, "s"), 0x31: (4, "f"), 0x39: (4, "s"), 0x37: (8, "l"), 0x3F: (8, "s"),
+              0x35: (8, "f"), 0x3D: (8, "s"), 0x22: (4, "l"), 0x26: (4, "l"), 0x2A: (4, "s"), 0x2E: (4, "s")}
+CALLER_SAVED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 31]
+
+
+# ---- compile ---------------------------------------------------------------------------------------
+
+def compile_cached(out, path, flags, force, deps=()):
+    o = s1.objname(out, path)
+    if not force and os.path.exists(o) and all(os.path.getmtime(o) >= os.path.getmtime(x) for x in (path,) + deps):
+        return path, o, "cached", ""
+    p = subprocess.run(flags + [path, "-o", o], capture_output=True, text=True, timeout=600)
+    if p.returncode == 0:
+        return path, o, "ok", ""
+    return path, None, "fail", p.stderr
+
+
+def nm_defined(obj):
+    """global names (without the i686 underscore) an object defines"""
+    out = subprocess.run([NM, "--no-sort", "--defined-only", "--extern-only", obj], capture_output=True,
+                         text=True).stdout
+    names = set()
+    for line in out.splitlines():
+        p = line.split()
+        if len(p) == 3 and p[2].startswith(PFX):
+            names.add(p[2][len(PFX):])
+    return names
+
+
+# ---- symbols -----------------------------------------------------------------------------------------
+
+def elf_syms(elf):
+    by_name, by_addr = {}, collections.defaultdict(list)
+    for s in elf.symbols:
+        if s["shndx"] == 0:
+            continue
+        by_name.setdefault(s["name"], s)
+        by_addr[s["value"]].append(s["name"])
+    return by_name, by_addr
+
+
+def resolve(out, undefined, native, elf, modmap, text_end, img_end):
+    """stage 1's rules (stage1.resolve), for i686 names, with main's data told from its code by address"""
+    by_name, _ = elf_syms(elf)
+    addr_native = {}
+    for s in elf.symbols:
+        if s["name"] in native and s["shndx"] != 0:
+            addr_native.setdefault(s["value"], s["name"])
+    dec = collections.OrderedDict()
+    blobs = collections.OrderedDict()
+    for name in sorted(undefined):
+        s = by_name.get(name)
+        if s is not None:
+            a = s["value"]
+            if a in addr_native and addr_native[a] != name:
+                dec[name] = ("alias", addr_native[a])
+            elif MAIN_VRAM <= a < text_end:
+                dec[name] = ("trap", "0x%08X" % a)
+            elif RDRAM[0] <= a < RDRAM[1] or a < s1.ABS_REACH:
+                dec[name] = ("abs", a)
+            elif s1.is_exec(elf.section_of(s)) or s["type"] == 2:
+                dec[name] = ("trap", "0x%08X" % a)
+            else:
+                dec[name] = ("array", s1.UNKNOWN_SIZE, "address 0x%08X out of reach" % a)
+            continue
+        m = re.match(r"(?:func|D)_(8[0-9A-F]{7})$", name)
+        if m and int(m.group(1), 16) in addr_native:
+            # an address name of something the C defines under its own name (func_8008A600 = alHeapInit)
+            dec[name] = ("alias", addr_native[int(m.group(1), 16)])
+            continue
+        m = re.match(r"D_(8[0-9A-F]{7})$", name)
+        if m and RDRAM[0] <= int(m.group(1), 16) < RDRAM[1]:
+            dec[name] = ("abs", int(m.group(1), 16))
+            continue
+        m = re.match(r"(?:func|D|rl)_m(\d{3})_([0-9A-F]{5})$", name)
+        if m and "m" + m.group(1) in modmap:
+            mod, off = "m" + m.group(1), int(m.group(2), 16)
+            text, data, bss = modmap[mod]
+            if off < text and not name.startswith("rl_"):
+                dec[name] = ("trap", "%s image+0x%X (.text)" % (mod, off))
+            elif off <= text + data + bss:
+                blobs[mod] = text + data + bss
+                dec[name] = ("blob", mod, off)
+            else:
+                dec[name] = ("array", s1.UNKNOWN_SIZE, "%s offset 0x%X past its image" % (mod, off))
+            continue
+        if re.match(r"func_", name) or name.startswith("__os") or name.startswith("os"):
+            dec[name] = ("trap", "by name")
+        else:
+            dec[name] = ("array", s1.UNKNOWN_SIZE, "unknown")
+
+    with open(os.path.join(out, "stubs.c"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py: every symbol the C doesn't define */\n")
+        f.write("void stage_stub_hit(const char *name, void *ret);\n")
+        f.write("#define TRAP(n) __attribute__((noinline)) int n(void) "
+                "{ stage_stub_hit(#n, __builtin_return_address(0)); return 0; }\n")
+        for mod, size in blobs.items():
+            f.write("__attribute__((aligned(16))) unsigned char stage2_%s_image[0x%X];\n" % (mod, max(size, 16)))
+        for name, d in dec.items():
+            if d[0] == "trap":
+                f.write("TRAP(%s) /* %s */\n" % (name, d[1]))
+            elif d[0] == "array":
+                f.write("__attribute__((aligned(16))) unsigned char %s[0x%X]; /* %s */\n" % (name, d[1], d[2]))
+    with open(os.path.join(out, "abs.ld"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py */\n")
+        for name, d in dec.items():
+            if d[0] == "alias":
+                f.write("%s%s = %s%s;\n" % (PFX, name, PFX, d[1]))
+            elif d[0] == "abs":
+                f.write("%s%s = 0x%08X;\n" % (PFX, name, d[1]))
+            elif d[0] == "blob":
+                f.write("%s%s = %sstage2_%s_image + 0x%X;\n" % (PFX, name, PFX, d[1], d[2]))
+    return dec
+
+
+# ---- widths: how the original code reads main's data ----------------------------------------------
+
+def scan_main_text(elf, lo, hi, img_lo, img_hi, func_starts, acc):
+    """lui/%lo address pairs in main's text (a simple register tracker)"""
+    a = lo
+    regs = [None] * 32
+    while a < hi:
+        w = elf.word(a)
+        if w is None:
+            a += 4
+            continue
+        if a in func_starts:
+            regs = [None] * 32
+        op, rs, rt, rd = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+        imm = w & 0xFFFF
+        simm = imm - 0x10000 if imm & 0x8000 else imm
+        if op == 0x0F:
+            regs[rt] = ((imm << 16) & 0xFFFFFFFF, False)
+        elif op == 0x09:
+            regs[rt] = ((regs[rs][0] + simm) & 0xFFFFFFFF, regs[rs][1]) if regs[rs] else None
+        elif op == 0 and (w & 0x3F) in (0x20, 0x21):   # add / addu (the hand-written code uses add)
+            x, y = regs[rs], regs[rt]
+            regs[rd] = (x[0], True) if x and not y else (y[0], True) if y and not x else None
+        elif op in LOAD_STORE:
+            width, kind = LOAD_STORE[op]
+            if regs[rs]:
+                addr = (regs[rs][0] + simm) & 0xFFFFFFFF
+                if img_lo <= addr < img_hi:
+                    acc.append((addr, width, regs[rs][1]))
+            if kind == "l":
+                regs[rt] = None
+        elif op == 3:
+            for r in CALLER_SAVED:
+                regs[r] = None
+        elif op == 0:
+            regs[rd] = None
+        elif 0x08 <= op <= 0x0E:
+            regs[rt] = None
+        elif op == 0x11 and rs in (0, 2):
+            regs[rt] = None
+        regs[0] = None
+        a += 4
+
+
+def read_rel_elf(path):
+    """a relocatable big-endian MIPS ELF: (sections, symbols, relocations of the text sections)"""
+    d = open(path, "rb").read()
+    if d[:4] != b"\x7fELF" or d[5] != 2:
+        return None
+    e_shoff, = struct.unpack_from(">I", d, 0x20)
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(">HHH", d, 0x2E)
+    sh = [struct.unpack_from(">10I", d, e_shoff + i * e_shentsize) for i in range(e_shnum)]
+
+    def cstr(off):
+        return d[off:d.index(b"\0", off)].decode("latin-1")
+
+    names = [cstr(sh[e_shstrndx][4] + s[0]) for s in sh]
+    syms = []
+    for s in sh:
+        if s[1] == 2:
+            strtab = sh[s[6]]
+            for k in range(s[5] // 16):
+                st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from(">IIIBBH", d, s[4] + k * 16)
+                syms.append((cstr(strtab[4] + st_name) if st_name else "", st_value, st_shndx))
+    out = []
+    for i, s in enumerate(sh):
+        if s[1] != 9:   # SHT_REL
+            continue
+        tgt = s[7]
+        if not names[tgt].startswith(".text"):
+            continue
+        tsec = sh[tgt]
+        for k in range(s[5] // 8):
+            r_off, r_info = struct.unpack_from(">II", d, s[4] + k * 8)
+            if (r_info & 0xFF) != 6:   # R_MIPS_LO16
+                continue
+            sym = syms[r_info >> 8]
+            insn, = struct.unpack_from(">I", d, tsec[4] + r_off)
+            out.append((sym[0], sym[2], insn))
+    return out
+
+
+def mod_text_syms(path):
+    """offset -> [names] of the code symbols of a module object (its .text)"""
+    d = open(path, "rb").read()
+    e_shoff, = struct.unpack_from(">I", d, 0x20)
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(">HHH", d, 0x2E)
+    sh = [struct.unpack_from(">10I", d, e_shoff + i * e_shentsize) for i in range(e_shnum)]
+
+    def cstr(off):
+        return d[off:d.index(b"\0", off)].decode("latin-1")
+
+    names = [cstr(sh[e_shstrndx][4] + s[0]) for s in sh]
+    out = collections.defaultdict(list)
+    for s in sh:
+        if s[1] != 2:
+            continue
+        strtab = sh[s[6]]
+        for k in range(s[5] // 16):
+            st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from(">IIIBBH", d, s[4] + k * 16)
+            if st_name and 0 < st_shndx < len(names) and names[st_shndx] == ".text":
+                out[st_value].append(cstr(strtab[4] + st_name))
+    return out
+
+
+def module_functions(native):
+    """[(runlink symbol, native name)] for every module function the host build defines"""
+    out = []
+    for path in sorted(glob.glob("build/src/modules/m[0-9][0-9][0-9].o")):
+        mod = int(os.path.basename(path)[1:4])
+        for off, names in mod_text_syms(path).items():
+            nat = [n for n in names if n in native and not n.startswith("__rl_")]   # (weak aliases, in many)
+            if nat:
+                out.append((mod << 20 | off, sorted(nat, key=lambda n: n.startswith("func_"))[0]))
+    return sorted(out)
+
+
+def rl_lines(rom_path):
+    """(source file, line) -> [runlink symbol] of main's module calls (rl_calls.py's reading of the ROM's
+    import table; the k-th trap call in a C body is the k-th site in the function)"""
+    import rl_calls as rc
+    rom = rc.load_rom(rom_path)
+    imports, syms, text_size = rc.rom_tables(rom)
+    elf = Elf("build/jfg.us.elf")
+    ranges = rc.map_ranges("build/jfg.us.map")
+    out = collections.defaultdict(list)
+    problems = []
+    for path in sorted(glob.glob("src/*.c")):
+        obj = path[:-2]
+        if obj not in ranges:
+            continue
+        secs = ranges[obj]
+        text = [(a, b) for s, a, b in secs if s == "text"]
+        sites = sorted((rc.site(e), e) for e in imports
+                       if e["type"] == 4 and e["kind"] == 0 and any(a <= rc.site(e) < b for a, b in text))
+        if not sites:
+            continue
+        funcs = []
+        for a, b in text:
+            funcs += rc.functions_in(elf, a, b)
+        bodies = rc.c_bodies(path)
+        per = collections.OrderedDict()
+        for addr, e in sites:
+            f = None
+            for fa, names in funcs:
+                if fa <= addr:
+                    f = (fa, names)
+            per.setdefault(f[0] if f else 0, (f[1] if f else ["?"], []))[1].append(syms[e["word"]])
+        for fa, (names, calls) in per.items():
+            body = next((bodies[n] for n in names if n in bodies), None)
+            uses = rc.trap_uses(body[1]) if body else []
+            if len(uses) != len(calls):
+                problems.append("%s %s: %d trap calls in C, %d sites" % (path, names[0], len(uses), len(calls)))
+                continue
+            for (line, _), sym in zip(uses, calls):
+                out[(os.path.basename(path), line)].append(sym)
+    return out, problems
+
+
+CALL = re.compile(r"^\s*([0-9a-f]+):\s+(\S+)\s*(.*)$")
+
+
+def trap_calls(exe):
+    """[(call address, return address)] of every call to func_80054530 in the exe"""
+    trap = None
+    for line in subprocess.run([NM, exe], capture_output=True, text=True).stdout.splitlines():
+        p = line.split()
+        if len(p) == 3 and p[2] == PFX + "func_80054530":
+            trap = "0x%x " % int(p[0], 16)
+    if trap is None:
+        return []
+    p = subprocess.run(["llvm-objdump-18", "-d", "--no-show-raw-insn", exe], capture_output=True, text=True)
+    out, pending = [], None
+    for line in p.stdout.splitlines():
+        m = CALL.match(line)
+        if not m:
+            continue
+        a = int(m.group(1), 16)
+        if pending is not None:
+            out.append((pending, a))
+            pending = None
+        # (the trap's aliases, func_80054530_ret ..., share its address: match the address)
+        if m.group(2).startswith("call") and m.group(3).startswith(trap):
+            pending = a
+    return out
+
+
+def rl_sites(exe, lines):
+    calls = trap_calls(exe)
+    if not calls:
+        return [], []
+    q = subprocess.run([ADDR2LINE, "-e", exe] + ["0x%x" % c for c, _ in calls], capture_output=True, text=True)
+    where = q.stdout.splitlines()
+    used = collections.Counter()
+    sites, unknown = [], []
+    for (c, r), w in zip(calls, where):
+        f, _, ln = w.split(" (discriminator")[0].rpartition(":")
+        key = (os.path.basename(f), int(ln) if ln.isdigit() else -1)
+        lst = lines.get(key, [])
+        if used[key] < len(lst):
+            sites.append((r, lst[used[key]]))
+            used[key] += 1
+        else:
+            unknown.append("%08X %s:%s" % (c, key[0], key[1]))
+    return sorted(sites), unknown
+
+
+def write_rl_tab(out, sites, fns):
+    names = dict(fns)
+    with open(os.path.join(out, "rl_tab.c"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py: main's module call sites, from the user's ROM's import table.\n"
+                " * ROM-derived: stays in the build directory, never committed. */\n")
+        for n in sorted(set(names.values())):
+            f.write("extern char %s[];\n" % n)
+        f.write("typedef struct { unsigned ret, sym; const void *fn; } PortRlSite;\n")
+        f.write("const PortRlSite port_rl_sites[] = {\n")
+        for r, sym in sites:
+            f.write("    {0x%08X, 0x%08X, %s},\n" % (r, sym, names.get(sym, "0")))
+        f.write("    {0, 0, 0}};\nconst unsigned port_rl_nsites = %d;\n" % len(sites))
+        f.write("typedef struct { unsigned sym; const void *fn; } PortRlFn;\n")
+        f.write("const PortRlFn port_rl_fns[] = {\n")
+        for sym, n in fns:
+            f.write("    {0x%08X, %s},\n" % (sym, n))
+        f.write("    {0, 0}};\nconst unsigned port_rl_nfns = %d;\n" % len(fns))
+
+
+def scan_module_objects(by_name, img_lo, img_hi, acc):
+    n = 0
+    for path in sorted(glob.glob("build/src/modules/m*.o")):
+        rel = read_rel_elf(path)
+        if not rel:
+            continue
+        for name, shndx, insn in rel:
+            if shndx != 0 or not name or name not in by_name:
+                continue
+            op = insn >> 26
+            if op not in LOAD_STORE:
+                continue
+            imm = insn & 0xFFFF
+            simm = imm - 0x10000 if imm & 0x8000 else imm
+            addr = (by_name[name]["value"] + simm) & 0xFFFFFFFF
+            if img_lo <= addr < img_hi:
+                acc.append((addr, LOAD_STORE[op][0], False))
+                n += 1
+    return n
+
+
+def looks_like_text(b):
+    if len(b) < 2 or b[-1] != 0:
+        return False
+    run, best = 0, 0
+    for c in b:
+        if c == 0:
+            run = 0
+        elif 32 <= c < 127 or c in (9, 10, 13):
+            run += 1
+            best = max(best, run)
+        else:
+            return False
+    return best >= 3
+
+
+def image_widths(elf, img_lo, img_hi, text_end, report):
+    by_name, by_addr = elf_syms(elf)
+    func_starts = set(s["value"] for s in elf.symbols if s["shndx"] != 0 and s["type"] == 2)
+    func_starts |= set(s["value"] for s in elf.symbols if s["name"].startswith("func_8"))
+    acc = []
+    scan_main_text(elf, MAIN_VRAM, text_end, img_lo, img_hi, func_starts, acc)
+    nmain = len(acc)
+    nmod = scan_module_objects(by_name, img_lo, img_hi, acc)
+    # the image's symbols, in address order (each one runs to the next)
+    starts = sorted(set(a for a in by_addr if img_lo <= a < img_hi) | {img_lo})
+    import bisect
+
+    def sym_of(a):
+        i = bisect.bisect_right(starts, a) - 1
+        return starts[i], (starts[i + 1] if i + 1 < len(starts) else img_hi)
+
+    direct = collections.defaultdict(set)
+    indexed = collections.defaultdict(set)
+    for addr, width, idx in acc:
+        if idx:
+            indexed[sym_of(addr)[0]].add(width)
+        else:
+            direct[addr].add(width)
+    w = bytearray([4]) * (img_hi - img_lo)
+    conflicts, guessed, strings = [], [], 0
+    for s in starts:
+        e = sym_of(s)[1]
+        ws = indexed.get(s, set())
+        if len(ws) == 1:
+            k = next(iter(ws))
+            if k != 4:
+                w[s - img_lo:e - img_lo] = bytes([k]) * (e - s)
+        elif len(ws) > 1:
+            # a record array with fields of several widths: words where words are read (pointers and
+            # u32s right; the narrower fields of such records are listed as conflicts)
+            conflicts.append((s, "indexed at widths %s" % sorted(ws)))
+            k = 4 if 4 in ws else min(ws)
+            w[s - img_lo:e - img_lo] = bytes([k]) * (e - s)
+        elif not any(a in direct for a in range(s, e)):
+            # read only through pointers: a string by its shape, else words (a guess, listed)
+            raw = b"".join(struct.pack(">I", elf.word(a) or 0) for a in range(s & ~3, e, 4))[s & 3:][:e - s]
+            if looks_like_text(raw):
+                w[s - img_lo:e - img_lo] = b"\x01" * (e - s)
+                strings += 1
+            else:
+                guessed.append(s)
+    for a, ks in direct.items():
+        k = 4 if 4 in ks and a % 4 == 0 else min(ks)
+        if len(ks) > 1:
+            conflicts.append((a, "read at widths %s" % sorted(ks)))
+        if k != 4 or len(ks) > 1:
+            w[a - img_lo:a - img_lo + k] = bytes([k]) * k
+        else:
+            w[a - img_lo:a - img_lo + 4] = b"\x04" * 4
+    runs = []
+    i = 0
+    n = len(w)
+    while i < n:
+        k = w[i]
+        j = i
+        while j < n and w[j] == k:
+            j += 1
+        if k != 4:
+            runs.append((img_lo + i, j - i, k))
+        i = j
+    if report:
+        with open(report, "w") as f:
+            f.write("# main data widths: %d accesses from main's text, %d from module objects\n" % (nmain, nmod))
+            f.write("# %d symbols read at no known width (4 assumed), %d strings, %d conflicts (words where words are "
+                    "read, else the smaller width)\n"
+                    % (len(guessed), strings, len(conflicts)))
+            for s in guessed:
+                f.write("guess4 %08X %s\n" % (s, " ".join(by_addr.get(s, ["?"]))))
+            for a, why in conflicts:
+                f.write("conflict %08X %s %s\n" % (a, " ".join(by_addr.get(sym_of(a)[0], ["?"])), why))
+    return runs, (nmain, nmod, len(guessed), strings, len(conflicts)), w
+
+
+def image_pointers(elf, img_lo, img_hi, text_end, data_end, native, wmap):
+    """words of the image that point at code or data the host build defines"""
+    by_name, by_addr = elf_syms(elf)
+    objs = []   # (start, end, native name)
+    starts = sorted(a for a in by_addr if MAIN_VRAM <= a < data_end)
+    for i, a in enumerate(starts):
+        names = [n for n in by_addr[a] if n in native]
+        if not names:
+            continue
+        sym = by_name[names[0]]
+        end = a + sym["size"] if sym["size"] else (starts[i + 1] if i + 1 < len(starts) else data_end)
+        objs.append((a, end, names[0]))
+    import bisect
+    keys = [o[0] for o in objs]
+    ptrs = []
+    for a in range(img_lo, img_hi, 4):
+        if wmap[a - img_lo] != 4:
+            continue
+        v = elf.word(a)
+        if v is None or not (MAIN_VRAM <= v < data_end):
+            continue
+        i = bisect.bisect_right(keys, v) - 1
+        if i < 0:
+            continue
+        s, e, name = objs[i]
+        if v < text_end and v != s:
+            continue   # into code: only function starts
+        if s <= v < e:
+            ptrs.append((a, v - s, name))
+    return ptrs
+
+
+def write_image_tab(out, img_lo, img_hi, runs, ptrs, pi):
+    with open(os.path.join(out, "image_tab.c"), "w") as f:
+        f.write("/* generated by port/tools/stage2.py from the matching build: addresses and widths only */\n")
+        f.write("const unsigned port_img_vram = 0x%08X, port_img_rom = 0x%X, port_img_size = 0x%X;\n" % (
+            img_lo, img_lo - MAIN_VRAM + MAIN_ROM, img_hi - img_lo))
+        f.write("const unsigned port_img_runs[][3] = {\n")
+        for a, n, k in runs:
+            f.write("    {0x%08X, 0x%X, %d},\n" % (a, n, k))
+        f.write("    {0, 0, 0}};\nconst unsigned port_img_nruns = %d;\n" % len(runs))
+        for name in sorted(set(p[2] for p in ptrs)):
+            f.write("extern char %s[];\n" % name)
+        f.write("typedef struct { unsigned at, off; const void *host; } PortImgPtr;\n")
+        f.write("const PortImgPtr port_img_ptrs[] = {\n")
+        for a, off, name in ptrs:
+            f.write("    {0x%08X, 0x%X, %s},\n" % (a, off, name))
+        f.write("    {0, 0, 0}};\nconst unsigned port_img_nptrs = %d;\n" % len(ptrs))
+        f.write("typedef struct { unsigned start, end; const char *widths, *what; } PortPiSwap;\n")
+        f.write("const PortPiSwap port_pi_swaps[] = {\n")
+        for lo, hi, widths, what in pi:
+            f.write('    {0x%X, 0x%X, "%s", "%s"},\n' % (lo, hi, widths, what))
+        f.write("    {0, 0, 0, 0}};\nconst unsigned port_pi_nswaps = %d;\n" % len(pi))
+        lut = [t for t in pi if t[3] == "asset lookup table"]
+        f.write("const unsigned port_assets_lut = 0x%X, port_assets_base = 0x%X;\n" % (
+            (lut[0][0], lut[0][1]) if lut else (0, 0)))
+
+
+# ---- main ------------------------------------------------------------------------------------------
+
+def link(out, objs, extra, mapfile=None):
+    rsp = os.path.join(out, "link.rsp")
+    with open(rsp, "w") as f:
+        for o in objs + extra:
+            f.write(o + "\n")
+    cmd = [GCC, "-o", os.path.join(out, "jfg_stage2.exe"), "@" + rsp] + LDFLAGS
+    if mapfile:
+        cmd.append("-Wl,-Map=" + mapfile)
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def name_addrs(exe, text):
+    """addr2line for every 0x4XXXXXXX address in the run's output"""
+    addrs = sorted(set(int(x, 16) for x in re.findall(r"0x(4[0-9A-Fa-f]{7})\b", text)))
+    lines = []
+    for a in addrs[:60]:
+        q = subprocess.run([ADDR2LINE, "-f", "-e", exe, "0x%x" % (a - 1)], capture_output=True, text=True)
+        p = q.stdout.split("\n")
+        lines.append("  0x%08X %s %s" % (a, p[0] if p else "?", os.path.relpath(p[1]) if len(p) > 1 and p[1] else ""))
+    return lines
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", default="build/port/stage2")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--run", action="store_true")
+    ap.add_argument("--timeout", type=int, default=120)
+    ap.add_argument("--rom", default="baserom.us.z64")
+    ap.add_argument("--clean", action="store_true", help="recompile everything")
+    ap.add_argument("args", nargs="*", help="arguments for the exe (after --)")
+    args = ap.parse_args()
+    out = args.out
+    os.makedirs(os.path.join(out, "obj"), exist_ok=True)
+    if not os.path.exists("build/jfg.us.elf"):
+        sys.exit("stage2: build/jfg.us.elf is missing: run `make` first")
+
+    # 1. compile
+    jobs = []
+    weak_hdr = {}
+    os.makedirs(os.path.join(out, "weak"), exist_ok=True)
+    for src, names in WEAK.items():
+        h = os.path.join(out, "weak", os.path.basename(src)[:-2] + ".h")
+        text = "/* generated by port/tools/stage2.py: the platform layer replaces these */\n" + \
+            "".join("#pragma weak %s\n" % n for n in names)
+        if not os.path.exists(h) or open(h).read() != text:
+            with open(h, "w") as f:
+                f.write(text)
+        weak_hdr[src] = h
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
+        for gname, files, inc in s1.groups():
+            for p in files:
+                extra, deps = ([], ()) if p not in weak_hdr else (["-include", weak_hdr[p]], (weak_hdr[p],))
+                jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + COMMON + inc + extra, args.clean,
+                                              deps)))
+        for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c")):
+            if p.endswith("/host.c"):
+                flags = [s1.CLANG] + HOST_CFLAGS
+            else:
+                flags = [s1.CLANG] + COMMON + s1.GAME_INC + PLAT_FLAGS
+                flags = [x for x in flags if x != "-w"]
+            jobs.append(("platform", ex.submit(compile_cached, out, p, flags, True)))
+        res = [(g, j.result()) for g, j in jobs]
+    objs, plat, failed = [], [], []
+    with open(os.path.join(out, "compile.txt"), "w") as f:
+        for g, (path, o, status, err) in res:
+            f.write("== %s %s %s\n%s" % (g, path, status, err))
+            if status == "fail":
+                failed.append(path)
+                print("  FAILED: %s\n%s" % (path, err[:3000]))
+            elif g == "platform":
+                plat.append(o)
+            else:
+                objs.append(o)
+    cnt = collections.Counter(g for g, _ in res)
+    print("compile: %d files (%s), %d recompiled, %d failed" % (
+        len(res), ", ".join("%s %d" % kv for kv in cnt.items()),
+        len([1 for _, r in res if r[2] == "ok"]), len(failed)))
+    if failed:
+        sys.exit(1)
+
+    # 2. the platform's definitions win
+    plat_names = set()
+    for o in plat:
+        plat_names |= nm_defined(o)
+    renamed, objs2 = collections.Counter(), []
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
+        defs = list(ex.map(nm_defined, objs))
+    weak_objs = {s1.objname(out, src): set(names) for src, names in WEAK.items()}
+    for o, d in zip(objs, defs):
+        hit = sorted((d & plat_names) - weak_objs.get(o, set()))
+        if not hit:
+            objs2.append(o)
+            continue
+        ro = o[:-2] + ".port.o"
+        cmd = [OBJCOPY]
+        for n in hit:
+            cmd += ["--redefine-sym", "%s%s=%sport_orig_%s" % (PFX, n, PFX, n)]
+            renamed[n] += 1
+        subprocess.run(cmd + [o, ro], check=True)
+        objs2.append(ro)
+    print("platform: %d names; replaced in the game's objects: %s" % (len(plat_names), " ".join(sorted(renamed))))
+
+    # 3. probe link and stubs
+    native = set()
+    for d in defs:
+        native |= d
+    native = (native - set(renamed)) | plat_names
+    p = link(out, objs2 + plat, [])
+    with open(os.path.join(out, "probe_link.txt"), "w") as f:
+        f.write(p.stderr)
+    # (ld prints C names: the i686 underscore already taken off; image_tab.c comes later)
+    missing = set(n for n in s1.UNDEF.findall(p.stderr) if not n.startswith(("port_img_", "port_pi_", "port_rl_", "port_assets_")))
+    multi = sorted(set(s1.MULTI.findall(p.stderr)))
+    print("probe link: %d names undefined, %d defined twice" % (len(missing), len(multi)))
+    for m in multi[:20]:
+        print("  multiple definition: " + m)
+    elf = Elf("build/jfg.us.elf")
+    by_name, _ = elf_syms(elf)
+
+    def sym(n, default):
+        return by_name[n]["value"] if n in by_name else default
+
+    text_end = sym("main_TEXT_END", 0x800A0660)
+    img_lo, img_hi = sym("main_DATA_START", 0x800A0660), sym("main_RODATA_END", 0x800B0B50)
+    data_end = sym("main_BSS_END", 0x80106000)
+    dec = resolve(out, missing, native, elf, s1.read_modmap("build/runlink/modules.map"), text_end, img_hi)
+    kinds = collections.Counter(d[0] for d in dec.values())
+    print("stubs: " + ", ".join("%s %d" % kv for kv in sorted(kinds.items())))
+    with open(os.path.join(out, "stubs.txt"), "w") as f:
+        for name, d in dec.items():
+            f.write("%-32s %s\n" % (name, " ".join(str(x) for x in d)))
+
+    # 4. image tables
+    runs, stats, wmap = image_widths(elf, img_lo, img_hi, text_end, os.path.join(out, "widths.txt"))
+    native_final = native | set(n for n, d in dec.items() if d[0] in ("trap", "array"))
+    ptrs = image_pointers(elf, img_lo, img_hi, text_end, data_end, native_final, wmap)
+    pi = []
+    for lo_n, hi_n, widths, what in PI_TABLES:
+        if lo_n in by_name and hi_n in by_name:
+            pi.append((by_name[lo_n]["value"], by_name[hi_n]["value"], widths, what))
+        else:
+            print("  (no %s in the ELF: its PI swap is left out)" % lo_n)
+    write_image_tab(out, img_lo, img_hi, runs, ptrs, pi)
+    print("image: main data 0x%08X-0x%08X: %d accesses from main's text, %d from modules; %d symbols guessed as words, "
+          "%d strings, %d conflicts; %d runs not words; %d pointers to host objects (%s/widths.txt)" % (
+              (img_lo, img_hi) + stats + (len(runs), len(ptrs), out)))
+
+    def gen_obj(c):
+        o = os.path.join(out, c[:-2] + ".o")
+        p = subprocess.run([s1.CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-fno-builtin",
+                            os.path.join(out, c), "-o", o], capture_output=True, text=True)
+        if p.returncode:
+            sys.exit("stage2: %s: %s" % (c, p.stderr[:4000]))
+        return o
+
+    # 5. link: once with no call sites, then with the sites the first exe has (the table is data
+    # only, after the code: the code's addresses don't move; checked)
+    fns = module_functions(native_final)
+    write_rl_tab(out, [], fns)
+    gen = [gen_obj(c) for c in ("stubs.c", "image_tab.c", "rl_tab.c")]
+    mapfile = os.path.join(out, "jfg_stage2.map")
+    exe = os.path.join(out, "jfg_stage2.exe")
+    for npass in (1, 2):
+        p = link(out, objs2 + plat + gen, [os.path.join(out, "abs.ld")], mapfile)
+        with open(os.path.join(out, "link.txt"), "w") as f:
+            f.write(p.stderr)
+        if p.returncode:
+            print("link: FAILED (%s)" % os.path.join(out, "link.txt"))
+            print("\n".join(p.stderr.splitlines()[:30]))
+            sys.exit(1)
+        if npass == 1:
+            if not os.path.exists(args.rom):
+                print("rl: no ROM (%s): main's module calls stay unresolved" % args.rom)
+                break
+            lines, problems = rl_lines(args.rom)
+            sites, unknown = rl_sites(exe, lines)
+            calls1 = trap_calls(exe)
+            write_rl_tab(out, sites, fns)
+            gen[2] = gen_obj("rl_tab.c")
+            print("rl: %d module functions with C; %d of %d main call sites matched to the ROM's imports "
+                  "(%d unmatched, %d C bodies whose counts differ)" % (len(fns), len(sites), len(calls1),
+                                                                      len(unknown), len(problems)))
+            with open(os.path.join(out, "rl_sites.txt"), "w") as f:
+                f.write("\n".join(["unmatched " + u for u in unknown] + ["count " + x for x in problems]) + "\n")
+        elif trap_calls(exe) != calls1:
+            sys.exit("stage2: the call sites moved between the two links")
+    print("link: %s (%d bytes)" % (exe, os.path.getsize(exe)))
+
+    # 6. run
+    if args.run:
+        rom = subprocess.run(["wslpath", "-w", os.path.realpath(args.rom)], capture_output=True,
+                             text=True).stdout.strip() or args.rom
+        try:
+            r = subprocess.run(["timeout", str(args.timeout), "./" + exe, rom] + args.args,
+                               capture_output=True, text=True, timeout=args.timeout + 30)
+            text, rc = r.stdout + r.stderr, r.returncode
+        except subprocess.TimeoutExpired:
+            text, rc = "(timed out)\n", -1
+        with open(os.path.join(out, "run.txt"), "w") as f:
+            f.write(text)
+            f.write("\n".join(name_addrs(exe, text)) + "\n")
+        lines = text.splitlines()
+        print("run: exit %d (%d lines, %s)" % (rc, len(lines), os.path.join(out, "run.txt")))
+        print("\n".join(lines[-25:]))
+        print("\n".join(name_addrs(exe, "\n".join(lines[-25:]))))
+
+
+if __name__ == "__main__":
+    main()

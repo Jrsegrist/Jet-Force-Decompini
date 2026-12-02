@@ -19,6 +19,12 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `tools/rl_calls.py` | the RL_CALL checker: each main-segment call into a module, with its target from the ROM's import table |
 | `tools/n64elf.py` | reads the matching build's MIPS ELF files (shared by the tools) |
 | `tools/spike_census.py` | stage 0's compile census (diagnostics by kind, undefined symbols) |
+| `tools/stage2.py` | stage 2's build: the headless i686 exe with the platform layer and its generated tables; run |
+| `platform/host.c`, `platform/plat_host.h` | stage 2's host side: options, the ROM, the N64 address space, main's data image, fibers, the fault reporter and watchdog |
+| `platform/os_thread.c`, `platform/plat.h` | threads, messages, events, timers and the virtual clock (libultra's scheduler, on fibers) |
+| `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table and by asset), a minimal FlashRAM, the PIF (SI), SP/DP tasks (dropped, counted), the AI FIFO |
+| `platform/runlink.c` | the module trap and the loader's bookkeeping (option A, as far as the boot needs) |
+| `game/handwritten.c`, `game/inflate.c` | C for hand-written assembly the boot reaches (16-bit angle maths, the random generator, the inflate block decoder) |
 
 ## Stage 1: the headless link
 
@@ -44,6 +50,42 @@ that need the known type errors downgraded to compile are listed: they are the s
 owners make; `--strict` leaves them out of the link instead. Output, logs and the exe stay in
 `build/port/stage1/`.
 
+## Stage 2: the headless boot
+
+    make                                       # the matching build
+    port/tools/stage2.py --run -- --no-audio   # build/port/stage2/jfg_stage2.exe, run on baserom.us.z64
+
+A 32-bit build (clang 18 for i686-w64-mingw32, large address aware): N64 data keeps its N64 layout
+(4-byte pointers), so main's asm-only data can be loaded from the ROM as it is and only needs its byte
+order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps went the same way:
+32-bit first, then x86_64 with `__ptr32`). The exe takes the ROM's path on its command line or in
+`JFG_ROM`.
+
+- **Platform layer** (`platform/`): every name it defines replaces the game's definition (the
+  defining object's symbol is renamed `port_orig_NAME` with llvm-objcopy; where the game's own file
+  also calls it, that file gets a forced `#pragma weak` instead). Game threads are fibers,
+  scheduled as libultra does; time is virtual (a retrace every 781250 counts) and moves when every
+  thread waits, and a little on each osGetTime/osGetCount.
+- **Address space**: RDRAM at 0x80000000 and again at 0xA0000000 (KSEG1, one file mapping), the RCP
+  registers at 0xA4000000 as zeroed memory, the cartridge at 0xB0000000 as words (IO_READ). The
+  boot's RDRAM check words (84DA0.c) are seeded; osInitialize reports NTSC, a cold boot, CIC 6105.
+- **Main's data image**: 0x800A0660-0x800B0B50 copied from the user's ROM at start-up, each element
+  then put into host order by the width the original code reads it at (`image_tab.c`, generated
+  from the matching build's MIPS loads and stores; `widths.txt` lists the guesses), and each word
+  pointing at code or data the host build defines aimed at the host object.
+- **PI byte order**: the runlink tables and the asset table are swapped as they are read; assets by
+  their schema (os_hw.c: a few so far; the rest is the next step).
+- **Modules (option A, the boot's part)**: `func_80054530` is a trampoline: the host return address
+  is looked up in `rl_tab.c` (main's call sites, from your ROM's import table through rl_calls.py's
+  reading; built locally, never committed), the module is installed (the loader's checks, its heap
+  block, its init entry; release and unload free it again) and the target's C is entered with the
+  caller's arguments.
+- The exe prints `trace:` lines (threads created and switched, module installs, the first graphics
+  and audio tasks, a summary every 60 retraces) and stops at the first graphics task (`--gfx N`), a
+  trap (`STUB`), a fault (with the return addresses on the stack, named by the script) or the
+  watchdog (8 s without progress). `--no-audio` keeps the audio manager's thread from starting
+  (its synthesizer reads the sound banks, still in the ROM's byte order).
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
@@ -62,5 +104,10 @@ body, with a check that the counts agree). **Its output is ROM-derived: never co
   author) is the starting point: `include/port_ultratypes.h` and `include/port_n64ptr.h` are its
   files, and `stage1/main.c` maps RDRAM as its `src/rdram.c` does. Its link layout (image base,
   absolute N64 symbols, traps for undefined functions: `port64.mk`, `tools/gensyms.py`) is the
-  model for `tools/stage1.py`.
+  model for `tools/stage1.py`. Stage 2's platform layer is adapted from its
+  `src/platform/` (`os_thread.c`, `os_time.c`, `os_hw.c`, `os_si.c`, `plat_host.c`,
+  `headless_main.c`, `plat.h`, `plat_host.h`): the fiber scheduler, message queues, events, the
+  SDK timer list, the virtual clock, the VI/PI/SP/AI models and the host services; its byte-order
+  and pointer tables (`swaptab.py`, the copy and pointer tables) are the model for `image_tab.c`.
+- `game/inflate.c` is written from RFC 1951 (DEFLATE), not from any implementation.
 - The runlink table formats are documented in [docs/runlink.md](../docs/runlink.md).
