@@ -1089,10 +1089,6 @@ void fontConvertString(u8 *in, u8 *out) {
     } while (ch);
 }
 
-#ifdef NON_MATCHING
-/* NON_MATCHING (R89: 2 aligned rows at ROM length and frame, from 50): ch as a u16 gives the ROM's copy of the
-   loaded byte (t2) for the `ch != 0x80` test, but IDO emits the copy after the `ch == 0` branch, where the ROM has
-   it in the first test's delay slot */
 /* JFG: word wrap: from text, find where the line that fits maxWidth ends (spaces are 0x80 0x0F); the line's
  * first word goes to *lineStart. Returns NULL at the end of the text or if not even one word fits. */
 u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
@@ -1103,7 +1099,7 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
     s32 brk;
     s32 wordWidth;
     u8 *wordStart;
-    u16 ch;
+    u8 ch;
 
     do {
         brk = FALSE;
@@ -1111,12 +1107,12 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
         wordStart = text;
         do {
             ch = *text;
-            if (*text == 0x80 && text[1] == 0xF) {
+            if (ch == 0x80 && text[1] == 0xF) {
                 text += 2;
                 if (!first) {
                     wordWidth += gFonts[font].charWidth;
                 }
-            } else if (ch == 0) {
+            } else if (!ch) {
                 end = TRUE;
             } else if (ch != 0x80) {
                 text++;
@@ -1155,9 +1151,6 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
     }
     return text;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/707F0", func_8007216C);
-#endif
 
 /* A font's line height (0x8007230C). */
 u8 font_line_height(s32 font) {

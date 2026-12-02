@@ -546,6 +546,20 @@ static void *func_m007_00988(s32 id, s32 kind) {
 }
 
 /*
+ * A plain text record's word: its kind byte and a 24-bit offset (later a pointer), read and written as one
+ * big-endian word. On a little-endian host (PORT_HOST) the records stay in the ROM's byte order (the kind is read
+ * as the first byte too), so the word is read and written bytewise there; IDO builds keep the word (ROM unchanged).
+ */
+#ifdef PORT_HOST
+#define HINT_WORD(p) ((u32) (p)[0] << 24 | (u32) (p)[1] << 16 | (u32) (p)[2] << 8 | (u32) (p)[3])
+#define HINT_WORD_SET(p, v) \
+    ((p)[0] = (u8) ((v) >> 24), (p)[1] = (u8) ((v) >> 16), (p)[2] = (u8) ((v) >> 8), (p)[3] = (u8) (v))
+#else
+#define HINT_WORD(p) (*(u32 *) (p))
+#define HINT_WORD_SET(p, v) (*(u32 *) (p) = (v))
+#endif
+
+/*
  * Loads text `id` from asset `asset` as plain text: a list of records (the first byte is the kind, 0 ends
  * it); kinds 2 to 5 hold a text offset in their low 24 bits, turned into a pointer (the kind byte kept)
  */
@@ -570,31 +584,31 @@ static void *func_m007_00B00(s32 id, s32 asset) {
                     p += 4;
                     break;
                 case 2:
-                    value = (*(u32 *) p & 0xFFFFFF) | 0x80000000;
+                    value = (HINT_WORD(p) & 0xFFFFFF) | 0x80000000;
                     p += 4;
                     value += (u32) data;
-                    *(u32 *) rec = value;
+                    HINT_WORD_SET(rec, value);
                     *rec = 2;
                     break;
                 case 3:
-                    value = (*(u32 *) p & 0xFFFFFF) | 0x80000000;
+                    value = (HINT_WORD(p) & 0xFFFFFF) | 0x80000000;
                     p += 4;
                     value += (u32) data;
-                    *(u32 *) rec = value;
+                    HINT_WORD_SET(rec, value);
                     *rec = 3;
                     break;
                 case 4:
-                    value = (*(u32 *) p & 0xFFFFFF) | 0x80000000;
+                    value = (HINT_WORD(p) & 0xFFFFFF) | 0x80000000;
                     p += 4;
                     value += (u32) data;
-                    *(u32 *) rec = value;
+                    HINT_WORD_SET(rec, value);
                     *rec = 4;
                     break;
                 case 5:
-                    value = (*(u32 *) p & 0xFFFFFF) | 0x80000000;
+                    value = (HINT_WORD(p) & 0xFFFFFF) | 0x80000000;
                     p += 4;
                     value += (u32) data;
-                    *(u32 *) rec = value;
+                    HINT_WORD_SET(rec, value);
                     *rec = 5;
                     break;
                 case 6:
@@ -1245,23 +1259,23 @@ static s32 hint_text_draw(Gfx **dl, u8 *text, s32 skip) {
                 text += 4;
                 break;
             case 2:
-                str = (u8 *) ((*(u32 *) text & 0xFFFFFF) | 0x80000000);
+                str = (u8 *) ((HINT_WORD(text) & 0xFFFFFF) | 0x80000000);
                 text += 4;
                 flags = 4;
                 x = 0xC4;
                 break;
             case 3:
-                str = (u8 *) ((*(u32 *) text & 0xFFFFFF) | 0x80000000);
+                str = (u8 *) ((HINT_WORD(text) & 0xFFFFFF) | 0x80000000);
                 text += 4;
                 break;
             case 4:
-                str = (u8 *) ((*(u32 *) text & 0xFFFFFF) | 0x80000000);
+                str = (u8 *) ((HINT_WORD(text) & 0xFFFFFF) | 0x80000000);
                 text += 4;
                 flags = 1;
                 x = 0x127;
                 break;
             case 5:
-                str = (u8 *) ((*(u32 *) text & 0xFFFFFF) | 0x80000000);
+                str = (u8 *) ((HINT_WORD(text) & 0xFFFFFF) | 0x80000000);
                 text += 4;
                 indent = TRUE;
                 break;
