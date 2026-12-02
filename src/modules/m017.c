@@ -351,19 +351,38 @@ typedef struct M017Anim {
     u8 alt1Pose;
 } M017Anim;
 
+/*
+ * Four bytes the game reads one by one (2BAA0.c's PosePointInfo flags/rotate and PoseTarget unk4), written here
+ * as the ROM's big-endian word. A little-endian host (PORT_HOST) would store that word's bytes reversed, so there
+ * the field is a u8[4] and the same bytes are spelled out in order; IDO builds keep the word (ROM unchanged).
+ */
+#ifdef PORT_HOST
+#define PART_BYTES4(w) { (u8) ((u32) (w) >> 24), (u8) ((u32) (w) >> 16), (u8) ((u32) (w) >> 8), (u8) (w) }
+#else
+#define PART_BYTES4(w) (w)
+#endif
+
 /* A body part entry */
 typedef struct M017Part {
     /* 0x00 */ f32 unk0;
     /* 0x04 */ f32 unk4;
     /* 0x08 */ f32 unk8;
     /* 0x0C */ f32 unkC;
+#ifdef PORT_HOST
+    /* 0x10 */ u8 flags[4];
+#else
     /* 0x10 */ u32 flags;
+#endif
 } M017Part;
 
 /* A list of body parts with its settings */
 typedef struct M017PartSet {
     /* 0x00 */ M017Part **parts;
+#ifdef PORT_HOST
+    /* 0x04 */ u8 unk4[4];
+#else
     /* 0x04 */ u32 unk4;
+#endif
     /* 0x08 */ s32 count;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
@@ -386,10 +405,10 @@ typedef struct M017Rate {
 
 /* Body part entries (0x14 each) */
 static M017Part D_m017_06240[4] = {
-    { 0.0f, 18.0f, -9.0f, 18.0f, 0x2010000 },
-    { 0.0f, 18.0f, 9.0f, 18.0f, 0x2010000 },
-    { -8.0f, 22.0f, -2.0f, 22.0f, 0x2010000 },
-    { 8.0f, 22.0f, -2.0f, 22.0f, 0x2010000 },
+    { 0.0f, 18.0f, -9.0f, 18.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 18.0f, 9.0f, 18.0f, PART_BYTES4(0x2010000) },
+    { -8.0f, 22.0f, -2.0f, 22.0f, PART_BYTES4(0x2010000) },
+    { 8.0f, 22.0f, -2.0f, 22.0f, PART_BYTES4(0x2010000) },
 };
 
 static M017Part *D_m017_06290[4] = {
@@ -397,8 +416,8 @@ static M017Part *D_m017_06290[4] = {
 };
 
 static M017PartSet D_m017_062A0[2] = {
-    { &D_m017_06290[0], 0x30000, 5, 36.0f, 54.0f },
-    { &D_m017_06290[2], 0x30000, 5, 44.0f, 60.0f },
+    { &D_m017_06290[0], PART_BYTES4(0x30000), 5, 36.0f, 54.0f },
+    { &D_m017_06290[2], PART_BYTES4(0x30000), 5, 44.0f, 60.0f },
 };
 
 /* The animation table: per animation, its variants and a pose index */

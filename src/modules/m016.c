@@ -239,19 +239,38 @@ typedef struct M016ModelInst {
 
 #define MODEL_INST(obj, i) ((M016ModelInst *) (obj)->modelInstances[i])
 
+/*
+ * Four bytes the game reads one by one (2BAA0.c's PosePointInfo flags/rotate and PoseTarget unk4), written here
+ * as the ROM's big-endian word. A little-endian host (PORT_HOST) would store that word's bytes reversed, so there
+ * the field is a u8[4] and the same bytes are spelled out in order; IDO builds keep the word (ROM unchanged).
+ */
+#ifdef PORT_HOST
+#define PART_BYTES4(w) { (u8) ((u32) (w) >> 24), (u8) ((u32) (w) >> 16), (u8) ((u32) (w) >> 8), (u8) (w) }
+#else
+#define PART_BYTES4(w) (w)
+#endif
+
 /* A body part entry */
 typedef struct M016Part {
     /* 0x00 */ f32 unk0;
     /* 0x04 */ f32 unk4;
     /* 0x08 */ f32 unk8;
     /* 0x0C */ f32 unkC;
+#ifdef PORT_HOST
+    /* 0x10 */ u8 flags[4];
+#else
     /* 0x10 */ u32 flags;
+#endif
 } M016Part;
 
 /* A list of body parts with its settings */
 typedef struct M016PartSet {
     /* 0x00 */ M016Part **parts;
+#ifdef PORT_HOST
+    /* 0x04 */ u8 unk4[4];
+#else
     /* 0x04 */ u32 unk4;
+#endif
     /* 0x08 */ s32 count;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
@@ -498,24 +517,24 @@ static void m016_state_in_air(Object *obj, Racer *racer, f32 speed, s16 angle, f
 
 /* Body part entries (0x14 each), grouped by the lists below */
 static M016Part D_m016_075F0[18] = {
-    { 0.0f, 15.0f, 0.0f, 15.0f, 0x2010000 },
-    { 0.0f, 30.0f, 0.0f, 15.0f, 0x8010000 },
-    { 0.0f, 45.0f, 0.0f, 15.0f, 0x8010000 },
-    { 0.0f, 61.0f, 0.0f, 3.0f, 0x4010000 },
-    { 0.0f, 34.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 34.0f, -32.0f, 8.0f, 0x8010000 },
-    { 35.0f, 30.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 15.0f, 15.0f, 15.0f, 0x2010000 },
-    { 0.0f, 15.0f, -15.0f, 15.0f, 0x2010000 },
-    { 0.0f, 15.0f, 0.0f, 3.0f, 0x4010000 },
-    { 0.0f, 15.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 26.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 26.0f, -32.0f, 8.0f, 0x8010000 },
-    { 0.0f, 15.0f, 11.0f, 15.0f, 0x2010000 },
-    { 0.0f, 30.0f, 11.0f, 15.0f, 0x8010000 },
-    { 0.0f, 45.0f, 11.0f, 15.0f, 0x8010000 },
-    { 0.0f, 61.0f, -7.0f, 3.0f, 0x4010000 },
-    { 0.0f, 34.0f, 11.0f, 8.0f, 0x8010000 },
+    { 0.0f, 15.0f, 0.0f, 15.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 30.0f, 0.0f, 15.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 45.0f, 0.0f, 15.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 61.0f, 0.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 34.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 34.0f, -32.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 35.0f, 30.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 15.0f, 15.0f, 15.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 15.0f, -15.0f, 15.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 15.0f, 0.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 15.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 26.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 26.0f, -32.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 15.0f, 11.0f, 15.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 30.0f, 11.0f, 15.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 45.0f, 11.0f, 15.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 61.0f, -7.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 34.0f, 11.0f, 8.0f, PART_BYTES4(0x8010000) },
 };
 
 static M016Part *D_m016_07758[35] = {
@@ -529,13 +548,13 @@ static M016Part *D_m016_07758[35] = {
 };
 
 static M016PartSet D_m016_077E4[7] = {
-    { &D_m016_07758[0], 0x18010816, 5, 60.0f, 15.0f },
-    { &D_m016_07758[5], 0x18070810, 5, 30.0f, 60.0f },
-    { &D_m016_07758[10], 0x1C010816, 5, 45.0f, 60.0f },
-    { &D_m016_07758[15], 0x8010816, 5, 60.0f, 45.0f },
-    { &D_m016_07758[20], 0xC010816, 5, 45.0f, 45.0f },
-    { &D_m016_07758[25], 0x10010816, 1, 60.0f, 26.0f },
-    { &D_m016_07758[30], 0x8010816, 5, 60.0f, 45.0f },
+    { &D_m016_07758[0], PART_BYTES4(0x18010816), 5, 60.0f, 15.0f },
+    { &D_m016_07758[5], PART_BYTES4(0x18070810), 5, 30.0f, 60.0f },
+    { &D_m016_07758[10], PART_BYTES4(0x1C010816), 5, 45.0f, 60.0f },
+    { &D_m016_07758[15], PART_BYTES4(0x8010816), 5, 60.0f, 45.0f },
+    { &D_m016_07758[20], PART_BYTES4(0xC010816), 5, 45.0f, 45.0f },
+    { &D_m016_07758[25], PART_BYTES4(0x10010816), 1, 60.0f, 26.0f },
+    { &D_m016_07758[30], PART_BYTES4(0x8010816), 5, 60.0f, 45.0f },
 };
 
 static M016Anim D_m016_07870[52] = {

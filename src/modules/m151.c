@@ -310,6 +310,16 @@ static void add_drop(s32 x, s32 y) {
     }
 }
 
+/* An IA16 texel (intensity high, alpha low) as stored in the texture.
+   Port: the texture's texels stay in N64 (big-endian) order on the host (the RDP's bytes, as the texture asset
+   keeps them), but a halfword computed on the host is little-endian. So a host build (PORT_HOST) stores the
+   texel's bytes swapped, as m135's M135_TEXEL does; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define M151_TEXEL(v) ((u16) ((((v) >> 8) & 0xFF) | (((v) & 0xFF) << 8)))
+#else
+#define M151_TEXEL(v) (v)
+#endif
+
 /*
  * Advances texture `index` one frame (restarting it if reset). Equivalent;
  * the original sign-extends the texel value more often in the IA16
@@ -400,7 +410,7 @@ void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
                 if (a >= 0x100) {
                     a = 0xFF;
                 }
-                *out++ = a | (c << 8);
+                *out++ = M151_TEXEL(a | (c << 8));
             }
         } else {
             for (j = 0; j < w; j++) {
@@ -419,7 +429,7 @@ void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
                 if (a >= 0x100) {
                     a = 0xFF;
                 }
-                rowOut[off + j] = a | (c << 8);
+                rowOut[off + j] = M151_TEXEL(a | (c << 8));
             }
             out = rowOut + w;
         }

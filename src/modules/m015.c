@@ -392,19 +392,38 @@ typedef struct M015Anim {
     u8 alt1Pose;
 } M015Anim;
 
+/*
+ * Four bytes the game reads one by one (2BAA0.c's PosePointInfo flags/rotate and PoseTarget unk4), written here
+ * as the ROM's big-endian word. A little-endian host (PORT_HOST) would store that word's bytes reversed, so there
+ * the field is a u8[4] and the same bytes are spelled out in order; IDO builds keep the word (ROM unchanged).
+ */
+#ifdef PORT_HOST
+#define PART_BYTES4(w) { (u8) ((u32) (w) >> 24), (u8) ((u32) (w) >> 16), (u8) ((u32) (w) >> 8), (u8) (w) }
+#else
+#define PART_BYTES4(w) (w)
+#endif
+
 /* A body part entry */
 typedef struct M015Part {
     /* 0x00 */ f32 unk0;
     /* 0x04 */ f32 unk4;
     /* 0x08 */ f32 unk8;
     /* 0x0C */ f32 unkC;
+#ifdef PORT_HOST
+    /* 0x10 */ u8 flags[4];
+#else
     /* 0x10 */ u32 flags;
+#endif
 } M015Part;
 
 /* A list of body parts with its settings (passed to racer_pose_begin) */
 typedef struct M015PartSet {
     /* 0x00 */ M015Part **parts;
+#ifdef PORT_HOST
+    /* 0x04 */ u8 unk4[4];
+#else
     /* 0x04 */ u32 unk4;
+#endif
     /* 0x08 */ s32 count;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
@@ -434,29 +453,29 @@ typedef struct M015Rate {
 
 /* Body part entries (0x14 each), grouped by the lists below */
 static M015Part D_m015_07E10[23] = {
-    { 0.0f, 13.0f, 0.0f, 13.0f, 0x2010000 },
-    { 0.0f, 26.0f, 0.0f, 13.0f, 0x8010000 },
-    { 0.0f, 39.0f, 0.0f, 13.0f, 0x8010000 },
-    { 0.0f, 50.0f, 0.0f, 3.0f, 0x4010000 },
-    { 0.0f, 30.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 30.0f, -30.0f, 8.0f, 0x8010000 },
-    { 35.0f, 30.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 13.0f, 13.0f, 13.0f, 0x2010000 },
-    { 0.0f, 13.0f, -13.0f, 13.0f, 0x2010000 },
-    { 0.0f, 10.0f, 0.0f, 3.0f, 0x4010000 },
-    { 0.0f, 13.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 26.0f, 0.0f, 8.0f, 0x8010000 },
-    { 0.0f, 26.0f, -30.0f, 8.0f, 0x8010000 },
-    { 0.0f, 13.0f, 7.0f, 13.0f, 0x2010000 },
-    { 0.0f, 26.0f, 7.0f, 13.0f, 0x8010000 },
-    { 0.0f, 39.0f, 7.0f, 13.0f, 0x8010000 },
-    { 0.0f, 50.0f, -10.0f, 3.0f, 0x4010000 },
-    { 0.0f, 30.0f, 7.0f, 8.0f, 0x8010000 },
-    { 0.0f, 13.0f, 7.0f, 13.0f, 0x80010000 },
-    { 0.0f, 13.0f, 13.0f, 13.0f, 0x80010000 },
-    { 0.0f, 13.0f, -13.0f, 13.0f, 0x80010000 },
-    { 0.0f, 10.0f, 0.0f, 3.0f, 0x4010000 },
-    { 0.0f, 13.0f, 0.0f, 8.0f, 0x8010000 },
+    { 0.0f, 13.0f, 0.0f, 13.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 26.0f, 0.0f, 13.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 39.0f, 0.0f, 13.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 50.0f, 0.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 30.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 30.0f, -30.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 35.0f, 30.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 13.0f, 13.0f, 13.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 13.0f, -13.0f, 13.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 10.0f, 0.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 13.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 26.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 26.0f, -30.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 13.0f, 7.0f, 13.0f, PART_BYTES4(0x2010000) },
+    { 0.0f, 26.0f, 7.0f, 13.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 39.0f, 7.0f, 13.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 50.0f, -10.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 30.0f, 7.0f, 8.0f, PART_BYTES4(0x8010000) },
+    { 0.0f, 13.0f, 7.0f, 13.0f, PART_BYTES4(0x80010000) },
+    { 0.0f, 13.0f, 13.0f, 13.0f, PART_BYTES4(0x80010000) },
+    { 0.0f, 13.0f, -13.0f, 13.0f, PART_BYTES4(0x80010000) },
+    { 0.0f, 10.0f, 0.0f, 3.0f, PART_BYTES4(0x4010000) },
+    { 0.0f, 13.0f, 0.0f, 8.0f, PART_BYTES4(0x8010000) },
 };
 
 static M015Part *D_m015_07FDC[40] = {
@@ -471,15 +490,15 @@ static M015Part *D_m015_07FDC[40] = {
 };
 
 static M015PartSet D_m015_0807C[9] = {
-    { &D_m015_07FDC[0], 0x18010816, 5, 52.0f, 13.0f },
-    { &D_m015_07FDC[5], 0x18070810, 5, 26.0f, 52.0f },
-    { &D_m015_07FDC[10], 0x1C010816, 5, 39.0f, 13.0f },
-    { &D_m015_07FDC[15], 0x8010816, 5, 52.0f, 45.0f },
-    { &D_m015_07FDC[20], 0xC010816, 5, 39.0f, 45.0f },
-    { &D_m015_07FDC[25], 0x10010816, 1, 52.0f, 20.0f },
-    { &D_m015_07FDC[30], 0x18070810, 16, 52.0f, 52.0f },
-    { &D_m015_07FDC[0], 0x18010816, 16, 52.0f, 13.0f },
-    { &D_m015_07FDC[35], 0x8010816, 5, 52.0f, 45.0f },
+    { &D_m015_07FDC[0], PART_BYTES4(0x18010816), 5, 52.0f, 13.0f },
+    { &D_m015_07FDC[5], PART_BYTES4(0x18070810), 5, 26.0f, 52.0f },
+    { &D_m015_07FDC[10], PART_BYTES4(0x1C010816), 5, 39.0f, 13.0f },
+    { &D_m015_07FDC[15], PART_BYTES4(0x8010816), 5, 52.0f, 45.0f },
+    { &D_m015_07FDC[20], PART_BYTES4(0xC010816), 5, 39.0f, 45.0f },
+    { &D_m015_07FDC[25], PART_BYTES4(0x10010816), 1, 52.0f, 20.0f },
+    { &D_m015_07FDC[30], PART_BYTES4(0x18070810), 16, 52.0f, 52.0f },
+    { &D_m015_07FDC[0], PART_BYTES4(0x18010816), 16, 52.0f, 13.0f },
+    { &D_m015_07FDC[35], PART_BYTES4(0x8010816), 5, 52.0f, 45.0f },
 };
 
 static M015Anim D_m015_08130[53] = {
