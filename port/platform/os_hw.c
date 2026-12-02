@@ -311,8 +311,49 @@ static u8 g_pifram[64];
 
 void __osSiCreateAccessQueue(void);
 
+/* The CIC-6105 challenge (module 45, func_m045_00000): bytes 0x00-0x2D are 0xFF, 0x2E and 0x2F are 0x0F, and
+ * the 16 challenge bytes are at 0x30-0x3F; the game reads 16 bytes back from 0x30 (func_m045_0011C, into
+ * D_800FD7A8).  By the user's decision (Round 83, option a) the answer is only the bytes the game's own checks
+ * read: halfword +4 must be 0xDB4F (m016.c:664) and halfword +0xC 0xE773 (2BAA0.c func_80037550), big-endian,
+ * i.e. bytes DB 4F at 0x34 and E7 73 at 0x3C.  No CIC algorithm is implemented: the other response bytes are
+ * unknown, the game never checks them, and they are zero here. */
+static int pif_cic_challenge(void) {
+    int i;
+    for (i = 0; i < 0x2E; i++)
+        if (g_pifram[i] != 0xFF) return 0;
+    return g_pifram[0x2E] == 0x0F && g_pifram[0x2F] == 0x0F;
+}
+
+static void pif_cic_answer(void) {
+    int i;
+    for (i = 0x30; i < 0x3F; i++) g_pifram[i] = 0; /* unknown, unchecked by the game */
+    g_pifram[0x34] = 0xDB;
+    g_pifram[0x35] = 0x4F;
+    g_pifram[0x3C] = 0xE7;
+    g_pifram[0x3D] = 0x73;
+}
+
+static u32 g_cic_answers;
+
+/* The report: what the game copied to D_800FD7A8 (main bss, at its N64 address in this build), and its two
+ * checks evaluated byte by byte (the order-neutral form; the C's u16 reads need their src/ fix on this host). */
+void plat_report_cic(void) {
+    const u8 *r = (const u8 *) 0x800FD7A8u;
+    host_log("report: CIC answered %u time(s); D_800FD7A8 +4: %02X %02X (m016 check %s), +0xC: %02X %02X "
+             "(2BAA0.c func_80037550 check %s)\n",
+             (unsigned) g_cic_answers, r[4], r[5], (r[4] << 8 | r[5]) == 0xDB4F ? "passes" : "FAILS", r[0xC],
+             r[0xD], (r[0xC] << 8 | r[0xD]) == 0xE773 ? "passes" : "FAILS");
+}
+
 static void pif_process(void) {
     int i = 0, ch = 0;
+    if (pif_cic_challenge()) {
+        g_cic_answers++;
+        host_log("trace: vi %u CIC challenge answered\n", (unsigned) plat_vi_count);
+        pif_cic_answer();
+        g_pifram[0x3F] = 0; /* the status byte: the command is done */
+        return;
+    }
     while (i < 60 && ch < 6) {
         u8 tx = g_pifram[i], rx, cmd, *r;
         if (tx == 0xFE) break;
@@ -341,7 +382,10 @@ static void pif_process(void) {
         i += 2 + tx + rx;
         ch++;
     }
-    *(u32 *) &g_pifram[60] = 0; /* the command is done (pifstatus, a native word) */
+    /* the command is done: only the status byte 0x3F is cleared (the PIF leaves 0x3C-0x3E alone).  libultra
+     * writes pifstatus as a native word, whose N64 byte 0x3F is at 0x3C on this little-endian host; no caller
+     * reads pifstatus back after a transfer, so that word is left as it is. */
+    g_pifram[0x3F] = 0;
 }
 
 /* The PIF RAM DMA completes at once; the SI interrupt follows (the callers

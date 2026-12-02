@@ -86,11 +86,22 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   inflated (its schema, or `NO SCHEMA`), and the bytes a schema leaves untyped.
   `game/inflate.c` was checked against zlib (as a test oracle only) on every compressed object
   model, level model and texture of the ROM: 8515 of 8515 identical.
+  The sequence commands (0x42) are walked with the game's own command length table (main data,
+  already loaded when the asset is first read). Object maps (0x1D): each entry's fields past the
+  common start come from its behaviour's init function: `entry_tab.c` (generated like `rl_tab.c`,
+  never committed) lists, per behaviour of `run_object_init_func`, the fields of the entry struct
+  its init function takes and the `ENTRY_*` reads in its body.
 - **Modules (option A, the boot's part)**: `func_80054530` is a trampoline: the host return address
   is looked up in `rl_tab.c` (main's call sites, from your ROM's import table through rl_calls.py's
   reading; built locally, never committed), the module is installed (the loader's checks, its heap
   block, its init entry; release and unload free it again) and the target's C is entered with the
-  caller's arguments.
+  caller's arguments.  The game's C is compiled with clang's tail merging and common-code sinking and
+  hoisting off, so that two identical trap calls on different lines keep separate host call sites.
+- **NON_MATCHING bodies under another name** than their `INCLUDE_ASM` (58CC0.c `screenimage_draw` for
+  `func_80058204`): the asm name is aliased to the C one, since the matching ELF only has the asm name.
+- **The CIC-6105 challenge** (module 45): the PIF answers with only the bytes the game's own checks read
+  (response halfword +4 = 0xDB4F, m016; +0xC = 0xE773, 2BAA0.c `func_80037550`), the rest zero; no CIC
+  algorithm is implemented (the user's decision).  The run's report shows the answer and both checks.
 - The exe prints `trace:` lines (threads created and switched, module installs, the first graphics
   and audio tasks, a summary every 60 retraces) and stops at the first graphics task (`--gfx N`), a
   trap (`STUB`), a fault (with the return addresses on the stack, named by the script) or the

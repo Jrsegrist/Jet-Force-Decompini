@@ -86,6 +86,7 @@ typedef struct {
     u32 index;    /* the asset */
     u32 item;     /* inflated: the compressed item's offset in its asset */
     u32 conflicts;
+    u32 first_conflict;
 } Walk;
 
 static u32 w_be32(Walk *w, u32 off) {
@@ -105,7 +106,7 @@ static void f(Walk *w, u32 off, u32 n) {
     if (w->map[off] == n) return;
     for (k = 0; k < n; k++)
         if (w->map[off + k] != 0) {
-            w->conflicts++;
+            if (w->conflicts++ == 0) w->first_conflict = off;
             return;
         }
     w->map[off] = (u8) n;
@@ -129,6 +130,8 @@ static void arr(Walk *w, u32 lo, u32 hi, u32 n) {
 static void recs(Walk *w, u32 lo, u32 hi, u32 stride, const char *s) {
     for (; lo + stride <= hi && lo + stride <= w->len; lo += stride) leaves(w, lo, s);
 }
+
+static void fill_bytes(Walk *w, u32 lo, u32 hi);
 
 /* ---- schemas ------------------------------------------------------------- */
 
@@ -270,7 +273,13 @@ static void s_audio(Walk *w) {
     leaves(w, t[3], "22");
     n = w_be16(w, t[3] + 2);
     recs(w, t[3] + 4, t[3] + 4 + 8 * n, 8, "44");
-    arr(w, t[3] + 4 + 8 * n, t[4], 1); /* the sequences (MIDI bytes) */
+    /* the sequences: each starts with the compact MIDI header (s32 track offsets x16, s32 division:
+     * naudio_8A5F0.c func_800899F0, libultra's ALCMidiHdr), then MIDI bytes */
+    for (i = 0; i < n; i++) {
+        u32 o = t[3] + w_be32(w, t[3] + 4 + 8 * i), len = w_be32(w, t[3] + 8 + 8 * i);
+        if (len >= 0x44 && o + 0x44 <= t[4]) arr(w, o, o + 0x44, 4);
+    }
+    fill_bytes(w, t[3] + 4 + 8 * n, t[4]);
     arr(w, t[4], t[5], 1);                 /* MusicData x 3 bytes (audio.c) */
     recs(w, t[5], t[6], 10, "2 1111 2 11"); /* SoundData (audio.h) */
 }
@@ -384,9 +393,10 @@ static u32 next_section(const u32 *offs, u32 n, u32 off, u32 end) {
 }
 
 /* 0x25, inflated (offsets in 0x24; m024 func_m024_001F8, LevelModel and its parts as m024 and 12D50.c
- * declare them; DKR's level model): the header (six section offsets, s16 texture and segment counts, 0x1C-0x2B
- * not read yet, s32 model size); textures {u32 id; u8 x3; s8 surface}; segments (0x48: nine offsets, s16
- * vertex, triangle and batch counts, 0x2A-0x31 not read yet, s8 colour flags, the colours pointer (set at
+ * declare them; DKR's level model): the header (six section offsets, s16 texture and segment counts, 0x1C-0x1D
+ * not read yet, s16 animated texture count, s16 bounds x6, s32 model size); textures {u32 id; u8 x3; s8
+ * surface}; segments (0x48: nine offsets, s16 vertex, triangle and batch counts, 0x2A-0x2F not read yet, s16,
+ * s8 colour flags, the colours pointer (set at
  * load), s16 x2, an s16 pointer, s16); per segment its vertices (Vertex: s16 x3, u8 rgba), triangles
  * (Triangle: u8 flags, three u8 indices, s16 uv x6), batches (TriangleBatchInfo, the count + 1: u8 texture,
  * five bytes, s16 vertex and face offsets, u16 texture offset, u32 flags) and facet planes (u16 x4 each);
@@ -412,7 +422,8 @@ static void s_level_model(Walk *w) {
         offs[n++] = w_be32(w, s + 0xC);
         offs[n++] = w_be32(w, s + 0x18);
     }
-    leaves(w, 0, "444444 22 xxxxxxxxxxxxxxxx 4");
+    /* (0x1E: s16 animated texture count, 12D50.c; 0x20-0x2B: the s16 bounds, 53C0.c LevelModel) */
+    leaves(w, 0, "444444 22 xx 2 222222 4");
     ntex = w_be16(w, 0x18);
     nseg = w_be16(w, 0x1A);
     size = w_be32(w, 0x2C);
@@ -421,7 +432,8 @@ static void s_level_model(Walk *w) {
     for (i = 0; i < nseg; i++) {
         u32 s = offs[1] + i * 0x48, nv, nt, nb;
         if (s + 0x48 > end) break;
-        leaves(w, s, "4 4 4 4 4 4 4 4 4 2 2 2 xxxxxxxx 1 1 4 xxxx 2 2 4 2 11");
+        /* (0x30: s16, 12D50.c LevelModelSegment unk30, read by initialise_player_viewport_vars) */
+        leaves(w, s, "4 4 4 4 4 4 4 4 4 2 2 2 xxxxxx 2 1 1 4 xxxx 2 2 4 2 11");
         nv = w_be16(w, s + 0x24);
         nt = w_be16(w, s + 0x26);
         nb = w_be16(w, s + 0x28);
@@ -442,6 +454,22 @@ static void s_level_model(Walk *w) {
  * {slot << 24 | offset}; each path (AnimPathData): u8 nodes, u8, s16, s16, u8, u8, then its nodes as a
  * bitstream (bytes, read by bitstream_read_bits) up to the next path.  The sequence's commands (read by
  * func_80077ABC) are not typed yet. */
+/* a sequence's commands (76C20.c command_list_length, func_80077ABC): u16 words {time; op << 8 | arg; args},
+ * each command as long as the game's own length table says (D_800A74F0, s8 bytes per op, main data: already
+ * loaded at its N64 address in this build), up to the end command 0x7F */
+#define SEQ_CMD_LENGTHS ((const s8 *) 0x800A74F0u)
+static void seq_commands(Walk *w, u32 p, u32 hi) {
+    u32 count = 0, op, len;
+    while (p + 4 <= hi && count++ <= 0x2000) {
+        op = w->be[p + 2];
+        len = (u32) (s32) SEQ_CMD_LENGTHS[op];
+        if (len == 0 || len > 0x100) break;
+        arr(w, p, p + len < hi ? p + len : hi, 2);
+        if (op == 0x7F) break;
+        p += len;
+    }
+}
+
 static void seq_table_one(Walk *w, u32 lo, u32 hi) {
     u32 p = lo, e;
     do {
@@ -451,7 +479,7 @@ static void seq_table_one(Walk *w, u32 lo, u32 hi) {
         p += 4;
         if ((e >> 24) != 0xFF && (e & 0xFFFFFF) != 0xFFFFFF) {
             u32 s = lo + (e & 0xFFFFFF), n, i;
-            if (s + 4 > hi) continue;
+            if (s + 4 > hi || s < p) continue; /* (an entry pointing back into the table: no sequence) */
             f(w, s, 4);
             n = w_be32(w, s) >> 24;
             for (i = 0; i < n && s + 8 + 4 * i <= hi; i++) {
@@ -459,11 +487,216 @@ static void seq_table_one(Walk *w, u32 lo, u32 hi) {
                 f(w, s + 4 + 4 * i, 4);
                 if (d + 8 <= hi) leaves(w, d, "1 1 2 2 1 1");
             }
+            seq_commands(w, s + (w_be32(w, s) & 0xFFFFFF), hi);
         }
     } while ((e >> 24) != 0xFF);
+    /* what is left are the paths' node bit streams (bitstream_read_bits reads them a byte at a time) */
+    fill_bytes(w, lo, hi);
 }
 static void s_sequences(Walk *w) {
     table_records(w, 0x41, seq_table_one);
+}
+
+/* 0x2F (offsets in 0x2E): object headers (53C0.c load_object_header and every other view: ObjectHeader in
+ * 53C0.c, 217C0.c, 25A70.c and include/modules/object.h, 12D50.c, 1DA10.c's shadow views, 291B0.c, 2BAA0.c,
+ * 59060.c, 5DA60.c's particle, position and emitter views, 69050.c's ripple view, 76C20.c, 7A7D0.c's collision
+ * views).  The 0xE0-byte header: f32 scale, the name (bytes), u16 flags, s16 draw distance, s16, two bytes,
+ * s16 behaviour, the kind and counts (bytes), the section offsets (words, made pointers at load), shadow and
+ * ripple fields, shading (f32 x2, s16 x3), texture scrolling bytes, the model-ID count, the emitter count, the
+ * collision set-up (s16 x3, u8 x2, f32 x4).  Bytes no view reads yet are left untyped (listed). */
+static void obj_header_one(Walk *w, u32 lo, u32 hi) {
+    static const u16 kSec[] = {0x30, 0x34, 0x38, 0x3C, 0x40, 0x48, 0x4C, 0x50, 0xA8, 0xAC, 0xB0, 0xD0};
+    u32 offs[12], i, n = 0, end, natt, nchild, nslot, npart, nlight, ncor, nmid, nemit, o;
+    if (lo + 0xE0 > hi) return;
+    leaves(w, lo,
+           "4 1111111111111111 2 2 2 1 1 2 1 1 1 1 1 xx 1 1 xxxxxxx 1 1 4 4 4 4 4 xxxx 4 4 4 4 4 4 1111 2 2 2 2 2 2 x"
+           "1 1 1 xxxx 4 2 2 4 4 4 2 2 4 4 xxxx 2 2 2 1111 11 4 4 4 2 2 2 1 1 4 4 4 4 xxxx 4 4 2");
+    for (i = 0; i < 12; i++) {
+        o = w_be32(w, lo + kSec[i]);
+        if (o != 0 && lo + o < hi) offs[n++] = lo + o;
+    }
+    natt = w->be[lo + 0x1F];
+    nchild = w->be[lo + 0x20];
+    nslot = w->be[lo + 0x21];
+    npart = w->be[lo + 0x22];
+    nlight = w->be[lo + 0x25];
+    ncor = w->be[lo + 0x26];
+    nmid = w->be[lo + 0xA6];
+    nemit = w->be[lo + 0xA7];
+#define SEC(off) (w_be32(w, lo + (off)) ? lo + w_be32(w, lo + (off)) : hi)
+    /* the attachments' model, texture or sprite IDs (s32, spawn_object) */
+    arr(w, SEC(0x30), SEC(0x30) + 4 * natt < hi ? SEC(0x30) + 4 * natt : hi, 4);
+    /* the child objects' types (s32, func_80006F2C) */
+    arr(w, SEC(0x34), SEC(0x34) + 4 * nchild < hi ? SEC(0x34) + 4 * nchild : hi, 4);
+    /* the sprite slots (53C0.c SpriteSlotDef: u16 sprite, s8, u8, s16 size, 2 bytes not read, u32 flags) */
+    recs(w, SEC(0x3C), SEC(0x3C) + 12 * nslot < hi ? SEC(0x3C) + 12 * nslot : hi, 12, "2 1 1 2 xx 4");
+    /* the particle emitters (ObjHeaderParticleEntry: two words, func_800072B4) */
+    recs(w, SEC(0x40), SEC(0x40) + 8 * npart < hi ? SEC(0x40) + 8 * npart : hi, 8, "4 4");
+    /* the lights (217C0.c ObjectHeaderLight, 0x18 each) */
+    recs(w, SEC(0x48), SEC(0x48) + 0x18 * nlight < hi ? SEC(0x48) + 0x18 * nlight : hi, 0x18,
+         "1 1 1 1 2 2 2 2 2 2 1 1 1 1 2 1 1");
+    /* the coronas (217C0.c ObjectHeaderCorona, 0x20 each) */
+    recs(w, SEC(0x4C), SEC(0x4C) + 0x20 * ncor < hi ? SEC(0x4C) + 0x20 * ncor : hi, 0x20,
+         "1 1 xxxxxx 4 4 4 1 1 1 1 2 2 2 1 1");
+    /* the hit description (object.h ObjectHeaderUnk50, m104 M104HeaderUnk50): f32 height at 4, f32 radius at 0xC,
+     * a byte at 0x10; only what lies inside the section */
+    /* (only where it is its own section: most headers point it at the end, or at a corona or light) */
+    o = SEC(0x50);
+    if (w_be32(w, lo + 0x50) && !(o == SEC(0x4C) && ncor) && !(o == SEC(0x48) && nlight) &&
+        !(o == SEC(0xB0) && nemit) && !(o == SEC(0x40) && npart) && !(o == SEC(0x3C) && nslot)) {
+        end = next_section(offs, n, o, hi);
+        if (o + 8 <= end) f(w, o + 4, 4);
+        if (o + 0x10 <= end) f(w, o + 0xC, 4);
+        if (o + 0x11 <= end) f(w, o + 0x10, 1);
+    }
+    /* the model IDs (u16) and the loaded assets (words, set at load) */
+    arr(w, SEC(0xA8), SEC(0xA8) + 2 * nmid < hi ? SEC(0xA8) + 2 * nmid : hi, 2);
+    arr(w, SEC(0xAC), SEC(0xAC) + 4 * nmid < hi ? SEC(0xAC) + 4 * nmid : hi, 4);
+    /* the emitter table (5DA60.c EmitterSpec: s16 behaviour, descriptor, trigger; unkA7 of them) */
+    recs(w, SEC(0xB0), SEC(0xB0) + 6 * nemit < hi ? SEC(0xB0) + 6 * nemit : hi, 6, "2 2 2");
+#undef SEC
+}
+static void s_obj_headers(Walk *w) {
+    table_records(w, 0x2E, obj_header_one);
+}
+
+/* 0x27 (offsets in 0x26), inflated: object models (3C470.c object_model_init and every other view: ModelB9,
+ * ModelC1, Asset3C, Model3C7, DrawModel3C, PoseModel3D in 3C470.c, ObjectModel53 in 53C0.c, ModelHeader7E and
+ * ModelHeader2D8 in 7A7D0.c, 25A70.c, 217C0.c; DKR's object model).  The 0x88-byte header: 16 bytes (a name:
+ * bytes), the texture count, a flag, s16 vertex, triangle and batch counts, the section offsets (words, made
+ * pointers at load), the point counts (bytes), u16 x6, s16 references, two bytes, more offsets, a byte, the
+ * buffer count.  Sections: textures {u32 texture (set at load); s16; s16 id}, vertices (Vertex: s16 x3, u8 x4),
+ * triangles (Triangle: u8 flags, three u8 indices, s16 uv x6), batches (TriangleBatchInfo, the count + 1),
+ * the points (PosePoint3D: u16 vertex, u16 bone), the second points (PosePoint3D12: u16 vertex, s8 bone), the
+ * third (53C0.c ModelPoint: u16, s8, u8, u16, u16, f32), the bones (PoseBone3D: two s8 frames at 2) and the
+ * buffer ends (bytes).  Sections no C reads yet (the ones at 0x68 and 0x6C, and the rest of a bone) stay
+ * untyped (listed). */
+static void s_object_model(Walk *w) {
+    u32 o, n;
+    if (w->len < 0x88) return;
+    arr(w, 0, 0x10, 1);
+    leaves(w, 0x10, "1 1 2 2 2 4 4 4 4 4 1 1 1 1 4 4 4 2 2 2 2 2 2 xxxx 2 1 1 4 4 4 4 4 1 xxx 4 4 4 4 4 4 4 4");
+#define SEC(off) (w_be32(w, off) < w->len ? w_be32(w, off) : w->len)
+    recs(w, SEC(0x18), SEC(0x18) + 8 * w->be[0x10], 8, "4 2 2");
+    recs(w, SEC(0x1C), SEC(0x1C) + 10 * w_be16(w, 0x12), 10, "222 1111");
+    recs(w, SEC(0x20), SEC(0x20) + 16 * w_be16(w, 0x14), 16, "1111 222222");
+    recs(w, SEC(0x24), SEC(0x24) + 16 * (w_be16(w, 0x16) + 1), 16, "1 11111 2 2 2 4");
+    recs(w, SEC(0x30), SEC(0x30) + 4 * w->be[0x2D], 4, "2 2");
+    recs(w, SEC(0x34), SEC(0x34) + 12 * w->be[0x2E], 12, "2 1");
+    recs(w, SEC(0x38), SEC(0x38) + 12 * w->be[0x2F], 12, "2 1 1 2 2 4");
+    o = w_be32(w, 0x54);
+    if (o != 0 && o < w->len) recs(w, o, o + 16 * w->be[0x4F], 16, "xx 1 1");
+    n = w_be32(w, 0x7C);
+    if (n < 0x100) arr(w, SEC(0x80), SEC(0x80) + n, 1);
+#undef SEC
+}
+
+/* 0x1D (offsets in 0x1C): object maps (53C0.c track_spawn_objects): s32 byte count, 12 bytes not read, then
+ * the level object entries, each starting {s16 object ID; u8 size; u8; s16 x, y, z} (LevelObjectEntry53,
+ * object.h LevelObjectEntryCommon) and stepping by its size byte.  The rest of an entry is read by its object
+ * type's behaviour (the header's s16 at 0x1C, through the type -> header table 0x30): its init function's view
+ * of the entry (stage2.py's entry_tab.c, generated from the C: one character per byte, a digit where a field of
+ * that width starts).  Entries of behaviours with no such view keep only the common start (listed). */
+typedef struct {
+    short behaviour;
+    const char *layout;
+} PortEntryLayout;
+extern const PortEntryLayout port_entry_layouts[];
+
+static u32 asset_byte(u32 k, u32 off) {
+    return off < asset_len(k) ? host_opts.rom[asset_start(k) + off] : 0;
+}
+
+/* the behaviour of object type id (spawn_object's header, run_object_init_func's switch), -1 if none */
+static s32 obj_type_behaviour(u32 id) {
+    s32 h = (s16) (asset_byte(0x30, 2 * id) << 8 | asset_byte(0x30, 2 * id + 1));
+    u32 off;
+    if (2 * id + 2 > asset_len(0x30) || h < 0 || 4 * (u32) h + 4 > asset_len(0x2E)) return -1;
+    off = asset_be32(0x2E, 4 * (u32) h);
+    if (off + 0x1E > asset_len(0x2F)) return -1;
+    return (s16) (asset_byte(0x2F, off + 0x1C) << 8 | asset_byte(0x2F, off + 0x1D));
+}
+
+static void obj_map_one(Walk *w, u32 lo, u32 hi) {
+    u32 p, end, size, i, b;
+    s32 beh;
+    if (lo + 0x10 > hi) return;
+    f(w, lo, 4);
+    end = lo + 0x10 + w_be32(w, lo);
+    if (end > hi) end = hi;
+    for (p = lo + 0x10; p + 0xA <= end; p += size) {
+        size = w->be[p + 2];
+        if (size < 0xA) break;
+        leaves(w, p, "2 1 1 2 2 2");
+        beh = obj_type_behaviour(w_be16(w, p));
+        for (b = 0; beh >= 0 && port_entry_layouts[b].layout != NULL; b++) {
+            const char *s = port_entry_layouts[b].layout;
+            if (port_entry_layouts[b].behaviour != beh) continue;
+            for (i = 0; s[i] != '\0' && i < size; i++) /* (the common start is typed above) */
+                if (i >= 0xA && s[i] >= '1' && s[i] <= '8' && i + (u32) (s[i] - '0') <= size)
+                    f(w, p + i, (u32) (s[i] - '0'));
+            break;
+        }
+    }
+}
+static void s_obj_maps(Walk *w) {
+    table_records(w, 0x1C, obj_map_one);
+}
+
+/* 0x2B (offsets in 0x2A, read in pairs): the shared animations (3C470.c asset_cache_get, func_8003D21C,
+ * model_instance_anim_reset): a user count byte, a flags byte, s16 offset to the frames, 4 bytes not read, then
+ * bytes (the animation's header bytes at 8, the s8 frame data) */
+static void anim_one(Walk *w, u32 lo, u32 hi) {
+    if (lo + 8 > hi) return;
+    leaves(w, lo, "1 1 2");
+    arr(w, lo + 8, hi, 1);
+}
+static void s_anims(Walk *w) {
+    table_records(w, 0x2A, anim_one);
+}
+
+/* 0x3A: the fonts (707F0.c FontData, 0x10 each, m035 load): u8 x4, s32 glyph data offset, s16 glyph size,
+ * u16 format, the load commands pointer (set at load) */
+static void s_fonts(Walk *w) {
+    recs(w, 0, w->len, 0x10, "1111 4 2 2 4");
+}
+
+/* 0x3B: the glyph images of each font (707F0.c glyph_cache_get): from the font's data offset, glyphSize bytes
+ * per character code: a GlyphHeader (u16 width, u16 height, five bytes, 7 not read) then texels (bytes) */
+static void s_glyphs(Walk *w) {
+    u32 nf = asset_len(0x3A) / 0x10, i, j, ch, start, size, end;
+    for (i = 0; i < nf; i++) {
+        start = asset_be32(0x3A, 0x10 * i + 4);
+        size = asset_be32(0x3A, 0x10 * i + 8) >> 16;
+        if (size < 0x10 || start >= w->len) continue;
+        end = w->len;
+        for (j = 0; j < nf; j++) {
+            u32 s2 = asset_be32(0x3A, 0x10 * j + 4);
+            if (s2 > start && s2 < end) end = s2;
+        }
+        for (ch = 0; ch < 256 && start + (ch + 1) * size <= end; ch++) {
+            u32 g = start + ch * size;
+            leaves(w, g, "2 2 11111");
+            arr(w, g + 0x10, g + size, 1);
+        }
+    }
+}
+
+/* 0x3E: the troop body descriptions, 0x80 each (51AD0.c D_800A38E0; m003 M003Body and M003BodyPart, m154
+ * M154Kind): 16 bytes not read, f32 x5, s16 height, the bit-field bytes at 0x26 and 0x27 (m154 reads the word
+ * at 0x24 as an IDO bit-field: kept as s16 + bytes here, see the report), bytes, eight 8-byte body parts */
+static void s_bodies(Walk *w) {
+    u32 lo;
+    for (lo = 0; lo + 0x80 <= w->len; lo += 0x80) {
+        leaves(w, lo, "xxxxxxxxxxxxxxxx 4 4 4 4 4 2 1 1 111111 x 1 xxxx 111111111111");
+        arr(w, lo + 0x40, lo + 0x80, 1);
+    }
+}
+
+/* 0x45: the movie definitions, 0x10 each (m055 M055MovieDef: s16 width, height, frame count; u8 format, fps;
+ * s32 ROM offset, s32 frame size) */
+static void s_movies(Walk *w) {
+    recs(w, 0, w->len, 0x10, "2 2 2 1 1 4 4");
 }
 
 /* ---- the schema table ---------------------------------------------------- */
@@ -482,6 +715,8 @@ static const Schema g_schemas[] = {
     {0x03, s_words, NULL, "texture offsets (560B0.c gTextureAssetTable[0])"},
     {0x06, s_menu_text, NULL, "menu text per language (59060.c load_menu_text)"},
     {0x07, s_words, NULL, "menu text offsets per language (59060.c D_800A51AC)"},
+    {0x13, s_bytes, s_bytes, "screen images (58CC0.c screenimage_load: the size read bytewise, then RGBA16 texels)"},
+    {0x14, s_words, NULL, "screen image offsets, -1 ended (58CC0.c screenimage_load)"},
     {0x15, s_sprites, NULL, "sprites (560B0.c tex_load_sprite, SpriteAssetData)"},
     {0x16, s_words, NULL, "sprite offsets (560B0.c gSpriteOffsetTable)"},
     {0x18, s_misc, NULL, "misc assets (m034 gAssetsMiscSection: word arrays; item 5 bytes)"},
@@ -489,13 +724,22 @@ static const Schema g_schemas[] = {
     {0x1B, s_words, NULL, "weather offsets (5B700.c gWeatherAssetTable)"},
     {0x19, s_words, NULL, "misc offsets into 0x18, -1 ended (m034 func_m034_00000)"},
     {0x1C, s_words, NULL, "object map offsets (53C0.c objMapTable)"},
+    {0x1D, s_obj_maps, NULL, "object maps (53C0.c track_spawn_objects; each entry by its behaviour's view)"},
     {0x1E, s_words, NULL, "level header offsets (44350.c gTempAssetTable)"},
     {0x1F, s_level_headers, NULL, "level headers (44350.c LevelHeader and the other views)"},
     {0x22, s_words, NULL, "level name offsets (44350.c gTempAssetTable)"},
+    {0x23, s_bytes, NULL, "level names (44350.c: text)"},
     {0x24, s_words, NULL, "level model offsets (m024 sLevelModelTable)"},
     {0x25, NULL, s_level_model, "level models (m024 LevelModel, inflated)"},
     {0x26, s_words, NULL, "object model offsets (3C470.c D_800F6F10)"},
+    {0x27, NULL, s_object_model, "object models (3C470.c object_model_init and the other views, inflated)"},
+    {0x28, s_halves, NULL, "per model: u16 start of its animation IDs in 0x29, doubled (3C470.c func_8003CB04)"},
+    {0x29, s_halves, NULL, "the models' animation IDs, s16 (3C470.c func_8003CB04)"},
+    {0x2A, s_words, NULL, "animation offsets into 0x2B (3C470.c asset_cache_get)"},
+    {0x2B, s_anims, NULL, "animations (3C470.c asset_cache_get, func_8003D21C)"},
+    {0x2C, s_words, NULL, "model block offsets into 0x2D (3C470.c model_asset_block_load)"},
     {0x2E, s_words, NULL, "object header offsets, -1 ended (m034 D_800F2C74)"},
+    {0x2F, s_obj_headers, NULL, "object headers (53C0.c load_object_header and the other views)"},
     {0x30, s_halves, NULL, "object type -> header index, s16 (m034 D_800F2CF8)"},
     {0x33, s_words, NULL, "the audio asset's section offsets (m025 func_m025_00308)"},
     {0x34, s_audio, NULL, "audio: the two bank files, the sequence file, the music and sound tables (m025)"},
@@ -503,11 +747,16 @@ static const Schema g_schemas[] = {
     {0x36, s_particle_descs, NULL, "particle descriptors (5DA60.c GenDesc, LineSegDesc; m026)"},
     {0x37, s_words, NULL, "particle behaviour offsets into 0x38, -1 ended (m026 func_m026_002F8)"},
     {0x38, s_particle_behavs, NULL, "particle behaviours (5DA60.c ParticleBehaviour, GenBehaviour; m026)"},
+    {0x3A, s_fonts, NULL, "fonts (707F0.c FontData)"},
+    {0x3B, s_glyphs, NULL, "glyph images per font (707F0.c glyph_cache_get, GlyphHeader)"},
     {0x3C, s_halves, NULL, "particle textures and models, s16 ids, -1 ended (m026 func_m026_006E8)"},
     {0x3F, s_words, NULL, "explosion offsets into 0x40, -1 ended (m033 func_m033_00000)"},
     {0x40, s_explosions, NULL, "explosions (m033 M033Explosion; partly)"},
     {0x41, s_words, NULL, "sequence table offsets into 0x42 (76C20.c D_801045B4)"},
-    {0x42, s_sequences, NULL, "sequence tables (76C20.c; partly: the commands are not typed yet)"},
+    {0x3E, s_bodies, NULL, "troop body descriptions (51AD0.c D_800A38E0; m003 M003Body, m154 M154Kind)"},
+    {0x42, s_sequences, NULL, "sequence tables, paths and commands (76C20.c)"},
+    {0x45, s_movies, NULL, "movie definitions (84690.c D_80104E50; m055 M055MovieDef)"},
+    {0x46, s_bytes, NULL, "movie frames (m055: texels, loaded as textures)"},
 };
 #define NSCHEMAS (sizeof g_schemas / sizeof g_schemas[0])
 
@@ -522,16 +771,17 @@ static const Schema *schema_of(u32 k) {
 static u8 *g_maps[MAX_ASSETS];
 static u8 g_seen[MAX_ASSETS];
 
-static void report_map(u32 k, const u8 *map, u32 len, u32 conflicts, const char *when) {
+static void report_map(const Walk *w, const char *when) {
     u32 i, untyped = 0, first = 0xFFFFFFFFu;
-    for (i = 0; i < len; i++)
-        if (map[i] == 0) {
+    for (i = 0; i < w->len; i++)
+        if (w->map[i] == 0) {
             if (first == 0xFFFFFFFFu) first = i;
             untyped++;
         }
-    if (untyped || conflicts)
-        host_log("asset: 0x%02X %s: %u of %u bytes untyped (first at +0x%X), %u conflicts\n", (unsigned) k, when,
-                 (unsigned) untyped, (unsigned) len, (unsigned) first, (unsigned) conflicts);
+    if (untyped || w->conflicts)
+        host_log("asset: 0x%02X %s: %u of %u bytes untyped (first at +0x%X), %u conflicts (first at +0x%X)\n",
+                 (unsigned) w->index, when, (unsigned) untyped, (unsigned) w->len, (unsigned) first,
+                 (unsigned) w->conflicts, (unsigned) (w->conflicts ? w->first_conflict : 0));
 }
 
 /* the raw map of asset k (built on first use) */
@@ -555,8 +805,9 @@ static const u8 *raw_map(u32 k) {
     w.index = k;
     w.item = 0;
     w.conflicts = 0;
+    w.first_conflict = 0;
     s->raw(&w);
-    report_map(k, w.map, w.len, w.conflicts, "raw");
+    report_map(&w, "raw");
     g_maps[k] = w.map;
     return w.map;
 }
@@ -636,12 +887,13 @@ u8 *gzip_inflate(u8 *compressedInput, u8 *decompressedOutput) {
         w.index = (u32) k;
         w.item = rom - asset_start((u32) k);
         w.conflicts = 0;
+        w.first_conflict = 0;
         s->inflated(&w);
         for (i = 0; i < len; i++) {
             u32 wd = w.map[i];
             if (wd >= 2 && wd <= 8 && i + wd <= len) swap_bytes(decompressedOutput + i, wd);
         }
-        if (first) report_map((u32) k, w.map, len, w.conflicts, "inflated");
+        if (first) report_map(&w, "inflated");
         host_free(w.map);
         host_free(copy);
     }

@@ -55,6 +55,7 @@ OSThread *plat_running(void);
 const char *plat_thread_name(OSThread *t);
 
 void plat_vi_retrace(void);       /* os_hw.c */
+void plat_report_cic(void);       /* os_hw.c: the CIC answer and the game's two checks */
 void plat_timer_fire(void);       /* os_thread.c */
 
 typedef struct {

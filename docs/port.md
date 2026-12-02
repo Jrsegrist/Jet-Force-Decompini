@@ -52,11 +52,13 @@ would:
 What the game expects back from the CIC-6105 challenge, from its C: module 45 copies the 16 bytes
 at PIF RAM 0x30 into `D_800FD7A8`; module 16 compares its halfword at +4 with 0xDB4F, and 2BAA0.c
 (`func_80037550`) its halfword at +0xC with 0xE773 (big-endian halfwords: bytes DB 4F and E7 73).
-The port's PIF model does not answer the challenge yet: the N64brew wiki's pages on the PIF and
-the CIC describe the command (15 challenge bytes in, 15 response bytes back at 0x30) but not the
-algorithm, so it can't be written from published documentation alone (Round 82). Those two
-compares also read bytes as halfwords, so on a little-endian host they need a byte-order-neutral
-spelling as well, whatever answers the challenge.
+The published documentation describes the command but not the CIC's algorithm (Round 82), so by the
+user's decision (Round 83) the port's PIF model answers with exactly the bytes those two checks read:
+DB 4F at 0x34 and E7 73 at 0x3C of PIF RAM, the other response bytes zero (unknown, and never checked
+by the game). No CIC algorithm is implemented. The PIF clears only the status byte 0x3F after a
+command. Those two compares read the bytes as halfwords, so on a little-endian host they need a
+byte-order-neutral spelling as well (src/ fixes in Round 83); the run's report evaluates both checks
+byte by byte.
 
 One boot step does change code in RAM: `code_patch_addiu_666` (45750.c, from `init_game`) rewrites
 an `addiu rt, zero, 0x666` in each of the allocator functions in memory.c (the table at
@@ -98,7 +100,15 @@ read.
    arrive in host byte order by type (the sound banks included: the audio manager runs, its tasks
    dropped). The start-up module finishes and the main loop sends its graphics tasks (the first at
    retrace 40); the boot then goes on into the first level load (the level header and model,
-   textures, sprites). Assets no schema covers yet are listed by the run.
+   textures, sprites). Assets no schema covers yet are listed by the run. **Stage 2c** adds the
+   object system's assets (object maps, whose entries take each behaviour's view of its entry from
+   its init function's C; object headers; object models; animations; the sequence commands), the
+   fonts and glyphs, screen images, movies, the troop body descriptions and the music sequences'
+   headers, the CIC answer, and keeps each of main's module call sites a separate host call. The
+   first level (the intro) loads fully and its objects spawn; the main loop then stops at its first
+   frame in `func_8001448C` (12D50.c), which is still assembly (its .rodata string holds a
+   ROM-only name). With that one function stubbed (`--stubs`, a survey only) the run goes on for
+   3600 retraces: the intro's frames, then the next level (the title menu) loads at retrace 1003.
 3. The MSVC CMake build, RT64 with the game's graphics microcode, window and input.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
