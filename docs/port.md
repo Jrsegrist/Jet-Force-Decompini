@@ -76,7 +76,17 @@ read.
    import table (output stays local).
 2. The platform layer (threads, virtual clock, PI from the ROM, SI, VI, audio and graphics tasks),
    main's data image from the ROM, byte order by type, the module system: headless to the title
-   screen, compared with an emulator.
+   screen, compared with an emulator. **Stage 2a** (`port/tools/stage2.py --run`, see
+   [port/README.md](../port/README.md)): a 32-bit headless build (N64 layout, so main's data image
+   needs only its byte order) with Blast Corps' platform layer adapted, main's data image loaded
+   from the user's ROM with byte order from the original code's access widths, the boot checks fed
+   N64 values, and the module trap and loader bookkeeping of option A. The boot runs through
+   `osInitialize`, the thread start-up, the scheduler, `init_game` (memory, video, PI, graphics
+   set-up, the module tables), the first module install (36, the start-up module), the controller
+   wait and the CIC check module, and into the game systems' set-up, where it stops on asset data
+   still in the ROM's byte order (the particle descriptors, asset 0x36). Next: byte order by type
+   for the assets (schemas, as Blast Corps' load layer has), then the sound banks; the main loop's
+   first graphics task comes after the rest of the start-up module.
 3. The MSVC CMake build, RT64 with the game's graphics microcode, window and input.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
