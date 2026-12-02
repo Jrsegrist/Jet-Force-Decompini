@@ -19,6 +19,11 @@ allocation where the ROM's register is not the head of the ROM's own modelled qu
   no temp        ours takes a temporary; the ROM has the value in a register that is not one (a uopt
                  register, or as1 forwarded it): the ROM's queue is one step behind from here.
   ROM only       the ROM takes a temporary where ours has none (or has a uopt register).
+  held           ours takes a new temporary for a value; the ROM takes none: its register there is one it
+                 took for an earlier temporary of ours and has used ever since (the ROM's own life of the
+                 register runs from that word to this one). One value kept in a temporary across
+                 statements. (Before this reading existed it showed as "ROM skips N (order)".) A skipped
+                 register that the ROM still holds in the same way is flagged on the "ROM skips" line.
 Because the ROM replay follows the ROM's own queue, a shift is reported once, where it starts, not at
 every later instruction: each divergence is one thing to fix in the C, and the row count of ccs_side.py
 is no guide while several are open (fixing one can raise it). Read the first divergence first: later
@@ -40,6 +45,13 @@ mnemonic, fixed registers and stack offsets as well as can be done, and divergen
 that have no partner mean little. `--trace L700:L716` selects the instructions of those C lines (cc -S
 is not in line order); `--trace 150:180` is a cc -S index range.
 
+`--slots` adds the spill slots: every stay of a value in an $sp slot (one store and the loads of it), ours
+beside the ROM's stay in the paired word, with the instruction that set the stored register, the number
+of loads and the C line; then the slots by offset with the number of stays on each side. A value the ROM
+keeps one word higher or lower (a temporary word more or fewer above it) shows as a `*` row, and the
+by-offset table shows which side has the extra word. Stays follow code order, not control flow. With
+`--brief` only the stays that differ are listed.
+
 What the kinds have meant so far (the C that fixed them):
   hidden 1-2     a no-op conversion the original had (an `(s16)` cast on a narrower store), a value
                  reloaded or computed at another place, an empty-if block split (m003 04D08)
@@ -51,12 +63,15 @@ What the kinds have meant so far (the C that fixed them):
                  global twice so that uopt gave it a register (an empty if on it stands in for that)
   one temp fewer, shown as two "order" lines at a bit-field store: `f++` / `f--` masks once where
                  `f = f + 1` masks twice; a field read with lbu is a u8 bit-field
+  held           a value read once and used in two statements (func_80039FCC's tail: the ROM loads `best`
+                 once for `hit = best->hit` and a later store of it; no C found for that one yet)
 
 examples:
   .venv/bin/python3 tools/treg_queue.py func_m003_10600 --nm
   .venv/bin/python3 tools/treg_queue.py func_8005D93C --nm --all
   .venv/bin/python3 tools/treg_queue.py func_m003_01EB8 --nm --fp --trace L1312:L1333
   .venv/bin/python3 tools/treg_queue.py func_m003_10600 --nm --file build/match/try/m003.c --brief
+  .venv/bin/python3 tools/treg_queue.py func_8002CF6C --nm --brief --slots
 Options --file/--asm/--module/--nm are ccs_side.py's. Scratch output: build/match/ccs_side-TAG/.
 """
 import argparse
@@ -77,6 +92,9 @@ INPLACE = {"addu", "add", "subu", "sub", "and", "or", "xor", "nor", "sll", "srl"
            "add.s", "sub.s", "mul.s", "div.s", "add.d", "sub.d", "mul.d", "div.d"}
 SCRATCH = re.compile(r"(trunc|round|ceil|floor)\.w\.[sd]")
 FIXED = {"r0", "r29", "r30", "r31"} | {"r%d" % k for k in range(16, 24)}
+SAVED = {"r%d" % k for k in list(range(16, 24)) + [30, 31]} | {"f%d" % k for k in range(20, 32)}
+RESULT = {"r2", "r3", "f0", "f1", "f2", "f3"}
+ENTRY = {"r4", "r5", "r6", "r7", "f12", "f13", "f14", "f15"}
 
 
 class Temp:
@@ -87,6 +105,7 @@ class Temp:
         self.rom = None  # the ROM's register for it, when a paired word shows it
         self.rom_only = self.inferred = False
         self.rom_at = None
+        self.rom_words = []  # the ROM words that show it
 
     @property
     def end(self):
@@ -212,8 +231,9 @@ def rotate(st, ahead):
     st.q = [r for r in st.q if r not in ahead] + [r for r in ahead if r in st.q]
 
 
-def replay(ev, pool, given, look=8):
-    """[(event, kind, register, queue before, position, reading, {register: freed at})], allocations only"""
+def replay(ev, pool, given, look=8, held=None):
+    """[(event, kind, register, queue before, position, reading, {register: freed at})], allocations only.
+    HELD(temp) is true where the ROM's register for it is one the ROM never freed (reading "held")."""
     st = State(pool)
     out, snaps, forced = [], [], {}
     for e in ev:
@@ -243,9 +263,10 @@ def replay(ev, pool, given, look=8):
         if res is None:
             continue
         kind, reg, before, pos = res
+        kept = bool(held and kind == "off" and pos > 0 and held(e[2]))
         if kind == "pred":
             snaps.append(snap)
-        elif kind == "off" and pos != 0 and id(e[2]) not in forced and snaps:
+        elif kind == "off" and pos != 0 and not kept and id(e[2]) not in forced and snaps:
             again = retry(k - 1)
             if again:
                 ev[again[0]][2].inferred = True
@@ -255,8 +276,8 @@ def replay(ev, pool, given, look=8):
                 continue
         if kind in ("ok", "off"):
             snaps = []
-        reading = ""
-        if kind in ("off", "romonly") and pos > 0:
+        reading = "held" if kept else ""
+        if kind in ("off", "romonly") and pos > 0 and not kept:
             scores = []
             for hyp in ("order", "hidden"):
                 s2 = st.copy()
@@ -311,6 +332,113 @@ def fit(temps, full, cross, rev, af):
     return pool, res
 
 
+def stays(seq):
+    """the stays of values in $sp slots, in code order (not by control flow): [[offset, index of the store
+    (None: a slot read with no store before it), [indexes of the loads]]], and {offset: index} of the slots
+    whose address is taken. The slots of the saved registers are left out."""
+    saved, written, left = set(), set(), None
+    for x in seq:
+        if x.sp_off is not None and x.sp_kind == "store" and x.regs[0] in SAVED and x.regs[0] not in written:
+            saved.add(x.sp_off)
+        if x.dest():
+            written.add(x.dest())
+        if left is not None:
+            break  # (the delay slot of the first branch or call may still hold a prologue store)
+        if x.is_branch or x.is_jump:
+            left = 1
+    cur, out, addr = {}, [], {}
+    for i, x in enumerate(seq):
+        if x.sp_off is None or x.sp_off in saved:
+            continue
+        if x.sp_kind == "addr":
+            addr.setdefault(x.sp_off, i)
+        elif x.sp_kind == "store":
+            cur[x.sp_off] = [x.sp_off, i, []]
+            out.append(cur[x.sp_off])
+        elif x.sp_off in cur:
+            cur[x.sp_off][2].append(i)
+        elif x.mn in ("lb", "lbu", "lh", "lhu") and x.sp_off & ~3 in cur:
+            cur[x.sp_off & ~3][2].append(i)  # the low byte or half of a stored word
+        else:
+            cur[x.sp_off] = [x.sp_off, None, [i]]
+            out.append(cur[x.sp_off])
+    return out, addr
+
+
+def kept_value(seq, i):
+    """what the store at index I puts in its slot: the instruction that set the stored register"""
+    reg = seq[i].regs[0]
+    if reg == "r0":
+        return "0"
+    for p in range(i - 1, max(-1, i - 80), -1):
+        x = seq[p]
+        if x.is_call and p + 1 < i and reg in RESULT:
+            return "result of " + " ".join(x.text().split())
+        if x.dest() == reg:
+            return " ".join(x.text().split())
+    return S.rname(reg) + (" as on entry" if reg in ENTRY else " (set far above)")
+
+
+def print_slots(oins, rins, o2r, line_of, brief):
+    """the --slots listing: every stay of a value in an $sp slot, ours beside the ROM's (BRIEF: only the
+    stays that differ)"""
+    (ost, oaddr), (rst, raddr) = stays(oins), stays(rins)
+    ofr, rfr = S.frame_of(oins), S.frame_of(rins)
+
+    def key(s):
+        return s[1] if s[1] is not None else s[2][0]
+
+    def value(seq, s):
+        return kept_value(seq, s[1]) if s[1] is not None else "(no store: the caller's, or through &)"
+
+    def span(seq, s):
+        return ("%d" % len(s[2])) + (", to +%03X" % seq[s[2][-1]].off if s[2] else "")
+
+    rkey = {key(s): s for s in rst}
+    print("-- spill slots (frame: ours 0x%X, ROM 0x%X). One row per stay: a store to an $sp slot and the loads of "
+          "it, in code order (not by control flow); the saved registers are left out. * = the ROM keeps that "
+          "value in another slot; + = a stay only the ROM has; - = only ours%s" % (
+              ofr, rfr, " (--brief: only those rows)" if brief else ""))
+    print("     %-6s %-6s %-5s %-38s %-26s %s" % ("ours", "ROM", "at", "value: what set the stored register",
+                                                  "loads ours | ROM", "C line"))
+    seen, ours_at, lines = set(), {}, {}
+    for s in ost:
+        r = rkey.get(o2r.get(key(s)))
+        if r is not None and id(r) in seen:
+            r = None
+        v = value(oins, s)
+        where = line_of(oins[key(s)])
+        if where and where.split(":")[0] not in lines.setdefault(s[0], []):
+            lines[s[0]].append(where.split(":")[0])
+        if r is not None:
+            seen.add(id(r))
+            rv = value(rins, r)
+            if rv != v:
+                v += "  (ROM: %s)" % rv
+            if r[0] != s[0] and s[0] not in ours_at.setdefault(r[0], []):
+                ours_at[r[0]].append(s[0])
+        if brief and r is not None and r[0] == s[0]:
+            continue
+        print("   %s 0x%-4X %-6s +%03X  %-38s %-26s %s" % (
+            "-" if r is None else ("*" if r[0] != s[0] else " "), s[0], "0x%X" % r[0] if r is not None else "",
+            oins[key(s)].off, v, span(oins, s) + (" | " + span(rins, r) if r is not None else ""), where))
+    for r in rst:
+        if id(r) not in seen:
+            print("   + %-6s 0x%-4X +%03X  %-38s %-26s (the ROM's offset)" % (
+                "", r[0], rins[key(r)].off, value(rins, r), "| " + span(rins, r)))
+    print("   slots by offset: stays ours / ROM, the C lines of ours")
+    for off in sorted({s[0] for s in ost + rst} | set(oaddr) | set(raddr), reverse=True):
+        no, nr = (sum(1 for s in st if s[0] == off) for st in (ost, rst))
+        notes = [n for n, c in (("address taken in ours", off in oaddr), ("address taken in the ROM", off in raddr),
+                                ("a parameter's home or stack argument", off >= max(ofr, rfr)),
+                                ("ROM only", not no and off not in oaddr), ("ours only", not nr and off not in raddr),
+                                ("ours keeps these at %s" % ", ".join("0x%X" % x for x in ours_at.get(off, [])),
+                                 off in ours_at)) if c]
+        got = lines.get(off, [])
+        print("   %s 0x%-4X %2d / %-2d  %s" % ("*" if (no == 0) != (nr == 0) or off in ours_at else " ", off, no, nr,
+                                             "; ".join(notes + [" ".join(got[:8] + ["..."] * (len(got) > 8))] * bool(got))))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], epilog=__doc__.split("\n\n", 1)[1],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -326,6 +454,8 @@ def main():
     ap.add_argument("--context", type=int, default=6, help="cc -S instructions shown each side of a divergence")
     ap.add_argument("--trace", metavar="A:B", help="also print every event with both queues for cc -S indexes A "
                     "to B, or for the instructions of C lines A to B (with L: L6400:L6500)")
+    ap.add_argument("--slots", action="store_true", help="also list the $sp slots each side spills to, with the "
+                    "value kept there at each stay")
     ap.add_argument("--tag", default="treg", help="ccs_side's scratch directory tag")
     args = ap.parse_args()
 
@@ -416,6 +546,7 @@ def main():
         if cand:
             t.rom = cand[0][1]
             claimed |= {c for c in cand if c[1] == t.rom}
+            t.rom_words = sorted(c[0] for c in cand if c[1] == t.rom)
 
     # our side: the model's two free-order choices and uopt's registers, settled on our own code
     ccut = sorted({c.idx for c in cins if c.labels} | {c.idx + 1 for c in cins if c.is_br()})
@@ -473,11 +604,26 @@ def main():
         t.rom, t.rom_only, t.rom_at = rt.reg, True, rt.start
         extra.append(t)
 
+    def kept_life(reg, ri, before):
+        """(our earlier temporary, the ROM's life of REG) when the ROM took REG before its word RI, for an
+        earlier temporary of ours that began before cc -S index BEFORE, and still uses it at RI or later"""
+        for rt in rlives:
+            if rt.reg == reg and rt.start < ri <= rt.end:
+                for t0 in temps:
+                    if t0.rom == reg and t0.start < before and any(rt.start <= w < ri for w in t0.rom_words):
+                        return t0, rt
+        return None
+
+    def held_of(t):
+        """a value the ROM holds in one temporary where ours takes a second one for it"""
+        return kept_life(t.rom, t.rom_words[0], t.start) if t.rom_words and not t.rom_only else None
+
     for t in temps:
         t.rom_only = t.reg not in opool
     rom = replay(events([t for t in temps + extra if t.reg in opool or t.rom in rpool], rev, af), rpool,
-                 lambda t: t.rom if t.rom or t.reg in opool else "-")
+                 lambda t: t.rom if t.rom or t.reg in opool else "-", held=held_of)
     div = [x for x in rom if x[1] in ("off", "none", "romonly")]
+    nheld = sum(1 for x in div if x[5] == "held")
 
     def nm(regs):
         return " ".join(S.rname(x) for x in regs) or "(empty)"
@@ -516,8 +662,8 @@ def main():
         len(ours), off, "after" if af else "before", "right to left" if rev else "left to right"))
     print("   ROM replay: %d allocations seen in the ROM, %d predicted (invisible), %d divergences (%s)" % (
         sum(1 for x in rom if x[1] in ("ok", "off")), sum(1 for x in rom if x[1] == "pred"), len(div),
-        ", ".join("%d %s" % (sum(1 for x in div if x[1] == k), n) for k, n in
-                  (("off", "ROM skips"), ("none", "no temp"), ("romonly", "ROM only")))))
+        ", ".join("%d %s" % (sum(1 for x in div if x[1] == k) - (nheld if k == "off" else 0), n) for k, n in
+                  (("off", "ROM skips"), ("none", "no temp"), ("romonly", "ROM only"))) + ", %d held" % nheld))
     if not div and not (words and "MATCH" in words.group(0)):
         print("   the %s temporaries follow the ROM's queue: what still differs is not a temporary (uopt's "
               "registers, scheduling%s)" % ("float" if args.fp else "integer", "" if args.fp else "; try --fp"))
@@ -542,10 +688,21 @@ def main():
                 if t.rom_at is not None else "the uopt register " + S.rname(t.reg))
         elif pos < 0:
             what = "the ROM takes %s, which the model still holds (a value live across this point?)" % S.rname(reg)
+        elif reading == "held":
+            t0, rt = held_of(t)
+            what = "held: ours takes %s; the ROM takes nothing, it still has the value in %s from cc -S %d (L%s)" % (
+                S.rname(t.reg), S.rname(reg), t0.start, cins[t0.start].line)
         else:
             what = "ROM skips %d (%s): ours takes %s, the ROM %s, %s in its queue" % (
                 pos, reading, S.rname(t.reg), S.rname(reg), ("%d places down" % pos) if pos > 1 else "second")
         flag = "  [ours is off the model here too]" if mine and mine[1] == "off" else ""
+        ri = t.rom_words[0] if t.rom_words else t.rom_at
+        still = []  # skipped registers the ROM has not freed: the model's queue is wrong about them
+        if kind in ("off", "romonly") and pos > 0 and reading != "held" and ri is not None:
+            still = [(rg, k) for rg, k in ((rg, kept_life(rg, ri, i)) for rg in before[:pos]) if k and k[0].end < i]
+            for rg, (t0, rt) in still:
+                flag += "  [the ROM still holds %s from cc -S %d (L%s): a held value, not a skipped temporary]" % (
+                    S.rname(rg), t0.start, cins[t0.start].line)
         if t.inferred:
             flag += "  [invisible in the ROM: the next visible allocation fits only if this one took %s]" % S.rname(reg)
         if (n > 1 and not args.all) or args.brief:
@@ -560,7 +717,19 @@ def main():
             j = lastok[0][1]
             print("   last agreeing allocation: %s at cc -S %d (L%s) %s" % (
                 S.rname(lastok[2]), j, cins[j].line, " ".join(cins[j].text().split())))
-        if kind == "off" and pos > 0:
+        if reading == "held":
+            t0, rt = held_of(t)
+            print("   ROM:  %s taken at +0x%03X (%s), used until +0x%03X (%s)" % (
+                S.rname(reg), rins[rt.start].off, " ".join(rins[rt.start].text().split()), rins[rt.end].off,
+                " ".join(rins[rt.end].text().split())))
+            print("   ours: %s taken at cc -S %d (L%s) %s, freed after cc -S %d (L%s); then %s here for the same "
+                  "value" % (S.rname(t0.reg), t0.start, cins[t0.start].line, " ".join(cins[t0.start].text().split()),
+                             t0.end, cins[t0.end].line, S.rname(t.reg)))
+            print("   reading: the original kept one value in a temporary from line %s to line %s: evaluated once "
+                  "and used in both places, where ours loads or computes it twice. (If the next allocation "
+                  "then reads \"skips 1 (hidden)\", ugen did take a temporary and as1 forwarded the reload.)" % (
+                      cins[t0.start].line, ci.line))
+        elif kind == "off" and pos > 0:
             for rg in before[:pos + 1]:
                 j = freed.get(rg)
                 print("   ROM model: %s was freed after %s" % (S.rname(rg), (
@@ -604,6 +773,12 @@ def main():
                 elif t.end == j:
                     print("          free  %-3s | ROM %s" % (S.rname(t.reg) if mo else "-",
                                                              S.rname(t.rom) if t.rom else "(predicted)"))
+
+    if args.slots:
+        def line_of(o):
+            n = o.ccs.ci.line if o.ccs is not None else None
+            return "L%s: %s" % (n, cline(n)[:60]) if n else ""
+        print_slots(oins, rins, o2r, line_of, args.brief)
 
 
 if __name__ == "__main__":

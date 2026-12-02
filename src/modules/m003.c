@@ -1279,26 +1279,21 @@ extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */
 extern s32 anim_path_free_slot(void);                   /* a free D_801045B0 slot, or -1 */
 extern M003AnimPath *anim_path_for_obj(Object *obj);  /* the path an object is on */
 extern void anim_path_spawn_object(u8 index);
-s32 func_m003_061FC(void);
+static s32 func_m003_061FC(void);
 
-#ifdef NON_MATCHING
 /*
  * A troop with no path group takes a free one: a new path of its own, four nodes long (in sGroupPaths), copied
  * from the leader's path and looping, whose object becomes the leader.
- * NON_MATCHING: ROM length and frame, 52 aligned diffs. The ROM computes the group's g * 4 in a t-register
- * (t6, first), multiplies that by the node size for the nodes address and copies it into g's s6; with
- * `&sGroupPaths[g * 4]` ours kept the g * 4 in a1 (88 diffs). `sGroupPaths + g * 4` stops that (IDO folds the
- * address to g * 176 instead), which leaves the t-registers of the copy loop right; what is left is the address
- * set-up, the s-register order (ROM: nodes s4, the 3 s5, g s6) and one temp word above the (u8) index's spill
- * (0x40 here, 0x44 in the ROM). `g *= 4` first gives the ROM's t6 shape but 8 bytes more frame.
+ * (Matched in round 76. There is no variable for the group's first node: the frame has seven named locals, the
+ * `i--` copy's word and the (u8) index. The first node's address is written out where it is needed, the walking
+ * node is set from it before the path's fields are copied, and g is the group's first node index from the start.)
  */
 static void func_m003_01EB8(void) {
     s32 index;
     M003AnimPath *src;
     M003AnimPath *path;
-    M003PathNode *nodes;
-    M003PathNode *node;
     s32 g;
+    M003PathNode *node;
     M003PathNode *from;
     s32 i;
 
@@ -1310,7 +1305,8 @@ static void func_m003_01EB8(void) {
         src = anim_path_for_obj(sHomeData->leader);
         if (src != NULL) {
             path = D_801045B0[index];
-            g = sHomeData->group;
+            g = sHomeData->group * 4;
+            node = &sGroupPaths[g];
             path->unk0 = src->unk0;
             path->unk1 = src->unk1;
             path->unk2 = 0x53;
@@ -1321,15 +1317,12 @@ static void func_m003_01EB8(void) {
             path->unkC = src->unkC;
             path->unk10 = src->unk10;
             path->unk14 = src->unk14;
-            nodes = sGroupPaths + g * 4;
-            g *= 4;
-            path->numNodes = 4;
-            path->flags = 0x80;
-            path->curNode = nodes;
-            path->nodes = nodes;
             path->unk15 = src->unk15;
+            path->flags = 0x80;
+            path->numNodes = 4;
+            path->curNode = node;
+            path->nodes = node;
             path->unk1C = 0.0f;
-            node = nodes;
             anim_path_spawn_object(index);
             from = src->curNode;
             i = 3;
@@ -1348,7 +1341,7 @@ static void func_m003_01EB8(void) {
                 node->unk18[2] = from->unk18[2];
                 node->junction = from->junction;
                 node->unk20 = from->unk20;
-                node->prev = (i == 3) ? &nodes[3] : node - 1;
+                node->prev = (i == 3) ? &sGroupPaths[g + 3] : node - 1;
                 if (i == 0) {
                     node->next = &sGroupPaths[g];
                 } else {
@@ -1360,18 +1353,12 @@ static void func_m003_01EB8(void) {
             path->obj->trans.flags |= 0x400;
             sGroupNodes[sHomeData->group] = from;
             anim_path_enable_run(index);
-            if (g) {} /* g is always set here: no code, it only moves g down the s-registers */
             sHomeData->leader = path->obj;
             sHomeData->unk79 = 1;
             path->curNode = path->nodes->next;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m003", func_m003_01EB8);
-extern void rl_m003_01EB8(void);
-#define func_m003_01EB8 rl_m003_01EB8
-#endif
 
 /*
  * A troop on a path group follows the group's path: when the path's current node has moved on from the one
@@ -2984,7 +2971,7 @@ centre:
  * The first path group no troop home uses, or -1. (The search starts from the count left by the loop,
  * -1, as the original does.) Called from 01EB8.
  */
-s32 func_m003_061FC(void) {
+static s32 func_m003_061FC(void) {
     s32 count;
     Object **homes;
     s32 used;
@@ -5901,10 +5888,13 @@ extern void func_m141_00280(Object *obj, s16 **cmd);
 /*
  * The member's joint commands for this frame: its turn shared out over the body's turn joints, its aiming
  * joints turned towards its shooter (or back to rest), and its lost parts' joints. Returns the list.
- * NON_MATCHING (first body, round 54): 1379/1384 words, frame 160 (ROM 152). Every declared local's slot is
- * the ROM's + 8; the ROM has 3 words fewer between the s16s and the temp of `turn * w0`. The ROM computes
- * w1/w2 before `if (flag)` (ours sinks them to their uses), and in case 0x21 keeps sMember in v0 from the
- * rate. The turn joints' `* 6U` is unsigned in the ROM (multu by a register 6); the aim joints' isn't.
+ * NON_MATCHING: ROM length and frame (1384 words, 152), 970 aligned rows (round 76; the first body of round 54
+ * was 1379 words at frame 160). The frame came from two places: each `speed += func_m003_079D8(...)` held a
+ * temp word (the step is now carried in dy, unused otherwise), and the lost part's joint index was a ninth
+ * register local (now `part *= 6`). Left: the ROM computes w1/w2 before `if (flag)` (ours sinks them to their
+ * uses), computes the aim blocks' `turn * w0` before the sqrt call into its one temp word, and in case 0x21
+ * keeps sMember in v0 from the rate; uopt takes t4/t5 in ours (only t0-t3 in the ROM). The turn joints'
+ * `* 6U` is unsigned in the ROM (multu by a register 6); the aim joints' isn't.
  */
 s16 *func_m003_0EB40(Object *obj) {
     u32 a;
@@ -5935,7 +5925,6 @@ s16 *func_m003_0EB40(Object *obj) {
     s16 lo;
     s32 d;
     s32 part;
-    s32 n;
 
     cmd = sCmdList;
     sObj = obj;
@@ -6032,8 +6021,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (yaw < lo) {
                 yaw = lo;
             }
-            sMember->aim0YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, yaw),
-                                                     sMember->aim0YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, yaw), sMember->aim0YawSpeed, rate);
+            sMember->aim0YawSpeed += dy;
             sMember->aim0Yaw += sMember->aim0YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
@@ -6048,8 +6037,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (pitch < -0x1000) {
                 pitch = -0x1000;
             }
-            sMember->aim0PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, pitch),
-                                                       sMember->aim0PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, pitch), sMember->aim0PitchSpeed, rate);
+            sMember->aim0PitchSpeed += dy;
             sMember->aim0Pitch += sMember->aim0PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6;
             *cmd++ = sMember->aim0Pitch;
@@ -6075,8 +6064,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (yaw < lo) {
                 yaw = lo;
             }
-            sMember->aim1YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, yaw),
-                                                     sMember->aim1YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, yaw), sMember->aim1YawSpeed, rate);
+            sMember->aim1YawSpeed += dy;
             sMember->aim1Yaw += sMember->aim1YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
@@ -6091,8 +6080,8 @@ s16 *func_m003_0EB40(Object *obj) {
             if (pitch < -0x1000) {
                 pitch = -0x1000;
             }
-            sMember->aim1PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, pitch),
-                                                       sMember->aim1PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, pitch), sMember->aim1PitchSpeed, rate);
+            sMember->aim1PitchSpeed += dy;
             sMember->aim1Pitch += sMember->aim1PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6;
             *cmd++ = sMember->aim1Pitch;
@@ -6100,25 +6089,25 @@ s16 *func_m003_0EB40(Object *obj) {
     } else {
         /* back to rest (the second pair writes the yaw twice, as the original does) */
         if (sBody->aim0Joint != 0) {
-            sMember->aim0YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, 0),
-                                                     sMember->aim0YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Yaw, 0), sMember->aim0YawSpeed, rate);
+            sMember->aim0YawSpeed += dy;
             sMember->aim0Yaw += sMember->aim0YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
-            sMember->aim0PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, 0),
-                                                       sMember->aim0PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim0Pitch, 0), sMember->aim0PitchSpeed, rate);
+            sMember->aim0PitchSpeed += dy;
             sMember->aim0Pitch += sMember->aim0PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim0Joint * 6 + 2;
             *cmd++ = sMember->aim0Yaw;
         }
         if (sBody->aim1Joint != 0) {
-            sMember->aim1YawSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, 0),
-                                                     sMember->aim1YawSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Yaw, 0), sMember->aim1YawSpeed, rate);
+            sMember->aim1YawSpeed += dy;
             sMember->aim1Yaw += sMember->aim1YawSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
-            sMember->aim1PitchSpeed += func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, 0),
-                                                       sMember->aim1PitchSpeed, rate);
+            dy = func_m003_079D8((s16) func_80049D80(sMember->aim1Pitch, 0), sMember->aim1PitchSpeed, rate);
+            sMember->aim1PitchSpeed += dy;
             sMember->aim1Pitch += sMember->aim1PitchSpeed * D_800FE9F8 * 0.5f;
             *cmd++ = sBody->aim1Joint * 6 + 2;
             *cmd++ = sMember->aim1Yaw;
@@ -6135,12 +6124,12 @@ s16 *func_m003_0EB40(Object *obj) {
                     }
                 }
                 if (part != -1) {
-                    n = part * 6;
-                    *cmd++ = n | 0x4000;
+                    part *= 6;
+                    *cmd++ = part | 0x4000;
                     *cmd++ = 0x20;
-                    *cmd++ = (n + 2) | 0x4000;
+                    *cmd++ = (part + 2) | 0x4000;
                     *cmd++ = 0x20;
-                    *cmd++ = (n + 4) | 0x4000;
+                    *cmd++ = (part + 4) | 0x4000;
                     *cmd++ = 0x20;
                 }
             }
