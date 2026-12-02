@@ -1049,9 +1049,9 @@ void func_80041DC0(void *dList); // the same as mtx_pop
  * Render a menu item: an object, a sprite or a model, by the top bits of its type (textures are not drawn here).
  * JFG: the item's transform is copied first; pipe syncs around the colour changes; models are drawn here.
  * DKR: menu_element_render
- * NON_MATCHING: 207 words (from 276, the sprite read before the frame copy); the frame differs. Reading the type
- * table pointer through `*(s16 **) ((u32) &D_800A51D0)` for `type` keeps its address in a register as the ROM
- * does (aligned distance 277 -> 89).
+ * NON_MATCHING: 276/275 words, ROM frame and slots, 24 aligned rows: the object is held in a3 (ROM t0, copied to
+ * a3 for render_object), which also changes how as1 schedules the prologue. The type table is read as DKR does at
+ * each test (its pointer then stays in a register), and the frame is copied before the sprite is read.
  */
 void func_8005A0D0(s32 item) {
     MenuDrawObject *object;
@@ -1059,7 +1059,6 @@ void func_8005A0D0(s32 item) {
     MenuDrawModel *model;
     MenuDrawTrans trans;
     MenuItem *entry;
-    s16 type;
 
     entry = (MenuItem *) ((u32) D_800FF780 + (item << 5));
     object = (MenuDrawObject *) D_800FF3F8[entry->unk6];
@@ -1072,8 +1071,7 @@ void func_8005A0D0(s32 item) {
             trans.y = entry->y;
             trans.z = entry->z;
             trans.scale = entry->scale;
-            type = (*(s16 **) ((u32) &D_800A51D0))[entry->unk6];
-            if (type & 0x4000) {
+            if (D_800A51D0[entry->unk6] & 0x4000) {
                 object->rotation[0] = entry->unk0;
                 object->rotation[1] = entry->unk2;
                 object->rotation[2] = entry->unk4;
@@ -1083,9 +1081,9 @@ void func_8005A0D0(s32 item) {
                 object->scale = entry->scale;
                 object->opacity = D_800A51CC;
                 render_object(&D_800FF398, &D_800FF39C, &D_800FF3A0, object);
-            } else if (type & 0x8000) {
-                sprite = (void *) D_800FF3F8[entry->unk6];
+            } else if (D_800A51D0[entry->unk6] & 0x8000) {
                 trans.frame = entry->frame;
+                sprite = (void *) D_800FF3F8[entry->unk6];
                 gDPPipeSync(sMenuGfx++);
                 gDPSetPrimColor(sMenuGfx++, 0, 0, D_800A51B4, D_800A51B8, D_800A51BC, D_800A51CC);
                 gDPSetEnvColor(sMenuGfx++, 255, 255, 255, 0);

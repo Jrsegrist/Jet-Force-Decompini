@@ -6304,24 +6304,22 @@ extern void func_8005F5A0(f32 arg0);
 extern void func_8005F5AC(Object *obj, s32 updateRate);
 extern s32 func_80009A04(Object *obj, f32 dx, f32 dy, f32 dz); /* moves the object (53C0.c move_object) */
 extern void func_800035E8(s32 sound, f32 x, f32 y, f32 z); /* moves a positioned sound */
-/* 3430.c takes a u8 volume; s32 here because func_m068_0EF70's NON_MATCHING body only has the ROM's
- * length (227 words) with it. */
+/* 3430.c takes a u8 volume; s32 here because func_m068_0EF70 only has the ROM's length (227 words) with it. */
 extern void audspat_point_set_volume(s32 sound, s32 volume);
 
-#ifdef NON_MATCHING
 /*
  * The ring grows and fades; it hurts the player once if they stand on its
- * edge. Length and frame match (the declarations sit at the ROM's spill
- * slots, model 0x54, r 0x50, dy 0x40, k 0x34, damage 0x2C); the rate is f0
- * in the ROM, and the ROM starts the scale's growth * k before the opacity.
+ * edge. The declarations sit at the ROM's spill slots (model 0x54, r 0x50,
+ * dy 0x40, k 0x34, damage 0x2C). `size` holds the growth step, then the
+ * ring's radius.
  */
 void func_m068_0EF70(Object *obj, s32 updateRate) {
     Object *player;
     f32 rate;
     M068Model *model;
     M068Ring *r;
-    UNUSED s32 pad0;
-    UNUSED s32 pad1;
+    M068Player *pl;
+    f32 size;
     f32 dx;
     f32 dy;
     f32 dz;
@@ -6340,9 +6338,10 @@ void func_m068_0EF70(Object *obj, s32 updateRate) {
     } else {
         k = 1.0f;
     }
-    obj->trans.rotation.y_rotation += (s32) (512.0f * rate * k);
+    size = r->growth * k;
     obj->opacity = (s32) (255.0f * k);
-    r->scale += r->growth * k * rate;
+    r->scale += size * rate;
+    obj->trans.rotation.y_rotation += (s16) (512.0f * rate * k);
     if (k == 1.0f) {
         obj->particleEmittersEnabled = 1;
         func_8005F5AC(obj, updateRate);
@@ -6353,11 +6352,14 @@ void func_m068_0EF70(Object *obj, s32 updateRate) {
     if (r->damage != 0) {
         damage = r->damage * k;
         player = func_8000E4D0(0);
-        if (((M068Player *) player->unk68)->unk5C8 == 0) {
+        pl = player->unk68;
+        if (pl->unk5C8 == 0) {
             dx = player->trans.x_position - obj->trans.x_position;
             dy = player->trans.y_position - obj->trans.y_position;
             dz = player->trans.z_position - obj->trans.z_position;
-            d = func_80097140(dx * dx + dz * dz) - model->unk92 * r->scale;
+            d = func_80097140(dx * dx + dz * dz);
+            size = model->unk92 * r->scale;
+            d -= size;
             if (d > -30.0f && d < 30.0f && dy < model->radius) {
                 ((s16 *) player->interactObj)[3] -= damage;
                 r->damage = 0;
@@ -6372,9 +6374,6 @@ void func_m068_0EF70(Object *obj, s32 updateRate) {
         audspat_point_set_volume(r->sound, (s32) (127.0f * k) & 0xFF);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_0EF70);
-#endif
 
 void func_m068_0F2FC(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
     M068DrawModel *model;
