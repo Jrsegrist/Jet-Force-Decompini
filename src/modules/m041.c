@@ -83,6 +83,7 @@ extern void debug_text_add(s16 x, s16 y, char *text);       /* draws a text */
  * allocation: in func_m041_00000 IDO gives obj the last saved register (fp) where the
  * ROM has s2 (frame in fp), shifting s2-s7; in func_m041_008B4 the angle loop's
  * counter and IDO's remainder count swap a1/a2, and the t-registers after it differ.
+ * (R84: the texture index read inside its use, no `n` local: 00000 128 -> 82 rows.)
  */
 #ifdef NON_MATCHING
 static Triangle sTriangles[] = {
@@ -151,7 +152,6 @@ void func_m041_00000(s32 arg0, s32 frame) {
         Vertex *v;
         Triangle *tri;
         s32 i;
-        u8 n;
 
         midY = inst->bounds[1] + (inst->bounds[7] - inst->bounds[1]) / (f32) 2;
         midX = inst->bounds[0] + (inst->bounds[3] - inst->bounds[0]) / (f32) 2;
@@ -201,8 +201,7 @@ void func_m041_00000(s32 arg0, s32 frame) {
         gSPVertexJFG(D_800FF398++, (u32) verts + 0x80000000, 10, 0);
         tri = sTriangles;
         if (arg0 == 0) {
-            n = sTextures[obj->modelIndex];
-            model = &D_800FF3F8[n];
+            model = &D_800FF3F8[sTextures[obj->modelIndex]];
             for (i = 0; i < 4; i++) {
                 func_80055C00(&D_800FF398, *model++, 0, frame << 8);
                 gSPPolygon(D_800FF398++, (u32) tri + 0x80000000, 2, 1);

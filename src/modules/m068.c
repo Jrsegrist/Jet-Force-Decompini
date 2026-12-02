@@ -3892,6 +3892,7 @@ extern u8 rl_m068_125D0; /* (.data) the ground kinds it stands on */
  * Same length and frame (the vertical-speed and step values reuse dx, newLen and dz, which the ROM's slots
  * show); left: register choice (the vertical acceleration in f0, not f12; the s-registers after the feet loop),
  * the flags store reloads its value, and the loop ends on the radii pointer where the ROM tests the flags one.
+ * The last copy loop walks sDropPoints in pt and the points in off (105 -> 77 rows, R84).
  */
 static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance *inst, s32 updateRate, f32 rate) {
     f32 unk248[4];
@@ -4037,10 +4038,10 @@ static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance
         s->unkB8 = 1;
         s->unk38 = 0.0f;
     }
-    for (i = 0, pt = points, off = sDropPoints; i < 5; i++, pt++, off++) {
-        off->x = pt->x;
-        off->y = pt->y;
-        off->z = pt->z;
+    for (i = 0, pt = sDropPoints, off = points; i < 5; i++, pt++, off++) {
+        pt->x = off->x;
+        pt->y = off->y;
+        pt->z = off->z;
     }
 }
 #else
