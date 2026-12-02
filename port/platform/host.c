@@ -86,6 +86,17 @@ void host_fatal(const char *fmt, ...) {
     host_exit(3);
 }
 
+/* zeroed host memory for the platform layer's own tables (never freed) */
+void *host_calloc(unsigned n) {
+    void *p = calloc(n ? n : 1, 1);
+    if (p == NULL) host_fatal("out of host memory (%u bytes)", n);
+    return p;
+}
+
+void host_free(void *p) {
+    free(p);
+}
+
 /* ---- fibers (Blast Corps' plat_host.c) ----------------------------------- */
 
 #define FIBER_STACK_RESERVE (1u << 20)

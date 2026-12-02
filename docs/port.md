@@ -49,6 +49,15 @@ would:
   them); the port must seed these words and map KSEG1 onto the same memory;
 - module 144 always passes; `osCicId` and `osTvType` (NTSC) must read as on the N64.
 
+What the game expects back from the CIC-6105 challenge, from its C: module 45 copies the 16 bytes
+at PIF RAM 0x30 into `D_800FD7A8`; module 16 compares its halfword at +4 with 0xDB4F, and 2BAA0.c
+(`func_80037550`) its halfword at +0xC with 0xE773 (big-endian halfwords: bytes DB 4F and E7 73).
+The port's PIF model does not answer the challenge yet: the N64brew wiki's pages on the PIF and
+the CIC describe the command (15 challenge bytes in, 15 response bytes back at 0x30) but not the
+algorithm, so it can't be written from published documentation alone (Round 82). Those two
+compares also read bytes as halfwords, so on a little-endian host they need a byte-order-neutral
+spelling as well, whatever answers the challenge.
+
 One boot step does change code in RAM: `code_patch_addiu_666` (45750.c, from `init_game`) rewrites
 an `addiu rt, zero, 0x666` in each of the allocator functions in memory.c (the table at
 0x800A3360) into `move rt, ra`. With the patch, `mempool_alloc_safe`, `mempool_alloc` and
@@ -83,10 +92,13 @@ read.
    N64 values, and the module trap and loader bookkeeping of option A. The boot runs through
    `osInitialize`, the thread start-up, the scheduler, `init_game` (memory, video, PI, graphics
    set-up, the module tables), the first module install (36, the start-up module), the controller
-   wait and the CIC check module, and into the game systems' set-up, where it stops on asset data
-   still in the ROM's byte order (the particle descriptors, asset 0x36). Next: byte order by type
-   for the assets (schemas, as Blast Corps' load layer has), then the sound banks; the main loop's
-   first graphics task comes after the rest of the start-up module.
+   wait and the CIC check module, and the game systems' set-up. **Stage 2b** adds the load layer
+   (`port/platform/assets.c`): every asset the boot reads has a schema written from the C that
+   reads it, applied to each DMA from the ROM and to each inflated asset, so the game's records
+   arrive in host byte order by type (the sound banks included: the audio manager runs, its tasks
+   dropped). The start-up module finishes and the main loop sends its graphics tasks (the first at
+   retrace 40); the boot then goes on into the first level load (the level header and model,
+   textures, sprites). Assets no schema covers yet are listed by the run.
 3. The MSVC CMake build, RT64 with the game's graphics microcode, window and input.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

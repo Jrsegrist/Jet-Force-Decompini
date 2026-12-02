@@ -32,6 +32,9 @@ void host_log(const char *fmt, ...) PORT_PRINTF(1, 2);
 PORT_NORETURN void host_fatal(const char *fmt, ...) PORT_PRINTF(1, 2);
 PORT_NORETURN void host_exit(int code);
 extern int host_verbose;
+/* zeroed host memory for the platform's own tables */
+void *host_calloc(unsigned n);
+void host_free(void *p);
 /* the last milestone reached (printed by the watchdog and at exit) */
 void host_milestone(const char *what);
 

@@ -22,9 +22,10 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `tools/stage2.py` | stage 2's build: the headless i686 exe with the platform layer and its generated tables; run |
 | `platform/host.c`, `platform/plat_host.h` | stage 2's host side: options, the ROM, the N64 address space, main's data image, fibers, the fault reporter and watchdog |
 | `platform/os_thread.c`, `platform/plat.h` | threads, messages, events, timers and the virtual clock (libultra's scheduler, on fibers) |
-| `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table and by asset), a minimal FlashRAM, the PIF (SI), SP/DP tasks (dropped, counted), the AI FIFO |
+| `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table), a minimal FlashRAM, the PIF (SI), SP/DP tasks (dropped, counted), the AI FIFO |
+| `platform/assets.c` | the load layer: each asset's schema (its record types, from the C that reads it), applied to every DMA from the ROM and to every inflated asset |
 | `platform/runlink.c` | the module trap and the loader's bookkeeping (option A, as far as the boot needs) |
-| `game/handwritten.c`, `game/inflate.c` | C for hand-written assembly the boot reaches (16-bit angle maths, the random generator, the inflate block decoder) |
+| `game/handwritten.c`, `game/inflate.c` | C for hand-written assembly the boot reaches (16-bit angle maths, matrices, the random generator, the inflate block decoder) |
 
 ## Stage 1: the headless link
 
@@ -73,8 +74,18 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   then put into host order by the width the original code reads it at (`image_tab.c`, generated
   from the matching build's MIPS loads and stores; `widths.txt` lists the guesses), and each word
   pointing at code or data the host build defines aimed at the host object.
-- **PI byte order**: the runlink tables and the asset table are swapped as they are read; assets by
-  their schema (os_hw.c: a few so far; the rest is the next step).
+- **PI byte order**: the runlink tables and the asset table are swapped as they are read.
+- **Assets by record type** (`platform/assets.c`, the approach of Blast Corps' load layer): each
+  asset the game reads has a schema written from the C that reads it (the struct is named in each
+  comment): a walker that lays the asset's fields out over a per-byte width map, following counts
+  and offsets in the big-endian original. Every PI DMA from the ROM then swaps the fields wholly
+  inside the bytes it copied, so loading one record or the whole asset gives the same bytes.
+  Compressed assets stay bytes on the DMA; `gzip_inflate` (replaced) finds the asset from the DMA
+  that brought its input and swaps the output by the asset's inflated schema. The maps are built
+  at run time from your ROM. The run prints an `asset:` line the first time each asset is read or
+  inflated (its schema, or `NO SCHEMA`), and the bytes a schema leaves untyped.
+  `game/inflate.c` was checked against zlib (as a test oracle only) on every compressed object
+  model, level model and texture of the ROM: 8515 of 8515 identical.
 - **Modules (option A, the boot's part)**: `func_80054530` is a trampoline: the host return address
   is looked up in `rl_tab.c` (main's call sites, from your ROM's import table through rl_calls.py's
   reading; built locally, never committed), the module is installed (the loader's checks, its heap
@@ -83,8 +94,10 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
 - The exe prints `trace:` lines (threads created and switched, module installs, the first graphics
   and audio tasks, a summary every 60 retraces) and stops at the first graphics task (`--gfx N`), a
   trap (`STUB`), a fault (with the return addresses on the stack, named by the script) or the
-  watchdog (8 s without progress). `--no-audio` keeps the audio manager's thread from starting
-  (its synthesizer reads the sound banks, still in the ROM's byte order).
+  watchdog (8 s without progress). `--no-audio` keeps the audio manager's thread from starting; with
+  audio on (the default) the banks are in host order and the audio tasks are dropped (silent until
+  the microcode interpreter, stage 4). `--stubs N` lets N traps return 0 before the run stops (a
+  survey of what is still missing, not a faithful run).
 
 ## RL_CALL checker
 
