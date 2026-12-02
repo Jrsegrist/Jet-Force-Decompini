@@ -3772,8 +3772,10 @@ void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 /* JFG: build the matrix of the object's held item (index slot, 8 past the first nine or while the
    player's unk53C is set, 0 while unk1FA's check is under 2) from the model's joint matrix, and
    transform the item's point by it; returns whether it did.
-   NON_MATCHING: one word longer: the copy loop counts with != (target: slti 15), and slot / model
-   swap between register and stack. */
+   NON_MATCHING: ROM length and frame, 16 aligned rows: the copy loop's counter and source pointer
+   are swapped (v0/a0), and the ROM's id search tests D_800A0BD8[0] through %lo before the loop and
+   steps the pointer before each load. The copy loop written with `continue` keeps IDO's slti test,
+   and the joint matrix as an f32 pointer plus `joint * 16` gives the ROM's hidden temporary. */
 s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32 slot, f32 *mtx, f32 *x, f32 *y,
                   f32 *z) {
     Object_Racer *racer;
@@ -3797,21 +3799,20 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
     if (obj->unk60 != NULL) {
         held = obj->unk60->children[0];
         if (held != NULL) {
-            src = (f32 *) ((model->unk30[0][1] << 6) + inst->matrices[inst->matrixIndex]);
-            dst = mtx;
             i = 0;
+            src = (f32 *) inst->matrices[inst->matrixIndex] + model->unk30[0][1] * 16;
+            dst = mtx;
             while (TRUE) {
                 *dst++ = *src++;
-                if (racer) {}
-                if (++i >= 15) {
-                    break;
-                }
+                i++;
+                if (i < 15) continue;
+                break;
             }
             mtx[3] = 0.0f;
             mtx[7] = 0.0f;
             mtx[11] = 0.0f;
             mtx[15] = 1.0f;
-            if (obj->behaviorId == 0x33 && model->unk30 != NULL && D_800A0BD8[0] != -1) {
+            if (obj->behaviorId == 0x33 && model->unk30 != NULL) {
                 for (id = D_800A0BD8; *id != -1; id++) {
                     if (obj->unk4A == *id) {
                         mtx[12] = inst->point[0];
@@ -3828,7 +3829,6 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
                 result = 1;
             }
         }
-        if (slot) {}
     }
     return result;
 }
