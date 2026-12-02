@@ -77,7 +77,8 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   then put into host order by the width the original code reads it at (`image_tab.c`, generated
   from the matching build's MIPS loads and stores; `widths.txt` lists the guesses), and each word
   pointing at code or data the host build defines aimed at the host object.
-- **PI byte order**: the runlink tables and the asset table are swapped as they are read.
+- **PI byte order**: the runlink tables and the asset table are swapped as they are read, and so are the two
+  16-byte runs of boot code (ROM 0xDC0 and 0xF80) that the copy-protection modules 98 and 71 read as words.
 - **Assets by record type** (`platform/assets.c`, the approach of Blast Corps' load layer): each
   asset the game reads has a schema written from the C that reads it (the struct is named in each
   comment): a walker that lays the asset's fields out over a per-byte width map, following counts
@@ -193,6 +194,14 @@ user's ROM: keep them out of the repository.
   message that only a retrace's work sends, so without that the run hung at the first level's load.
 - Each frame dump's log line now carries the F3DDKR counters (triangles, texture offset tables 0x02, offsets
   applied).
+
+**Stage 3d** (the first level's geometry):
+- **The level's textures were the wrong ones.** When m024 loads a level model it calls m071, which DMAs 16
+  bytes of the boot code (ROM 0xF80) and compares the first two words with two constants; if they differ it
+  replaces every texture id of the level with its own index, so the level is drawn with the first textures of
+  the global table (stretched, clamped and black surfaces). The DMA'd bytes were left in the ROM's order, so the
+  words never matched. `stage2.py`'s `PI_ROM_WORDS` now has the PI swap those bytes as words (and m098's 0xDC0
+  run, read the same way). The geometry itself, the batches and F3DDKR's handling of them were right.
 
 ## RL_CALL checker
 

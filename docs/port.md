@@ -39,7 +39,8 @@ needs nothing special for them. What each reads, which the platform layer must s
 would:
 
 - the cartridge through the PI: modules 71 and 98 DMA 16 bytes of the ROM's boot area with
-  `dmacopy` and compare two words; 111 and 133 read one cartridge word with `IO_READ` at
+  `dmacopy` and compare two words (read natively, so the port's PI swaps those bytes as words; module 71's
+  failure swaps a level's textures for the wrong ones); 111 and 133 read one cartridge word with `IO_READ` at
   `osRomBase | offset` (callers in 12D50.c and 76C20.c);
 - the PIF over the SI: module 45 sends the CIC-6105 challenge (module 36's 16-byte key, its own C
   data) and reads back the response into main's bss (`D_800FD7A8`), which 2BAA0.c and module 16
@@ -151,7 +152,13 @@ read.
    which then faulted in m047). The stream now has a schema. Second, the level load busy-waits with
    `osRecvMesg(..., OS_MESG_NOBLOCK)` (audio.c `func_80000B80`) for a message that only a retrace's
    work sends. Virtual time didn't pass on a poll, so the run hung; a poll now takes a little time,
-   as a clock read does. Still wrong in the level: the level geometry's textures look stretched and
-   misplaced.
+   as a clock read does.
+   **Stage 3d** (the first level): the level's stretched, black and misplaced-looking surfaces were the wrong
+   textures, not wrong geometry. Loading a level model (m024) runs a copy-protection check (m071: 16 bytes of
+   the boot code read from the cartridge, two words compared with constants); when it fails, every texture id of
+   the level becomes its index, so the level is drawn with the first textures of the global table. The boot-code
+   bytes were left in the ROM's byte order, so the words never matched. The PI now swaps those two 16-byte runs
+   (m071's and m098's) as words, as it does the runlink and asset tables, and the ship's interior draws as it
+   should.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

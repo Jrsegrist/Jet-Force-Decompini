@@ -91,6 +91,15 @@ PI_TABLES = [
     ("__ASSETS_LUT_START", "__ASSETS_LUT_END", "4", "asset lookup table"),
 ]
 
+# ROM ranges outside the build's symbols that the game reads as words after a PI DMA: the boot-code words the
+# copy-protection modules compare (m071 reads 0xF80 and m098 0xDC0 with func_8004D640, then compares the first
+# two words).  Left in ROM order, m071's check failed, and m024 then swapped every level texture for the texture
+# with the same index in the global table (the stretched, wrong level textures of stage 3c).
+PI_ROM_WORDS = [
+    (0xDC0, 0xDD0, "4", "boot code words (m098's check)"),
+    (0xF80, 0xF90, "4", "boot code words (m071's check)"),
+]
+
 # main data the scan sees read only through pointers, whose element width the code that reads it gives
 WIDTH_OVERRIDES = {
     "D_800A2EC4": 2,   # the bone poser's default command list, u16 pairs (func_80073E80, port/game/handwritten.c)
@@ -991,6 +1000,7 @@ def main():
             pi.append((by_name[lo_n]["value"], by_name[hi_n]["value"], widths, what))
         else:
             print("  (no %s in the ELF: its PI swap is left out)" % lo_n)
+    pi.extend(PI_ROM_WORDS)
     write_image_tab(out, img_lo, img_hi, runs, ptrs, pi)
     print("image: main data 0x%08X-0x%08X: %d accesses from main's text, %d from modules; %d symbols guessed as words, "
           "%d strings, %d conflicts; %d runs not words; %d pointers to host objects (%s/widths.txt)" % (
