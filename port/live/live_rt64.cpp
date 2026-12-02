@@ -13,7 +13,11 @@
  *    steps in the platform's virtual time either way) and the window's events;
  *  - controller 1 from the keyboard or an SDL game controller;
  *  - --dump-frames: PNGs of chosen retraces, of the picture the VI shows (read
- *    back from RDRAM) and of the window as presented.
+ *    back from RDRAM) and of the window as presented;
+ *  - from the environment (the test runner sets these; port/runner, docs/runner.md):
+ *    JFG_WINDOW=hidden keeps the window off the screen, JFG_RECORD=FILE records
+ *    controller 1, JFG_PLAYBACK=FILE / JFG_PLAYBACK_UNTIL=N play a file first
+ *    (see "recording and play-back" below).
  *
  * Adapted from the Blast Corps port's src/live/live_rt64.cpp
  * (github.com/Jrsegrist/Blast-Decorps, blastcorps/port; MIT, by the same
@@ -376,6 +380,73 @@ bool walkTask(uint32_t dl, bool print) {
 SDL_GameController *g_pad;
 unsigned short g_button;
 signed char g_stickX, g_stickY;
+unsigned g_vi; /* the last retrace seen (jfg_live_vi) */
+
+/* ---- recording and play-back (environment, so the exe's options stay as they are) ----
+ * JFG_RECORD=FILE      write controller 1, as the game reads it, to FILE: a line `@READ BUTTONS X Y` at every
+ *                      change (the exe's --input format, which port/runner reads), with the retrace as a comment;
+ *                      F12 writes a `# checkpoint retrace N` line (and saves that retrace's pictures when the exe
+ *                      was given --dump-dir).
+ * JFG_PLAYBACK=FILE    an --input-format file played first, until retrace JFG_PLAYBACK_UNTIL (as fast as it goes),
+ *                      then the keyboard and the game controller take over: to record from a later point.
+ * Each call of jfg_live_input is one controller read (os_hw.c calls it once per read when there is no --input). */
+struct PlayLine {
+    unsigned index;
+    unsigned short buttons;
+    signed char x, y;
+};
+std::vector<PlayLine> g_play;
+unsigned g_playUntil;
+bool g_playing;
+FILE *g_rec;
+unsigned g_reads, g_recLines, g_marks;
+unsigned g_recLast = ~0u;
+
+std::string envVar(const char *name) {
+    char buf[1024];
+    DWORD n = GetEnvironmentVariableA(name, buf, sizeof buf);
+    return n > 0 && n < sizeof buf ? std::string(buf, n) : std::string();
+}
+
+bool playbackLoad(const std::string &path) {
+    FILE *f = fopen(path.c_str(), "r");
+    if (f == nullptr) return false;
+    char line[256];
+    unsigned idx = 0;
+    while (fgets(line, sizeof line, f) != nullptr) {
+        char *p = line;
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p == '@') idx = unsigned(strtoul(p + 1, &p, 0));
+        while (*p == ' ' || *p == '\t' || *p == ',') p++;
+        if (*p == '#' || *p == '\n' || *p == '\r' || *p == 0) continue;
+        char *q;
+        long b = strtol(p, &q, 0);
+        if (q == p) continue;
+        long x = strtol(q, &p, 0);
+        long y = strtol(p, &q, 0);
+        g_play.push_back({idx++, (unsigned short) b, (signed char) x, (signed char) y});
+    }
+    fclose(f);
+    return true;
+}
+
+/* the play-back file's state at read n (the last line at or before it) */
+void playbackState(unsigned n, unsigned short *b, signed char *x, signed char *y) {
+    *b = 0, *x = *y = 0;
+    for (const PlayLine &l : g_play) {
+        if (l.index > n) break;
+        *b = l.buttons, *x = l.x, *y = l.y;
+    }
+}
+
+void recordRead(unsigned short b, signed char x, signed char y) {
+    const unsigned s = (unsigned(b) << 16) | (unsigned(uint8_t(x)) << 8) | uint8_t(y);
+    if (g_rec == nullptr || s == g_recLast) return;
+    fprintf(g_rec, "@%u 0x%04X %d %d    # retrace %u%s\n", g_reads, b, x, y, g_vi, g_playing ? " (played back)" : "");
+    fflush(g_rec);
+    g_recLast = s;
+    g_recLines++;
+}
 
 enum : unsigned short {
     N_A = 0x8000, N_B = 0x4000, N_Z = 0x2000, N_START = 0x1000, N_DU = 0x0800, N_DD = 0x0400, N_DL = 0x0200,
@@ -451,10 +522,23 @@ void pollInput() {
     g_stickY = (signed char) std::max(-80, std::min(80, y));
 }
 
+JfgViRegs g_lastRegs;
+
+/* F12 while recording: a checkpoint at this retrace */
+void markCheckpoint() {
+    if (g_rec == nullptr) return;
+    fprintf(g_rec, "# checkpoint retrace %u\n", g_vi);
+    fflush(g_rec);
+    g_marks++;
+    logf("live: checkpoint marked at retrace %u\n", g_vi);
+    if (g_cfg.dump_dir != nullptr) dumpFrame(g_lastRegs, g_vi);
+}
+
 void pumpEvents() {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE)) g_quit = true;
+        if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12 && !e.key.repeat) markCheckpoint();
         if (e.type == SDL_CONTROLLERDEVICEADDED) openPad();
         if (e.type == SDL_CONTROLLERDEVICEREMOVED && g_pad != nullptr && !SDL_GameControllerGetAttached(g_pad)) {
             SDL_GameControllerClose(g_pad);
@@ -519,8 +603,24 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     unsigned scale = g_cfg.scale;
     if (SDL_GetDisplayUsableBounds(0, &usable) == 0)
         while (scale > 1 && (320 * scale > unsigned(usable.w) || 240 * scale + 40 > unsigned(usable.h))) scale--;
-    g_window = SDL_CreateWindow("Jet Force Gemini (port, stage 3a)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                int(320 * scale), int(240 * scale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    /* JFG_WINDOW=hidden (the test runner's default): the window is put where no screen shows it (left of the
+     * desktop), without a taskbar button and without taking the focus.  It is still a shown window, so the
+     * renderer presents to it and the window's pictures (PrintWindow) come out as with a visible one (tried: a
+     * hidden window, SDL_WINDOW_HIDDEN, gives black window pictures). */
+    const std::string winMode = envVar("JFG_WINDOW");
+    const bool offscreen = winMode == "hidden";
+    int wx = SDL_WINDOWPOS_CENTERED, wy = SDL_WINDOWPOS_CENTERED;
+    Uint32 wflags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+    if (offscreen) {
+        SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
+        wflags |= SDL_WINDOW_SKIP_TASKBAR;
+        wx = GetSystemMetrics(SM_XVIRTUALSCREEN) - int(320 * scale) * 3 - 400;
+        wy = GetSystemMetrics(SM_YVIRTUALSCREEN) + 40;
+    }
+    std::string title = "Jet Force Gemini (port)";
+    const std::string rec = envVar("JFG_RECORD");
+    if (!rec.empty()) title += " - recording: F12 marks a checkpoint, Esc ends";
+    g_window = SDL_CreateWindow(title.c_str(), wx, wy, int(320 * scale), int(240 * scale), wflags);
     if (g_window == nullptr) {
         logf("live: can't create the window: %s\n", SDL_GetError());
         return 0;
@@ -533,6 +633,29 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     }
     g_hwnd = wm.info.win.window;
     openPad();
+    if (!winMode.empty()) logf("live: window mode %s\n", winMode.c_str());
+    const std::string play = envVar("JFG_PLAYBACK");
+    if (!play.empty()) {
+        if (!playbackLoad(play)) {
+            logf("live: JFG_PLAYBACK: can't read %s\n", play.c_str());
+            return 0;
+        }
+        g_playUntil = unsigned(strtoul(envVar("JFG_PLAYBACK_UNTIL").c_str(), nullptr, 0));
+        g_playing = true;
+        logf("live: playing back %u input lines from %s until retrace %u, then the keyboard and controller\n",
+             unsigned(g_play.size()), play.c_str(), g_playUntil);
+    }
+    if (!rec.empty()) {
+        g_rec = fopen(rec.c_str(), "w");
+        if (g_rec == nullptr) {
+            logf("live: JFG_RECORD: can't write %s\n", rec.c_str());
+            return 0;
+        }
+        fprintf(g_rec, "# controller 1 recorded by jfg_live.dll: `@READ BUTTONS STICK_X STICK_Y` at every change "
+                       "(stage-2 --input format; port/runner reads it)\n");
+        fflush(g_rec);
+        logf("live: recording controller 1 to %s (F12 marks a checkpoint)\n", rec.c_str());
+    }
 
     RT64::Application::Core core = {};
     core.window = g_hwnd;
@@ -622,7 +745,13 @@ JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
     VI_V_BURST_REG = r->v_burst;
     VI_X_SCALE_REG = r->x_scale;
     VI_Y_SCALE_REG = r->y_scale;
-    if (g_cfg.pace) pace(vi);
+    g_vi = vi;
+    g_lastRegs = *r;
+    if (g_playing && vi >= g_playUntil) {
+        g_playing = false;
+        logf("live: play-back done at retrace %u (read %u): the keyboard and controller now play\n", vi, g_reads);
+    }
+    if (g_cfg.pace && !g_playing) pace(vi);
     g_app->updateScreen();
     pumpEvents();
     if (g_cfg.dump_dir != nullptr) {
@@ -634,15 +763,28 @@ JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
 }
 
 JFG_EXPORT void jfg_live_input(unsigned short *buttons, signed char *x, signed char *y) {
-    *buttons = g_button;
-    *x = g_stickX;
-    *y = g_stickY;
+    if (g_playing) {
+        playbackState(g_reads, buttons, x, y);
+    } else {
+        *buttons = g_button;
+        *x = g_stickX;
+        *y = g_stickY;
+    }
+    recordRead(*buttons, *x, *y);
+    g_reads++;
 }
 
 JFG_EXPORT void jfg_live_end(void) {
     logf("live: %u gfx tasks (%u not drawn: bad addresses), %u frames dumped, %u addresses of the exe's data "
          "rewritten; RT64 interrupts SP %u DP %u\n",
          g_tasks, g_badTasks, g_dumps, g_rewrites, g_spIntr, g_dpIntr);
+    if (g_rec != nullptr) {
+        fprintf(g_rec, "# end: retrace %u, %u controller reads\n", g_vi, g_reads);
+        fclose(g_rec);
+        g_rec = nullptr;
+        logf("live: recording ended at retrace %u: %u reads, %u changes, %u checkpoints\n", g_vi, g_reads, g_recLines,
+             g_marks);
+    }
     if (g_pad != nullptr) SDL_GameControllerClose(g_pad);
     if (g_app != nullptr) g_app->end();
     if (g_window != nullptr) SDL_DestroyWindow(g_window);

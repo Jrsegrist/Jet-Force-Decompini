@@ -10,7 +10,7 @@ set /p "NAMES=Type the scenario name(s) (the start of a name is enough), then En
 if "%NAMES%"=="" goto done
 :run
 echo.
-echo Add --watch after the names to see them at real speed.
+echo Add --watch after the names to see them at real speed, or --show to see the window at full speed.
 call "%~dp0runner.bat" %NAMES%
 :done
 echo.
