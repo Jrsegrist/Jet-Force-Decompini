@@ -5888,21 +5888,22 @@ extern void func_m141_00280(Object *obj, s16 **cmd);
 /*
  * The member's joint commands for this frame: its turn shared out over the body's turn joints, its aiming
  * joints turned towards its shooter (or back to rest), and its lost parts' joints. Returns the list.
- * NON_MATCHING: 1382/1384 words at the ROM's frame (152), 607 aligned rows (round 78; 970 at ROM length in
+ * NON_MATCHING: ROM length and frame (1384 words, 152), 239 aligned rows (round 78; 970 in
  * round 76, the first body of round 54 was 1379 words at frame 160). Round 76's frame: each
  * `speed += func_m003_079D8(...)` held a temp word (the step is now carried in dy), and the lost part's joint
  * index was a ninth register local (now `part *= 6`). Round 78: uopt now holds the ROM's t0-t3 (sBody, -1, 15,
  * 6) and the turn block computes w1/w2 before `if (flag)`, from reading the turn weights at each use (the
  * stores after them may alias the fields, so IDO can't sink them; the frame word that costs is the a/b/c
- * locals' old word, pad0), the lost parts' early return (the ROM duplicates the tail) and `while (j--)`.
+ * locals' old word, now held), the lost parts' early return (the ROM duplicates the tail) and `while (j--)`.
  * `part` is u32 so its `* 6` shares the turn joints' register 6 (t3) as in the ROM (the aim joints' signed
- * `* 6` then uses shifts). Left: in case 0x21 the ROM keeps sMember in v0 from the rate (reading the joint
- * through a pointer set before the first store gives that, but then uopt hoists &sBody out of the lost-parts
- * loop into t4); the ROM reloads cmd after aim1's last store; the aim blocks' turn * w0 temp is one word
- * higher.
+ * `* 6` then uses shifts). Case 0x21 reads the joint through `held`, set before the first store, so sMember
+ * stays in v0 from the rate as in the ROM; that alone made uopt hoist &sBody out of the lost-parts loop (t4),
+ * which the empty `if (i)` there undoes. Left: uopt now keeps &sBody in t1 over the head (the rate, the turn
+ * joints, the body-flag tests: the ROM loads sBody with lui/lw each time) and reads the turn weights
+ * 2, 0, 1; the ROM reloads cmd after aim1's last store; the aim blocks' turn * w0 temp is one word higher.
  */
 s16 *func_m003_0EB40(Object *obj) {
-    UNUSED s32 pad0;
+    s16 *held;
     s32 d;
     u32 part;
     s16 *cmd;
@@ -5942,8 +5943,9 @@ s16 *func_m003_0EB40(Object *obj) {
     rate = sBody->turnStep << sMember->unk9;
     switch (sBodyIndex) {
         case 0x21:
+            held = (s16 *) &sMember->unkA8;
             *cmd++ = 0x22;
-            *cmd++ = *(s16 *) &sMember->unkA8;
+            *cmd++ = *held;
         case 0x22:
             *cmd++ = 2;
             *cmd++ = -obj->trans.rotation.y_rotation;
@@ -6121,6 +6123,7 @@ s16 *func_m003_0EB40(Object *obj) {
     do {
         if (sMember->lostParts & (1 << i)) {
             part = -1;
+            if (i) {} /* (no code: splits the block before the sBody reload, for uopt's colouring) */
             j = sBody->numParts;
             while (j--) {
                 if (sBody->parts[j].bit == i) {
