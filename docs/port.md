@@ -204,7 +204,9 @@ read.
    schemas; module 7's plain text records read a kind byte and a 24-bit offset as one word, so they stay in the
    ROM's byte order and module 7 needs a byte-order-neutral reading (a src change). Module C calling its own static
    function by its assembly name (`rl_m061_019E0`, `rl_m067_0025C`) gets an alias, so the trap stubs are back to the
-   12 libultra and RSP internals. The exe takes `--hidden` (a window kept off the screen that still saves its
+   12 libultra and RSP internals. The characters' voice sound sets (a byte count and a pointer to s16 IDs) were
+   words, so the first jump after landing picked a voice for ever; they have their widths now. With the two src changes (module 7's
+   text words, modules 15-17's pose bytes), scripted play then goes through the first talk, walks, jumps, fires and aims to retrace 22000 with no fault. The exe takes `--hidden` (a window kept off the screen that still saves its
    pictures), `--record FILE` (controller 1's changes in the `--input` format, for the runner's `record.bat`) and
    `--watchdog N` ([port/README.md](../port/README.md), [runner.md](runner.md)).
 4. The audio microcode interpreter, saves, rumble.

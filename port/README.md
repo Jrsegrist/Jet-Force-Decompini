@@ -262,6 +262,8 @@ user's ROM: keep them out of the repository.
 - **The characters' collision poses** (`POSE_TABLES`): the five pose tables, and the point lists and points their
   pointers reach in the matching build's data, take record widths (`pose_overrides`).
 - **Assets** 0x04/0x05 (subtitles), 0x08-0x12 (module 7's hint table, offsets and texts) have schemas.
+- `WIDTH_OVERRIDES`: the characters' voice sound sets (2BAA0.c `SoundSet`, split at a byte name) and their s16 ID
+  lists (as words, a set's count read 0 and `player_voice_play` looped for ever on Juno's first jump).
 
 ## RL_CALL checker
 

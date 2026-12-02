@@ -155,6 +155,27 @@ WIDTH_OVERRIDES = {
     "D_800A1492": "111111 22 444444 222222 11",
     "D_800A1496": "11 22 444444 222222 111111",
     "D_800A1553": "11111 22 444444 222222 111",
+    # the characters' voice sound sets (2BAA0.c SoundSet, 8 bytes: u8 count, flags, 2 bytes, a pointer to s16 sound
+    # IDs; player_voice_play picks one that differs from the last). The table is split at a byte name (D_800A26C5,
+    # one byte in: the pattern starts there). Their ID lists are s16. As words, a set's count came out 0 and the
+    # pick looped for ever on Juno's first jump after landing (the watchdog).
+    "D_800A26C4": "1111 4",
+    "D_800A26C5": "111 4 1",
+    "D_800A25CC": "2",
+    "D_800A25EC": "2",
+    "D_800A2618": "2",
+    "D_800A263C": "2",
+    "D_800A265C": "2",
+    "D_800A2664": "2",
+    "D_800A266C": "2",
+    "D_800A2674": "2",
+    "D_800A267C": "2",
+    "D_800A2684": "2",
+    "D_800A268C": "2",
+    "D_800A2694": "2",
+    "D_800A269C": "2",
+    "D_800A26B0": "2",
+    "D_800A26BC": "2",
 }
 
 # module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
