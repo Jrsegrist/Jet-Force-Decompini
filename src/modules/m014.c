@@ -2,8 +2,14 @@
  * Runlink module 14: part of the HUD (still mostly assembly).
  * Family: menus and screens (docs/runlink.md, "Module families").
  */
+/* module.h declares func_80001248's second parameter as s32; the callee (DKR sound_play) takes a pointer to
+   the sound handle, which this file passes. Declare it here with its real type. */
+#define func_80001248 func_80001248_module_h
 #include "module.h"
+#undef func_80001248
 #include "gfx.h"
+
+extern void func_80001248(u16 sound, s32 *handlePtr); /* DKR sound_play */
 
 extern void menu_assetgroup_free(void *images); /* frees a list of loaded images */
 extern void func_m006_00EFC();
