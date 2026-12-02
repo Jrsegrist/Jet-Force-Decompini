@@ -5218,12 +5218,10 @@ extern u8 gWeaponInfo[][0x30];
 extern u8 *D_800A18B0;     /* the button map: +0 the fire button */
 extern u8 D_800FD7A8[];
 
-#ifdef NON_MATCHING
-/* 887/885 words, frame and every declared slot the ROM's; left: the register choices (the ROM reloads chr and -1
-   after the ammo search loop, keeps the rate in a0 in the ready branch and never holds the constant 3)
-   JFG: a player's weapon for this frame: the gun light, the out-of-ammo switch, the fire button (charging,
+/* JFG: a player's weapon for this frame: the gun light, the out-of-ammo switch, the fire button (charging,
    bursts, the fire delay and repeat), weapon 12's object and the sounds of weapons 2, 4 and 6. Returns the
-   weapon fired this frame (or 3/11 for a started charge or throw), -1 if none. */
+   weapon fired this frame (or 3/11 for a started charge or throw), -1 if none. `found` is dead after the ammo
+   search and carries the current weapon in three later blocks (one variable, one register, as in the ROM). */
 s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     f32 x;
     f32 y;
@@ -5291,13 +5289,13 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
         found = 0;
         next = D_800A2E40[chr[0x70]];
         player_items_unlink(racer);
-        do {
+        while (!found) {
             if (next == -1 || ((*(u16 *) (chr + 0xA) & (1 << next)) && ((u16 *) (chr + 0x14))[next] != 0)) {
                 found = 1;
             } else {
                 next = D_800A2E40[next];
             }
-        } while (!found);
+        }
         if (next != -1) {
             racer->flags.weaponDir = weapon_switch_direction(chr, next);
             racer->flags.unk7 = 1;
@@ -5305,8 +5303,13 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
             chr[0x70] = next;
         }
     }
+#ifdef NON_MATCHING
+    /* portable twin of the line below */
+    if (((u16 *) D_800FD7A8)[6] != 0xE773) {
+#else
     /* NOT PORTABLE: the (u32) cast (32-bit pointers) keeps the ROM's materialised base */
     if (*(u16 *) ((u32) D_800FD7A8 + 0xC) != 0xE773) {
+#endif
         racer->flags.unk7 = 1;
     }
     if (racer->flags.unk7) {
@@ -5324,7 +5327,8 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     if (racer->unk568 != 4 && racer->unk2 != 0 && !func_80033F4C(chr[0x70])) {
         player_aim_origin_get(obj, racer, &x, &y, &z);
         if (y <= racer->unk5C) {
-            if (chr[0x70] == 3) {
+            /* 3U: an unsigned 3 here is not shared with the other 3s, so uopt keeps none of them in a register */
+            if (chr[0x70] == 3U) {
                 racer->unk53E = 0;
                 racer->flags.unk31 = 0;
                 racer->flags.unk30 = 0;
@@ -5357,9 +5361,9 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
             if (capacity < racer->unk53E) {
                 racer->unk53E = capacity;
             }
-        } else if (chr[0x70] == 11) {
+        } else if ((found = chr[0x70]) == 11) {
             if ((racer->unk568 & ~0x20) != 10) {
-                result = chr[0x70];
+                result = found;
                 racer->unk53D = 0x1A;
             } else {
                 racer->unk53D = 0;
@@ -5402,7 +5406,7 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
                     racer->flags.unk31 = 0;
                     racer->flags.unk30 = 0;
                     info = gWeaponInfo[weapon];
-                    racer->unk53D = (s8) info[6];
+                    racer->unk53D = ((s8 *) info)[6];
                     if (racer->unk53D < racer->unk1F8 * rate) {
                         racer->unk53D = racer->unk1F8 * rate;
                     }
@@ -5438,7 +5442,7 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
                             racer->unk53D = 0;
                         } else {
                             racer->flags.unk30 = 0;
-                            racer->unk53D = (s8) info[6];
+                            racer->unk53D = ((s8 *) info)[6];
                         }
                     }
                     if (racer->flags.unk30) {
@@ -5455,8 +5459,9 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
                         racer->unk1F6 = 7;
                         racer->unk1F7 = info[2];
                     }
-                    result = chr[0x70];
-                    if (chr[0x70] == 13 && racer->character != 2 && racer->character != 6) {
+                    found = chr[0x70];
+                    result = found;
+                    if (found == 13 && racer->character != 2 && racer->character != 6) {
                         if (racer->held == NULL) {
                             racer->unk53D = 0;
                             result = -1;
@@ -5472,14 +5477,15 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
                 }
             }
             if (chr[0x70] == 2 && racer->unk53D == 0) {
-                racer->flags.unk25 = !racer->flags.unk25;
+                racer->flags.unk25 ^= 1;
             }
         } else {
             racer->unk53D = 0;
             racer->flags.unk30 = 0;
             racer->flags.unk25 = 0;
             done = 1;
-            if (chr[0x70] != 1 && chr[0x70] != 5 && chr[0x70] != 7) {
+            found = chr[0x70];
+            if (found != 1 && found != 5 && found != 7) {
                 racer->unk538 = 0;
             }
             if ((s8) gWeaponInfo[weapon][6] == -2) {
@@ -5534,9 +5540,6 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80037550);
-#endif
 
 /* JFG: switch to the next owned weapon (slots 0..15, wrapping) (0x80038324). */
 void weapon_advance_owned(u8 *obj, Racer *racer) {
