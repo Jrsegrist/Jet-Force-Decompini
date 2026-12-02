@@ -118,14 +118,8 @@ extern void spawn_object_from_list(s16, s16, s16, s16, s32, Object *);
 extern void enemy_module_notify(s32, s16, s16, s16, u8, u8, u8);
 extern void func_8005F5AC(Object *obj, s32 updateRate);
 
-#ifdef NON_MATCHING
 s32 D_m113_00CC0 = 113; /* the module's number */
 static u8 sBurstKinds[2] = { 5, 1 };
-#else
-/* func_m113_002C8 is still asm and refers to the data (and its .rodata) by its own labels */
-INCLUDE_ASM("asm/nonmatchings/modules/m113", data);
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif
 
 void func_m113_00000(Object *obj, M113Setup *setup) {
     M113Rocket *m;
@@ -184,12 +178,14 @@ void func_m113_00000(Object *obj, M113Setup *setup) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Same size; 2 aligned diffs: `rate` is spilled to 0x5C where the ROM has 0x60 (the hit part's nested
-   sqrtf call gets its expression temporary before rate's spill word; with the sqrt through `dist` the
-   slot is right but the frame 8 bytes short). Round 49: the light as an s32 (19 -> 13), the hit normal's z
-   in dz (the ROM spills it to dz's home), the hit result through the u8 `h` (the ROM tests the masked
-   copy in v1 with the store in the branch delay slot) and dx read as `(&hit.normal.x)[0]`. */
+/*
+ * Per frame: counts down the lifetime; while alive, homes or corkscrews, moves, tests the level and
+ * objects along the way and keeps the light on it; when it hits, runs out or is shot down, plays a
+ * sound, spawns the scorch mark or the burst, and removes itself.
+ * (Matched: the target's interaction record read through m->target in the homing loop, its value
+ * made available before the part test by the empty if; the part checked through h; the hit pitch's
+ * sqrtf through dist.)
+ */
 void func_m113_002C8(Object *obj, s32 updateRate) {
     M113Rocket *m;
     HitResult hit;
@@ -200,7 +196,7 @@ void func_m113_002C8(Object *obj, s32 updateRate) {
     s16 step;
     s16 yaw;
     s16 pitch;
-    M113Interaction *ia;
+    M113Interaction *ia; /* unused (keeps its frame word) */
     u8 h;
     f32 dx;
     f32 dz;
@@ -225,20 +221,20 @@ void func_m113_002C8(Object *obj, s32 updateRate) {
                     target = NULL;
                 }
                 if (target != NULL) {
-                    if (m->targetPart != 0xFF &&
-                        m->targetPart >= ((M113Interaction *) target->interactObj)->numParts) {
+                    if ((h = m->targetPart) != 0xFF &&
+                        h >= ((M113Interaction *) target->interactObj)->numParts) {
                         m->targetPart = 0xFF;
                     }
                     for (i = 0; i < updateRate; i++) {
-                        ia = (M113Interaction *) m->target->interactObj;
+                        if (m->target->interactObj) {} /* (no code: the record is read once, before the part test) */
                         if (m->targetPart == 0xFF) {
-                            dx = ia->pos.x;
-                            dy = ia->pos.y;
-                            dz = ia->pos.z;
+                            dx = ((M113Interaction *) m->target->interactObj)->pos.x;
+                            dy = ((M113Interaction *) m->target->interactObj)->pos.y;
+                            dz = ((M113Interaction *) m->target->interactObj)->pos.z;
                         } else {
-                            dx = ia->parts[m->targetPart].pos.x;
-                            dy = ia->parts[m->targetPart].pos.y;
-                            dz = ia->parts[m->targetPart].pos.z;
+                            dx = ((M113Interaction *) m->target->interactObj)->parts[m->targetPart].pos.x;
+                            dy = ((M113Interaction *) m->target->interactObj)->parts[m->targetPart].pos.y;
+                            dz = ((M113Interaction *) m->target->interactObj)->parts[m->targetPart].pos.z;
                         }
                         dx = obj->trans.x_position - dx;
                         dy = obj->trans.y_position - dy;
@@ -320,7 +316,8 @@ void func_m113_002C8(Object *obj, s32 updateRate) {
                 dz = (&hit.normal.z)[0];
                 dy = hit.normal.y;
                 m->hitYaw = func_80049C84(dx, dz) + 0x8000;
-                m->hitPitch = func_80049C84(dy, sqrtf(dx * dx + dz * dz));
+                dist = sqrtf(dx * dx + dz * dz);
+                m->hitPitch = func_80049C84(dy, dist);
             }
             if (OBJ_STATE(obj, M113State)->light != 0) {
                 track_light_set_position((f32 *) OBJ_STATE(obj, M113State)->light, obj->trans.x_position, obj->trans.y_position,
@@ -386,6 +383,3 @@ void func_m113_002C8(Object *obj, s32 updateRate) {
         func_8005F5AC(obj, updateRate);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m113/ro", func_m113_002C8);
-#endif
