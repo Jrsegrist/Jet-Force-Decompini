@@ -471,9 +471,6 @@ extern u8 *get_settings(void);
  * Sets the d-pad's four images from the character's record: frees the old
  * images that are no longer used and loads the new ones (each once).
  */
-#ifdef NON_MATCHING
-/* 141 -> 28 diffs: `for (found = j = 0; ...)` and the empty `if (found) {}`s */
-/* Same code, frame and slots; the argument/temp registers of the inner loops are one off (ROM: image a3, j a1, found a2) */
 void func_m018_00AEC(void) {
     s32 i;
     s32 nOld;
@@ -490,10 +487,8 @@ void func_m018_00AEC(void) {
     for (i = 0; i < 4; i++) {
         image = rl_m018_06C98[i];
         if (image != -1) {
-            for (found = j = 0; j < nOld; j++) {
-                if (image == old[j]) {
-                    if (found) {
-                    }
+            for (found = j = 0; j < nOld;) {
+                if (image == old[j++]) {
                     found = 1;
                 }
             }
@@ -506,8 +501,8 @@ void func_m018_00AEC(void) {
     for (i = 0; i < 4; i++) {
         image = record[0x534 + i] + 10;
         rl_m018_06C98[i] = image;
-        for (found = j = 0; j < nNew; j++) {
-            if (image == new[j]) {
+        for (found = j = 0; j < nNew;) {
+            if (image == new[j++]) {
                 found = 1;
             }
         }
@@ -517,10 +512,8 @@ void func_m018_00AEC(void) {
     }
     for (i = 0; i < nOld; i++) {
         image = old[i];
-        for (found = j = 0; j < nNew; j++) {
-            if (image == new[j]) {
-                if (found) {
-                }
+        for (found = j = 0; j < nNew;) {
+            if (image == new[j++]) {
                 found = 1;
             }
         }
@@ -530,8 +523,8 @@ void func_m018_00AEC(void) {
     }
     for (i = 0; i < nNew; i++) {
         image = new[i];
-        for (found = j = 0; j < nOld; j++) {
-            if (image == old[j]) {
+        for (found = j = 0; j < nOld;) {
+            if (image == old[j++]) {
                 found = 1;
             }
         }
@@ -540,9 +533,6 @@ void func_m018_00AEC(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m018", func_m018_00AEC);
-#endif
 
 /* Frees the d-pad's images, each once */
 void func_m018_00EF0(void) {
