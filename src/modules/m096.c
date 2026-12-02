@@ -76,9 +76,10 @@ void func_m096_00000(Object *obj, M096Setup *setup) {
 
 #ifdef NON_MATCHING
 /*
- * Equivalent, and the frame matches; IDO swaps two caller-saved registers
- * (the original keeps f in t0 and updateRate / o in v1, this gives f v1).
- * The empty ifs on obj and o (both set there) take it from 144 to 77 diffs.
+ * Equivalent; frame and every stack slot match, one word long (11 aligned rows, R83). The stuck branch
+ * tests f->stuck before copying it into o, and the behaviour id goes through an s16 local. The empty if
+ * on o (set there) keeps f in t0 as in the ROM, but also makes uopt reload f after the matrix call; the
+ * ROM reloads it only after func_80009A04. Without it f and updateRate swap t0/v1 (65 rows).
  */
 void func_m096_00088(Object *obj, s32 updateRate) {
     M096Hit hit;
@@ -91,6 +92,7 @@ void func_m096_00088(Object *obj, s32 updateRate) {
     M096Flare *f = obj->unk68;
     Object *o;
     M096Model *m;
+    s16 id;
 
     runlink_unload_timer_set(D_m096_00620, 2, 2);
     if (f->timer == 0) {
@@ -163,14 +165,14 @@ void func_m096_00088(Object *obj, s32 updateRate) {
         obj->particleEmittersEnabled = 1;
         func_8005F5AC(obj, updateRate);
     } else {
-        o = f->stuck;
-        if (o != NULL) {
-            if (obj) {}
+        if (f->stuck != NULL) {
+            o = f->stuck;
             m = (M096Model *) o->unk5C;
-            if (o->behaviorId == 0x37) {
+            id = o->behaviorId;
+            if (id == 0x37) {
                 func_m105_01474(o, &f->localX, &f->localY, &f->localZ, &obj->trans.x_position,
                                 &obj->trans.y_position, &obj->trans.z_position);
-            } else if (o->behaviorId == 0x4E) {
+            } else if (id == 0x4E) {
                 if (*OBJ_STATE(o, s32) <= 0) {
                     f->stuck = NULL;
                     f->hit = 0;

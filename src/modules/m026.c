@@ -287,9 +287,64 @@ void func_m026_002F8(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/*
+ * Makes the colour table of each colour-cycling particle: portable form of the matching body below.
+ * The original reads `cycle.source` for a shared table's count even when no colour_cycle_init has run yet
+ * (a descriptor whose cycle matches an earlier one not flagged 0x400): the ROM then reads whatever its stack
+ * slot holds, which is unknown. Here `cycle.source` starts NULL and that read gives a count of 0 (so 1),
+ * a defined value. In every other case the behaviour is the ROM's. Not byte-identical to the ROM.
+ */
+void func_m026_00518(void) {
+    s32 j;
+    M026Descriptor *desc;
+    s32 count;
+    s32 i;
+    M026ColourCycle cycle;
+    u32 *colours;
+
+    cycle.source = NULL;
+    for (i = 0; i < D_800A5D94; i++) {
+        desc = D_800A5D9C[i];
+        if (desc->flags & 0x400) {
+            for (j = 0; j < i; j++) {
+                if (desc->colourCycle == D_800A5D9C[j]->colourCycle) {
+                    desc->colours = D_800A5D9C[j]->colours;
+                    /* the ROM reads an unset stack slot here when cycle.source is NULL */
+                    desc->colourCount = (cycle.source != NULL) ? cycle.source[1] : 0;
+                    if (desc->colourCount == 0) {
+                        desc->colourCount = 1;
+                    }
+                    j = i;
+                }
+            }
+            if (desc->colours == NULL) {
+                colour_cycle_init(&cycle, desc->colourCycle);
+                count = cycle.source[1];
+                if (count == 0) {
+                    count = 1;
+                }
+                if (count >= 0x100) {
+                    stubbed_printf("Particle warning: colour cycle table exceeds 255 entries\n");
+                    count = 0xFF;
+                }
+                desc->colours = mempool_alloc_safe(count * 4, COLOUR_TAG_SEMITRANS_GREY);
+                desc->colourCount = count;
+                colours = desc->colours;
+                for (j = 0; j < count; j++) {
+                    *colours++ = cycle.colour[3] | ((cycle.colour[1] << 16) | (cycle.colour[2] << 8) |
+                                                    (cycle.colour[0] << 24));
+                    update_colour_cycle(&cycle, 1);
+                }
+            }
+        }
+    }
+}
+#else
 /*
  * Makes the colour table of each colour-cycling particle (shared between particles with the same cycle).
- * A shared table's count is read from `cycle` before it is set, as the original does.
+ * A shared table's count is read from `cycle` before it is set, as the original does (the portable form,
+ * above, gives that read a defined value).
  * The colour word's operand order is the one that gives the original's `or` order.
  */
 void func_m026_00518(void) {
@@ -335,6 +390,7 @@ void func_m026_00518(void) {
         }
     }
 }
+#endif
 
 /* Allocates the particle buffers (DKR init_particle_buffers) */
 void func_m026_006E8(s32 maxTriangles, s32 maxRectangles, s32 maxSprites, s32 maxLines, s32 maxPoints,
