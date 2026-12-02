@@ -1778,7 +1778,9 @@ void sound_volume_set_relative(u16 soundID, struct ALSoundState *soundHandle, u8
  * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). The ROM's length (1626
  * words) and frame 0x120 (`box` holds the ROM's register-only word at 0x90; `dir` is block-scoped, as the ROM
  * spills &state->dir below the declared words; the countdown's old-value copy is written out in `last`, since
- * `i--` as a value costs a compiler temporary word; the stick values share `i`). Registers left.
+ * `i--` as a value costs a compiler temporary word; the stick values share `i`). The surface angle goes through
+ * the s16 `tilt` (one code-generator temporary the ROM has) and the slide's cross products are written normal
+ * first (the ROM spills both normals). Registers left: the float temporaries, `roll` (v1 in the ROM).
  */
 void func_8002F728(u8 *obj, s32 updateRate) {
     PointHit hit;
@@ -1822,8 +1824,8 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     if (target == NULL) {
         return;
     }
-    D_800F6DE8 = state->cmd;
     racer = *(Racer **) (target + 0x68);
+    D_800F6DE8 = state->cmd;
     if (racer->unk10D == 0 && D_800A4FC4 == 0) {
         if (D_800A4FC8 == 0) {
             if (input_pressed(1) & 0x1000) {
@@ -2056,9 +2058,9 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             dot = x * hit.normal[0] + y * hit.normal[1] + z * hit.normal[2];
             if (nearest >= 0) {
                 len = sqrtf(hit.normal[2] * hit.normal[2] + hit.normal[0] * hit.normal[0]);
-                i = func_80049C84(hit.normal[1], len);
+                tilt = func_80049C84(hit.normal[1], len);
                 x = hit.normal[0];
-                y = func_80049C34((s16) (i - 0x4000));
+                y = func_80049C34((s16) (tilt - 0x4000));
                 z = hit.normal[2];
                 len = sqrtf(x * x + y * y + z * z);
                 state->speed = 8.0f;
@@ -2075,12 +2077,12 @@ void func_8002F728(u8 *obj, s32 updateRate) {
                 *(f32 *) (cam + 0x38) = hit.normal[2] * state->unk40;
                 state->unk22 = 1;
             } else {
-                p[0] = hit.normal[1] * state->dir[2] - state->dir[1] * hit.normal[2];
-                p[1] = hit.normal[2] * state->dir[0] - state->dir[2] * hit.normal[0];
-                p[2] = hit.normal[0] * state->dir[1] - state->dir[0] * hit.normal[1];
+                p[0] = hit.normal[1] * state->dir[2] - hit.normal[2] * state->dir[1];
+                p[1] = hit.normal[2] * state->dir[0] - hit.normal[0] * state->dir[2];
+                p[2] = hit.normal[0] * state->dir[1] - hit.normal[1] * state->dir[0];
                 state->dir[0] = p[1] * hit.normal[2] - hit.normal[1] * p[2];
-                state->dir[1] = p[2] * hit.normal[0] - hit.normal[2] * p[0];
-                state->dir[2] = p[0] * hit.normal[1] - hit.normal[0] * p[1];
+                state->dir[1] = p[2] * hit.normal[0] - p[0] * hit.normal[2];
+                state->dir[2] = p[0] * hit.normal[1] - p[1] * hit.normal[0];
                 tilt = *(s16 *) (obj + 2);
                 yaw = *(s16 *) obj;
                 *(f32 *) (obj + 0xC) = state->pos[0] - hit.normal[0] * radius;
