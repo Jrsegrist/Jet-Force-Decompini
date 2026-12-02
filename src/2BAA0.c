@@ -5222,6 +5222,9 @@ extern u8 D_800FD7A8[];
    bursts, the fire delay and repeat), weapon 12's object and the sounds of weapons 2, 4 and 6. Returns the
    weapon fired this frame (or 3/11 for a started charge or throw), -1 if none. `found` is dead after the ammo
    search and carries the current weapon in three later blocks (one variable, one register, as in the ROM). */
+/* Portable twin (user ruling): the NON_MATCHING body is the same function with a portable read of
+   D_800FD7A8's halfword at +0xC; the matching body reads it through a (u32) cast. */
+#ifdef NON_MATCHING
 s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     f32 x;
     f32 y;
@@ -5303,13 +5306,7 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
             chr[0x70] = next;
         }
     }
-#ifdef NON_MATCHING
-    /* portable twin of the line below */
     if (((u16 *) D_800FD7A8)[6] != 0xE773) {
-#else
-    /* NOT PORTABLE: the (u32) cast (32-bit pointers) keeps the ROM's materialised base */
-    if (*(u16 *) ((u32) D_800FD7A8 + 0xC) != 0xE773) {
-#endif
         racer->flags.unk7 = 1;
     }
     if (racer->flags.unk7) {
@@ -5540,6 +5537,321 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     }
     return result;
 }
+#else
+s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
+    f32 x;
+    f32 y;
+    f32 z;
+    s32 next;
+    s32 found;
+    s32 fire;
+    s32 rate;
+    s32 result;
+    s32 ready;
+    u8 *chr;
+    s32 hasAmmo;
+    UNUSED s32 pad;
+    s32 capacity;
+    s32 done;
+    u8 *att;
+    u8 *colour;
+    u8 *old;
+    u8 *info;
+    u8 weapon;
+
+    rate = updateRateF;
+    fire = 0;
+    result = -1;
+    ready = character_module_handler_call(obj, (u8 *) racer);
+    chr = char_record_lookup(racer->player, racer->character);
+    hasAmmo = weapon_has_ammo((u8 *) racer, chr);
+    weapon = chr[0x70];
+    capacity = weapon_ammo_capacity(chr, weapon);
+    att = NULL;
+    done = 0;
+    colour = D_800A2E10[chr[0x70]];
+    if (racer->light != NULL) {
+        light_colour_set(racer->light, colour[0], colour[1], colour[2]);
+    }
+    if (chr[0x70] != 2 && chr[0x70] != 4) {
+        racer->flags.unk25 = 0;
+    }
+    if (racer->attachment != NULL) {
+        att = *(u8 **) (racer->attachment + 0x68);
+    }
+    if (rate < racer->flags.unk8) {
+        racer->flags.unk8 -= rate;
+    } else {
+        racer->flags.unk8 = 0;
+    }
+    if ((old = racer->unk1A0) != NULL) {
+        if ((racer->unk568 & 0xF) == 10) {
+            racer->unk1A0 = NULL;
+        } else if (chr[0x70] == 12) {
+            if (!(*(s32 *) D_800A18B0 & gPlayerButtonsPressed)) {
+                gPlayerButtonsHeld &= ~*(s32 *) D_800A18B0;
+                gPlayerButtonsPressed &= ~*(s32 *) D_800A18B0;
+            } else {
+                racer->unk1A0 = NULL;
+            }
+        }
+        if (racer->unk1A0 == NULL) {
+            *(s32 *) (*(u8 **) (old + 0x68) + 0x9C) = 0;
+            racer->unk538 = 60;
+            return -1;
+        }
+    }
+    if ((*(s32 *) D_800A18B0 & gPlayerButtonsPressed) && !hasAmmo) {
+        found = 0;
+        next = D_800A2E40[chr[0x70]];
+        player_items_unlink(racer);
+        while (!found) {
+            if (next == -1 || ((*(u16 *) (chr + 0xA) & (1 << next)) && ((u16 *) (chr + 0x14))[next] != 0)) {
+                found = 1;
+            } else {
+                next = D_800A2E40[next];
+            }
+        }
+        if (next != -1) {
+            racer->flags.weaponDir = weapon_switch_direction(chr, next);
+            racer->flags.unk7 = 1;
+            racer->unk585 = next;
+            chr[0x70] = next;
+        }
+    }
+    /* NOT PORTABLE: the (u32) cast (32-bit pointers) keeps the ROM's materialised base */
+    if (*(u16 *) ((u32) D_800FD7A8 + 0xC) != 0xE773) {
+        racer->flags.unk7 = 1;
+    }
+    if (racer->flags.unk7) {
+        if (*(s32 *) D_800A18B0 & gPlayerButtonsHeld) {
+            gPlayerButtonsHeld &= ~*(s32 *) D_800A18B0;
+            gPlayerButtonsPressed &= ~*(s32 *) D_800A18B0;
+        } else {
+            racer->flags.unk7 = 0;
+        }
+    }
+    if (!hasAmmo) {
+        gPlayerButtonsHeld &= ~*(s32 *) D_800A18B0;
+        gPlayerButtonsPressed &= ~*(s32 *) D_800A18B0;
+    }
+    if (racer->unk568 != 4 && racer->unk2 != 0 && !func_80033F4C(chr[0x70])) {
+        player_aim_origin_get(obj, racer, &x, &y, &z);
+        if (y <= racer->unk5C) {
+            /* 3U: an unsigned 3 here is not shared with the other 3s, so uopt keeps none of them in a register */
+            if (chr[0x70] == 3U) {
+                racer->unk53E = 0;
+                racer->flags.unk31 = 0;
+                racer->flags.unk30 = 0;
+                done = 1;
+            }
+            if ((*(s32 *) D_800A18B0 & gPlayerButtonsPressed) && racer->sound == NULL) {
+                sound_play(0x1C8, &racer->sound);
+                racer->soundId = 0x1C8;
+            }
+            gPlayerButtonsHeld &= ~*(s32 *) D_800A18B0;
+            gPlayerButtonsPressed &= ~*(s32 *) D_800A18B0;
+        }
+    }
+    if (racer->flags.unk31) {
+        if (racer->unk53D != 0) {
+            racer->unk53D -= rate;
+            if (racer->unk53D <= 0) {
+                racer->unk53D = 0;
+                fire = 1;
+            }
+        } else if (!ready || (*(s32 *) D_800A18B0 & gPlayerButtonsHeld)) {
+            done = 1;
+            if (racer->unk1F4 == 0) {
+                racer->unk1F4 = 15;
+            }
+            racer->unk53E += rate;
+            if (chr[0x70] == 3) {
+                racer->unk53E += rate;
+            }
+            if (capacity < racer->unk53E) {
+                racer->unk53E = capacity;
+            }
+        } else if ((found = chr[0x70]) == 11) {
+            if ((racer->unk568 & ~0x20) != 10) {
+                result = found;
+                racer->unk53D = 0x1A;
+            } else {
+                racer->unk53D = 0;
+                racer->flags.unk31 = 0;
+            }
+        } else {
+            fire = 1;
+        }
+        if (fire) {
+            racer->flags.unk31 = 0;
+            racer->unk53D = 0;
+            racer->unk538 = 0;
+            if (racer->unk1F6 == 0) {
+                racer->unk1F6 = 7;
+                racer->unk1F7 = ((gWeaponInfo[weapon][2] * racer->unk53E) >> 9) + gWeaponInfo[weapon][2];
+            }
+            if (chr[0x70] == 3) {
+                result = 3;
+            }
+            done = weapon_fire_current(obj, racer, gWeaponInfo[weapon], updateRateF);
+            racer->unk53E = 0x20;
+        }
+    } else if (ready) {
+        if (racer->unk538 != 0) {
+            racer->unk538 -= rate;
+            if (racer->unk538 < 0) {
+                racer->unk538 = 0;
+            }
+        }
+        if (racer->unk53D != 0) {
+            racer->unk53D -= rate;
+            if (racer->unk53D <= 0) {
+                done = weapon_fire_current(obj, racer, gWeaponInfo[weapon], updateRateF);
+                racer->unk53D = 0;
+            }
+        } else if (*(s32 *) D_800A18B0 & gPlayerButtonsHeld) {
+            if (chr[0x70] == 0) {
+                if (racer->flags.unk8 < 0xD3 && racer->unk538 == 0) {
+                    racer->flags.unk8 += 0x2A;
+                    racer->flags.unk31 = 0;
+                    racer->flags.unk30 = 0;
+                    info = gWeaponInfo[weapon];
+                    racer->unk53D = ((s8 *) info)[6];
+                    if (racer->unk53D < racer->unk1F8 * rate) {
+                        racer->unk53D = racer->unk1F8 * rate;
+                    }
+                    done = 0;
+                    if (racer->unk1F6 == 0) {
+                        racer->unk1F6 = 7;
+                        racer->unk1F7 = info[2];
+                    }
+                    result = 0;
+                    if (racer->unk53D == 0) {
+                        done = weapon_fire_current(obj, racer, info, updateRateF);
+                    }
+                }
+            } else {
+                info = gWeaponInfo[weapon];
+                if ((s8) info[6] == -1) {
+                    racer->flags.unk31 = 1;
+                    racer->flags.unk30 = 0;
+                    done = 1;
+                    if (chr[0x70] == 3 && (*(s32 *) D_800A18B0 & gPlayerButtonsPressed)) {
+                        if (racer->unkF0 != NULL) {
+                            audspat_point_stop(racer->unkF0);
+                        }
+                        audspat_play_sound_at_position(0xFA, *(f32 *) (obj + 0xC), *(f32 *) (obj + 0x10),
+                                                       *(f32 *) (obj + 0x14), 4, &racer->unkF0);
+                    }
+                } else if (racer->unk538 == 0) {
+                    done = 0;
+                    racer->flags.unk31 = 0;
+                    if (!racer->flags.unk30) {
+                        if ((s8) info[6] == -2) {
+                            racer->flags.unk30 = 1;
+                            racer->unk53D = 0;
+                        } else {
+                            racer->flags.unk30 = 0;
+                            racer->unk53D = ((s8 *) info)[6];
+                        }
+                    }
+                    if (racer->flags.unk30) {
+                        racer->unk53E -= rate;
+                        if (racer->unk53E <= 0) {
+                            racer->unk53E = 0;
+                            done = 1;
+                        }
+                    }
+                    if (racer->unk53D < racer->unk1F8 * rate) {
+                        racer->unk53D = racer->unk1F8 * rate;
+                    }
+                    if (racer->unk1F6 == 0) {
+                        racer->unk1F6 = 7;
+                        racer->unk1F7 = info[2];
+                    }
+                    found = chr[0x70];
+                    result = found;
+                    if (found == 13 && racer->character != 2 && racer->character != 6) {
+                        if (racer->held == NULL) {
+                            racer->unk53D = 0;
+                            result = -1;
+                        } else if (*(s16 *) (racer->held + 0x48) == 0x59) {
+                            if (*(s16 *) (*(u8 **) (racer->held + 0x68) + 0x1E) < 60) {
+                                *(s16 *) (*(u8 **) (racer->held + 0x68) + 0x1E) = 60;
+                            }
+                        }
+                    }
+                    if (racer->unk53D == 0 && !done) {
+                        done = weapon_fire_current(obj, racer, info, updateRateF);
+                    }
+                }
+            }
+            if (chr[0x70] == 2 && racer->unk53D == 0) {
+                racer->flags.unk25 ^= 1;
+            }
+        } else {
+            racer->unk53D = 0;
+            racer->flags.unk30 = 0;
+            racer->flags.unk25 = 0;
+            done = 1;
+            found = chr[0x70];
+            if (found != 1 && found != 5 && found != 7) {
+                racer->unk538 = 0;
+            }
+            if ((s8) gWeaponInfo[weapon][6] == -2) {
+                racer->unk53E += rate;
+                if (capacity < racer->unk53E) {
+                    racer->unk53E = capacity;
+                }
+            } else {
+                racer->unk53E = 0x20;
+            }
+        }
+    } else {
+        done = 1;
+    }
+    if (done) {
+        switch (chr[0x70]) {
+            case 2:
+                if (racer->soundId == 8) {
+                    if (racer->sound != NULL) {
+                        sound_stop(racer->sound);
+                    }
+                    sound_play(0xE, &racer->sound);
+                    racer->soundId = 0xE;
+                    if (racer->unk5D4 != NULL) {
+                        sound_stop(racer->unk5D4);
+                    }
+                    sound_play(0x1E1, &racer->unk5D4);
+                }
+                break;
+            case 6:
+                if (racer->sound != NULL && racer->soundId == 1) {
+                    sound_stop(racer->sound);
+                    racer->soundId = 0;
+                }
+                break;
+            case 4:
+                if (att != NULL) {
+                    att[0xA7D] = 0;
+                    if (racer->sound != NULL && racer->soundId == 0x97) {
+                        racer->soundId = 0;
+                    }
+                }
+                break;
+        }
+        racer->flags.unk25 = 0;
+    }
+    if (att != NULL && chr[0x70] != 4) {
+        att[0xA7D] = 0;
+    }
+    if (att != NULL && chr[0x70] == 4 && 0.1f < *(f32 *) (att + 0xA58)) {
+        racer->flags.unk25 = 1;
+    }
+    return result;
+}
+#endif
 
 /* JFG: switch to the next owned weapon (slots 0..15, wrapping) (0x80038324). */
 void weapon_advance_owned(u8 *obj, Racer *racer) {
