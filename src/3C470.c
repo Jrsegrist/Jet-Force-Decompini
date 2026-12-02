@@ -1618,30 +1618,28 @@ typedef struct BatchModel3E {
     /* 0x24 */ Batch3E *batches;
 } BatchModel3E;
 
-#ifdef NON_MATCHING
-/* NON_MATCHING (54 words, from 87, after the empty ifs on always-set values below): same code, other registers: the target keeps each slot id in $a1 (copied from $v0) and the
-   loop counters/pointers in $v1/$t0/$t1, mine shifts them all by one */
 /* JFG: the three cached slots (D_800F6F48: id, D_800F6F4C: batches until it is used again): count each down and
  * re-measure; then give each of the three ids a slot (one it has, a free one or the one needed latest that none
- * of them uses), loading a newly given one with a command (base + id * 0x40). */
+ * of them uses), loading a newly given one with a matrix command (base + id * 0x40). batchIndex is reused as the
+ * second loop's counter once the first loop is done with it. */
 void func_8003E398(Gfx **dList, s8 *ids, s8 *slots, BatchModel3E *model, s32 batchIndex, s32 base) {
+    s32 cur;
     s32 i;
     s32 j;
     s32 best;
     s32 bestCount;
     s8 *slot;
     s8 *id;
-    Gfx *gfx;
 
     for (i = 0; i < 3; i++) {
-        if (dList) {}
         if (D_800F6F48[i] != -1) {
+            cur = D_800F6F48[i];
             D_800F6F4C[i]--;
             if (D_800F6F4C[i] <= 0) {
                 D_800F6F4C[i] = 1;
                 for (j = batchIndex + 1; j < model->numBatches; j++) {
-                    if (model->batches[j].ids[0] == D_800F6F48[i] || model->batches[j].ids[1] == D_800F6F48[i] ||
-                        model->batches[j].ids[2] == D_800F6F48[i]) {
+                    if (model->batches[j].ids[0] == cur || model->batches[j].ids[1] == cur ||
+                        model->batches[j].ids[2] == cur) {
                         j = model->numBatches;
                     } else {
                         D_800F6F4C[i]++;
@@ -1651,9 +1649,7 @@ void func_8003E398(Gfx **dList, s8 *ids, s8 *slots, BatchModel3E *model, s32 bat
         }
     }
     slot = slots;
-    if (batchIndex) {}
-    id = ids;
-    for (j = 0; j < 3; j++, slot++, id++) {
+    for (batchIndex = 0, id = ids; batchIndex < 3; batchIndex++, slot++, id++) {
         *slot = -1;
         if (*id == -1) {
             continue;
@@ -1673,8 +1669,7 @@ void func_8003E398(Gfx **dList, s8 *ids, s8 *slots, BatchModel3E *model, s32 bat
             }
         }
         if (best == -1) {
-            bestCount = 0;
-            for (i = 0; i < 3; i++) {
+            for (i = 0, bestCount = 0; i < 3; i++) {
                 if (D_800F6F48[i] != ids[0] && D_800F6F48[i] != ids[1] && D_800F6F48[i] != ids[2] &&
                     bestCount < D_800F6F4C[i]) {
                     bestCount = D_800F6F4C[i];
@@ -1685,14 +1680,9 @@ void func_8003E398(Gfx **dList, s8 *ids, s8 *slots, BatchModel3E *model, s32 bat
         D_800F6F48[best] = *id;
         D_800F6F4C[best] = 0;
         *slot = best + 1;
-        gfx = (*dList)++;
-        gfx->words.w0 = (((*slot | 0x80) & 0xFF) << 16) | 0x1000040;
-        gfx->words.w1 = ((*id << 6) + base) & 0x0FFFFFFF;
+        gSPMatrix((*dList)++, ((*id << 6) + base) & 0x0FFFFFFF, *slot | 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3C470", func_8003E398);
-#endif
 
 /* JFG: a limb model instance (the fields used here; InstanceC1 with the matrix bank signed) */
 typedef struct LimbInst3C {
