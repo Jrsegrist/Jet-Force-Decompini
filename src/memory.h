@@ -55,6 +55,8 @@ typedef struct MemoryPool {
 } MemoryPool;
 
 void *mempool_alloc_safe(s32 size, u32 colourTag);
+/* The same function under its address name, as module code calls it (undefined_syms.us.txt). */
+void *func_8004A57C(s32 size, u32 colourTag);
 MemoryPoolSlot *mempool_slot_find(MemoryPools poolIndex, s32 size, u32 colourTag);
 void *mempool_alloc_pool(MemoryPoolSlot *slots, s32 size);
 void mempool_free(void *data);
