@@ -144,7 +144,7 @@ typedef struct Racer {
     /* 0x158 */ f32 segEnd[3];
     /* 0x164 */ f32 segT;
     /* 0x168 */ f32 *segNormal;
-    /* 0x16C */ s32 unk16C;
+    /* 0x16C */ void *unk16C; // the platform object of the ledge held or leapt to (func_80035E14, func_800364D4)
     /* 0x170 */ f32 unk170;
     /* 0x174 */ f32 unk174;
     /* 0x178 */ f32 unk178;
@@ -4552,7 +4552,7 @@ typedef struct HangParams {
     /* 0x18 */ s32 frames;
 } HangParams;
 
-s32 func_80081658(f32 *from, f32 *to, f32 *seg, s32 *hit); // the ledge crossed between two points (platforms)
+s32 func_80081658(f32 *from, f32 *to, f32 *seg, u8 **hit); // the ledge crossed between two points (platforms)
 s32 func_80019888(f32 *from, f32 *to, f32 *seg);           // the same on the track
 s32 func_80081CB8(f32 *seg, f32 *next);                    // the ledge next to seg (platforms)
 s32 track_edge_find_next(f32 *seg, f32 *next);
@@ -4565,7 +4565,7 @@ void func_8004A2FC(MtxF *mf, f32 *in, f32 *out);
 /* JFG: grab the ledge the player has just crossed, if the move allows it: snap to the point along it, enter the hang
  * state (6) facing the wall, and slide towards the middle when the next ledge turns away. */
 void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, HangParams *params) {
-    s32 hit;
+    u8 *hit;
     f32 *seg;
     s32 result;
     s32 angle;
@@ -4667,7 +4667,7 @@ void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, H
         racer->unk17C /= params->turnFrames;
         racer->unk576 = 0;
         racer->unk13E = 0;
-        racer->unk16C = (s32) racer->platform;
+        racer->unk16C = racer->platform;
         racer->unk170 = params->distance / params->frames;
         racer->unk17E = pitch;
         racer->unk182 = side;
@@ -4713,15 +4713,17 @@ INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80035E14);
 void func_8007EB6C(f32 *min, f32 *max, s32 arg2, s32 arg3, void *exclude); // JFG: collects the objects in a box
 
 #ifdef NON_MATCHING
-/* NON_MATCHING: ROM length and frame (with `u16 pitch`; one word short before); the ROM loads the platform object once (the reload here shifts the
-   t-registers), spills the matrix pointer to 0x40 (here 0x4C) and stores the state 12 first. 139 words (from 204,
-   with the segment test called before `hit = 0`). */
+/* NON_MATCHING: ROM frame and every stack slot, one word short (28 aligned rows, from 77): only the leap block differs.
+   The ROM materialises the state 12 before the `t >= 1.0f` branch and keeps that block's stores and reloads in
+   source order (unk568 first, the 0x17C reload after the unk578 store, unk182 after the divide); here as1 moves
+   the 12 into the block's nop. hit as a pointer (one load for the test and the platform read), the matrix
+   through pd and its index (the ROM's 0x40 word is that address's temporary), hit = NULL before the track test. */
 /* JFG: while falling, look for a ledge ahead (on the track or a platform) that the jump can still reach: if one is
  * crossed below the jump's height, enter the leap state (12) aimed at it, with the per-frame steps (0x170/0x174,
  * 0x17C) to land there. */
 void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUSED s32 arg4, HangParams *params) {
     f32 *seg;
-    s32 hit;
+    u8 *hit; // the platform object, if the ledge is on one
     UNUSED s32 pad;
     f32 from[3];
     f32 to[3];
@@ -4746,9 +4748,9 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
     f32 range;
     UNUSED s32 pad4;
     s16 rot[3];
-    u16 pitch; // only stored into s16 fields: the same bits
+    s16 pitch;
     s16 yaw;
-    MtxF *mf;
+    PlatformData *pd;
 
     if (*(f32 *) (obj + 0x20) < 0.0f && racer->velX <= 0.0f) {
         range = (racer->velX / -5.0f) * 70.0f;
@@ -4762,8 +4764,8 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
         to[1] = from[1];
         to[2] = from[2] - func_80049C30(racer->unk11C) * range;
         seg = racer->segStart;
+        hit = NULL;
         result = func_80019888(from, to, seg);
-        hit = 0;
         if (result == 0) {
             min[0] = *(f32 *) (obj + 0xC) - range;
             min[1] = *(f32 *) (obj + 0x10);
@@ -4775,10 +4777,11 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
             result = func_80081658(from, to, seg, &hit);
         }
         if (result == 1) {
-            if (hit != 0) {
-                mf = &(*(PlatformData **) (hit + 0x5C))->toWorld[(*(PlatformData **) (hit + 0x5C))->cur];
-                func_80048B60(mf, seg[0], seg[1], seg[2], &ax, &ay, &az);
-                func_80048B60(mf, seg[3], seg[4], seg[5], &bx, &by, &bz);
+            if (hit != NULL) {
+                pd = *(PlatformData **) (hit + 0x5C);
+                result = pd->cur; // result is not read again: it carries the matrix index
+                func_80048B60(&pd->toWorld[result], seg[0], seg[1], seg[2], &ax, &ay, &az);
+                func_80048B60(&pd->toWorld[result], seg[3], seg[4], seg[5], &bx, &by, &bz);
             } else {
                 ax = seg[0];
                 ay = seg[1];
@@ -4821,16 +4824,16 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
                         racer->unk568 = 12;
                         racer->unk578 = t;
                         racer->unk17C = racer->unk11C - yaw;
-                        racer->unk174 = dz / racer->unk578;
                         racer->unk170 = dx / racer->unk578;
+                        racer->unk174 = dz / racer->unk578;
                         racer->unk17C /= racer->unk578;
                         racer->unk182 = yaw;
                         racer->unk17E = pitch;
                         racer->unk178 = point[1];
-                        if (hit != 0) {
+                        if (hit != NULL) {
                             racer->unk16C = hit;
                         } else {
-                            racer->unk16C = 0;
+                            racer->unk16C = NULL;
                         }
                     }
                 }
