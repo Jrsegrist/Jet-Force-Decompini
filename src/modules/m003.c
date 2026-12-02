@@ -5888,21 +5888,23 @@ extern void func_m141_00280(Object *obj, s16 **cmd);
 /*
  * The member's joint commands for this frame: its turn shared out over the body's turn joints, its aiming
  * joints turned towards its shooter (or back to rest), and its lost parts' joints. Returns the list.
- * NON_MATCHING: 1382/1384 words at the ROM's frame (152), 619 aligned rows (round 78; 970 at ROM length in
+ * NON_MATCHING: 1382/1384 words at the ROM's frame (152), 607 aligned rows (round 78; 970 at ROM length in
  * round 76, the first body of round 54 was 1379 words at frame 160). Round 76's frame: each
  * `speed += func_m003_079D8(...)` held a temp word (the step is now carried in dy), and the lost part's joint
  * index was a ninth register local (now `part *= 6`). Round 78: uopt now holds the ROM's t0-t3 (sBody, -1, 15,
  * 6) and the turn block computes w1/w2 before `if (flag)`, from reading the turn weights at each use (the
  * stores after them may alias the fields, so IDO can't sink them; the frame word that costs is the a/b/c
  * locals' old word, pad0), the lost parts' early return (the ROM duplicates the tail) and `while (j--)`.
- * Left: in case 0x21 the ROM keeps sMember in v0 from the rate; uopt has 15 and 6 in t3/t2 (ROM t2/t3); the
- * aim blocks' turn * w0 temp is one word higher. The turn joints' `* 6U` is unsigned in the ROM (multu by a
- * register 6); the aim joints' isn't.
+ * `part` is u32 so its `* 6` shares the turn joints' register 6 (t3) as in the ROM (the aim joints' signed
+ * `* 6` then uses shifts). Left: in case 0x21 the ROM keeps sMember in v0 from the rate (reading the joint
+ * through a pointer set before the first store gives that, but then uopt hoists &sBody out of the lost-parts
+ * loop into t4); the ROM reloads cmd after aim1's last store; the aim blocks' turn * w0 temp is one word
+ * higher.
  */
 s16 *func_m003_0EB40(Object *obj) {
     UNUSED s32 pad0;
     s32 d;
-    s32 part;
+    u32 part;
     s16 *cmd;
     s32 total;
     f32 turn;
