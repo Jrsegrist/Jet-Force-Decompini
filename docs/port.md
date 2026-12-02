@@ -204,6 +204,8 @@ read.
    schemas; module 7's plain text records read a kind byte and a 24-bit offset as one word, so they stay in the
    ROM's byte order and module 7 needs a byte-order-neutral reading (a src change). Module C calling its own static
    function by its assembly name (`rl_m061_019E0`, `rl_m067_0025C`) gets an alias, so the trap stubs are back to the
-   12 libultra and RSP internals.
+   12 libultra and RSP internals. The exe takes `--hidden` (a window kept off the screen that still saves its
+   pictures), `--record FILE` (controller 1's changes in the `--input` format, for the runner's `record.bat`) and
+   `--watchdog N` ([port/README.md](../port/README.md), [runner.md](runner.md)).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
