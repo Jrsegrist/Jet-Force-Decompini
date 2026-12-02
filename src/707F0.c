@@ -882,23 +882,28 @@ s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 #ifdef NON_MATCHING
 /* JFG: find the cached glyph of the current font, or load it into free cache blocks (keeping the 16
    bytes the glyph's header overwrites in front of its block).
-   NON_MATCHING (83 words, from 152, after the empty ifs on always-set values below): the target keeps the 4-word save as a loop (IDO unrolls this one), ch out of $s0,
-   and other argument registers for the counters. At the ROM's frame (0x70) with the pad after blocks: 90 aligned
-   diffs (93 at 0x60). */
+   NON_MATCHING (ROM length and frame, 5 aligned rows): the ROM emits `j = 0` before `dst = saved`; any
+   order that does so colours src/dst the other way round (src $v0, dst $a0). The ROM's add of the image
+   base and (offset - 16) ($t5/$t6) comes only from spellings that form a pointer before the buffer or cast
+   the pointer to u32, so it is left. Levers: the multiply as `ch * (u32) glyphSize` (the conversion copy
+   in $t1 frees ch from $s0), the found path's next count in `i`, the 4-word save as a
+   `while (TRUE) ... continue; break;` loop (IDO unrolls the other forms), and the three inits on one line. */
 GlyphCacheEntry *glyph_cache_get(u8 ch) {
     GlyphCacheEntry *entry;
     FontData *font;
     s32 i;
     s32 blocks;
-    UNUSED s32 pad[4];
     s32 run;
     u32 *src;
     u32 *dst;
+    u32 j;
     u32 saved[4];
     GlyphHeader *glyph;
-    u32 j;
     s32 fontID;
+    s32 offset;
+    UNUSED s32 pad0;
     GlyphCacheEntry *found;
+    UNUSED s32 pad[2];
 
     fontID = fontInUse;
     found = NULL;
@@ -907,23 +912,21 @@ GlyphCacheEntry *glyph_cache_get(u8 ch) {
     entry = D_801040FC;
     do {
         i++;
-        if (fontID == entry->font && ch == entry->ch) {
+        if (fontID == entry->font && entry->ch == ch) {
             found = entry;
         }
         entry++;
     } while (i < 256 && found == NULL);
-    entry = D_801040FC;
     if (found != NULL) {
         entry = found;
         do {
-            if (font) {}
-            run = entry->next;
+            i = entry->next;
             entry->state = 2;
             entry++;
-            if (ch) {}
-        } while (run);
+        } while (i);
         return found;
     }
+    entry = D_801040FC;
     i = 0;
     blocks = (u32) (font->glyphSize + 0x6F) >> 7;
     run = 0;
@@ -957,14 +960,18 @@ GlyphCacheEntry *glyph_cache_get(u8 ch) {
             entry->next = 0;
             entry++;
         }
-        glyph = (GlyphHeader *) (D_801040F8 + found->offset - 16);
-        src = (u32 *) glyph;
-        dst = saved;
-        j = 0;
-        do {
+        glyph = (GlyphHeader *) (D_801040F8 + (found->offset - 16)); // the 16 bytes in front of the block
+        offset = font->dataOffset + ch * (u32) font->glyphSize;
+        dst = saved; j = 0; src = (u32 *) glyph;
+        while (TRUE) {
             *dst++ = *src++;
-        } while (++j < 4);
-        asset_load(0x3B, (u32) glyph, font->dataOffset + ch * font->glyphSize, font->glyphSize);
+            j++;
+            if (j < 4) {
+                continue;
+            }
+            break;
+        }
+        asset_load(0x3B, (u32) glyph, offset, font->glyphSize);
         found->image = found->offset + glyph->width - 16;
         found->image2 = found->offset + glyph->height - 16;
         found->s = glyph->unk4;
