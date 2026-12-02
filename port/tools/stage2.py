@@ -149,8 +149,9 @@ WIDTH_OVERRIDES = {
     # 0xC-0x20 (m015 M015WeaponInfo), s16 0x24 and 0x28 (45750.c char_record_reset), the unread rest as s16); as
     # bytes, a new character's ammo came out byte-swapped and the HUD's 3-digit counter wrote past RDRAM. 16
     # records, 0x800A1490-0x800A1790; the build names bytes inside it (D_800A1492, D_800A1496 and D_800A1553,
-    # 2BAA0.c), so each name takes the pattern from its place in a record (2, 6 and 3 bytes in)
-    "D_800A1490": "11111111 22 444444 222222",
+    # 2BAA0.c), so each name takes the pattern from its place in a record (2, 6 and 3 bytes in). (The table's own
+    # name is only a linker PROVIDE, not in the ELF's symbols: a key may also be an address, "0x800A1490".)
+    "0x800A1490": "11111111 22 444444 222222",
     "D_800A1492": "111111 22 444444 222222 11",
     "D_800A1496": "11 22 444444 222222 111111",
     "D_800A1553": "11111 22 444444 222222 111",
@@ -940,7 +941,7 @@ def image_widths(elf, img_lo, img_hi, text_end, report):
     for s in starts:
         e = sym_of(s)[1]
         ws = indexed.get(s, set())
-        known = [k for n in by_addr.get(s, []) for k in [WIDTH_OVERRIDES.get(n)] if k]
+        known = [k for n in by_addr.get(s, []) + ["0x%08X" % s] for k in [WIDTH_OVERRIDES.get(n)] if k]
         if known and isinstance(known[0], str):
             # a record pattern: the fields' widths, whatever the scan saw
             rec = b"".join(bytes([int(d)]) * int(d) for d in known[0].replace(" ", ""))
