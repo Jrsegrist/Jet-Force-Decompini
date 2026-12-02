@@ -5888,18 +5888,21 @@ extern void func_m141_00280(Object *obj, s16 **cmd);
 /*
  * The member's joint commands for this frame: its turn shared out over the body's turn joints, its aiming
  * joints turned towards its shooter (or back to rest), and its lost parts' joints. Returns the list.
- * NON_MATCHING: ROM length and frame (1384 words, 152), 970 aligned rows (round 76; the first body of round 54
- * was 1379 words at frame 160). The frame came from two places: each `speed += func_m003_079D8(...)` held a
- * temp word (the step is now carried in dy, unused otherwise), and the lost part's joint index was a ninth
- * register local (now `part *= 6`). Left: the ROM computes w1/w2 before `if (flag)` (ours sinks them to their
- * uses), computes the aim blocks' `turn * w0` before the sqrt call into its one temp word, and in case 0x21
- * keeps sMember in v0 from the rate; uopt takes t4/t5 in ours (only t0-t3 in the ROM). The turn joints'
- * `* 6U` is unsigned in the ROM (multu by a register 6); the aim joints' isn't.
+ * NON_MATCHING: 1382/1384 words at the ROM's frame (152), 619 aligned rows (round 78; 970 at ROM length in
+ * round 76, the first body of round 54 was 1379 words at frame 160). Round 76's frame: each
+ * `speed += func_m003_079D8(...)` held a temp word (the step is now carried in dy), and the lost part's joint
+ * index was a ninth register local (now `part *= 6`). Round 78: uopt now holds the ROM's t0-t3 (sBody, -1, 15,
+ * 6) and the turn block computes w1/w2 before `if (flag)`, from reading the turn weights at each use (the
+ * stores after them may alias the fields, so IDO can't sink them; the frame word that costs is the a/b/c
+ * locals' old word, pad0), the lost parts' early return (the ROM duplicates the tail) and `while (j--)`.
+ * Left: in case 0x21 the ROM keeps sMember in v0 from the rate; uopt has 15 and 6 in t3/t2 (ROM t2/t3); the
+ * aim blocks' turn * w0 temp is one word higher. The turn joints' `* 6U` is unsigned in the ROM (multu by a
+ * register 6); the aim joints' isn't.
  */
 s16 *func_m003_0EB40(Object *obj) {
-    u32 a;
-    u32 b;
-    u32 c;
+    UNUSED s32 pad0;
+    s32 d;
+    s32 part;
     s16 *cmd;
     s32 total;
     f32 turn;
@@ -5923,8 +5926,6 @@ s16 *func_m003_0EB40(Object *obj) {
     s16 base;
     s16 hi;
     s16 lo;
-    s32 d;
-    s32 part;
 
     cmd = sCmdList;
     sObj = obj;
@@ -5955,10 +5956,7 @@ s16 *func_m003_0EB40(Object *obj) {
     if (anim->unk3 == 0x3F) {
         sMember->unk10 = 0;
     }
-    a = sBody->turnWeights[0];
-    b = sBody->turnWeights[1];
-    c = sBody->turnWeights[2];
-    total = (a + b + c) << 7;
+    total = (sBody->turnWeights[0] + sBody->turnWeights[1] + sBody->turnWeights[2]) << 7;
     if (total != 0 && sMember->unkC != 0) {
         turn = sMember->unkC;
         if (flag) {
@@ -5970,9 +5968,9 @@ s16 *func_m003_0EB40(Object *obj) {
             turn = -total;
         }
         scale = 1.0f / (total >> 7);
-        w0 = a * scale;
-        w1 = b * scale;
-        w2 = c * scale;
+        w0 = sBody->turnWeights[0] * scale;
+        w1 = sBody->turnWeights[1] * scale;
+        w2 = sBody->turnWeights[2] * scale;
         if (flag) {
             w3 = 95.0f * scale;
         }
@@ -6113,28 +6111,32 @@ s16 *func_m003_0EB40(Object *obj) {
             *cmd++ = sMember->aim1Yaw;
         }
     }
-    if (sMember->lostParts != 0) {
-        for (i = 0; i < 15; i++) {
-            if (sMember->lostParts & (1 << i)) {
-                part = -1;
-                j = sBody->numParts;
-                while (j-- != 0) {
-                    if (sBody->parts[j].bit == i) {
-                        part = sBody->parts[j].joint;
-                    }
-                }
-                if (part != -1) {
-                    part *= 6;
-                    *cmd++ = part | 0x4000;
-                    *cmd++ = 0x20;
-                    *cmd++ = (part + 2) | 0x4000;
-                    *cmd++ = 0x20;
-                    *cmd++ = (part + 4) | 0x4000;
-                    *cmd++ = 0x20;
+    i = 0;
+    if (sMember->lostParts == 0) {
+        *cmd = 0x1000;
+        return sCmdList;
+    }
+    do {
+        if (sMember->lostParts & (1 << i)) {
+            part = -1;
+            j = sBody->numParts;
+            while (j--) {
+                if (sBody->parts[j].bit == i) {
+                    part = sBody->parts[j].joint;
                 }
             }
+            if (part != -1) {
+                part *= 6;
+                *cmd++ = part | 0x4000;
+                *cmd++ = 0x20;
+                *cmd++ = (part + 2) | 0x4000;
+                *cmd++ = 0x20;
+                *cmd++ = (part + 4) | 0x4000;
+                *cmd++ = 0x20;
+            }
         }
-    }
+        i++;
+    } while (i != 15);
     *cmd = 0x1000;
     return sCmdList;
 }
