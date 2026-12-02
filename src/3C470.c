@@ -1736,13 +1736,10 @@ typedef struct LimbTri3C {
     /* 0x04 */ s16 uv[6];
 } LimbTri3C;
 
-#ifdef NON_MATCHING
 /* JFG: build a display list for the batches of the target's current instance whose first id is in
  * [minId, maxId], with every vertex transformed by its joint's matrix into the object's own vertex buffer and
  * the triangles renumbered into its triangle buffer (loaded 24 vertices at a time), copy the list to a new
- * block (*out), then centre the vertices on their average, which becomes the object's position.
- * NON_MATCHING: ROM length, frame and stack slots, 94 aligned diffs: from the vertex loop on t7/t8 are swapped
- * (the code generator's free list one step off) and the prologue loads in another order. */
+ * block (*out), then centre the vertices on their average, which becomes the object's position. */
 void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s32 clearFlags, s32 minId, s32 maxId) {
     LimbInst3C *inst;
     DrawModel3C *model;
@@ -1843,7 +1840,9 @@ void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s
                 sumZ = 0;
                 for (k = 0; k < 3; k++) {
                     vi = tris[k + 1];
-                    src = &inst->vertices[vi + batch->verticesOffset];
+                    joint = vi; // (joint holds the vertex index first, then the joint id)
+                    joint += batch->verticesOffset;
+                    src = &inst->vertices[joint];
                     if (vi < batch->splits[0]) {
                         joint = batch->ids[0];
                     } else if (vi < batch->splits[1]) {
@@ -1851,7 +1850,8 @@ void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s
                     } else {
                         joint = batch->ids[2];
                     }
-                    guMtxXFMF((f32 (*)[4]) (inst->matrices[inst->bank] + joint), src->x, src->y, src->z, &ox, &oy, &oz);
+                    // (the joint's matrix as 16 floats per joint: IDO scales the index in two steps)
+                    guMtxXFMF((f32 (*)[4]) ((f32 *) inst->matrices[inst->bank] + joint * 16), src->x, src->y, src->z, &ox, &oy, &oz);
                     sumX += ox; // (the sums are never read; the ROM computes them too)
                     sumY += oy;
                     sumZ += oz;
@@ -1944,9 +1944,6 @@ void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s
     obj->y = y;
     obj->z = z;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3C470", func_8003E638);
-#endif
 
 extern s32 *D_800F6F3C; // JFG: the second cache of (id, asset) pairs
 extern s32 D_800F6F44;
