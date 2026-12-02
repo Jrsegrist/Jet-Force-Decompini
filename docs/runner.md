@@ -32,11 +32,14 @@ All the files are in `port\runner\` of the repository (in Explorer: `\\wsl.local
 Each run first builds what changed (the matching build with `make`, then the port's exe, then the window's DLL if
 its sources changed). That takes a few seconds when nothing changed, and a few minutes after big changes.
 
-A scenario that opens a window shows the game while it runs; leave it alone until it closes by itself
-(closing it early counts as a failure). The whole set takes a few minutes.
+The scenarios run with their window **hidden**: it is placed off the screen, with no taskbar button, and doesn't
+take the keyboard, so you can go on working; the pictures are saved all the same. To see the window, add `--show`
+(full speed) or `--watch` (real speed). A shown window must be left alone until it closes by itself (closing it
+early counts as a failure). The whole set takes a few minutes.
 
 From a Windows command prompt the same `.bat` files take options, for example
-`run_one.bat 01 02 --watch`, or `run_all.bat --no-build`. All the options: `runner.bat --help`.
+`run_one.bat 01 02 --watch`, `run_all.bat --show`, or `run_all.bat --no-build`. All the options:
+`runner.bat --help`.
 
 ## Read the report
 
@@ -85,7 +88,7 @@ with a number. Open one in Notepad to see the format; for example:
 | --- | --- | --- |
 | `title` | the name shown in the report | the file name |
 | `retraces` | how many retraces to run | (needed) |
-| `window` | `watch` (real speed: you can watch it), `fast` (window, full speed), `none` (no window: the pictures aren't checked, only how far the run got) | `fast` |
+| `window` | `watch` (real speed, shown: you can watch it), `fast` (full speed, the window hidden unless `--show`), `none` (no window: the pictures aren't checked, only how far the run got) | `fast` |
 | `input` | input files from `port\runner\inputs\`, separated by commas | none |
 | `hang` | seconds without a new retrace that count as a hang | 30 |
 | `time_limit` | seconds the whole run may take | from `retraces` |
@@ -134,14 +137,40 @@ name keyboard, A on its end key.
 The exe's own input format (`@READ BUTTONS X Y` lines, as `--input` takes) is accepted too. To turn such a file
 into the format above: `runner.bat convert FILE` from a command prompt in `port\runner` (with a WSL path to FILE).
 
-### Recording new input
+### Recording your own input
 
-The port can't record what you play yet (asked for: an exe option that writes each change of the controller as an
-input line). Until then:
-1. Write the input lines by hand, starting from an existing input file.
-2. Run the scenario with `run_one.bat NAME --watch` and watch it.
-3. Each change of the controller is in the scenario's log (`runs\NAME\log.txt`, lines `controller read N`), with
-   the retrace it happened at. Move a line earlier or later and run again.
+You can play a stretch yourself and keep it as a new scenario:
+
+1. Double-click `record.bat`. It lists the scenarios and asks:
+   - **a name** for the new scenario, e.g. `06_my_walk` (the number sets its place in the list);
+   - **where to start**: Enter starts from the boot; the name of a scenario (e.g. `05`) first plays that
+     scenario's input, as fast as it goes, up to its last retrace, and then hands the controller to you.
+2. The window opens. Play with the keyboard or a game controller (the keys are below). Press **F12** at moments
+   whose picture the scenario should check (pick moments that hold still). Press **Esc**, or close the window,
+   when you are done.
+3. The runner writes `scenarios\NAME.txt` and `inputs\NAME_input.txt` (in the repository's `port\runner`), with a
+   checkpoint at each F12 (or one near the end if you pressed none), then plays the new scenario back once with
+   the window hidden and opens the report.
+4. If the pictures in the report are right, bless them: `bless.bat`, then the name.
+
+From then on the new scenario runs with the others. It checks the game's own picture (`picture = n64`), which is
+the same on every run. The input file is plain text in the format above: edit it like any other (a line per
+change of the controller; `for N` where a press was let go). Recorded stick positions are exact numbers
+(`stick 80 0` or `stick right`, `stick -37 55`).
+
+From a command prompt: `runner.bat record NAME [--from SCENARIO] [--retraces N]` (`--retraces` stops by itself
+after N retraces; `--no-check` skips the play-back). The raw recording, the log and the F12 pictures are in
+`JFGPortBuild\runner\record\NAME\`.
+
+The keys: the stick is the arrow keys (or a controller's left stick); A = `X`, B = `C`, Z = `Z` or Space,
+START = Enter, L = `A`, R = `S`, the C buttons = `I` `J` `K` `L` (or the right stick), the D-pad = `T` `F` `G` `H`.
+A connected game controller works too.
+
+(How it works: the window's DLL writes each change of controller 1, as the game reads it, to a file in the exe's
+`--input` format, `@READ BUTTONS X Y`; the runner turns that into the format above. Reads are counted from the boot,
+so a recording replays exactly. Avoid holding the window by its title bar for long while you play: Windows stops
+the game while a window is dragged, and after 8 seconds without progress the exe's watchdog ends the run; what
+was recorded until then is kept.)
 
 ## References
 

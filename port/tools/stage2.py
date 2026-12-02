@@ -183,13 +183,69 @@ CALLER_SAVED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 31]
 
 # ---- compile ---------------------------------------------------------------------------------------
 
+def depfile_inputs(d):
+    """the files a make-style depfile (clang -MD) lists as the object's inputs, or None if it can't be read"""
+    try:
+        with open(d) as f:
+            text = f.read()
+    except OSError:
+        return None
+    text = text.replace("\\\n", " ")
+    if ":" not in text:
+        return None
+    # "OBJ: IN IN ..." (the objects' paths are relative, with no colon; spaces in a name come escaped)
+    body = text.split(":", 1)[1]
+    names, cur, i = [], "", 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\" and i + 1 < len(body) and body[i + 1] in " #":
+            cur += body[i + 1]
+            i += 2
+            continue
+        if c.isspace():
+            if cur:
+                names.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    if cur:
+        names.append(cur)
+    return names
+
+
+def stale_input(o, d, path, deps):
+    """why the object must be compiled again (an input newer than it, or missing), or None if it is up to date.
+    The inputs are the source, `deps`, and every header the last compile read (its depfile)."""
+    if not os.path.exists(o):
+        return "no object"
+    inputs = depfile_inputs(d)
+    if inputs is None:
+        return "no dependency list"
+    t = os.path.getmtime(o)
+    for x in (path,) + tuple(deps) + tuple(inputs):
+        try:
+            if os.path.getmtime(x) > t:
+                return "%s changed" % x
+        except OSError:
+            return "%s is gone" % x
+    return None
+
+
 def compile_cached(out, path, flags, force, deps=()):
+    """compile one file unless its object is newer than the source, `deps` and every header the source included
+    (clang -MD writes that list next to the object at each compile).  The fourth value is the compiler's errors
+    on a failure, or why the file was compiled again."""
     o = s1.objname(out, path)
-    if not force and os.path.exists(o) and all(os.path.getmtime(o) >= os.path.getmtime(x) for x in (path,) + deps):
+    d = o[:-2] + ".d"
+    why = "forced" if force else stale_input(o, d, path, deps)
+    if why is None:
         return path, o, "cached", ""
-    p = subprocess.run(flags + [path, "-o", o], capture_output=True, text=True, timeout=600)
+    p = subprocess.run(flags + ["-MD", "-MF", d, path, "-o", o], capture_output=True, text=True, timeout=600)
     if p.returncode == 0:
-        return path, o, "ok", ""
+        return path, o, "ok", "(compiled: %s)\n" % why
+    if os.path.exists(d):
+        os.remove(d)
     return path, None, "fail", p.stderr
 
 

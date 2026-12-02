@@ -7,6 +7,9 @@
     python3 port/runner/runner.py bless [NAME]     keep the last run's pictures as the references (no new run)
     python3 port/runner/runner.py list             list the scenarios
     python3 port/runner/runner.py convert FILE     print a stage-2 --input file in the runner's input format
+    python3 port/runner/runner.py record NAME [--from SCENARIO]
+                                                   play in the window; what you do becomes scenario NAME
+    (`fast` scenarios run with the window hidden off the screen; --show shows it)
 
 Standard library only.  How to use it and how to write a scenario: docs/runner.md.  The scenario format is
 parsed by read_scenario() and the input format by read_input(); both are described at the top of each
@@ -425,19 +428,6 @@ def same_tree(a, b):
     return r.returncode == 0
 
 
-def headers_newer_than(exe):
-    """a header of the game, the modules or the port changed after the exe was linked (or there is no exe)"""
-    if not os.path.exists(exe):
-        return None
-    t = os.path.getmtime(exe)
-    for top in ("include", "src", "port", "lib"):
-        for d, _, files in os.walk(os.path.join(ROOT, top)):
-            for f in files:
-                if f.endswith(".h") and os.path.getmtime(os.path.join(d, f)) > t:
-                    return os.path.relpath(os.path.join(d, f), ROOT)
-    return None
-
-
 def build(args, out, need_window):
     """make (the matching build), stage2.py (the exe) into build/port/runner, and the window's DLLs"""
     os.makedirs(out, exist_ok=True)
@@ -445,12 +435,8 @@ def build(args, out, need_window):
     with open(logpath, "w") as log:
         if not step(log, "make (the matching build and its ROM check)", ["make"], 3600):
             return "`make` failed (see %s)" % logpath
-        # stage2.py's cache compares each object with its own .c only: after a header change, build afresh
+        # (stage2.py's cache follows each file's headers: a changed .h recompiles what includes it)
         cmd = [sys.executable, "port/tools/stage2.py", "--out", os.path.relpath(BUILD, ROOT), "--rom", args.rom]
-        newer = headers_newer_than(EXE)
-        if newer:
-            print("build: %s changed since the last build: everything is compiled again" % newer)
-            cmd.append("--clean")
         if not step(log, "the stage-2 exe (port/tools/stage2.py)", cmd, 3600):
             return "port/tools/stage2.py failed (see %s)" % logpath
         if not need_window:
@@ -589,13 +575,32 @@ def exe_args(sc, rom_w, input_w, frames_w):
     return a
 
 
-def run_exe(cmd, logpath, sc):
+def exe_env(values):
+    """the environment for the exe with these variables, which jfg_live.dll reads (port/live/live_rt64.cpp).  A
+    Windows program started from WSL sees only the variables WSLENV names."""
+    env = dict(os.environ)
+    names = [n for n in env.get("WSLENV", "").split(":") if n and n.split("/")[0] not in values]
+    for k, v in values.items():
+        env[k] = v
+        names.append(k)
+    env["WSLENV"] = ":".join(names)
+    return env
+
+
+def window_env(sc, args):
+    """a `fast` window is hidden (off the screen) unless --show; `watch` is always shown"""
+    if sc["window"] == "fast" and not args.show:
+        return {"JFG_WINDOW": "hidden"}
+    return {}
+
+
+def run_exe(cmd, logpath, sc, env=None):
     """run, watching the retrace count; returns (exit code or None, why it was stopped, last retrace)"""
     state = {"vi": 0, "last": time.time(), "lines": 0}
     lock = threading.Lock()
     t0 = time.time()
     with open(logpath, "w", encoding="utf-8", errors="replace") as log:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=BUILD)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=BUILD, env=env)
 
         def reader():
             for raw in proc.stdout:
@@ -725,9 +730,11 @@ def run_scenario(sc, args, out, img_dir):
         input_w = wslpath("-w", inp)
     cmd = [EXE] + exe_args(sc, wslpath("-w", os.path.realpath(args.rom)), input_w, wslpath("-w", frames))
     logpath = os.path.join(run_dir, "log.txt")
-    print("run: %s (%d retraces, window %s)" % (sc["name"], sc["retraces"], sc["window"]), flush=True)
+    wenv = window_env(sc, args)
+    window = sc["window"] + (" (hidden)" if wenv else "")
+    print("run: %s (%d retraces, window %s)" % (sc["name"], sc["retraces"], window), flush=True)
     t0 = time.time()
-    rc, stopped, vi = run_exe(cmd, logpath, sc)
+    rc, stopped, vi = run_exe(cmd, logpath, sc, exe_env(wenv))
     secs = time.time() - t0
     with open(logpath, encoding="utf-8", errors="replace") as f:
         text = f.read()
@@ -759,13 +766,118 @@ def run_scenario(sc, args, out, img_dir):
     where = name_addresses("\n".join(tail)) if fails and os.path.exists(EXE) else []
     status = "fail" if fails else ("warn" if any(c["status"] == "warn" for c in cps) else "pass")
     result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "seconds": secs,
-              "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": sc["window"], "checkpoints": cps,
+              "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": window, "checkpoints": cps,
               "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames}
     with open(os.path.join(run_dir, "result.json"), "w") as f:
         json.dump(result, f, indent=1)
     print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails)) if fails else ""),
           flush=True)
     return result
+
+
+# ---- recording ----------------------------------------------------------------------------------------------
+
+CHECKPOINT_RE = re.compile(r"#\s*checkpoint retrace (\d+)")
+END_RE = re.compile(r"#\s*end: retrace (\d+)")
+
+
+def recorded_scenario(name, raw_lines, end, from_sc, when):
+    """the scenario and input files (text) for a recording: the input in the runner's format, the checkpoints
+    marked with F12 (or one near the end), the game's own picture checked (it is the same on every run)"""
+    marks = sorted(set(int(m.group(1)) for m in (CHECKPOINT_RE.search(ln) for ln in raw_lines) if m))
+    marks = [m for m in marks if 0 < m <= end]
+    labels = ["mark %d" % i for i in range(1, len(marks) + 1)]
+    if not marks and end > 60:
+        marks, labels = [end - 30], ["near the end"]
+    origin = "from the boot" if from_sc is None else "from the input of %s up to retrace %d" % (
+        from_sc["name"], from_sc["retraces"])
+    inp = ["# %s: controller 1 as recorded with `runner.py record` on %s (%s)." % (name, when, origin),
+           "# READ  WHAT  [for N]   (docs/runner.md, \"Input\")"] + convert_raw(raw_lines)
+    sc = ["# Recorded with `runner.py record` on %s (%s); see docs/runner.md." % (when, origin),
+          "title    = %s (recorded)" % name,
+          "retraces = %d" % end,
+          "window   = fast",
+          "picture  = n64           # the game's own picture: the same on every run",
+          "input    = %s_input.txt" % name,
+          "",
+          "[checkpoints]",
+          "# RETRACE  [label]      [compare [TOLERANCE]]  [dark]"]
+    for m, label in zip(marks, labels):
+        sc.append("%-10d %-12s compare" % (m, label))
+    return "\n".join(sc) + "\n", "\n".join(inp) + "\n"
+
+
+def record_paths(name, args):
+    """the new scenario's and input's paths, and the scenario to start from (None: the boot); checked before the
+    build, so a bad name stops at once"""
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]*$", name):
+        raise ScenarioError("a scenario name is letters, digits, - and _ (e.g. 06_my_walk)")
+    # (not the scenario's own name: an input file is looked for next to the scenario first)
+    sc_path, in_path = os.path.join(SCENARIOS, name + ".txt"), os.path.join(INPUTS, name + "_input.txt")
+    for p in (sc_path, in_path):
+        if os.path.exists(p):
+            raise ScenarioError("%s already exists: pick another name" % os.path.relpath(p, ROOT))
+    from_sc = read_scenario(find_scenarios([args.from_name])[0]) if args.from_name else None
+    return sc_path, in_path, from_sc
+
+
+def record(args, out, name, img_dir):
+    """play in the window (from the boot, or from where scenario --from ends) and keep controller 1 as a new
+    scenario: port/runner/scenarios/NAME.txt and port/runner/inputs/NAME_input.txt"""
+    sc_path, in_path, from_sc = record_paths(name, args)
+    rec_dir = os.path.join(out, "record", name)
+    frames = os.path.join(rec_dir, "frames")
+    os.makedirs(frames, exist_ok=True)
+    raw = os.path.join(rec_dir, "recorded.txt")
+    env = {"JFG_RECORD": wslpath("-w", raw)}
+    if from_sc is not None:
+        play = os.path.join(rec_dir, "play.txt")
+        with open(play, "w") as f:
+            f.write("# made by port/runner/runner.py from %s\n" % os.path.basename(from_sc["path"]))
+            f.write("\n".join(events_to_raw(from_sc["events"])) + "\n")
+        env.update({"JFG_PLAYBACK": wslpath("-w", play), "JFG_PLAYBACK_UNTIL": str(from_sc["retraces"])})
+    cmd = [EXE, wslpath("-w", os.path.realpath(args.rom)), "--vis", str(args.retraces), "--window",
+           "--dump-dir", wslpath("-w", frames)]
+    print("record: the window opens%s. Play; F12 marks a checkpoint (a picture the scenario will check); close the "
+          "window or press Esc to end." % ("" if from_sc is None else " and plays %s's input first, as fast as it goes "
+                                          "(up to retrace %d)" % (from_sc["name"], from_sc["retraces"])), flush=True)
+    rsc = {"time_limit": 24 * 3600, "hang": 60}
+    rc, stopped, vi = run_exe(cmd, os.path.join(rec_dir, "log.txt"), rsc, exe_env(env))
+    if not os.path.exists(raw):
+        print("record: nothing was recorded (exit %s%s); see %s" % (rc, ", " + stopped if stopped else "",
+                                                                    os.path.join(rec_dir, "log.txt")))
+        return 1
+    with open(raw, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    ends = [int(m.group(1)) for m in (END_RE.search(ln) for ln in lines) if m]
+    end = ends[-1] if ends else vi
+    if rc not in (0, None) or stopped:
+        print("record: the run ended with exit %s%s; the input up to retrace %d is kept" % (
+            rc, ", " + stopped if stopped else "", end))
+    if end <= 0:
+        print("record: the game never got going; no scenario written")
+        return 1
+    sc_text, in_text = recorded_scenario(name, lines, end, from_sc, time.strftime("%Y-%m-%d %H:%M"))
+    with open(in_path, "w") as f:
+        f.write(in_text)
+    with open(sc_path, "w") as f:
+        f.write(sc_text)
+    print("record: wrote %s and %s (%d retraces)" % (os.path.relpath(sc_path, ROOT), os.path.relpath(in_path, ROOT), end))
+    if args.no_check:
+        return 0
+    print("record: playing it back once (window hidden) to check it replays", flush=True)
+    t0 = time.time()
+    result = run_scenario(read_scenario(sc_path), args, out, img_dir)
+    info = {"when": time.strftime("%Y-%m-%d %H:%M"), "commit": commit_info(),
+            "total": "the recording %s, played back in %s" % (name, fmt_secs(time.time() - t0))}
+    path = write_report(out, [result], info)
+    print("report: %s" % wslpath("-w", path))
+    if not args.no_open:
+        open_in_browser(path)
+    print("record: %s. Look at the pictures in the report; if they are right, bless them: bless.bat %s" % (
+        "it replays to the end" if result["status"] != "fail" else "the play-back FAILED (%s)" % "; ".join(result["fails"]),
+        name))
+    return 0 if result["status"] != "fail" else 1
 
 
 # ---- blessing ---------------------------------------------------------------------------------------------
@@ -942,9 +1054,16 @@ def open_in_browser(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog="See docs/runner.md.")
-    ap.add_argument("names", nargs="*", help="scenario names, or: list | bless [NAMES] | convert FILE")
+    ap.add_argument("names", nargs="*", help="scenario names, or: list | bless [NAMES] | convert FILE | record NAME")
     ap.add_argument("--bless", action="store_true", help="after the run, keep its checkpoint pictures as the references")
     ap.add_argument("--watch", action="store_true", help="show every scenario at real speed (window = watch)")
+    ap.add_argument("--show", action="store_true", help="show the window of `fast` scenarios (by default it is hidden, "
+                                                       "off the screen; the pictures are saved either way)")
+    ap.add_argument("--from", dest="from_name", metavar="SCENARIO",
+                    help="record: play this scenario's input first (as fast as it goes), then hand over to you")
+    ap.add_argument("--retraces", type=int, default=0,
+                    help="record: stop after this many retraces (default: when you close the window)")
+    ap.add_argument("--no-check", action="store_true", help="record: don't play the new scenario back afterwards")
     ap.add_argument("--out", help="where runs, references and the report go (default: JFGPortBuild\\runner in your "
                                   "Windows home folder); a Windows or WSL path")
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.us.z64"), help="your ROM (default baserom.us.z64)")
@@ -995,6 +1114,26 @@ def main():
             return 1
         bless(out, res)
         return 0
+
+    if names[:1] == ["record"]:
+        if len(names) != 2:
+            print("runner: record takes one name: the new scenario's (e.g. record 06_my_walk)")
+            return 2
+        if not os.path.exists(args.rom):
+            print("runner: no ROM at %s (give --rom)" % args.rom)
+            return 2
+        img_dir = os.path.join(out, "report", "img")
+        os.makedirs(img_dir, exist_ok=True)
+        try:
+            record_paths(names[1], args)
+            err = None if args.no_build else build(args, out, True)
+            if err:
+                print("build: FAILED: %s" % err)
+                return 1
+            return record(args, out, names[1], img_dir)
+        except ScenarioError as err2:
+            print("runner: %s" % err2)
+            return 2
 
     try:
         files = find_scenarios(names)
