@@ -608,9 +608,514 @@ static s16 D_m016_080DE;
 static s32 sAnimChanges; /* 0x080E0 */
 static f32 D_m016_080E4;
 
+#ifdef NON_MATCHING
+/* The control function, portable form of the matching body below (the same code apart from one line):
+   the boot check reads D_800FD7A8's halfword at +4 as two bytes in N64 order, with no pointer -> u32 cast,
+   instead of a u16 load (which reads the bytes swapped on a little-endian host). Not byte-identical to the ROM. */
+void func_m016_00000(Object *obj, s32 updateRate) {
+    s32 deep;
+    Racer *racer;
+    f32 speed;
+    M016WeaponInfo *info;
+    s32 j;
+    Vec3f dir;
+    s16 angle;
+    Vec3s rot;
+    M016Model *model;
+    f32 x;
+    u8 *flags;
+    M016ModelInst *inst;
+    M016Char *character;
+    s32 result;
+    s32 cur;
+    s32 oldWeapon;
+    s32 i;
+    u8 *weapons;
+
+    sAnimChanges = 0;
+    racer = obj->unk68;
+    obj->particleEmittersEnabled = 0;
+    D_m016_080D8 = racer->cmds;
+    D_m016_080DE = 0;
+    character = char_record_lookup(racer->player, racer->character);
+    if (racer->state != 3) {
+        racer->unk56A = 0;
+    }
+    racer->unk19E = 0;
+    racer->unk11E = 0;
+    racer->unk120 = 0;
+    D_m016_080D0 = 0;
+    D_m016_080D4 = 0;
+    if (racer->state == 6 || racer->state == 8 || racer->state == 7 || racer->state == 12) {
+        racer->unk510 = racer->unk16C;
+    } else {
+        racer->unk16C = NULL;
+    }
+    player_platform_ride(obj, racer, updateRate);
+    racer_angle_sync(obj, racer, updateRate);
+    player_squash_precheck(obj, racer, updateRate);
+    D_m016_080E4 = 0.0625f;
+    if (D_800A4FC4 != 0) {
+        if (racer->unk189 == 2 || racer->unk189 == 7) {
+            D_m016_080E4 = 0.075f;
+        } else if (racer->unk189 >= 4) {
+            D_m016_080E4 = 0.05f;
+        }
+    }
+    /* the halfword at +4 read byte by byte, so the check reads the same on any host */
+    if ((((u8 *) D_800FD7A8)[4] << 8 | ((u8 *) D_800FD7A8)[5]) != 0xDB4F) {
+        D_m016_080E4 = 0.016666668f;
+    }
+    D_m016_080DC = racer->unk577;
+    if (racer->unk56B != 0) {
+        player_input_lock_set(1);
+        racer->unk56B -= updateRate;
+        if (racer->unk56B < 0) {
+            racer->unk56B = 0;
+        }
+    }
+    if (racer->unk577 != 0) {
+        player_input_lock_set(1);
+        racer->unk577 -= updateRate;
+        if (racer->unk577 < 0) {
+            racer->unk577 = 0;
+        }
+    }
+    if (racer->unk1F9 != 0 || racer->unk1FA != 0 || racer->unk186 != 0 || racer->unk198 != 0 || racer->unk5EE != 0 ||
+        racer->state == 10 || racer->unk5C0 != 0) {
+        player_input_lock_set(1);
+    }
+    if (racer->unk10D != 0 || racer->unk19F != 0) {
+        player_input_lock_set(1);
+        if (obj->animationID != 0x27) {
+            m016_anim_start(obj, racer, 0x27, 0);
+        }
+    }
+    if (racer->unk1FA >= 2) {
+        racer->unk1FA = 0;
+    }
+    if (racer->unk198 >= 2) {
+        racer->unk198 = 0;
+    }
+    if (racer->unk10D == 4) {
+        racer->unk10D = 0;
+        racer->unk594 = 0.0f;
+    }
+    player_input_latch(racer->player);
+    func_80034018(racer);
+    if (obj->velocity.x < -50.0f) {
+        obj->velocity.x = -50.0f;
+    }
+    if (obj->velocity.x > 50.0f) {
+        obj->velocity.x = 50.0f;
+    }
+    if (obj->velocity.y < -50.0f) {
+        obj->velocity.y = -50.0f;
+    }
+    if (obj->velocity.y > 50.0f) {
+        obj->velocity.y = 50.0f;
+    }
+    if (obj->velocity.z < -50.0f) {
+        obj->velocity.z = -50.0f;
+    }
+    if (obj->velocity.z > 50.0f) {
+        obj->velocity.z = 50.0f;
+    }
+    if (racer->unk4 < -50.0f) {
+        racer->unk4 = -50.0f;
+    }
+    if (racer->unk4 > 50.0f) {
+        racer->unk4 = 50.0f;
+    }
+    if (racer->unk8 < -50.0f) {
+        racer->unk8 = -50.0f;
+    }
+    if (racer->unk8 > 50.0f) {
+        racer->unk8 = 50.0f;
+    }
+    func_80034164(obj, racer);
+    rot.y_rotation = -racer->unk11C;
+    rot.x_rotation = -obj->trans.rotation.x_rotation;
+    rot.z_rotation = -obj->trans.rotation.z_rotation;
+    dir.z = 0.0f;
+    dir.x = 0.0f;
+    dir.y = -1.0f;
+    func_80049394(&rot, &dir);
+    racer->unk54 = dir.x;
+    racer->unk58 = dir.y;
+    racer->unk50 = dir.z;
+    speed = func_80097140(gPlayerStickX * gPlayerStickX + gPlayerStickY * gPlayerStickY);
+    if (speed > 65.0f) {
+        speed = 65.0f;
+    }
+    speed *= D_m016_080E4;
+    if (speed != 0.0f) {
+        angle = func_80049C84(gPlayerStickX, -gPlayerStickY) - *D_800F6DC0;
+    } else {
+        angle = racer->unk11C;
+    }
+    if ((racer->state == 0 || racer->state == 5 || racer->state == 11) && !(racer->pose->unk5 & racer->unk532) &&
+        racer->unk10D == 0 && racer->unk19F == 0) {
+        racer->unk185 += updateRate;
+        if (racer->unk185 >= 16) {
+            racer->unk57C = obj->trans.y_position;
+            m016_anim_start(obj, racer, 0x18, 0);
+            racer->unk56A = racer->state;
+            racer->state = 3;
+            racer->unk58E = 0;
+        }
+    } else if ((racer->state == 2 || racer->state == 1) && !(racer->pose->unk5 & racer->unk532) &&
+               !(racer->pose->unk6 & racer->unk532) && !(racer->pose->unk7 & racer->unk532)) {
+        racer->unk185 += updateRate;
+        if (racer->unk185 >= 16) {
+            racer->unk57C = obj->trans.y_position;
+            m016_anim_start(obj, racer, 0x18, 0);
+            racer->unk56A = racer->state;
+            racer->state = 3;
+            racer->unk58E = 0;
+        }
+    } else {
+        racer->unk185 = 0;
+    }
+    if (((racer->pose->unk5 & racer->unk532) && racer->state != 3) || racer->state == 4) {
+        racer->unk57C = obj->trans.y_position;
+    }
+    info = &gWeaponInfo[character->weapon];
+    if (racer->state != 5 && racer->state != 11 && racer->state != 10) {
+        func_80039FCC(obj, racer, info->unkC, info->unk14, info->unk18, info->unk1C, info->unk20, updateRate);
+    } else {
+        if (racer->unk1F4 != 0) {
+            racer->unk1F8 -= updateRate;
+            if (racer->unk1F8 < 0) {
+                racer->unk1F8 = 0;
+            }
+        }
+        racer->unk1F4 = 1;
+    }
+    if (racer->state != 10) {
+        player_charge_meter_update(racer, 0, updateRate);
+    }
+    deep = 0;
+    {
+    u32 hit;
+
+    hit = track_height_at(obj->trans.x_position, obj->trans.z_position, &racer->unk5C, 0x8000A000);
+    if ((hit & 0x80000000) && obj->trans.y_position < racer->unk5C) {
+        racer->unk5EE = 1;
+    }
+    if ((hit & 0x2000) && obj->trans.y_position < racer->unk5C) {
+        racer->unk2 = 1;
+        racer->unk18D = 0;
+        racer->unk60 = racer->unk5C - obj->trans.y_position;
+        if (racer->unk3 != 1 && racer->unk74 < 0.0f) {
+            m016_water_enter(obj, racer, updateRate);
+        }
+        if (racer->unk60 > 48.5f) {
+            deep = 1;
+        }
+    } else if ((hit & 0x8000) && obj->trans.y_position < racer->unk5C &&
+               racer->unk5C < obj->trans.y_position + 50.0f) {
+        racer->unk2 = 0;
+        racer->unk18D += updateRate;
+        if (racer->unk18D > 128) {
+            racer->unk18D = 128;
+        }
+        racer->unk60 = racer->unk5C - obj->trans.y_position;
+    } else {
+        racer->unk2 = 0;
+        racer->unk60 = 0.0f;
+        if (racer->unk18D > updateRate) {
+            racer->unk18D -= updateRate;
+        } else {
+            racer->unk18D = 0;
+        }
+    }
+    }
+    if ((racer->state < 4 || racer->state == 11 || racer->state == 5) && deep != 0) {
+        racer->state = 4;
+        racer->unk12A = 0;
+        racer->unk12C = 0;
+        racer->unk128 = racer->unk11C;
+        racer->flags.bits.unk31 = 0;
+        racer->unk53D = 0;
+        racer->unk538 = 0;
+        if (racer->unk4 < -0.85f || 0.85f < racer->unk4 || 0.85f < obj->velocity.y) {
+            m016_anim_start(obj, racer, 0x25, 0);
+        } else {
+            m016_anim_start(obj, racer, 0x26, 0);
+        }
+    }
+    if (obj->interactObj->hitPoints < 0x100 && racer->state != 10) {
+        if (D_800A5070 != 0) {
+            obj->interactObj->hitPoints = 0x2200;
+        } else {
+            obj->interactObj->hitPoints = 0;
+            if (D_800A4FC4 == 0) {
+                func_80000510(0x38);
+            } else {
+                chain_object_unlink_from_players(obj);
+            }
+            racer->state = 10;
+            gPlayerButtonsHeld = 0;
+            gPlayerButtonsPressed = 0;
+            racer->unk53D = 0;
+            player_drop_held_object(obj);
+            player_items_unlink(racer);
+            racer->unk194 = 0;
+            func_80034018(racer);
+            m016_anim_start(obj, racer, 0x17, 0);
+        }
+    }
+    if (racer->state != 0 && racer->state != 2) {
+        racer->unk13E = 0;
+        if (racer->state != 1) {
+            racer->unk576 = 0;
+        }
+    }
+    switch (racer->state) {
+        case 0:
+            m016_state_on_foot(obj, racer, speed, angle, updateRate);
+            break;
+        case 1:
+            m016_state_1(obj, racer, speed, angle, updateRate);
+            break;
+        case 2:
+            m016_state_2(obj, racer, speed, angle, updateRate);
+            break;
+        case 3:
+            m016_state_in_air(obj, racer, speed, angle, updateRate);
+            break;
+        case 5:
+            m016_state_aiming(obj, racer, speed, angle, updateRate);
+            break;
+        case 6:
+            m016_state_6(obj, racer, updateRate);
+            break;
+        case 8:
+            m016_state_8(obj, racer, speed, angle, updateRate);
+            break;
+        case 7:
+            m016_state_7(obj, racer, updateRate);
+            break;
+        case 4:
+            m016_state_swimming(obj, racer, speed, angle, updateRate);
+            break;
+        case 10:
+            m016_state_dead(obj, racer, speed, angle, updateRate);
+            break;
+        case 11:
+            m016_state_strafe_aiming(obj, racer, speed, angle, updateRate);
+            break;
+        case 12:
+            m016_state_12(obj, racer, speed, angle, updateRate);
+            break;
+    }
+    if (racer->state != 3 && racer->unk14A != 0) {
+        if (racer->state != 10 && racer->state != 4) {
+            racer->unk594 = 0.0f;
+        }
+        racer->unk14A = 0;
+    }
+    if (racer->state == 4) {
+        racer->unk53C = 1;
+    } else if (racer->state != 3) {
+        racer->unk53C = 0;
+    }
+    if (racer->unk1F6 != 0) {
+        racer->unk1F6 -= updateRate;
+        if (racer->unk1F6 < 0) {
+            racer->unk1F6 = 0;
+        }
+    }
+    if (D_800A5078 != 0) {
+        character->unk6F = 15;
+        character->unkA = 0x7FFF;
+    }
+    if ((character->unkA & 0x20) && character_has_item(racer->player, racer->character, 10) == 0) {
+        character_item_give(racer->player, racer->character, 10);
+    }
+    racer->flags.bits.weaponDir = 0;
+    if (character->unk6F >= 2) {
+        oldWeapon = character->weapon;
+        cur = racer->unk585;
+        if (racer->unk585 != character->weapon && gPlayerInputLocked == 0) {
+            weapon_select(obj, racer, cur);
+        } else if (D_800A18B0->unk4 & gPlayerButtonsPressed) {
+            weapon_advance_owned(obj, racer, cur);
+        } else if (D_800A18B0->unk8 & gPlayerButtonsPressed) {
+            weapon_select_prev(obj, racer, cur);
+        } else {
+            i = 0;
+            weapons = get_settings();
+            for (; i < 4; i++) {
+                if ((D_800A197C[i] & gPlayerButtonsPressed) && weapon_select(obj, racer, (weapons + 0x534)[i]) != 0) {
+                    break;
+                }
+            }
+        }
+        if (oldWeapon != character->weapon) {
+            racer->unk538 = 0;
+            racer->unk53D = 0;
+            racer->unk585 = character->weapon;
+        }
+    }
+    m016_anim_state_machine(obj, racer, speed, updateRate);
+    m016_move(obj, racer, updateRate);
+    player_squash_update(obj, racer, updateRate);
+    if (racer->unk189 < 4) {
+        if (racer->state == 0 || racer->state == 5 || racer->state == 11) {
+            func_80035E14(obj, racer, speed, angle, updateRate, &D_m016_07A44);
+        } else if (racer->state == 3) {
+            func_800364D4(obj, racer, speed, angle, updateRate, &D_m016_07A44);
+        }
+    }
+    if (racer->state != 5 && racer->state != 11 && racer->state != 3 && racer->state != 8) {
+        m016_head_turn(obj, racer, updateRate);
+    }
+    if (racer->unk5BC != NULL) {
+        switch (j = racer->state) {
+            case 2:
+                func_m107_00D08(racer->unk5BC, 1.5f, 0.5f, 40);
+                break;
+            case 4:
+                func_m107_00D08(racer->unk5BC, 1.5f, 0.5f, 120);
+                break;
+            case 1:
+                func_m107_00D08(racer->unk5BC, 1.0f, 0.75f, 120);
+                break;
+            default:
+                func_m107_00D08(racer->unk5BC, 1.0f, 1.0f, 120);
+                break;
+        }
+    }
+    m016_hit_react(obj, racer, updateRate);
+    if (racer->flags.bits.unk6) {
+        *D_m016_080D8 = 0x4024;
+        D_m016_080D8++;
+        *D_m016_080D8 = 0x20;
+        D_m016_080D8++;
+        *D_m016_080D8 = 0x4026;
+        D_m016_080D8++;
+        *D_m016_080D8 = 0x20;
+        D_m016_080D8++;
+        *D_m016_080D8 = 0x4028;
+        D_m016_080D8++;
+        *D_m016_080D8 = 0x20;
+        D_m016_080D8++;
+    }
+    m016_side_lean_update(obj, racer, updateRate);
+    if (D_800A5084 != 0 && racer->unk189 != 2) {
+        u32 joints[6] = { 0, 6, 9, 10, 14, 18 };
+        f32 amounts[6] = { 0.8f, 1.55f, 1.55f, 1.55f, 1.55f, 1.55f };
+        s32 k;
+
+        k = 5;
+        do {
+            if (k) {}
+            if (racer) {}
+            if (racer) {}
+            *D_m016_080D8 = (joints[k] * 6) | 0x4000; D_m016_080D8++;
+            *D_m016_080D8 = (u16) (amounts[k] * 32768.0f); D_m016_080D8++;
+            *D_m016_080D8 = (joints[k] * 6 + 2) | 0x4000; D_m016_080D8++;
+            *D_m016_080D8 = (u16) (amounts[k] * 32768.0f); D_m016_080D8++;
+            *D_m016_080D8 = (joints[k] * 6 + 4) | 0x4000; D_m016_080D8++;
+            *D_m016_080D8 = (u16) (amounts[k] * 32768.0f); D_m016_080D8++;
+        } while (j = k, k--, j);
+    }
+    *D_m016_080D8 = 0x1000;
+    D_m016_080D8++;
+    if (racer->unk576 != 0 ||
+        (racer->unk188 != 0 && (racer->unk532 & racer->pose->unk5) &&
+         (obj->velocity.x < -1.0f || obj->velocity.x > 1.0f || obj->velocity.z < -1.0f || obj->velocity.z > 1.0f))) {
+        obj->particleEmittersEnabled |= D_m016_07A60[func_8004470C()->unkE2];
+        if (racer->unkC8 == 0) {
+            func_80001248(0x1C, &racer->unkC8);
+        }
+    } else {
+        obj->particleEmittersEnabled &= ~6;
+        if (racer->unkC8 != 0) {
+            sound_stop(racer->unkC8);
+        }
+    }
+    if (racer->state == 10 || racer->unk10D != 0 || racer->unk19F != 0) {
+        obj->state[0x9F - 0x88] = 3;
+    } else {
+        obj->state[0x9F - 0x88] = 0;
+    }
+    inst = MODEL_INST(obj, obj->modelIndex);
+    if (inst != NULL && inst->unkA != 0) {
+        model = inst->model;
+        x = racer->unk48;
+        func_8003D21C(inst, model, obj, x, 0.0f);
+        racer->flags.bits.useOverride =
+            func_8000BC28(obj, inst, model, character->weapon, &racer->unk78, &racer->overridePos.x,
+                          &racer->overridePos.y, &racer->overridePos.z);
+        func_800221F0(obj, inst, obj->shading, inst->unk10[inst->unkB]);
+        if (model->unk11 > 0) {
+            obj_tex_animate(obj, model, inst, inst->unkA);
+        }
+        inst->unkA = 0;
+        x = inst->vertices[9].y + 4.0f - obj->trans.y_position;
+        if (x >= 64.0f) {
+            x = 63.9f;
+        }
+        ((s8 *) obj->shadow)[0xE] = x * 4.0f;
+    }
+    result = func_80037550(obj, racer, updateRate);
+    switch (func_80033F4C(result)) {
+        case 1:
+            if (obj->animationID == 0x15) {
+                obj_anim_set(obj, 0x15, 0);
+            } else {
+                m016_anim_start(obj, racer, 0x15, 0);
+            }
+            racer->unk577 = 40;
+            break;
+        case 2:
+            if (obj->animationID == 0x2E) {
+                obj_anim_set(obj, 0x2E, 0);
+            } else {
+                m016_anim_start(obj, racer, 0x2E, 0);
+            }
+            racer->unk577 = 40;
+            break;
+    }
+    if (D_m016_080DE != 0) {
+        func_80038630(obj, racer);
+    }
+    player_loop_sounds_update(obj, racer, 0x100, 0x80, updateRate);
+    OBJ58(obj)->unk80 = racer->unk5C;
+    OBJ58(obj)->unk75 = 0;
+    flags = OBJ58(obj)->unk84;
+    if (flags != NULL) {
+        *flags &= ~2;
+    }
+    if (racer->unk2 == 1 && racer->unk60 < 50.0f) {
+        OBJ58(obj)->unk80 = racer->unk5C;
+        OBJ58(obj)->unk75 = 1;
+        if (flags != NULL &&
+            (racer->unk4 < -1.0f || racer->unk4 > 1.0f || racer->unk10 < -1.0f || racer->unk10 > 1.0f)) {
+            *flags |= 2;
+        }
+    }
+    ripple_step_frame(obj, updateRate);
+    func_8005F5AC(obj, updateRate);
+    if (racer->unk14A != 0) {
+        if (racer->unkCC == 0) {
+            func_80001248(0x9C, &racer->unkCC);
+        }
+    } else if (racer->unkCC != 0) {
+        sound_stop(racer->unkCC);
+    }
+    func_8003733C(racer->player, D_m016_080D0, D_m016_080D4, result, racer->unk536 / updateRate);
+    racer->unk536 = 0;
+}
+#else
 /* The control function: called every frame.
    The joint loop's empty ifs only add blocks to the loop: they lower the priority of the loop's other values so
    that j (the state switch's variable, and the counter's dead copy in the loop condition) gets a1 as in the ROM. */
+/* NOT PORTABLE: the u16 read of D_800FD7A8 + 4 through a u32 cast (big-endian, 32-bit pointers); see the
+   portable body above. */
 void func_m016_00000(Object *obj, s32 updateRate) {
     s32 deep;
     Racer *racer;
@@ -1108,6 +1613,7 @@ void func_m016_00000(Object *obj, s32 updateRate) {
     func_8003733C(racer->player, D_m016_080D0, D_m016_080D4, result, racer->unk536 / updateRate);
     racer->unk536 = 0;
 }
+#endif
 
 /* Tables the assembly functions 04934 and 0650C read (after 00000's local arrays in .data) */
 static f32 D_m016_07D7C[12] = { 0.0f, 2.0f, 5.0f, 9.0f, 11.0f, 15.0f, 19.0f, 23.0f, 27.0f, 30.0f, 32.0f, 32.0f };
