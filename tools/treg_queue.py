@@ -310,8 +310,8 @@ def fit(temps, full, cross, rev, af):
         return sum(1 for x in res if x[1] == "off")
 
     pool = [r for r in full if r not in cross]
-    while True:
-        res = run(pool)
+    res = run(pool)
+    while len(pool) >= 3:  # (an empty pool: every register crosses a block boundary; main() says so)
         good, bad = {}, {}
         for x in res:
             if x[1] == "ok":
@@ -320,9 +320,10 @@ def fit(temps, full, cross, rev, af):
                 for rg in [x[2]] + x[3][:max(x[4], 0)]:
                     bad[rg] = bad.get(rg, 0) + 1
         worst = max(pool, key=lambda rg: bad.get(rg, 0) - good.get(rg, 0))
-        if bad.get(worst, 0) < 2 or bad[worst] <= good.get(worst, 0) or len(pool) < 3:
+        if bad.get(worst, 0) < 2 or bad[worst] <= good.get(worst, 0):
             break
         pool.remove(worst)
+        res = run(pool)
     for r in cross:
         p2 = [x for x in full if x in pool or x == r]
         res2 = run(p2)
@@ -658,13 +659,23 @@ def main():
     print("   pool (ROM):  %s%s%s" % (nm(rpool), "".join("; uopt has " + ", ".join(
         "%s (%s)" % (S.rname(r), rvar[r]) for r in x) for x in [[x for x in full if x in rvar]] if x),
         "  <== NOT OURS: uopt's use of the t-registers differs" if rpool != opool else ""))
+    kind_ = "float" if args.fp else "integer"
+    if not [r for r in full if r not in ocross]:
+        print("   NOTE: our %s pool starts EMPTY: every one of %s has a life over a block boundary in our cc -S, so "
+              "the model first counts them all as uopt's%s." % (kind_, nm(full), (
+                  "; %s came back only because each of its allocations sits at the head of the queue" % nm(opool))
+                  if opool else " and none came back: there is nothing of ours to replay"))
+    if not rpool:
+        print("   NOTE: the ROM's %s pool is EMPTY (every register stands where ours has a variable): the replay "
+              "below can't place a temporary, so each line only shows where the ROM keeps that value. Compare "
+              "uopt's registers by hand (ccs_side.py)." % kind_)
     print("   model check (ours): %d allocations, %d off the FIFO model; frees %s the allocation, operands %s" % (
         len(ours), off, "after" if af else "before", "right to left" if rev else "left to right"))
     print("   ROM replay: %d allocations seen in the ROM, %d predicted (invisible), %d divergences (%s)" % (
         sum(1 for x in rom if x[1] in ("ok", "off")), sum(1 for x in rom if x[1] == "pred"), len(div),
         ", ".join("%d %s" % (sum(1 for x in div if x[1] == k) - (nheld if k == "off" else 0), n) for k, n in
                   (("off", "ROM skips"), ("none", "no temp"), ("romonly", "ROM only"))) + ", %d held" % nheld))
-    if not div and not (words and "MATCH" in words.group(0)):
+    if not div and opool and rpool and not (words and "MATCH" in words.group(0)):
         print("   the %s temporaries follow the ROM's queue: what still differs is not a temporary (uopt's "
               "registers, scheduling%s)" % ("float" if args.fp else "integer", "" if args.fp else "; try --fp"))
 
