@@ -1740,6 +1740,222 @@ typedef struct LimbTri3C {
  * [minId, maxId], with every vertex transformed by its joint's matrix into the object's own vertex buffer and
  * the triangles renumbered into its triangle buffer (loaded 24 vertices at a time), copy the list to a new
  * block (*out), then centre the vertices on their average, which becomes the object's position. */
+#ifdef NON_MATCHING
+/* Portable twin of the matching body below: the same statements, with the joint matrix and vertex index in
+ * their plain spellings (the same addresses) and portable address casts. The display
+ * list's vertex and triangle addresses go through a pointer-sized integer on a host build, and the scratch list
+ * pointer held in an s32 is widened with the port's N64_IPTR; under IDO both macros are the ROM's spellings. */
+#ifdef PORT_HOST
+#define LIMB_SEG_ADDR(p) ((u32) ((__UINTPTR_TYPE__) (p) & 0x0FFFFFFF))
+#define LIMB_SCRATCH_DL() ((Gfx *) (__UINTPTR_TYPE__) N64_IPTR(D_800F6F58))
+#else
+#define LIMB_SEG_ADDR(p) ((u32) (p) & 0x0FFFFFFF)
+#define LIMB_SCRATCH_DL() ((Gfx *) D_800F6F58)
+#endif
+void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s32 clearFlags, s32 minId, s32 maxId) {
+    LimbInst3C *inst;
+    DrawModel3C *model;
+    s32 count;
+    DrawBatch3C *batch;
+    Gfx *dl;
+    LimbBuf3C *buf;
+    VertexC1 *vtxOut;
+    LimbTri3C *triOut;
+    BatchTexture3C *prevTex;
+    DrawTexAnim3C *anim;
+    s32 prevOffset;
+    s32 j;
+    BatchTexture3C *tex;
+    s32 texOffset;
+    s32 facesOffset;
+    s32 texIndex;
+    f32 x;
+    s32 batchFlags;
+    u8 *triCmd;
+    s32 k;
+    s32 hasTexture;
+    VertexC1 *src;
+    VertexC1 *vtxStart;
+    u8 *tris;
+    s32 joint;
+    s32 vi;
+    f32 ox;
+    f32 oy;
+    f32 oz;
+    s32 sumX;
+    s32 sumY;
+    s32 sumZ;
+    s32 n;
+    Gfx *gsrc;
+    VertexC1 *verts;
+    s32 nv;
+    s32 numVerts;
+    f32 y;
+    f32 z;
+
+    inst = target->insts[target->index];
+    model = inst->model;
+    count = model->numBatches;
+    batch = model->batches;
+    dl = LIMB_SCRATCH_DL();
+    buf = obj->buf;
+    vtxOut = buf->vertices;
+    triCmd = buf->triangles;
+    prevTex = (BatchTexture3C *) -1;
+    anim = model->texAnims;
+    prevOffset = -1;
+    batchFlags = 0;
+    numVerts = 0;
+    clearFlags = ~clearFlags;
+    vtxStart = vtxOut;
+    triOut = (LimbTri3C *) triCmd;
+    rendermode_reset(&dl);
+    while (count--) {
+        if (batch->ids[0] >= minId && maxId >= batch->ids[0] && !(batch->flags & 0x400)) {
+            texIndex = batch->textureIndex;
+            if (texIndex == 0xFF) {
+                texOffset = 0;
+                tex = NULL;
+                hasTexture = FALSE;
+            } else {
+                texOffset = batch->texOffset << 14;
+                tex = model->textures[texIndex].texture;
+                hasTexture = TRUE;
+            }
+            batchFlags = (batchFlags | flags | D_800A2EC0) & clearFlags;
+            if (model->animateTextures != 0 && tex != NULL && (tex != prevTex || texOffset != prevOffset)) {
+                anim->offset = texOffset;
+                anim->frame = -1;
+                anim->flags = (batch->flags & ~0xFF) | texIndex;
+                if (tex->flags & 0x40) {
+                    anim->frame = texOffset + 0x100;
+                    if (anim->frame >= tex->numOfTextures) {
+                        if (tex->unk18) {
+                            anim->frame = 0;
+                        } else {
+                            anim->frame -= 0x100;
+                        }
+                    }
+                }
+                anim++;
+            }
+            prevTex = tex;
+            prevOffset = texOffset;
+            func_80055C00(&dl, tex, batchFlags, texOffset);
+            facesOffset = batch->facesOffset;
+            tris = &model->triangles[facesOffset * 16];
+            for (j = 0; j < batch[1].facesOffset - facesOffset; j++) {
+                sumX = 0;
+                sumY = 0;
+                sumZ = 0;
+                for (k = 0; k < 3; k++) {
+                    vi = tris[k + 1];
+                    src = &inst->vertices[vi + batch->verticesOffset];
+                    if (vi < batch->splits[0]) {
+                        joint = batch->ids[0];
+                    } else if (vi < batch->splits[1]) {
+                        joint = batch->ids[1];
+                    } else {
+                        joint = batch->ids[2];
+                    }
+                    guMtxXFMF((f32 (*)[4]) (inst->matrices[inst->bank] + joint), src->x, src->y, src->z, &ox, &oy, &oz);
+                    sumX += ox; // (the sums are never read; the ROM computes them too)
+                    sumY += oy;
+                    sumZ += oz;
+                    vtxOut->x = ox;
+                    vtxOut->y = oy;
+                    vtxOut->z = oz;
+                    vtxOut->r = src->r;
+                    vtxOut->g = src->g;
+                    vtxOut->b = src->b;
+                    vtxOut->a = src->a;
+                    vtxOut++;
+                }
+                triOut->flags = 0x40;
+                triOut->vi0 = numVerts;
+                triOut->vi1 = numVerts + 1;
+                triOut->vi2 = numVerts + 2;
+                triOut->uv[0] = ((LimbTri3C *) tris)->uv[0];
+                triOut->uv[1] = ((LimbTri3C *) tris)->uv[1];
+                triOut->uv[2] = ((LimbTri3C *) tris)->uv[2];
+                triOut->uv[3] = ((LimbTri3C *) tris)->uv[3];
+                triOut->uv[4] = ((LimbTri3C *) tris)->uv[4];
+                triOut->uv[5] = ((LimbTri3C *) tris)->uv[5];
+                numVerts += 3;
+                triOut++;
+                tris += 16;
+                if (numVerts == 24) {
+                    gDma1p(dl++, G_VTX, LIMB_SEG_ADDR(vtxStart), (24 << 3) + (24 << 1) + 8,
+                           (24 << 3) | (LIMB_SEG_ADDR(vtxStart) & 6));
+                    k = 8;
+                    while (k--) {
+                        gSPPolygon(dl++, LIMB_SEG_ADDR(triCmd), 1, hasTexture);
+                        triCmd += 16;
+                    }
+                    vtxStart = vtxOut;
+                    numVerts = 0;
+                }
+            }
+            if (numVerts != 0) {
+                gDma1p(dl++, G_VTX, LIMB_SEG_ADDR(vtxStart), (numVerts << 3) + (numVerts << 1) + 8,
+                       (numVerts << 3) | (LIMB_SEG_ADDR(vtxStart) & 6));
+                k = numVerts / 3;
+                while (k--) {
+                    gSPPolygon(dl++, LIMB_SEG_ADDR(triCmd), 1, hasTexture);
+                    triCmd += 16;
+                }
+                numVerts = 0;
+                vtxStart = vtxOut;
+            }
+        }
+        batch++;
+    }
+    gDPPipeSync(dl++);
+    gSPEndDisplayList(dl++);
+    n = dl - LIMB_SCRATCH_DL();
+    dl = *out = mempool_alloc(n * 8, 0xFF0000FF);
+    if (dl != NULL) {
+        gsrc = LIMB_SCRATCH_DL();
+        while (n--) {
+            dl->words.w0 = gsrc->words.w0;
+            dl->words.w1 = gsrc->words.w1;
+            gsrc++;
+            dl++;
+        }
+    }
+    verts = buf->vertices;
+    nv = vtxOut - verts;
+    vtxOut = verts;
+    x = 0.0f;
+    y = 0.0f;
+    z = 0.0f;
+    k = nv;
+    while (k--) {
+        x += vtxOut->x;
+        y += vtxOut->y;
+        z += vtxOut->z;
+        vtxOut++;
+    }
+    x /= nv;
+    y /= nv;
+    z /= nv;
+    vtxOut = verts;
+    k = nv;
+    while (k--) {
+        vtxOut->x = vtxOut->x - x;
+        vtxOut->y = vtxOut->y - y;
+        vtxOut->z = vtxOut->z - z;
+        vtxOut++;
+    }
+    obj->x = x;
+    obj->y = y;
+    obj->z = z;
+}
+#undef LIMB_SEG_ADDR
+#undef LIMB_SCRATCH_DL
+#else
+/* NOT PORTABLE: (Gfx *) D_800F6F58 (a pointer held in an s32) and (u32) vtxStart / (u32) triCmd (pointers
+ * truncated to u32 for the display list); the portable twin is above. */
 void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s32 clearFlags, s32 minId, s32 maxId) {
     LimbInst3C *inst;
     DrawModel3C *model;
@@ -1944,6 +2160,7 @@ void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s
     obj->y = y;
     obj->z = z;
 }
+#endif
 
 extern s32 *D_800F6F3C; // JFG: the second cache of (id, asset) pairs
 extern s32 D_800F6F44;
