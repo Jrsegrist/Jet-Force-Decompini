@@ -32,13 +32,48 @@ to the trap (`func_80054530`), get their real target through a source annotation
 trap in the matching build; calls between modules go through generated guards so they still load
 their module. Module sections still in assembly are read from the ROM when the module is installed.
 
+## Copy-protection and boot checks
+
+None of them reads module code or data in RAM as a checksum or compare, so linking the modules in
+needs nothing special for them. What each reads, which the platform layer must supply as the N64
+would:
+
+- the cartridge through the PI: modules 71 and 98 DMA 16 bytes of the ROM's boot area with
+  `dmacopy` and compare two words; 111 and 133 read one cartridge word with `IO_READ` at
+  `osRomBase | offset` (callers in 12D50.c and 76C20.c);
+- the PIF over the SI: module 45 sends the CIC-6105 challenge (module 36's 16-byte key, its own C
+  data) and reads back the response into main's bss (`D_800FD7A8`), which 2BAA0.c and module 16
+  check later;
+- RDRAM words that the boot code leaves behind, through KSEG1 (0xA0000000 + physical): module 156
+  and `drm_check_rdram_a`/`_b` (84DA0.c, called first thing in `thread3_main`, which also clears
+  them); the port must seed these words and map KSEG1 onto the same memory;
+- module 144 always passes; `osCicId` and `osTvType` (NTSC) must read as on the N64.
+
+One boot step does change code in RAM: `code_patch_addiu_666` (45750.c, from `init_game`) rewrites
+an `addiu rt, zero, 0x666` in each of the allocator functions in memory.c (the table at
+0x800A3360) into `move rt, ra`. With the patch, `mempool_alloc_safe`, `mempool_alloc` and
+`mempool_alloc_fixed` pass their return address to `runlink_symbol_nearest`, and the heap slot's
+colour tag becomes the caller's module and offset (`module << 24 | offset`, module 0 for main);
+`mempool_free`'s copy only fills a local. So no code is read as data, but heap metadata depends on
+the N64 address of every allocating call site, in main and in the modules. Under option A the
+callers are native code: the port needs each allocating call site's N64 identity (an annotation
+like RL_CALL, or a table from the matching build) to give the same tags, wherever the tags are
+read.
+
 ## Stages
 
 0. Audit and a compile census: `port/tools/spike_census.py OUTDIR` compiles every game, module and
    ultralib wrapper file with clang 18 for x86_64 and i686 Windows (syntax only, or `--objects` for
    the undefined-symbol census) and counts the diagnostics by kind. Output goes to OUTDIR, outside
    the repository.
-1. A headless clang link of all objects against generated stubs, booting to the first stub.
+1. A headless clang link of all objects against generated stubs, booting to the first stub:
+   `port/tools/stage1.py --run` ([port/README.md](../port/README.md)). All 346 files compile and
+   link (four of them, until their src/ fixes land, with the known type errors as warnings); the
+   exe maps RDRAM, enters `mainproc` and stops at its first stub, `__osGetSR` (libultra assembly,
+   called by `osInitialize`). Run on past the stubs, the next stop is a fault on the first
+   hardware register read (SI status, 0xA4800018): the platform layer's work.
+   `port/tools/rl_calls.py` lists each main-segment module call with its target from the ROM's
+   import table (output stays local).
 2. The platform layer (threads, virtual clock, PI from the ROM, SI, VI, audio and graphics tasks),
    main's data image from the ROM, byte order by type, the module system: headless to the title
    screen, compared with an emulator.
