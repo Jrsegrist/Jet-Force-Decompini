@@ -1090,8 +1090,9 @@ void fontConvertString(u8 *in, u8 *out) {
 }
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (R88: 3 aligned rows at ROM length and frame, from 50): the ROM compares the inner loop's ch with
-   0x80 the other way round and tests `ch != 0x80` on a copy of the loaded byte (t2) */
+/* NON_MATCHING (R89: 2 aligned rows at ROM length and frame, from 50): ch as a u16 gives the ROM's copy of the
+   loaded byte (t2) for the `ch != 0x80` test, but IDO emits the copy after the `ch == 0` branch, where the ROM has
+   it in the first test's delay slot */
 /* JFG: word wrap: from text, find where the line that fits maxWidth ends (spaces are 0x80 0x0F); the line's
  * first word goes to *lineStart. Returns NULL at the end of the text or if not even one word fits. */
 u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
@@ -1102,7 +1103,7 @@ u8 *func_8007216C(s32 font, u8 *text, s32 maxWidth, u8 **lineStart) {
     s32 brk;
     s32 wordWidth;
     u8 *wordStart;
-    s32 ch;
+    u16 ch;
 
     do {
         brk = FALSE;
