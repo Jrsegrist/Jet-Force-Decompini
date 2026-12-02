@@ -107,13 +107,18 @@ typedef struct LightParams {
     /* 0x17 */ u8 unk17;
 } LightParams;
 
-/* What func_80018808 fills in */
+/* What func_80018808 fills in. It writes 0x2C bytes (the surface type at 0x28, 12D50.c's TrackLineHit), but the
+   modules' frames give HitResult 0x28 bytes: under IDO the last word lands in the caller's next declared word.
+   A host build (PORT_HOST) gives it the word, so the write stays inside the struct; the ROM is unchanged. */
 typedef struct HitResult {
     /* 0x00 */ Object *obj; /* the object hit, or NULL for the level */
     /* 0x04 */ Vec3f pos;
     /* 0x10 */ Vec3f normal;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
     /* 0x24 */ s32 flags;
+#ifdef PORT_HOST
+    /* 0x28 */ s32 surface; /* the batch's surface type */
+#endif
 } HitResult;
 /* Sweeps the object from `from` to `to` against objects and the level */
 extern s32 func_80018808(Object *obj, Vec3f *from, Vec3f *to, HitResult *hit, s32 arg4, s32 arg5);

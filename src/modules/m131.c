@@ -60,10 +60,21 @@ typedef struct M131Colours {
     u8 r, g, b, r2, g2, b2;
 } M131Colours;
 
-/* func_80018808's result and one more word (keeps the frame) */
+/* func_80018808's result and one more word (keeps the frame; func_80018808 writes the surface type there). A
+   host build's HitResult already holds that word (module.h), so there the two views share it. */
 typedef struct M131Hit {
+#ifdef PORT_HOST
+    union {
+        HitResult h;
+        struct {
+            u8 pad[0x28];
+            s32 unk28;
+        };
+    };
+#else
     /* 0x00 */ HitResult h;
     /* 0x28 */ s32 unk28;
+#endif
 } M131Hit;
 
 extern s32 func_80005064(s32);

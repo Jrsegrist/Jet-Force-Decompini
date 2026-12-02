@@ -20,12 +20,21 @@ typedef struct M018MenuItem {
     /* 0x1C */ u8 pad1C[0x20 - 0x1C];
 } M018MenuItem;
 
-/* A character's record (char_record_lookup) */
+/* A character's record (char_record_lookup).
+   Port: IDO lays bit-fields out from the top bit, so unk4a and level are the top 11 bits of their halfwords and
+   unk4b and unk74b the low 5 (m009 reads level as the halfword >> 5). Host compilers (clang, MSVC) lay them out
+   from the low bit, and the port keeps these halfwords in host order, so a host build (PORT_HOST) declares each
+   pair the other way round: the same bits, the same meaning. The ROM is unchanged. */
 typedef struct M018Character {
     /* 0x00 */ s16 unk0; /* in 1/256ths */
     /* 0x02 */ s16 unk2;
+#ifdef PORT_HOST
+    /* 0x04 */ u16 unk4b : 5;
+    /* 0x04 */ u16 unk4a : 11;
+#else
     /* 0x04 */ u16 unk4a : 11;
     /* 0x04 */ u16 unk4b : 5;
+#endif
     /* 0x06 */ u16 unk6;
     /* 0x08 */ u16 unk8;
     /* 0x0A */ u16 unkA; /* the weapons held, a bit each */
@@ -34,8 +43,13 @@ typedef struct M018Character {
     /* 0x14 */ u8 pad14[0x70 - 0x14];
     /* 0x70 */ u8 weapon;
     /* 0x71 */ u8 pad71[0x74 - 0x71];
+#ifdef PORT_HOST
+    /* 0x74 */ u16 unk74b : 5;
+    /* 0x74 */ u16 level : 11; /* the level the character is at */
+#else
     /* 0x74 */ u16 level : 11; /* the level the character is at */
     /* 0x74 */ u16 unk74b : 5;
+#endif
 } M018Character;
 
 extern void menu_assetgroup_load(void *images); /* loads a list of images */

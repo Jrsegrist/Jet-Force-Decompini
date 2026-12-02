@@ -413,8 +413,14 @@ void effect_mesh_build_cone(EffectMesh *mesh, s16 x, s16 y, s16 z, s16 rotX, s16
     s32 i;
     Triangle *tri;
     s32 n;
+    /* The tip and segments points are written: 17 for m073's 16-segment cone. Under IDO the 17th point runs into
+       pad and n's word above the array; a host build (PORT_HOST) gives the array that row instead. */
+#ifdef PORT_HOST
+    f32 pts[17][3];
+#else
     UNUSED s32 pad[2];
     f32 pts[16][3];
+#endif
 
     pts[0][2] = -depth;
     pts[0][0] = 0.0f;

@@ -882,8 +882,15 @@ void func_80046334(s32 *level, s32 *a, s32 *b) {
 typedef struct CharacterData {
     /* 0x00 */ s16 unk0;
     /* 0x02 */ s16 unk2;
+/* Port: IDO lays bit-fields out from the top bit, host compilers from the low bit; a host build (PORT_HOST)
+   declares each pair the other way round, so _hi is still the halfword's top 11 bits and _lo its low 5. */
+#ifdef PORT_HOST
+    /* 0x04 */ u16 unk4_lo : 5;
+    /* 0x04 */ u16 unk4_hi : 11;
+#else
     /* 0x04 */ u16 unk4_hi : 11;
     /* 0x04 */ u16 unk4_lo : 5;
+#endif
     /* 0x06 */ s16 unk6;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ u16 weapons; // one bit per weapon
@@ -898,8 +905,13 @@ typedef struct CharacterData {
     /* 0x70 */ u8 weapon;
     /* 0x71 */ s8 unk71;
     /* 0x72 */ u8 pad72[2];
+#ifdef PORT_HOST
+    /* 0x74 */ u16 unk74_lo : 5;
+    /* 0x74 */ u16 unk74_hi : 11;
+#else
     /* 0x74 */ u16 unk74_hi : 11;
     /* 0x74 */ u16 unk74_lo : 5;
+#endif
 } CharacterData;
 
 typedef struct GameStatsEntry {
