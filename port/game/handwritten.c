@@ -339,6 +339,55 @@ s32 func_80049668(s32 angle) {
     return func_8004966C(angle + 0x4000);
 }
 
+/* 0x8004924C: a matrix of a turn about z by angle, scaled by x (column 1 also by y; x is also the z scale), the
+ * rest zero, as the assembly computes it: [0] = c x, [1] = s x y, [4] = -(s x), [5] = c x y, [10] = x, [15] = 1 */
+void func_8004924C(s32 angle, f32 x, f32 y, f32 *m) {
+    f32 s = func_80049C34(angle), c = func_80049C30(angle), sx, cx;
+    s32 i;
+    sx = s * x;
+    cx = c * x;
+    for (i = 0; i < 16; i++) m[i] = 0.0f;
+    m[4] = -sx;
+    m[0] = cx;
+    m[1] = sx * y;
+    m[10] = x;
+    m[5] = cx * y;
+    m[15] = 1.0f;
+}
+
+/* 0x800494AC: whether (x, z) is inside the triangle p0 p1 p2 (s16 x at 0, z at 4 of each): the three edge
+ * cross products all >= 0 or all < 0.  (The ROM's `sub` traps on overflow; s16 coordinates never get there.) */
+s32 func_800494AC(s32 x, s32 z, s16 *p0, s16 *p1, s16 *p2) {
+    s32 x0 = p0[0], z0 = p0[2], x1 = p1[0], z1 = p1[2], x2 = p2[0], z2 = p2[2], a, b, c;
+    a = (s32) ((u32) (z1 - z0) * (u32) (x - x0) - (u32) (x1 - x0) * (u32) (z - z0)) >= 0;
+    b = (s32) ((u32) (z2 - z1) * (u32) (x - x1) - (u32) (x2 - x1) * (u32) (z - z1)) >= 0;
+    if (a != b) return 0;
+    c = (s32) ((u32) (z0 - z2) * (u32) (x - x2) - (u32) (x0 - x2) * (u32) (z - z2)) >= 0;
+    return b == c;
+}
+
+extern f32 D_800AC630[]; /* the spline's basis: ten coefficients (main .rodata) */
+
+/* 0x80049798: a cubic spline segment through p0..p3 at t, with the basis D_800AC630, in the assembly's order:
+ * p1 + (B8 p0 + B9 p2) t + (t t t (B0..B3 . p) + t t (B4..B7 . p)) */
+f32 func_80049798(f32 p0, f32 p1, f32 p2, f32 p3, f32 t) {
+    f32 *b = D_800AC630, t2 = t * t, t3, a, q, l;
+    a = (b[0] * p0 + b[1] * p1) + (b[2] * p2 + b[3] * p3);
+    q = (b[4] * p0 + b[5] * p1) + (b[6] * p2 + b[7] * p3);
+    t3 = t * t2;
+    l = (b[8] * p0 + b[9] * p2) * t;
+    return (p1 + l) + (t3 * a + t2 * q);
+}
+
+/* 0x80049D80: b - a as a 16-bit angle difference, wrapped into -0x7FFF..0x7FFF (0x8000 and up lose 0x10000,
+ * below -0x7FFF gain it).  (The ROM's `sub` traps on overflow.) */
+s32 func_80049D80(s32 a, s32 b) {
+    s32 d = (s32) ((u32) b - (u32) a);
+    if (d >= 0x8000) return (s32) ((u32) d - 0x10000);
+    if (d < -0x7FFF) return (s32) ((u32) d + 0x10000);
+    return d;
+}
+
 /* END MTX49 */
 
 /* ---- 74A80: the bone poser (0x80073E80, with its helpers 0x800742E8, 0x800743D0, 0x80074BAC) ----------
