@@ -2848,12 +2848,9 @@ INCLUDE_ASM("asm/nonmatchings/12D50", func_80017794);
 
 f32 sqrtf(f32 x);
 
-#ifdef NON_MATCHING
 /**
- * NON_MATCHING: ROM length and frame, 152 aligned diffs: f4 and f8 swapped from the first statement on (the
- * target loads base[0] into f8). The cross products are written as Graphics Gems' V3Cross (a.y*b.z - a.z*b.y,
- * which gives the target's operand order) and the denominator is its own local (the target spills it at 0x24
- * around the last sqrtf).
+ * The cross products are written as Graphics Gems' V3Cross (a.y*b.z - a.z*b.y, which gives the target's operand
+ * order) and the denominator is its own local (the target spills it at 0x24 around the last sqrtf).
  * JFG: intersect a ray (start, unit direction dir) with an infinite cylinder (a point on its axis, unit axis
  * direction, radius): TRUE if it hits, with the ray distances where it enters and leaves in *in and *out (the
  * classic Graphics Gems IV method: Cychosz and Waggenspack). A ray parallel to the axis never hits.
@@ -2892,7 +2889,8 @@ s32 func_80018024(f32 *start, f32 *dir, f32 *base, f32 *axis, f32 radius, f32 *i
         o[0] = rc[1] * axis[2] - rc[2] * axis[1];
         o[1] = rc[2] * axis[0] - rc[0] * axis[2];
         o[2] = rc[0] * axis[1] - rc[1] * axis[0];
-        t = -(o[0] * n[0] + o[1] * n[1] + o[2] * n[2]) / ln;
+        den = o[0] * n[0] + o[1] * n[1] + o[2] * n[2]; // (den holds this first: it is in $f0 in the ROM)
+        t = -den / ln;
         o[0] = n[1] * axis[2] - n[2] * axis[1];
         o[1] = n[2] * axis[0] - n[0] * axis[2];
         o[2] = n[0] * axis[1] - n[1] * axis[0];
@@ -2910,9 +2908,6 @@ s32 func_80018024(f32 *start, f32 *dir, f32 *base, f32 *axis, f32 radius, f32 *i
     }
     return hit;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/12D50", func_80018024);
-#endif
 
 /**
  * JFG: where a ray (origin, unit direction) meets a sphere; FALSE if it misses.

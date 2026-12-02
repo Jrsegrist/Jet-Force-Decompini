@@ -182,9 +182,6 @@ void func_m042_00150(void) {
     sLoaded = 0;
 }
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: same instructions and frame, but t-register numbers differ from the key loop's
- * joint load (0x282C) to the end; its .rodata stays asm until it matches. */
 static void func_m042_02C8C(s32 arg0);
 
 void func_m042_00178(s32 updateRate) {
@@ -819,7 +816,8 @@ void func_m042_00178(s32 updateRate) {
                 func_80049BA0(&mtx);
                 func_80049A30(-sAngle, &mtx);
                 func_80048B60(&mtx, 0.0f, 0.0f, key->lift, &x, &y, &z);
-                joints = inst->matrices[inst->matrixIndex] + key->joint;
+                // (the joint's matrix as 16 floats per joint: IDO scales the index in two steps)
+                joints = (MtxF *) ((f32 *) inst->matrices[inst->matrixIndex] + key->joint * 16);
                 item->x = joints[0][3][0] + x;
                 item->y = joints[0][3][1] + y;
                 item->z = joints[0][3][2] + z;
@@ -893,21 +891,11 @@ void func_m042_00178(s32 updateRate) {
         cam_set_fov(52.0f, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m042/ro", func_m042_00178);
-#endif
 
 s32 *func_m042_02C80(void) {
     return sList;
 }
 
 /* Does nothing (called by 00178) */
-#ifdef NON_MATCHING
-static
-#endif
-void func_m042_02C8C(UNUSED s32 arg0) {
+static void func_m042_02C8C(UNUSED s32 arg0) {
 }
-
-#ifndef NON_MATCHING
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif
