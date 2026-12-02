@@ -79,13 +79,6 @@ extern s32 func_80049C84(f32 x, f32 z); /* arctangent as a 16-bit angle */
 #define SQ(x) ((x) * (x))
 s32 D_m091_00F20 = 91;
 
-/*
- * find_targets matches (R81), but only the control function (still
- * NON_MATCHING, below) calls it, so it stays staged: IDO drops a static that
- * only assembly calls. It goes in with the control function.
- */
-#ifdef NON_MATCHING
-#define FISH_SCALE_UNIT 0.01f
 /* Looks for bait, prey and a leader near the fish */
 static void find_targets(Object *obj, M091Fish *fish) {
     s32 first;
@@ -159,9 +152,6 @@ static void find_targets(Object *obj, M091Fish *fish) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m091/ro", func_m091_00000);
-#endif
 
 
 void func_m091_0031C(Object *obj, M091Setup *setup, s32 arg2) {
@@ -220,14 +210,15 @@ void func_m091_0031C(Object *obj, M091Setup *setup, s32 arg2) {
     fish->leaderTimer = 0;
 }
 
-#ifdef NON_MATCHING
 /*
- * NON_MATCHING: ROM length, frame and every stack slot; 60 aligned rows, all
- * float temporaries one step round the queue after the follow branch, where
- * the ROM holds 1.0f in $f2 (hoisted above the timer test) and ours loads it
- * at the subtraction. The height difference is taken once after the branches
- * (uopt moves it into each), and pitch is a full int holding the s16 angle,
- * reused as the phase loop's counter.
+ * Control (every frame). Out of the water or set to stay still the fish flops
+ * and sinks or floats to the water level; otherwise it swims to the bait's
+ * corner of its box, chases and bites its prey, follows its leader, or wanders
+ * on three sines, turning by at most maxTurn a frame.
+ * The height difference is taken once after the branches (IDO moves it into
+ * each), and pitch is a full int holding the s16 angle, reused as the phase
+ * loop's counter. The int `1`s in the clamp and the follow speed are how the
+ * ROM shares that constant (held in a register for the follow branch).
  */
 void func_m091_005C4(Object *obj, s32 updateRate) {
     M091Fish *fish;
@@ -274,8 +265,8 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
         fish->speed *= func_80049BEC(0.99f, updateRate);
         if (fish->inWater) {
             speed = (fish->waterY - obj->trans.y_position) * 0.020833334f;
-            if (speed > 1.0f) {
-                speed = 1.0f;
+            if (speed > 1) {
+                speed = 1;
             }
             obj->velocity.y += (speed - obj->velocity.y) * (1.0f - func_80049BEC(0.9f, updateRate));
         }
@@ -341,7 +332,7 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
             tx = target->trans.x_position;
             ty = target->trans.y_position;
             tz = target->trans.z_position;
-            speed = 1.0f - obj->trans.scale * 0.15f;
+            speed = 1 - obj->trans.scale * 0.15f;
         } else {
             find_targets(obj, fish);
             tx = func_80049C34(fish->phase[0]) * fish->rangeX + fish->homeX;
@@ -358,11 +349,11 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
         pitch = (s16) func_80049C84(dyTarget, horiz);
         dpitch = pitch - obj->trans.rotation.x_rotation;
         if (fish->bait != NULL) {
-            t = 0.875f;
             maxTurn = updateRate * 0x5B0;
+            t = 0.875f;
             shift = 2;
         } else {
-            t = 0.95f;
+            t = .95f; /* its own literal (.rodata has 0.95f twice) */
             maxTurn = updateRate * 0x16C;
             shift = 4;
         }
@@ -409,8 +400,3 @@ void func_m091_005C4(Object *obj, s32 updateRate) {
     func_80009A04(obj, obj->velocity.x * rate2, obj->velocity.y * rate2, obj->velocity.z * rate2);
     obj_anim_frame_advance(obj, fish->speed * 0.03125f, updateRate);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m091/ro", func_m091_005C4);
-
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif
