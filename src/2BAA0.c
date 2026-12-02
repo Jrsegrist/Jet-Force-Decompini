@@ -3096,8 +3096,15 @@ void func_80032130(u8 *obj, RespawnInfo *info) {
 typedef struct CharSave2B {
     /* 0x00 */ s16 health;
     /* 0x02 */ u8 pad2[2];
+/* Port: IDO lays bit-fields out from the top bit, host compilers from the low bit; a host build (PORT_HOST)
+   declares the pair the other way round, so level is still the halfword's top 11 bits. */
+#ifdef PORT_HOST
+    /* 0x04 */ u16 unk4_lo : 5;
+    /* 0x04 */ u16 level : 11;
+#else
     /* 0x04 */ u16 level : 11;
     /* 0x04 */ u16 unk4_lo : 5;
+#endif
     /* 0x06 */ u8 pad6[0xC - 0x6];
     /* 0x0C */ s16 unkC[4];
     /* 0x14 */ s16 ammo[16]; // per weapon

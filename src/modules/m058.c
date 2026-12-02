@@ -20,11 +20,23 @@ typedef struct M058Char {
 /* A player's saved settings (0x76 bytes) */
 typedef struct M058Player {
     /* 0x00 */ u8 pad0[4];
+/* Port: IDO lays bit-fields out from the top bit, host compilers from the low bit; a host build (PORT_HOST)
+   declares each pair the other way round, so the bits mean the same (m018.c's M018Character). */
+#ifdef PORT_HOST
+    /* 0x04 */ u16 character : 5;
+    /* 0x04 */ u16 unk4 : 11;
+#else
     /* 0x04 */ u16 unk4 : 11;
     /* 0x04 */ u16 character : 5;
+#endif
     /* 0x06 */ u8 pad6[0x74 - 0x6];
+#ifdef PORT_HOST
+    /* 0x74 */ u16 unk74b : 5;
+    /* 0x74 */ u16 unk74 : 11;
+#else
     /* 0x74 */ u16 unk74 : 11;
     /* 0x74 */ u16 unk74b : 5;
+#endif
 } M058Player;
 
 /* What get_settings returns */

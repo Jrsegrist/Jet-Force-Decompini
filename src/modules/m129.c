@@ -61,8 +61,15 @@ typedef struct M129Player {
 /* What char_record_lookup returns */
 typedef struct M129Forms {
     /* 0x00 */ u8 pad0[4];
+/* Port: IDO lays bit-fields out from the top bit, host compilers from the low bit; a host build (PORT_HOST)
+   declares the pair the other way round, so form is still the halfword's low 5 bits (m018.c's M018Character). */
+#ifdef PORT_HOST
+    /* 0x04 */ u16 form : 5;
+    /* 0x04 */ u16 unk4 : 11;
+#else
     /* 0x04 */ u16 unk4 : 11;
     /* 0x04 */ u16 form : 5;
+#endif
     /* 0x06 */ u8 pad6[0x12 - 0x6];
     /* 0x12 */ s16 charges;
 } M129Forms;

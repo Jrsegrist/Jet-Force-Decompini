@@ -43,10 +43,21 @@ typedef struct M096Model {
     /* 0x12C */ s16 unk12C;
 } M096Model;
 
-/* func_80018808's result and the surface word after it */
+/* func_80018808's result and the surface word after it. A host build's HitResult already holds that word
+   (module.h), so there the two views share it. */
 typedef struct M096Hit {
+#ifdef PORT_HOST
+    union {
+        HitResult h;
+        struct {
+            u8 pad[0x28];
+            s32 surface;
+        };
+    };
+#else
     /* 0x00 */ HitResult h;
     /* 0x28 */ s32 surface;
+#endif
 } M096Hit;
 
 extern void player_drop_held_object(s32);
