@@ -274,8 +274,10 @@ void func_m121_00438(Object *obj) {
  * the shard flies off along the triangle's normal at a random speed.
  */
 #ifdef NON_MATCHING
-/* equivalent; two words short, register allocation differs (the corner loads' order and the normal's FP temps,
- * the vertex command's temps) */
+/* equivalent; ROM length and frame, register allocation differs (the corner loads' order and the normal's FP temps).
+ * The last vertex command's (s32) cast gives its 0x0FFFFFFF mask a constant of its own, so IDO no longer keeps
+ * the mask in a register across the batch's commands (the ROM rebuilds it with lui/ori at each use); the value
+ * is the same either way, as the mask clears the sign bit. */
 static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlags, s32 clearFlags, s32 firstGroup,
                             s32 lastGroup) {
     M121Instance *inst;
@@ -473,14 +475,14 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 }
             }
             if (vtxCount != 0) {
-                gSPVertexM121(gfx++, (u32) vtxStart & 0x0FFFFFFF, vtxCount, 0);
+                gSPVertexM121(gfx++, (s32) vtxStart & 0x0FFFFFFF, vtxCount, 0);
                 k = vtxCount / 3;
-                vtxCount = 0;
-                vtxStart = verts;
                 while (k--) {
                     gSPPolygon(gfx++, (u32) triCursor & 0x0FFFFFFF, 1, hasTexture);
                     triCursor++;
                 }
+                vtxCount = 0;
+                vtxStart = verts;
             }
         }
         batch++;
