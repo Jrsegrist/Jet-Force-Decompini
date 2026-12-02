@@ -5,6 +5,7 @@
 #include "stdarg.h"
 
 int vsprintf(char *s, const char *fmt, va_list args);
+OSThread *__osGetActiveQueue(void); /* ultralib PR/os_internal_thread.h */
 
 /*
  * The strings that 67780's .data points at (a version and the exception names, still asm .data at
