@@ -225,6 +225,19 @@ user's ROM: keep them out of the repository.
 - **Level entry views beyond the init function** (`ENTRY_VIEWS`): m135's aim points (behaviour 71) are read as
   `M135AimEntry` (the screen camera's s16 region) by other functions, though their init takes the common start.
 
+**Stage 3e** (shadows, the character room, module data):
+- **Module data in assembly with hand-given widths** (`MODULE_WIDTH_OVERRIDES`, record patterns by `rl_` name,
+  as `WIDTH_OVERRIDES`): m004's 0x1660 block (the shadow texture's load list, the shadow camera's two MtxF and
+  its Vp, then the copy count). Left as bytes, the shadow tasks drew nothing and the shadows were black outlines.
+- **`ENTRY_VIEWS`** adds m135's room camera (70, `M135CamEntry`: its fog near and far were in ROM order, so the
+  room was black) and m080's flyers (22, `M080Entry`).
+- **Module data in C goes back to its initial values at each install** (`runlink.c` `module_cdata_reset`): each
+  module object's `.data` and `.bss` are renamed `.data$jfgmNNNb`/`c` (GNU objcopy; llvm-objcopy can't rename COFF
+  sections), the generated `mod_data.c` puts markers in `.data$jfgmNNNa`/`d`, and the linker sorts them by name, so
+  each module's C data lies between its two markers. The ranges are copied before the first install; each install
+  copies its module's range back and logs how many bytes changed. Module files are compiled with `-fno-common` so
+  no module variable is left in COMMON.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

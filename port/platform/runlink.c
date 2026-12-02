@@ -16,9 +16,9 @@
  * The site table (rl_tab.c) comes from the main imports table of the user's
  * ROM (port/tools/rl_calls.py's reading), so it is built locally and never
  * committed.  The module sections still in assembly are filled from the ROM at
- * each install (module_data_load).  Still to do: calls between modules
- * (generated guards), resetting the module data in C at a re-install, and
- * slots. */
+ * each install (module_data_load), and the module data in C goes back to its
+ * initial values (module_cdata_reset).  Still to do: calls between modules
+ * (generated guards) and slots. */
 #include "plat.h"
 
 typedef struct {
@@ -172,6 +172,47 @@ static void module_data_load(s32 module) {
              (unsigned) plat_vi_count, (int) module, (unsigned) b->data, (unsigned) applied, (unsigned) unresolved);
 }
 
+/* ---- module data in C ---------------------------------------------------------
+ * A module's C data (its object's .data and .bss) is linked between two markers
+ * (stage2.py: the object's sections renamed .data$jfgmNNNb/c, the markers in
+ * .data$jfgmNNNa/d of mod_data.c, which the linker sorts by name).  The original
+ * loader copies a module's data again at every install, so a module installed a
+ * second time starts from its initial values, not from what it left behind: the
+ * ranges are copied once, before the first module install (nothing has run module
+ * code then), and each install copies its module's range back. */
+typedef struct {
+    unsigned module;
+    unsigned char *start, *end;
+} PortModCData;
+extern const PortModCData port_mod_cdata[];
+extern const unsigned port_mod_ncdata;
+static unsigned char **g_cdata_initial; /* per port_mod_cdata entry: the range's initial bytes */
+
+static void module_cdata_reset(s32 module) {
+    u32 i, k, n, changed;
+    if (g_cdata_initial == NULL) {
+        g_cdata_initial = host_calloc(port_mod_ncdata * sizeof *g_cdata_initial + 1);
+        for (i = 0; i < port_mod_ncdata; i++) {
+            const PortModCData *d = &port_mod_cdata[i];
+            if (d->end <= d->start || (i > 0 && d->start < port_mod_cdata[i - 1].end))
+                host_fatal("module %03d: its C data bounds are out of order (%p-%p)", (int) d->module,
+                           (void *) d->start, (void *) d->end);
+            g_cdata_initial[i] = host_calloc(d->end - d->start);
+            PORT_MEMCPY(g_cdata_initial[i], d->start, d->end - d->start);
+        }
+    }
+    for (i = 0; i < port_mod_ncdata; i++) {
+        const PortModCData *d = &port_mod_cdata[i];
+        if (d->module != (unsigned) module) continue;
+        n = d->end - d->start;
+        for (k = 0, changed = 0; k < n; k++) changed += d->start[k] != g_cdata_initial[i][k];
+        PORT_MEMCPY(d->start, g_cdata_initial[i], n);
+        if (changed)
+            host_log("trace: vi %u module %03d C data: 0x%X bytes, %u back to their initial values\n",
+                     (unsigned) plat_vi_count, (int) module, (unsigned) n, (unsigned) changed);
+    }
+}
+
 s32 runlink_module_install(s32 module) {
     PortModuleEntry *entry = &gRunlinkModules[module];
     s32 i;
@@ -201,6 +242,7 @@ s32 runlink_module_install(s32 module) {
              (unsigned) entry->unk0, (unsigned) (entry->unk8 + entry->unkC + entry->unk10 + entry->relocSize),
              entry->initOffset == -1 ? "none" : "yes");
     module_data_load(module);
+    module_cdata_reset(module);
     if (entry->initOffset != -1) {
         const void *f = module_fn((u32) module << 20 | (u32) entry->initOffset);
         if (f == NULL) host_fatal("module %03d: its init entry +0x%X has no C", (int) module, (unsigned) entry->initOffset);

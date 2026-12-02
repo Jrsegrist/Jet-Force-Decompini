@@ -168,5 +168,17 @@ read.
    local into a word the IDO frame has to spare, which on the host was a saved register: a HitResult 4 bytes
    short of what func_80018808 writes, and the effect cone's point array one point short (src/ fixes, Round 87
    notes). `stage2.py --ssp` builds with stack canaries to find more of these.
+   **Stage 3e** (shadows, the next room, module data): object shadows drew as hard black outlines. Module 4
+   renders each shadow into a 64x64 8-bit texture with its own display list, matrices and viewport, which sit
+   in its data still in assembly (0x1660); the width scan had seen only a byte read past that block (the copy
+   count), so it was loaded as bytes, the matrices and commands came out byte-reversed, nothing was drawn into
+   the textures and the main frame's texture load ran garbage commands. The block now has its widths by hand
+   (`MODULE_WIDTH_OVERRIDES`), and the soft shadows draw. RT64 does write the 8-bit render target back to
+   RDRAM for the game's blur. The "black room" after the space flight (module 135's character room) was not
+   a framebuffer readback problem (RT64 writes the frame back, and the room's screen shows the camera's copy of
+   it): the room camera reads its fog and distances from its level entry outside its init function, so they
+   stayed in ROM byte order and the fog covered everything; `ENTRY_VIEWS` now gives that view (and m080's
+   flyers' range). Module data in C is now put back to its initial values at every install, as the original
+   loader copies the module's data again.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
