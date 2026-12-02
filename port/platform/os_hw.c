@@ -111,8 +111,37 @@ void *osViGetNextFramebuffer(void) {
     return g_vi_next;
 }
 
+/* the windowed build: the VI registers libultra's __osViSwapContext would
+ * write for the picture on screen (the mode's registers, the framebuffer's
+ * physical address plus the field's origin offset) */
+static void vi_live(void) {
+    HostViRegs r;
+    const OSViMode *m = g_vi_mode;
+    PORT_MEMSET_ZERO(&r, sizeof r);
+    if (m != NULL) {
+        r.status = g_vi_black ? 0 : m->comRegs.ctrl;
+        r.width = m->comRegs.width;
+        r.burst = m->comRegs.burst;
+        r.v_sync = m->comRegs.vSync;
+        r.h_sync = m->comRegs.hSync;
+        r.leap = m->comRegs.leap;
+        r.h_start = m->comRegs.hStart;
+        r.x_scale = m->comRegs.xScale;
+        r.origin = osVirtualToPhysical(g_vi_cur) + m->fldRegs[0].origin;
+        r.y_scale = m->fldRegs[0].yScale;
+        r.v_start = m->fldRegs[0].vStart;
+        r.v_burst = m->fldRegs[0].vBurst;
+        r.intr = m->fldRegs[0].vIntr;
+    }
+    if (!host_live->vi(&r, (unsigned) plat_vi_count)) {
+        host_log("stopping: the window was closed (retrace %u)\n", (unsigned) plat_vi_count);
+        host_exit(0);
+    }
+}
+
 void plat_vi_retrace(void) {
     g_vi_cur = g_vi_next;
+    if (host_live != NULL) vi_live();
     if (g_vi_mq != NULL && --g_vi_retrace_left == 0) {
         g_vi_retrace_left = g_vi_retrace_count;
         osSendMesg(g_vi_mq, g_vi_msg, OS_MESG_NOBLOCK);
@@ -376,6 +405,12 @@ static void pif_process(void) {
             r[0] = 0x05, r[1] = 0x00, r[2] = 0x02; /* a standard controller, no pak */
         } else if (ch == 0 && cmd == 0x01 && rx >= 4) {
             r[0] = r[1] = r[2] = r[3] = 0;      /* no buttons, stick centred */
+            if (host_live != NULL) {            /* the window's keyboard or game controller */
+                unsigned short b;
+                signed char x, y;
+                host_live->input(&b, &x, &y);
+                r[0] = (u8) (b >> 8), r[1] = (u8) b, r[2] = (u8) x, r[3] = (u8) y;
+            }
         } else {
             g_pifram[i + 1] |= 0x80;           /* no response */
         }
@@ -452,11 +487,16 @@ void osSpTaskStartGo(OSTask *t) {
     if (t->t.type == M_GFXTASK) {
         plat_stats.gfx_tasks++;
         if (plat_stats.gfx_tasks <= 4 || host_verbose)
-            host_log("trace: vi %u gfx task %u (thread %s): ucode %08X data %08X dl %08X+%X flags %X (dropped)\n",
+            host_log("trace: vi %u gfx task %u (thread %s): ucode %08X data %08X dl %08X+%X flags %X (%s)\n",
                      (unsigned) plat_vi_count, (unsigned) plat_stats.gfx_tasks, plat_thread_name(plat_running()),
                      (unsigned) osVirtualToPhysical(t->t.ucode), (unsigned) osVirtualToPhysical(t->t.ucode_data),
-                     (unsigned) osVirtualToPhysical(t->t.data_ptr), (unsigned) t->t.data_size, (unsigned) t->t.flags);
+                     (unsigned) osVirtualToPhysical(t->t.data_ptr), (unsigned) t->t.data_size, (unsigned) t->t.flags,
+                     host_live != NULL ? "drawn" : "dropped");
         if (plat_stats.gfx_tasks == 1) host_milestone("first gfx task");
+        /* the windowed build draws it now (RT64); the game still hears that it finished in virtual time */
+        if (host_live != NULL)
+            host_live->gfx_task(osVirtualToPhysical(t->t.ucode), osVirtualToPhysical(t->t.ucode_data),
+                                osVirtualToPhysical(t->t.data_ptr), (unsigned) t->t.data_size);
         complete(host_opts.gfx_cycles, 1);
         if (host_opts.gfx_after && plat_stats.gfx_tasks >= host_opts.gfx_after) {
             host_log("stopping: %u graphics tasks sent (the target)\n", (unsigned) plat_stats.gfx_tasks);

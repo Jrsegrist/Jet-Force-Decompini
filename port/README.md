@@ -26,6 +26,9 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `platform/assets.c` | the load layer: each asset's schema (its record types, from the C that reads it), applied to every DMA from the ROM and to every inflated asset |
 | `platform/runlink.c` | the module trap and the loader's bookkeeping (option A, as far as the boot needs) |
 | `game/handwritten.c`, `game/inflate.c` | C for hand-written assembly the boot reaches (16-bit angle maths, matrices, the random generator, the inflate block decoder) |
+| `live/` | stage 3a's `jfg_live.dll` (MSVC Win32): the window, RT64 and input; `jfg_live.h` is its C interface with the exe |
+| `cmake/`, `rt64/patches/` | RT64's pinned commit and this port's patches to it (32-bit Windows, native RDRAM layout, the F3DDKR microcode) |
+| `tools/live_build.sh` | builds `jfg_live.dll` from WSL with Visual Studio's x86 tools |
 
 ## Stage 1: the headless link
 
@@ -110,6 +113,44 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   the microcode interpreter, stage 4). `--stubs N` lets N traps return 0 before the run stops (a
   survey of what is still missing, not a faithful run).
 
+## Stage 3a: a window
+
+    port/tools/stage2.py                                   # the exe, as in stage 2
+    port/tools/live_build.sh /mnt/c/SOME/FOLDER            # jfg_live.dll (+ SDL2, DXC DLLs) next to it
+    build/port/stage2/jfg_stage2.exe ROM --window [--dump-frames 300,900 --dump-dir DIR]
+
+`--window` loads `jfg_live.dll` from the exe's folder (`port/live/`: MSVC Win32, SDL2 and RT64), which
+opens a 960x720 window (`--scale N`), draws every graphics task with RT64 and shows the picture the VI
+points at on every retrace, paced to 60 retraces a second (`--no-pace`: as fast as it goes). Esc or
+closing the window ends the run. The game is unchanged: it hears that its tasks finished in the
+platform's virtual time, as in the headless run. Controller 1 comes from the keyboard (arrows: stick,
+X: A, C: B, Z or Space: Z, Enter: Start, A/S: L/R, I J K L: C buttons, T F G H: D-pad) or the first SDL
+game controller, the Blast Corps port's defaults. `--dump-frames LIST` (and `--dump-every N`) saves the
+pictures of those retraces as PNGs in `--dump-dir` (`jfg_RETRACE_n64.png`: the framebuffer the VI shows,
+read back from RDRAM; `jfg_RETRACE_window.png`: the window as presented). They are pictures of the
+user's ROM: keep them out of the repository.
+
+- **`port/live/jfg_live.h`**: the C interface between the exe (clang/mingw i686) and the DLL (MSVC
+  Win32): plain types, cdecl, no C runtime objects across it.
+- **`port/live/live_rt64.cpp`**: window, RT64 set-up (RDRAM = the process's N64 memory at
+  0x80000000, `RT64_NATIVE_HOST_LAYOUT`), VI registers, pacing, input, frame dumps.
+- **`port/live/CMakeLists.txt`**: RT64 at the Blast Corps port's pinned commit with `rt64/patches`
+  (`cmake/rt64_pin.cmake`, `cmake/fetch_rt64.cmake`), the official DXC v1.9.2609 and SDL2 2.26.3
+  releases (SHA-256 checked), all downloaded into the build folder, never committed.
+- **`port/tools/live_build.sh DIR`**: mirrors `port/live`, `port/cmake` and `port/rt64` to a folder
+  on a Windows drive, prepares RT64 there with WSL's git, and builds with Visual Studio's x86 tools
+  (MSVC over `\\wsl.localhost` is slow), then copies the DLLs next to the exe.
+- **The platform's hooks** (`platform/`): `host.c` loads the DLL (`HostLive` in `plat_host.h`);
+  `os_hw.c` hands each graphics task to it, gives it the VI registers libultra would write (the
+  mode's registers, the framebuffer's physical address plus the field's origin) on every retrace,
+  and reads controller 1 from it in the PIF.
+- **RT64 patches** (`rt64/patches`, applied in order): 0001 and 0002 build RT64 and plume for 32-bit
+  Windows (`_WIN64` tests that mean "Windows", the x86 SDL2 and DXC libraries, a 32-bit bit scan,
+  `CALLBACK` on the window hook, `VK_NULL_HANDLE`); 0003 is the Blast Corps port's
+  `RT64_NATIVE_HOST_LAYOUT` patch as it is; 0004 adds F3DDKR (`src/gbi/rt64_gbi_f3ddkr.cpp`: the
+  commands, from the game's C and DKR's `f3ddkr.h`), a way to choose a GBI by name
+  (`Interpreter::forceUCodeGBI`) and three RSP helpers it uses.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
@@ -133,5 +174,14 @@ body, with a check that the counts agree). **Its output is ROM-derived: never co
   `headless_main.c`, `plat.h`, `plat_host.h`): the fiber scheduler, message queues, events, the
   SDK timer list, the virtual clock, the VI/PI/SP/AI models and the host services; its byte-order
   and pointer tables (`swaptab.py`, the copy and pointer tables) are the model for `image_tab.c`.
+- Stage 3a follows the Blast Corps port's windowed build: `live/live_rt64.cpp` adapts its
+  `src/live/live_rt64.cpp` (window and RT64 set-up, VI registers, pacing, input defaults, the PNG
+  writer), `live/CMakeLists.txt` its CMake RT64/DXC/SDL2 set-up, `cmake/fetch_rt64.cmake` is its file,
+  `tools/live_build.sh` adapts its `tools/msvc_build.sh`, and `rt64/patches/0003-native-host-layout.patch`
+  is its patch 0003 unchanged; patches 0001/0002 redo the 32-bit changes of its retired mingw patches
+  for MSVC.
+- RT64 (github.com/rt64/rt64) is MIT; it is downloaded at build time, never committed. The F3DDKR
+  handler is written from the game's own C and the DKR decompilation's `include/f3ddkr.h` (CC0), not
+  from any microcode, emulator or GPL source.
 - `game/inflate.c` is written from RFC 1951 (DEFLATE), not from any implementation.
 - The runlink table formats are documented in [docs/runlink.md](../docs/runlink.md).

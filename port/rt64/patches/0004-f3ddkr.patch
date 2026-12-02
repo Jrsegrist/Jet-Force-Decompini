@@ -1,0 +1,569 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2ba2117..aae9c09 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -334,6 +334,7 @@ set (SOURCES
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dex.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dex2.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dgolden.cpp"
++    "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3ddkr.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dpd.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dwave.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dzex2.cpp"
+diff --git a/src/gbi/rt64_gbi.cpp b/src/gbi/rt64_gbi.cpp
+index 93a1a96..ffa411b 100644
+--- a/src/gbi/rt64_gbi.cpp
++++ b/src/gbi/rt64_gbi.cpp
+@@ -14,6 +14,7 @@
+ 
+ #include "rt64_gbi_extended.h"
+ #include "rt64_gbi_f3d.h"
++#include "rt64_gbi_f3ddkr.h"
+ #include "rt64_gbi_f3dgolden.h"
+ #include "rt64_gbi_f3dpd.h"
+ #include "rt64_gbi_f3dex.h"
+@@ -532,6 +533,9 @@ namespace RT64 {
+             case GBIUCode::L3DEX2:
+                 GBI_L3DEX2::setup(&gbi);
+                 break;
++            case GBIUCode::F3DDKR:
++                GBI_F3DDKR::setup(&gbi);
++                break;
+             default:
+                 assert(false && "Unknown UCode.");
+                 break;
+@@ -544,6 +548,28 @@ namespace RT64 {
+         return &gbi;
+     }
+ 
++    GBI *GBIManager::getGBIForUCodeType(GBIUCode ucode) {
++        GBI &gbi = gbiCache[uint32_t(ucode)];
++        if (gbi.ucode == GBIUCode::Unknown) {
++            switch (ucode) {
++            case GBIUCode::F3D:
++                GBI_RDP::setup(&gbi, true);
++                GBI_F3D::setup(&gbi);
++                break;
++            case GBIUCode::F3DDKR:
++                GBI_RDP::setup(&gbi, true);
++                GBI_F3DDKR::setup(&gbi);
++                break;
++            default:
++                return nullptr;
++            }
++
++            gbi.ucode = ucode;
++        }
++
++        return &gbi;
++    }
++
+     void GBIManager::deduceGBIInformation(uint8_t *RDRAM, uint32_t textAddress, uint32_t dataAddress) {
+         const uint8_t rspPattern[] = "RSP";
+         uint8_t dataSegmentBytes[0x800];
+diff --git a/src/gbi/rt64_gbi.h b/src/gbi/rt64_gbi.h
+index 69c35d2..d42a718 100644
+--- a/src/gbi/rt64_gbi.h
++++ b/src/gbi/rt64_gbi.h
+@@ -28,6 +28,7 @@ namespace RT64 {
+         S2DEX,
+         S2DEX2,
+         L3DEX2,
++        F3DDKR,
+         Count
+     };
+ 
+@@ -71,6 +72,8 @@ namespace RT64 {
+         ~GBIManager();
+         GBI *getGBIForRDP();
+         GBI *getGBIForUCode(uint8_t *RDRAM, uint32_t textAddress, uint32_t dataAddress);
++        // A GBI chosen by the caller (a native port that knows its game's microcode), without hashing.
++        GBI *getGBIForUCodeType(GBIUCode ucode);
+         void deduceGBIInformation(uint8_t *RDRAM, uint32_t textAddress, uint32_t dataAddress);
+         GBIFunction getExtendedFunction() const;
+     };
+diff --git a/src/gbi/rt64_gbi_f3ddkr.cpp b/src/gbi/rt64_gbi_f3ddkr.cpp
+new file mode 100644
+index 0000000..6a21d15
+--- /dev/null
++++ b/src/gbi/rt64_gbi_f3ddkr.cpp
+@@ -0,0 +1,324 @@
++//
++// RT64
++//
++
++#include "rt64_gbi_f3ddkr.h"
++
++#include <cstring>
++#include <vector>
++
++#include "hle/rt64_interpreter.h"
++#include "hle/rt64_rsp.h"
++
++#include "rt64_gbi_extended.h"
++#include "rt64_gbi_f3d.h"
++
++namespace RT64 {
++    namespace GBI_F3DDKR {
++        constexpr uint32_t MaxVertices = 128;
++        constexpr uint32_t ScratchFirst = RSP_MAX_VERTICES - 48; // three per triangle, sixteen triangles
++
++        struct DkrVertex {
++            int16_t x, y, z;
++            uint8_t r, g, b, a;
++            uint32_t mvp;          // index into mvps
++            hlslpp::float4 clip;   // clip-space position (the billboard anchor)
++        };
++
++        struct DkrState {
++            hlslpp::float4x4 slots[4];
++            hlslpp::float4x4 base;           // the last matrix loaded without 0x80
++            uint32_t selected = 0;
++            bool billboard = false;
++            uint32_t mtxOffset = 0, vtxOffset = 0;
++            uint32_t lastLoadCount = 0;
++            DkrVertex vertices[MaxVertices] = {};
++            std::vector<hlslpp::float4x4> mvps; // every matrix vertices were loaded with in this task
++            int32_t mvpOfSelected = -1;      // its index while the selection and slot are unchanged
++            int32_t rt64Mvp = -1;            // the one the RSP is set to
++        };
++
++        static DkrState dkr;
++        static Stats counters;
++
++        const Stats &stats() {
++            return counters;
++        }
++
++        static hlslpp::float4x4 readMatrix(State *state, uint32_t address) {
++            const uint8_t *m = state->fromRDRAM(address & 0xFFFFFE);
++            float f[16];
++            for (uint32_t k = 0; k < 16; k++) {
++#           if F3DDKR_MTX_HALVES
++                int16_t hi;
++                uint16_t lo;
++                memcpy(&hi, m + k * 2, 2);
++                memcpy(&lo, m + 0x20 + k * 2, 2);
++#           else
++                // words in host order, each holding two N64 halfwords
++                uint32_t wi, wf;
++                memcpy(&wi, m + (k & ~1U) * 2, 4);
++                memcpy(&wf, m + 0x20 + (k & ~1U) * 2, 4);
++                const int16_t hi = int16_t((k & 1) ? (wi & 0xFFFF) : (wi >> 16));
++                const uint16_t lo = uint16_t((k & 1) ? (wf & 0xFFFF) : (wf >> 16));
++#           endif
++                f[k] = FixedMatrix::fixedToFloat(hi, lo);
++            }
++
++            return hlslpp::float4x4(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12],
++                f[13], f[14], f[15]);
++        }
++
++        static void reset(State *state) {
++            state->rsp->setLookAtVectors(hlslpp::float3(0.0f, 1.0f, 0.0f), hlslpp::float3(1.0f, 0.0f, 0.0f));
++            state->rsp->setFog(0x0100, 0x0000);
++            for (auto &s : dkr.slots) {
++                s = hlslpp::float4x4::identity();
++            }
++
++            dkr.base = hlslpp::float4x4::identity();
++            dkr.selected = 0;
++            dkr.billboard = false;
++            dkr.mtxOffset = dkr.vtxOffset = 0;
++            dkr.lastLoadCount = 0;
++            dkr.mvps.clear();
++            dkr.mvpOfSelected = -1;
++            dkr.rt64Mvp = -1;
++
++            // The camera's matrix is RT64's view-projection; until one is loaded, the identity.
++            RSP *rsp = state->rsp.get();
++            rsp->matrixCommon(hlslpp::float4x4::identity(), 0, uint8_t(rsp->projMask | rsp->loadMask));
++        }
++
++        static void matrix(State *state, DisplayList **dl) {
++            RSP *rsp = state->rsp.get();
++            const uint8_t params = uint8_t((*dl)->p0(16, 8));
++            const uint32_t slot = params & 3U;
++            const uint32_t address = (dkr.mtxOffset + rsp->fromSegmented((*dl)->w1)) & 0xFFFFFF;
++            const hlslpp::float4x4 m = readMatrix(state, address);
++            counters.mtxLoads++;
++            if (params & 0x80) {
++                dkr.slots[slot] = hlslpp::mul(m, dkr.base);
++            }
++            else {
++                dkr.slots[slot] = m;
++                dkr.base = m;
++                if (slot == 0) {
++                    // the camera (view times projection): RT64's projection, for its view-dependent features
++                    rsp->matrixCommon(m, address, uint8_t(rsp->projMask | rsp->loadMask));
++                    dkr.rt64Mvp = -1;
++                }
++            }
++
++            dkr.selected = slot;
++            dkr.mvpOfSelected = -1;
++        }
++
++        static void moveWord(State *state, DisplayList **dl) {
++            const uint8_t type = uint8_t((*dl)->p0(0, 8));
++            switch (type) {
++            case 0x02: // billboarding on/off (F3D's G_MW_NUMLIGHT index)
++                dkr.billboard = ((*dl)->w1 != 0);
++                dkr.mvpOfSelected = -1;
++                break;
++            case 0x0A: // select a matrix slot (F3D's G_MW_LIGHTCOL index)
++                dkr.selected = ((*dl)->w1 >> 6) & 3U;
++                dkr.mvpOfSelected = -1;
++                break;
++            case G_MW_SEGMENT:
++                state->rsp->setSegment((*dl)->p0(10, 4), (*dl)->w1);
++                break;
++            case G_MW_FOG:
++                state->rsp->setFog((int16_t)((*dl)->p1(16, 16)), (int16_t)((*dl)->p1(0, 16)));
++                break;
++            case G_MW_CLIP:
++                state->rsp->setClipRatioEdge(((*dl)->p0(8, 16) - G_MWO_CLIP_RNX) / 8, int16_t((*dl)->w1 & 0xFFFFU));
++                break;
++            default:
++                break;
++            }
++        }
++
++        static void dmaOffsets(State *state, DisplayList **dl) {
++            dkr.mtxOffset = (*dl)->w0 & 0xFFFFFF;
++            dkr.vtxOffset = (*dl)->w1 & 0xFFFFFF;
++        }
++
++        // the matrix vertices are loaded with now: the selected slot, or with billboarding the slot moved to
++        // vertex 0's clip-space position
++        static uint32_t currentMvp() {
++            if (dkr.billboard) {
++                const hlslpp::float4x4 &s = dkr.slots[dkr.selected];
++                float a[4];
++                hlslpp::store(dkr.vertices[0].clip, a);
++                float f[16];
++                for (uint32_t i = 0; i < 4; i++) {
++                    for (uint32_t j = 0; j < 3; j++) {
++                        f[i * 4 + j] = s[i][j] + ((i == 3) ? a[j] : 0.0f);
++                    }
++
++                    f[i * 4 + 3] = (i == 3) ? a[3] : 0.0f;
++                }
++
++                dkr.mvps.emplace_back(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12],
++                    f[13], f[14], f[15]);
++                counters.billboardLoads++;
++                return uint32_t(dkr.mvps.size() - 1);
++            }
++
++            if (dkr.mvpOfSelected < 0) {
++                dkr.mvps.emplace_back(dkr.slots[dkr.selected]);
++                dkr.mvpOfSelected = int32_t(dkr.mvps.size() - 1);
++            }
++
++            return uint32_t(dkr.mvpOfSelected);
++        }
++
++        static void vertex(State *state, DisplayList **dl) {
++            RSP *rsp = state->rsp.get();
++            const uint32_t count = (*dl)->p0(19, 5) + 1;
++            uint32_t dst = (*dl)->p0(9, 7);
++            if ((*dl)->p0(16, 1)) {
++                dst += dkr.lastLoadCount;
++            }
++            else {
++                dkr.lastLoadCount = count;
++            }
++
++            const uint32_t address = (dkr.vtxOffset + rsp->fromSegmented((*dl)->w1)) & 0xFFFFFF;
++            const uint8_t *src = state->fromRDRAM(address);
++            const uint32_t mvpIndex = currentMvp();
++            const hlslpp::float4x4 &mvp = dkr.mvps[mvpIndex];
++            counters.vtxLoads++;
++            for (uint32_t i = 0; (i < count) && (dst + i < MaxVertices); i++) {
++                DkrVertex &v = dkr.vertices[dst + i];
++                const uint8_t *p = src + i * 10;
++                memcpy(&v.x, p + 0, 2);
++                memcpy(&v.y, p + 2, 2);
++                memcpy(&v.z, p + 4, 2);
++                v.r = p[6];
++                v.g = p[7];
++                v.b = p[8];
++                v.a = p[9];
++                v.mvp = mvpIndex;
++                v.clip = hlslpp::mul(hlslpp::float4(float(v.x), float(v.y), float(v.z), 1.0f), mvp);
++            }
++        }
++
++        static void triN(State *state, DisplayList **dl) {
++            RSP *rsp = state->rsp.get();
++            const uint32_t count = (*dl)->p0(20, 4) + 1;
++            const bool textured = (*dl)->p0(16, 1) != 0;
++            const uint32_t address = rsp->fromSegmented((*dl)->w1) & 0xFFFFFF;
++            const uint8_t *tris = state->fromRDRAM(address);
++
++            // DKR's texture coordinates are S10.5 texels, with no texture scale: scale 1
++            rsp->textureState.on = textured ? 1 : 0;
++            rsp->textureState.sc = 0xFFFF;
++            rsp->textureState.tc = 0xFFFF;
++            if (rsp->textureState.levels == 0) {
++                rsp->textureState.levels = 1;
++            }
++
++            // three new RSP vertices per triangle, with the triangle's texture coordinates, each loaded with the
++            // matrix its source vertex was loaded with
++            uint32_t k = ScratchFirst;
++            uint32_t runStart = k;
++            for (uint32_t t = 0; t < count; t++) {
++                const uint8_t *tri = tris + t * 16;
++                for (uint32_t c = 0; c < 3; c++) {
++                    uint32_t vi = tri[1 + c];
++                    if (vi >= MaxVertices) {
++                        vi = 0;
++                    }
++
++                    const DkrVertex &src = dkr.vertices[vi];
++                    if ((int32_t(src.mvp) != dkr.rt64Mvp) || rsp->modelViewProjChanged) {
++                        if (k > runStart) {
++                            rsp->setVerticesDirect(runStart, k);
++                        }
++
++                        runStart = k;
++                        if (src.mvp < dkr.mvps.size()) {
++                            rsp->setModelViewProjDirect(dkr.mvps[src.mvp]);
++                        }
++
++                        dkr.rt64Mvp = int32_t(src.mvp);
++                    }
++
++                    RSP::Vertex &dst = rsp->vertices[k++];
++                    int16_t uv[2];
++                    memcpy(uv, tri + 4 + c * 4, 4);
++                    dst.x = src.x;
++                    dst.y = src.y;
++                    dst.z = src.z;
++                    dst.flag = 0;
++                    dst.s = textured ? uv[0] : 0;
++                    dst.t = textured ? uv[1] : 0;
++                    dst.color.r = src.r;
++                    dst.color.g = src.g;
++                    dst.color.b = src.b;
++                    dst.color.a = src.a;
++                }
++            }
++
++            if (k > runStart) {
++                rsp->setVerticesDirect(runStart, k);
++            }
++
++            for (uint32_t t = 0; t < count; t++) {
++                const uint32_t a = ScratchFirst + t * 3;
++                const bool bothFaces = (tris[t * 16] & 0x40) != 0;
++                if (!bothFaces && !rsp->facesScreen(a, a + 1, a + 2)) {
++                    counters.culled++;
++                    continue;
++                }
++
++                rsp->drawIndexedTri(a, a + 1, a + 2);
++                counters.tris++;
++            }
++        }
++
++        // the given number of commands at the address, then back
++        static void dmaDl(State *state, DisplayList **dl) {
++            const uint32_t count = (*dl)->p0(16, 8);
++            const uint32_t address = state->rsp->fromSegmented((*dl)->w1) & 0xFFFFF8;
++            DisplayList *p = reinterpret_cast<DisplayList *>(state->fromRDRAM(address));
++            DisplayList *end = p + count;
++            const GBI *gbi = state->ext.interpreter->hleGBI;
++            counters.dmaDl++;
++            while (p < end) {
++                const uint8_t op = uint8_t(p->w0 >> 24);
++                if ((op != F3D_G_DL) && (op != F3D_G_ENDDL) && (gbi->map[op] != nullptr)) {
++                    gbi->map[op](state, &p);
++                }
++
++                p++;
++            }
++        }
++
++        static void texDma(State *state, DisplayList **dl) {
++            counters.texDma++;
++        }
++
++        static void noOp(State *state, DisplayList **dl) {
++        }
++
++        void setup(GBI *gbi) {
++            GBI_F3D::setup(gbi);
++
++            gbi->map[0x01] = &matrix;
++            gbi->map[0x02] = &texDma;
++            gbi->map[0x04] = &vertex;
++            gbi->map[0x05] = &triN;
++            gbi->map[0x07] = &dmaDl;
++            gbi->map[0xBF] = &dmaOffsets;
++            gbi->map[0xBD] = &noOp;     // G_POPMTX: no matrix stack
++            gbi->map[0xBC] = &moveWord;
++            gbi->map[0xB5] = &noOp;     // G_LINE3D: not used
++            gbi->map[0xB4] = &noOp;     // G_PERSPNORMALIZE
++            gbi->resetFromTask = &reset;
++            gbi->resetFromLoad = &reset;
++        }
++    }
++};
+diff --git a/src/gbi/rt64_gbi_f3ddkr.h b/src/gbi/rt64_gbi_f3ddkr.h
+new file mode 100644
+index 0000000..7043fa9
+--- /dev/null
++++ b/src/gbi/rt64_gbi_f3ddkr.h
+@@ -0,0 +1,41 @@
++//
++// RT64
++//
++
++#pragma once
++
++#include "rt64_gbi.h"
++
++// F3DDKR: the Fast3D variant Rare used in Diddy Kong Racing and Jet Force Gemini (the "XBUS" build). Written
++// from the games' own display-list code (the DKR and JFG decompilations' C and their f3ddkr.h macros), not from
++// any microcode or emulator source:
++//  - G_VTX (0x04) loads 10-byte vertices {s16 x, y, z; u8 r, g, b, a} (no texture coordinates): count - 1 in
++//    bits 19-23, the address's 2-byte alignment in bits 17-18, an append flag in bit 16 and (JFG) the first
++//    buffer index in bits 9-15 of the length field;
++//  - G_TRIN (0x05) draws 1-16 triangles from RDRAM, 16 bytes each {u8 flags, v0, v1, v2; s16 uv[3][2]}, with
++//    their own S10.5 texture coordinates; flags 0x40 draws the back face too; bit 16 turns texturing on;
++//  - G_MTX (0x01) loads matrix slot (params & 3), already multiplied by the camera on the CPU; params 0x80
++//    multiplies it by the last matrix loaded without 0x80 (a bone times its model); G_MOVEWORD 0x0A selects a
++//    slot (value >> 6); G_MOVEWORD 0x02 turns billboarding on or off: each vertex then lands at vertex 0's
++//    clip-space position plus its own transformed position (w from vertex 0);
++//  - 0xBF (DMA offsets) sets the bases added to G_MTX and G_VTX addresses (w0's low 24 bits and w1), so a
++//    model's display list can use offsets into each instance's matrices and vertices;
++//  - G_DMADL (0x07) runs the given number of commands at an address and comes back (no G_ENDDL);
++//  - 0x02 (texture offsets for animated textures) is not implemented.
++// With RT64_NATIVE_HOST_LAYOUT the vertices and triangles are host-endian fields; matrices are read as
++// halfwords at their N64 halfword offsets (F3DDKR_MTX_HALVES, the JFG port's layout).
++
++#ifndef F3DDKR_MTX_HALVES
++#   define F3DDKR_MTX_HALVES 1
++#endif
++
++namespace RT64 {
++    namespace GBI_F3DDKR {
++        void setup(GBI *gbi);
++        // counters for the port's log
++        struct Stats {
++            uint64_t tris = 0, culled = 0, vtxLoads = 0, mtxLoads = 0, billboardLoads = 0, texDma = 0, dmaDl = 0;
++        };
++        const Stats &stats();
++    };
++};
+diff --git a/src/hle/rt64_interpreter.cpp b/src/hle/rt64_interpreter.cpp
+index dccaa87..fc0f901 100644
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -49,6 +49,25 @@ namespace RT64 {
+         }
+     }
+ 
++    void Interpreter::forceUCodeGBI(GBIUCode ucode) {
++        GBI *gbi = gbiManager.getGBIForUCodeType(ucode);
++        if (gbi == nullptr) {
++            return;
++        }
++
++        if (gbi != hleGBI) {
++            hleGBI = gbi;
++            state->rsp->setGBI(hleGBI);
++        }
++
++        // (a later loadUCodeGBI looks the microcode up again)
++        UCode.textAddress = 0xFFFFFFFFU;
++        UCode.dataAddress = 0xFFFFFFFFU;
++        if (hleGBI->resetFromTask != nullptr) {
++            hleGBI->resetFromTask(state);
++        }
++    }
++
+     void Interpreter::processRDPLists(uint32_t dlStartAdddress, DisplayList *dlStart, DisplayList *dlEnd) {
+         state->dlCpuProfiler.start();
+ 
+diff --git a/src/hle/rt64_interpreter.h b/src/hle/rt64_interpreter.h
+index c29e4b2..24d401a 100644
+--- a/src/hle/rt64_interpreter.h
++++ b/src/hle/rt64_interpreter.h
+@@ -25,6 +25,8 @@ namespace RT64 {
+         Interpreter();
+         void setup(State *state);
+         void loadUCodeGBI(uint32_t textAddress, uint32_t dataAddress, bool resetFromTask);
++        // For a native port: use the given microcode's GBI for the next task (reset as a new task).
++        void forceUCodeGBI(GBIUCode ucode);
+         void processRDPLists(uint32_t dlStartAdddress, DisplayList* dlStart, DisplayList* dlEnd);
+         void processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart);
+     };
+diff --git a/src/hle/rt64_rsp.cpp b/src/hle/rt64_rsp.cpp
+index 1c86dbf..52ffcbd 100644
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -1168,6 +1168,43 @@ namespace RT64 {
+         drawIndexedTri(a, b, c, false);
+     }
+ 
++    void RSP::setVerticesDirect(uint32_t dstIndex, uint32_t dstMax) {
++        if ((dstIndex >= dstMax) || (dstMax > RSP_MAX_VERTICES)) {
++            return;
++        }
++
++        setVertexCommon<true, sizeof(Vertex)>(0, dstIndex, dstMax);
++    }
++
++    void RSP::setModelViewProjDirect(const hlslpp::float4x4 &mvp) {
++        modelViewProjMatrix = mvp;
++        modelViewProjInserted = true;
++        modelViewProjChanged = false;
++    }
++
++    bool RSP::facesScreen(uint32_t a, uint32_t b, uint32_t c) {
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        const auto &posScreen = workload.drawData.posScreen;
++        const auto &posTransformed = workload.drawData.posTransformed;
++        const uint32_t g[3] = { indices[a], indices[b], indices[c] };
++        for (uint32_t i = 0; i < 3; i++) {
++            float clip[4];
++            hlslpp::store(posTransformed[g[i]], clip);
++            if (!(clip[3] > 0.0f)) {
++                // behind the camera: the screen-space winding means nothing, let the rasterizer clip it
++                return true;
++            }
++        }
++
++        const hlslpp::float3 U = posScreen[g[1]] - posScreen[g[0]];
++        const hlslpp::float3 V = posScreen[g[2]] - posScreen[g[0]];
++        const hlslpp::float3 N = hlslpp::cross(V, U);
++        float n[3];
++        hlslpp::store(N, n);
++        return n[2] >= 0.0f;
++    }
++
+     void RSP::setViewportAlign(uint16_t ori, int16_t offx, int16_t offy) {
+         extended.global.viewportOrigin = ori;
+         extended.global.viewportOffsetX = offx;
+diff --git a/src/hle/rt64_rsp.h b/src/hle/rt64_rsp.h
+index 35a91c2..b071534 100644
+--- a/src/hle/rt64_rsp.h
++++ b/src/hle/rt64_rsp.h
+@@ -371,6 +371,12 @@ namespace RT64 {
+         void setTextureImage(uint8_t fmt, uint8_t siz, uint16_t width, uint32_t segAddress);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c, bool rawGlobalIndices);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c);
++        // For microcodes whose vertices are built by the handler (F3DDKR): process vertices [dstIndex,
++        // dstMax) already written into `vertices`, set the model-view-projection matrix directly, and tell
++        // whether a triangle of processed vertices faces the screen (as RT64's back-face test).
++        void setVerticesDirect(uint32_t dstIndex, uint32_t dstMax);
++        void setModelViewProjDirect(const hlslpp::float4x4 &mvp);
++        bool facesScreen(uint32_t a, uint32_t b, uint32_t c);
+         void setViewportAlign(uint16_t ori, int16_t offx, int16_t offy);
+         void vertexTestZ(uint8_t vtxIndex);
+         void endVertexTestZ();

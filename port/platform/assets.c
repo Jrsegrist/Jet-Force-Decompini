@@ -568,9 +568,9 @@ static void s_obj_headers(Walk *w) {
  * buffer count.  Sections: textures {u32 texture (set at load); s16; s16 id}, vertices (Vertex: s16 x3, u8 x4),
  * triangles (Triangle: u8 flags, three u8 indices, s16 uv x6), batches (TriangleBatchInfo, the count + 1),
  * the points (PosePoint3D: u16 vertex, u16 bone), the second points (PosePoint3D12: u16 vertex, s8 bone), the
- * third (53C0.c ModelPoint: u16, s8, u8, u16, u16, f32), the bones (PoseBone3D: two s8 frames at 2) and the
- * buffer ends (bytes).  Sections no C reads yet (the ones at 0x68 and 0x6C, and the rest of a bone) stay
- * untyped (listed). */
+ * third (53C0.c ModelPoint: u16, s8, u8, u16, u16, f32), the bones (PoseBone3D: two s8 frames at 2, three f32
+ * at 4, func_80073E80) and the buffer ends (bytes).  Sections no C reads yet (the ones at 0x68 and 0x6C, and
+ * bytes 0-1 of a bone) stay untyped (listed). */
 static void s_object_model(Walk *w) {
     u32 o, n;
     if (w->len < 0x88) return;
@@ -585,7 +585,8 @@ static void s_object_model(Walk *w) {
     recs(w, SEC(0x34), SEC(0x34) + 12 * w->be[0x2E], 12, "2 1");
     recs(w, SEC(0x38), SEC(0x38) + 12 * w->be[0x2F], 12, "2 1 1 2 2 4");
     o = w_be32(w, 0x54);
-    if (o != 0 && o < w->len) recs(w, o, o + 16 * w->be[0x4F], 16, "xx 1 1");
+    /* (bytes 4-15: three floats, read by the bone poser func_80073E80, port/game/handwritten.c) */
+    if (o != 0 && o < w->len) recs(w, o, o + 16 * w->be[0x4F], 16, "xx 1 1 4 4 4");
     n = w_be32(w, 0x7C);
     if (n < 0x100) arr(w, SEC(0x80), SEC(0x80) + n, 1);
 #undef SEC

@@ -109,6 +109,21 @@ read.
    frame in `func_8001448C` (12D50.c), which is still assembly (its .rodata string holds a
    ROM-only name). With that one function stubbed (`--stubs`, a survey only) the run goes on for
    3600 retraces: the intro's frames, then the next level (the title menu) loads at retrace 1003.
-3. The MSVC CMake build, RT64 with the game's graphics microcode, window and input.
+3. The MSVC CMake build, RT64 with the game's graphics microcode, window and input. **Stage 3a** (a
+   window, [port/README.md](../port/README.md)): `jfg_stage2.exe --window` loads `jfg_live.dll`, which
+   opens an SDL2 window and hands every graphics task to RT64; the game still runs in the platform's
+   virtual time, paced to 60 retraces a second. **The build choice:** the game stays in the 32-bit
+   clang/mingw build of stage 2 (N64 layout, 4-byte pointers), and the window, input and RT64 are a
+   32-bit DLL built with **MSVC for Win32** (`port/live/CMakeLists.txt`, driven from WSL by
+   `port/tools/live_build.sh` as Blast Corps' `msvc_build.sh` does). The two meet only at a small C
+   interface (`port/live/jfg_live.h`). Blast Corps' 32-bit RT64 build was mingw's, but it needed
+   Microsoft's DirectX-Headers and the Linux DXC as extra downloads; Visual Studio (already installed
+   for Blast Corps) has the Windows SDK's D3D12 headers, and only the RT64, DXC and SDL2 versions the
+   Blast Corps port pins are fetched. RT64 needed `_WIN64` tests widened to `_WIN32` and the x86
+   libraries chosen (patches 0001/0002). The one MSVC x64 build comes after the N64-pointer marks.
+   **The microcode:** the game's is Rare's F3DDKR (Diddy Kong Racing's family), which RT64 does not
+   know; patch 0004 adds a handler written from the game's C (the commands its display-list code
+   builds; DKR's `f3ddkr.h` macros), and the DLL chooses it by name, since the microcode's bytes are
+   never in the port's memory.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
