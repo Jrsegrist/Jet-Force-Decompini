@@ -609,6 +609,16 @@ void func_m135_019CC(Object *obj) {
 
 Object *func_m135_0205C(void);
 
+/* An interference texel (RGBA 5551) as stored in the texture.
+   Port: the texture's pixels stay in N64 (big-endian) order on the host, and the frame copy keeps them so (it moves
+   whole halfwords), but a halfword computed on the host is little-endian. So a host build (PORT_HOST) stores the
+   texel's bytes swapped; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define M135_TEXEL(v) ((u16) ((((v) >> 8) & 0xFF) | (((v) & 0xFF) << 8)))
+#else
+#define M135_TEXEL(v) (v)
+#endif
+
 /* The screen camera: copies the part of the frame its target names into its texture, with interference */
 void func_m135_01A04(Object *obj, s32 updateRate) {
     M135ScreenCam *sc;
@@ -706,7 +716,7 @@ void func_m135_01A04(Object *obj, s32 updateRate) {
                 col = func_80048E2C(0, tex->width - 1);
                 dst = tex->pixels + tex->width * ((tex->height - row) - 1) + col;
                 c = func_80048E2C(0, 0x80) * 2;
-                *dst = c | (c << 5) | (c << 10) | 1;
+                *dst = M135_TEXEL(c | (c << 5) | (c << 10) | 1);
                 n--;
             }
             if (sc->noise < updateRate) {
