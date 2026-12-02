@@ -739,6 +739,10 @@ static const Schema g_schemas[] = {
     {0x2A, s_words, NULL, "animation offsets into 0x2B (3C470.c asset_cache_get)"},
     {0x2B, s_anims, NULL, "animations (3C470.c asset_cache_get, func_8003D21C)"},
     {0x2C, s_words, NULL, "model block offsets into 0x2D (3C470.c model_asset_block_load)"},
+    /* 0x2D: per model, an s8 for each (animation, bone): the value func_8003D21C copies into each bone's frame[]
+     * (3C470.c PoseModel3D.boneFrames, `src = boneFrames + animIndex * numBones`; the block is loaded raw by
+     * model_asset_block_load and kept at the model's 0x58).  Bytes. */
+    {0x2D, s_bytes, NULL, "per model, a bone frame byte per animation and bone (3C470.c PoseModel3D.boneFrames)"},
     {0x2E, s_words, NULL, "object header offsets, -1 ended (m034 D_800F2C74)"},
     {0x2F, s_obj_headers, NULL, "object headers (53C0.c load_object_header and the other views)"},
     {0x30, s_halves, NULL, "object type -> header index, s16 (m034 D_800F2CF8)"},

@@ -34,6 +34,7 @@
 #include <SDL_syswm.h>
 
 #include "hle/rt64_application.h"
+#include "gbi/rt64_gbi_f3ddkr.h"
 
 #include "jfg_live.h"
 
@@ -213,8 +214,11 @@ void dumpFrame(const JfgViRegs &r, unsigned vi) {
     bool a = dumpRdram(r, base + "_n64.png");
     bool b = dumpWindow(base + "_window.png");
     g_dumps++;
-    logf("live: retrace %u dumped: %s%s (%u tasks drawn so far)\n", vi, a ? base.c_str() : "(no RDRAM picture)",
-         b ? " and the window" : "", g_tasks);
+    const RT64::GBI_F3DDKR::Stats &st = RT64::GBI_F3DDKR::stats();
+    logf("live: retrace %u dumped: %s%s (%u tasks drawn so far; F3DDKR: %llu triangles, %llu texture offset tables, "
+         "%llu offsets applied)\n",
+         vi, a ? base.c_str() : "(no RDRAM picture)", b ? " and the window" : "", g_tasks,
+         (unsigned long long) st.tris, (unsigned long long) st.texDma, (unsigned long long) st.texOffsetsUsed);
 }
 
 /* ---- display-list walk: a check before RT64 runs a task, and a dump (JFG_DL_DUMP) ----
@@ -567,6 +571,12 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     g_app = new RT64::Application(core, appConfig);
     g_app->userConfig.graphicsAPI =
         g_cfg.vulkan ? RT64::UserConfiguration::GraphicsAPI::Vulkan : RT64::UserConfiguration::GraphicsAPI::D3D12;
+    /* Texture rectangles at the upscaled resolution too.  With RT64's default (ScaledOnly) a 1:1 rectangle samples
+     * its texture at the native pixel grid, and at a window scale of 3 the glyphs' top sub-row came out one native
+     * row above the rectangle's first texel row: the tile wraps there (mask 8) into TMEM the glyph does not use,
+     * so every glyph of the menu font had a bar on top ('L' looked like 'C').  At scale 1 and 4, and with All,
+     * the glyphs are the game's own (the framebuffer the game sees is right either way). */
+    g_app->userConfig.upscale2D = RT64::UserConfiguration::Upscale2D::All;
     RT64::Application::SetupResult res = g_app->setup(GetCurrentThreadId());
     if (res != RT64::Application::SetupResult::Success || !g_app->device) {
         logf("live: RT64 could not start with %s (setup result %d)\n", g_cfg.vulkan ? "Vulkan" : "Direct3D 12", int(res));

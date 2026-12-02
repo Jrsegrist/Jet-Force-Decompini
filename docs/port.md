@@ -134,5 +134,15 @@ read.
    byte order libultra reads them, and `--input FILE` scripts controller 1: a scripted run goes
    through the title into its three choices and on to the next screen's load, where it stops at the
    first function with no C (`func_8000CC64`, the object draw dispatch).
+   **Stage 3c** (from the menus into the first level): the bar on top of the menu font's 'L' was RT64's,
+   not the game's: the glyph's image, its cache entry and its rectangle are right, and the game's own
+   framebuffer (read back from RDRAM) shows a plain 'L'. At a window scale of 3, RT64's default 2D mode
+   (1:1 texture rectangles sampled on the native pixel grid) put each glyph's top sub-row one native row
+   above its first texel row, where the tile wraps into TMEM the glyph doesn't use; glyphs whose first
+   row is row 0 (all of that font) got a bar. The DLL now asks RT64 to upscale texture rectangles too.
+   Asset 0x2D (the per-model blocks `model_asset_block_load` reads) is one s8 per animation and bone
+   (`func_8003D21C` copies them into the bones), so bytes. The name-entry screen's "one glyph repeated"
+   is the game's behaviour: the keyboard's cursor starts on its first key and the scripted run pressed
+   A without moving it.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

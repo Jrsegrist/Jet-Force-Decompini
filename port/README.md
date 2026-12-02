@@ -171,6 +171,20 @@ user's ROM: keep them out of the repository.
 - **Input**: the PIF answer's buttons are a native u16 for libultra's read format (they were written
   big-endian, so no button reached the game); `--input FILE` scripts controller 1.
 
+**Stage 3c** (into the first level):
+- **The menu font's 'L' with a bar on top** came from RT64, not the game: at a window scale of 3, RT64's
+  default 2D mode (`Upscale2D::ScaledOnly`: 1:1 texture rectangles sampled on the native pixel grid) put each
+  glyph's top sub-row one native row above its first texel row, where the tile (mask 8) wraps into TMEM the
+  glyph doesn't use. Every glyph of that font starts at row 0, so each got a bar; it stood out where it
+  changed a letter's shape ('L'). Scale 1 and 4 were clean, and the game's framebuffer always was. `live_rt64.cpp` now sets
+  `Upscale2D::All`.
+- **Asset 0x2D** (`3C470.c` `model_asset_block_load`, kept at the model's 0x58): one s8 per animation and
+  bone, which `func_8003D21C` copies into the bones (`PoseModel3D.boneFrames`): bytes.
+- **The name entry's repeated glyph** is the game's: m042's keyboard starts with its cursor on the first key
+  (`sCursorKey = 0`), and A adds that key's character each time.
+- Each frame dump's log line now carries the F3DDKR counters (triangles, texture offset tables 0x02, offsets
+  applied).
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
