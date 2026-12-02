@@ -1,0 +1,141 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 79dfc38..e8aa022 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -36,6 +36,8 @@ function(preprocess INFILE OUTFILE OPTIONS)
+ endfunction()
+ 
+ if (WIN32)
++    # The libraries' architecture (x86 for a 32-bit build); dxc.exe runs on the build machine.
++    set(RT64_WIN_ARCH "x64" CACHE STRING "Windows library architecture: x64 or x86")
+     set (DXC "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc.exe")
+     add_compile_definitions(
+         NOMINMAX
+@@ -288,7 +290,7 @@ endfunction()
+ if (WIN32)
+     set(SDL2_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/include")
+     set(SDL2_LIBRARIES "SDL2" "SDL2main")
+-    link_directories("${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/lib/x64")
++    link_directories("${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/lib/${RT64_WIN_ARCH}")
+ else()
+     find_package(SDL2 REQUIRED)
+ endif()
+@@ -471,7 +473,7 @@ if (WIN32)
+         D3D12
+         DXGI
+         Shcore.lib
+-        ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
++        ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/${RT64_WIN_ARCH}/dxcompiler.lib)
+ 
+     target_include_directories(rt64 PRIVATE ${zstd_SOURCE_DIR}/lib)
+ endif()
+diff --git a/src/common/rt64_thread.cpp b/src/common/rt64_thread.cpp
+index c4b080b..28bb80a 100644
+--- a/src/common/rt64_thread.cpp
++++ b/src/common/rt64_thread.cpp
+@@ -7,7 +7,7 @@
+ #include <cassert>
+ #include <thread>
+ 
+-#if defined(_WIN64)
++#if defined(_WIN32)
+ #   include <Windows.h>
+ #   include "utf8conv/utf8conv.h"
+ #elif defined(__linux__)
+diff --git a/src/common/rt64_tmem_hasher.h b/src/common/rt64_tmem_hasher.h
+index 8c6af2b..546b61f 100644
+--- a/src/common/rt64_tmem_hasher.h
++++ b/src/common/rt64_tmem_hasher.h
+@@ -23,6 +23,13 @@ static unsigned bitScanForward64(uint64_t val) {
+         __assume(0);
+     }
+ #endif
++#elif defined(_MSC_VER) // 32-bit Windows: two 32-bit scans
++    unsigned long r;
++    if (_BitScanForward(&r, (unsigned long)(val & 0xFFFFFFFFU))) {
++        return (unsigned)r;
++    }
++    _BitScanForward(&r, (unsigned long)(val >> 32));
++    return (unsigned)r + 32;
+ #elif defined(__GNUC__) && (__GNUC__ >= 4) && defined(__LP64__)
+     return (unsigned)__builtin_ctzll(val);
+ #elif defined(__ICCARM__)
+diff --git a/src/common/rt64_user_configuration.cpp b/src/common/rt64_user_configuration.cpp
+index cc35442..0c17ca7 100644
+--- a/src/common/rt64_user_configuration.cpp
++++ b/src/common/rt64_user_configuration.cpp
+@@ -141,7 +141,7 @@ namespace RT64 {
+ 
+     UserConfiguration::GraphicsAPI UserConfiguration::resolveGraphicsAPI(GraphicsAPI graphicsAPI) {
+         if (graphicsAPI == UserConfiguration::GraphicsAPI::Automatic) {
+-#       if defined(_WIN64)
++#       if defined(_WIN32)
+             // Change the default graphics API when running under Wine to avoid using the D3D12 translation layer when possible. Recreate the default user configuration right afterwards so this new value is assigned.
+             return Sommelier::detectWine() ? UserConfiguration::GraphicsAPI::Vulkan : UserConfiguration::GraphicsAPI::D3D12;
+ #       elif defined(__APPLE__)
+diff --git a/src/hle/rt64_application.cpp b/src/hle/rt64_application.cpp
+index ee8bc1f..316baba 100644
+--- a/src/hle/rt64_application.cpp
++++ b/src/hle/rt64_application.cpp
+@@ -87,7 +87,7 @@ namespace RT64 {
+     }
+ 
+     Application::SetupResult Application::setup(uint32_t threadId) {
+-#   ifdef _WIN64
++#   ifdef _WIN32
+         if (!DynamicLibraries::load()) {
+             fprintf(stderr, "Failed to load dynamic libraries. Make sure the dependencies are next to the Plugin's DLL.\n");
+             return SetupResult::Success;
+@@ -132,7 +132,7 @@ namespace RT64 {
+         // Resolve the graphics API option in case it's automatic.
+         chosenGraphicsAPI = UserConfiguration::resolveGraphicsAPI(userConfig.graphicsAPI);
+ 
+-#   ifdef _WIN64
++#   ifdef _WIN32
+         // Windows can try falling back to the other API option in case of failure.
+         const uint32_t CreationAttempts = (userConfig.graphicsAPI == UserConfiguration::GraphicsAPI::Automatic) ? 2 : 1;
+ #   else
+@@ -140,7 +140,7 @@ namespace RT64 {
+ #   endif
+ 
+         for (uint32_t creationAttempt = 0; (creationAttempt < CreationAttempts) && (device == nullptr); creationAttempt++) {
+-#       ifdef _WIN64
++#       ifdef _WIN32
+             if (creationAttempt == 1) {
+                 if (chosenGraphicsAPI == UserConfiguration::GraphicsAPI::D3D12) {
+                     fprintf(stderr, "Unable to initialize a D3D12 device. Falling back to Vulkan.\n");
+@@ -158,7 +158,7 @@ namespace RT64 {
+             // Create a render interface with the preferred backend.
+             switch (chosenGraphicsAPI) {
+             case UserConfiguration::GraphicsAPI::D3D12:
+-#       ifdef _WIN64
++#       ifdef _WIN32
+                 renderInterface = CreateD3D12Interface();
+                 break;
+ #       else
+diff --git a/src/hle/rt64_application_window.cpp b/src/hle/rt64_application_window.cpp
+index 08f83e5..9b16b1a 100755
+--- a/src/hle/rt64_application_window.cpp
++++ b/src/hle/rt64_application_window.cpp
+@@ -342,7 +342,7 @@ namespace RT64 {
+         int32_t newWindowLeft = INT32_MAX;
+         int32_t newWindowTop = INT32_MAX;
+ 
+-#   if defined(_WIN64)
++#   if defined(_WIN32)
+         RECT rect;
+         GetWindowRect(windowHandle, &rect);
+         newWindowLeft = rect.left;
+diff --git a/src/hle/rt64_application_window.h b/src/hle/rt64_application_window.h
+index 73f8222..cb2340c 100644
+--- a/src/hle/rt64_application_window.h
++++ b/src/hle/rt64_application_window.h
+@@ -77,7 +77,7 @@ namespace RT64 {
+ 
+ #   ifdef _WIN32
+         void windowMessage(UINT message, WPARAM wParam, LPARAM lParam);
+-        static LRESULT windowHookCallback(int nCode, WPARAM wParam, LPARAM lParam);
++        static LRESULT CALLBACK windowHookCallback(int nCode, WPARAM wParam, LPARAM lParam);
+ #   endif
+     };
+ };

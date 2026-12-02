@@ -1,0 +1,639 @@
+/* jfg_live.dll: the window, the RT64 renderer and the input of the windowed
+ * build (stage 3a, docs/port.md).  The game and the platform layer are the
+ * headless exe's (port/platform/); this DLL adds what a player sees and does,
+ * through the C interface in jfg_live.h:
+ *  - a window (SDL2) and RT64 with RT64_NATIVE_HOST_LAYOUT: RDRAM is the
+ *    process's own N64 memory at 0x80000000;
+ *  - every graphics task goes to RT64 with the game's microcode (F3DDKR, the
+ *    handler in port/rt64/patches/0004-f3ddkr.patch), chosen by name: the
+ *    microcode's own bytes are never in this process (main's text is not
+ *    loaded), so RT64's hash lookup can't be used;
+ *  - every retrace: the VI registers of the picture on screen, RT64's
+ *    updateScreen, real-time pacing (60 retraces a second; the game itself
+ *    steps in the platform's virtual time either way) and the window's events;
+ *  - controller 1 from the keyboard or an SDL game controller;
+ *  - --dump-frames: PNGs of chosen retraces, of the picture the VI shows (read
+ *    back from RDRAM) and of the window as presented.
+ *
+ * Adapted from the Blast Corps port's src/live/live_rt64.cpp
+ * (github.com/Jrsegrist/Blast-Decorps, blastcorps/port; MIT, by the same
+ * author): window and RT64 set-up, VI registers, pacing, input defaults and
+ * the PNG writer. */
+#include <windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include <SDL.h>
+#include <SDL_syswm.h>
+
+#include "hle/rt64_application.h"
+
+#include "jfg_live.h"
+
+#define JFG_EXPORT extern "C" __declspec(dllexport)
+
+namespace {
+
+JfgLiveConfig g_cfg;
+std::vector<unsigned> g_dumpAt;
+
+void logf(const char *fmt, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    if (g_cfg.log != nullptr) g_cfg.log(buf);
+    else fputs(buf, stdout);
+}
+
+/* ---- RT64 state ------------------------------------------------------------ */
+SDL_Window *g_window;
+HWND g_hwnd;
+RT64::Application *g_app;
+uint8_t g_dmem[0x1000], g_imem[0x1000], g_header[0x40];
+uint32_t MI_INTR_REG, DPC_START_REG, DPC_END_REG, DPC_CURRENT_REG, DPC_STATUS_REG, DPC_CLOCK_REG, DPC_BUFBUSY_REG,
+    DPC_PIPEBUSY_REG, DPC_TMEM_REG;
+uint32_t VI_STATUS_REG, VI_ORIGIN_REG, VI_WIDTH_REG, VI_INTR_REG, VI_V_CURRENT_LINE_REG, VI_TIMING_REG, VI_V_SYNC_REG,
+    VI_H_SYNC_REG, VI_LEAP_REG, VI_H_START_REG, VI_V_START_REG, VI_V_BURST_REG, VI_X_SCALE_REG, VI_Y_SCALE_REG;
+unsigned g_tasks, g_spIntr, g_dpIntr, g_dumps;
+bool g_quit;
+
+/* RT64 raises the RSP/RDP interrupts as it finishes a task; the game hears
+ * about task completion from the platform's virtual-time model instead
+ * (os_hw.c), so that it steps as in the headless run: these only count. */
+void checkInterrupts() {
+    if (MI_INTR_REG & 0x01) g_spIntr++;
+    if (MI_INTR_REG & 0x20) g_dpIntr++;
+    MI_INTR_REG = 0;
+}
+
+/* ---- PNG (RGB, stored deflate blocks; the Blast Corps port's writer) -------- */
+uint32_t crc32(uint32_t crc, const uint8_t *p, size_t n) {
+    static uint32_t table[256];
+    if (table[1] == 0)
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; k++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+    crc = ~crc;
+    while (n--) crc = table[(crc ^ *p++) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+
+void be32(std::vector<uint8_t> &v, uint32_t x) {
+    v.push_back(uint8_t(x >> 24));
+    v.push_back(uint8_t(x >> 16));
+    v.push_back(uint8_t(x >> 8));
+    v.push_back(uint8_t(x));
+}
+
+void pngChunk(std::vector<uint8_t> &out, const char *type, const std::vector<uint8_t> &data) {
+    be32(out, uint32_t(data.size()));
+    size_t start = out.size();
+    out.insert(out.end(), type, type + 4);
+    out.insert(out.end(), data.begin(), data.end());
+    be32(out, crc32(0, &out[start], out.size() - start));
+}
+
+bool writePng(const std::string &path, unsigned w, unsigned h, const std::vector<uint8_t> &rgb) {
+    std::vector<uint8_t> out = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    std::vector<uint8_t> ihdr;
+    be32(ihdr, w);
+    be32(ihdr, h);
+    ihdr.insert(ihdr.end(), {8, 2, 0, 0, 0});
+    pngChunk(out, "IHDR", ihdr);
+    std::vector<uint8_t> raw;
+    for (unsigned y = 0; y < h; y++) {
+        raw.push_back(0);
+        raw.insert(raw.end(), rgb.begin() + size_t(y) * w * 3, rgb.begin() + size_t(y + 1) * w * 3);
+    }
+    std::vector<uint8_t> z = {0x78, 0x01};
+    uint32_t a = 1, b = 0;
+    for (uint8_t c : raw) a = (a + c) % 65521, b = (b + a) % 65521;
+    for (size_t off = 0;;) {
+        size_t n = std::min<size_t>(65535, raw.size() - off);
+        bool last = off + n >= raw.size();
+        z.push_back(last ? 1 : 0);
+        z.push_back(uint8_t(n));
+        z.push_back(uint8_t(n >> 8));
+        z.push_back(uint8_t(~n));
+        z.push_back(uint8_t(~n >> 8));
+        z.insert(z.end(), raw.begin() + off, raw.begin() + off + n);
+        off += n;
+        if (last) break;
+    }
+    be32(z, (b << 16) | a);
+    pngChunk(out, "IDAT", z);
+    pngChunk(out, "IEND", {});
+    FILE *f = fopen(path.c_str(), "wb");
+    if (f == nullptr) return false;
+    bool ok = fwrite(out.data(), 1, out.size(), f) == out.size();
+    fclose(f);
+    return ok;
+}
+
+/* the picture the VI shows, from RDRAM: origin, width, and the line count from
+ * vStart and yScale (16-bit RGBA5551 or 32-bit RGBA, big-endian as the RDP
+ * writes it) */
+bool dumpRdram(const JfgViRegs &r, const std::string &path) {
+    unsigned w = r.width & 0xFFF, vs = (r.v_start >> 16) & 0x3FF, ve = r.v_start & 0x3FF;
+    unsigned h = ve > vs ? (ve - vs) / 2 * (r.y_scale & 0xFFF) / 0x400 : 0;
+    unsigned type = r.status & 3;
+    if (w == 0 || h == 0 || w > 1024 || h > 1024 || type < 2) {
+        logf("live: retrace picture not dumped (VI status %X width %u lines %u)\n", r.status, w, h);
+        return false;
+    }
+    std::vector<uint8_t> rgb(size_t(w) * h * 3);
+    const uint8_t *fb = g_cfg.rdram + (r.origin & 0x7FFFFF);
+    for (unsigned i = 0; i < w * h; i++) {
+        if (type == 2) {
+            unsigned p = (fb[i * 2] << 8) | fb[i * 2 + 1];
+            rgb[i * 3 + 0] = uint8_t(((p >> 11) & 31) * 255 / 31);
+            rgb[i * 3 + 1] = uint8_t(((p >> 6) & 31) * 255 / 31);
+            rgb[i * 3 + 2] = uint8_t(((p >> 1) & 31) * 255 / 31);
+        } else {
+            rgb[i * 3 + 0] = fb[i * 4 + 0];
+            rgb[i * 3 + 1] = fb[i * 4 + 1];
+            rgb[i * 3 + 2] = fb[i * 4 + 2];
+        }
+    }
+    return writePng(path, w, h, rgb);
+}
+
+/* the window as presented (PrintWindow with PW_RENDERFULLCONTENT: the
+ * composited picture, which a plain BitBlt of a flip-model swap chain lacks) */
+bool dumpWindow(const std::string &path) {
+    RECT rc;
+    if (!GetClientRect(g_hwnd, &rc)) return false;
+    int w = rc.right - rc.left, h = rc.bottom - rc.top;
+    if (w <= 0 || h <= 0) return false;
+    HDC wdc = GetDC(g_hwnd);
+    HDC mdc = CreateCompatibleDC(wdc);
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void *bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(wdc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    HGDIOBJ old = SelectObject(mdc, bmp);
+    const UINT PW_RENDERFULLCONTENT_ = 2;
+    BOOL ok = PrintWindow(g_hwnd, mdc, PW_CLIENTONLY | PW_RENDERFULLCONTENT_);
+    std::vector<uint8_t> rgb(size_t(w) * h * 3);
+    if (ok && bits != nullptr) {
+        const uint8_t *p = static_cast<const uint8_t *>(bits);
+        for (int i = 0; i < w * h; i++) {
+            rgb[i * 3 + 0] = p[i * 4 + 2];
+            rgb[i * 3 + 1] = p[i * 4 + 1];
+            rgb[i * 3 + 2] = p[i * 4 + 0];
+        }
+    }
+    SelectObject(mdc, old);
+    DeleteObject(bmp);
+    DeleteDC(mdc);
+    ReleaseDC(g_hwnd, wdc);
+    return ok && writePng(path, unsigned(w), unsigned(h), rgb);
+}
+
+void dumpFrame(const JfgViRegs &r, unsigned vi) {
+    char name[64];
+    snprintf(name, sizeof name, "jfg_%06u", vi);
+    std::string base = std::string(g_cfg.dump_dir) + "/" + name;
+    bool a = dumpRdram(r, base + "_n64.png");
+    bool b = dumpWindow(base + "_window.png");
+    g_dumps++;
+    logf("live: retrace %u dumped: %s%s (%u tasks drawn so far)\n", vi, a ? base.c_str() : "(no RDRAM picture)",
+         b ? " and the window" : "", g_tasks);
+}
+
+/* ---- display-list walk: a check before RT64 runs a task, and a dump (JFG_DL_DUMP) ----
+ * Follows the task's lists as the F3DDKR handler will (segments, G_DL calls and
+ * branches, G_DMADL runs, the 0xBF bases) and checks that every address a command
+ * reads is inside RDRAM.  A task that fails is not drawn (the run goes on), and
+ * the command is logged.  JFG_DL_DUMP=FIRST:COUNT in the environment prints the
+ * commands of COUNT tasks from task FIRST. */
+unsigned g_dumpFirst = ~0u, g_dumpCount;
+unsigned g_badTasks;
+
+uint32_t rd32(uint32_t a) {
+    uint32_t v;
+    memcpy(&v, g_cfg.rdram + a, 4);
+    return v;
+}
+
+/* ---- the exe's own data, seen by the RSP --------------------------------------------
+ * The game's C defines some of what its display lists point at (display lists,
+ * vertices, matrices, viewports compiled into the exe), so those commands hold
+ * host addresses (the exe sits at 0x40000000), which RT64, reading RDRAM by
+ * physical address, can't reach.  The exe's data sections are copied into the
+ * upper 4 MB of RDRAM before each task (the game uses only the lower 4 MB: its
+ * heap ends at 0x80400000, memory.c), and the walk below rewrites each such
+ * address to the copy's.  The rewritten words stay valid: the copy is at a fixed
+ * place and refreshed for every task. */
+struct HostSection {
+    uint32_t va, size, mirror; /* host address, bytes, physical address of the copy */
+};
+std::vector<HostSection> g_hostSecs;
+constexpr uint32_t MirrorBase = 0x400000, MirrorEnd = 0x800000;
+unsigned g_rewrites;
+
+void hostSectionsInit() {
+    const uint8_t *base = reinterpret_cast<const uint8_t *>(GetModuleHandleW(nullptr));
+    const IMAGE_DOS_HEADER *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+    const IMAGE_NT_HEADERS32 *nt = reinterpret_cast<const IMAGE_NT_HEADERS32 *>(base + dos->e_lfanew);
+    const IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
+    uint32_t at = MirrorBase;
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++, s++) {
+        const DWORD c = s->Characteristics;
+        if ((c & (IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_DISCARDABLE)) || !(c & IMAGE_SCN_MEM_READ)) continue;
+        const uint32_t size = (s->Misc.VirtualSize + 15) & ~15u;
+        if (at + size > MirrorEnd) {
+            logf("live: the exe's section %.8s (+%X) doesn't fit in the RDRAM copy: left out\n", s->Name, size);
+            continue;
+        }
+        g_hostSecs.push_back({uint32_t(uintptr_t(base)) + s->VirtualAddress, size, at});
+        logf("live: exe section %.8s %08X+%X copied to RDRAM %06X for the RSP\n", s->Name,
+             uint32_t(uintptr_t(base)) + s->VirtualAddress, size, at);
+        at += size;
+    }
+}
+
+void hostSectionsCopy() {
+    for (const HostSection &h : g_hostSecs)
+        memcpy(g_cfg.rdram + h.mirror, reinterpret_cast<const void *>(uintptr_t(h.va)), h.size);
+}
+
+/* a host address in the exe's data -> the K0 address of its copy (0 if it is none) */
+uint32_t hostToRdram(uint32_t a) {
+    for (const HostSection &h : g_hostSecs)
+        if (a - h.va < h.size) return 0x80000000u | (h.mirror + (a - h.va));
+    return 0;
+}
+
+bool walkTask(uint32_t dl, bool print) {
+    const uint32_t size = g_cfg.rdram_size;
+    uint32_t seg[16] = {0}, stack[18], matrixDmaBase = 0, vertexDmaBase = 0;
+    int sp = 0;
+    unsigned n = 0;
+    auto res = [&](uint32_t a) { return (seg[(a >> 24) & 15] + (a & 0xFFFFFF)) & 0xFFFFFF; };
+    auto bad = [&](uint32_t at, uint32_t w0, uint32_t w1, uint32_t a, uint32_t len) {
+        if (a + len <= size) return false;
+        logf("live: task %u: command %08X %08X at %06X reads %06X+%X, outside RDRAM: the task is not drawn\n", g_tasks,
+             w0, w1, at, a, len);
+        return true;
+    };
+    uint32_t a = dl & 0xFFFFFF;
+    struct Run { uint32_t at, end; } run = {0, 0}; /* a G_DMADL's commands */
+    while (n++ < 100000) {
+        uint32_t at = run.end != 0 ? run.at : a;
+        if (at + 8 > size) {
+            logf("live: task %u: display list runs to %06X, outside RDRAM: the task is not drawn\n", g_tasks, at);
+            return false;
+        }
+        uint32_t w0 = rd32(at), w1 = rd32(at + 4), op = w0 >> 24;
+        const bool addrCmd = (op >= 0x01 && op <= 0x07) || op == 0xBF || op == 0xFD || op == 0xFE || op == 0xFF ||
+                             (op == 0xBC && (w0 & 0xFF) == 6);
+        if (addrCmd) {
+            const uint32_t m = hostToRdram(w1);
+            if (m != 0) {
+                if (print) logf("  %06X %08X %08X -> %08X (the exe's data)\n", at, w0, w1, m);
+                w1 = m;
+                memcpy(g_cfg.rdram + at + 4, &w1, 4);
+                g_rewrites++;
+            }
+        }
+        if (print) logf("  %06X %08X %08X\n", at, w0, w1);
+        if (run.end != 0) {
+            run.at += 8;
+            if (run.at >= run.end) run.end = 0;
+        } else {
+            a += 8;
+        }
+        switch (op) {
+        case 0x01: if (bad(at, w0, w1, (matrixDmaBase + res(w1)) & 0xFFFFFF, 0x40)) return false; break;
+        case 0x04:
+            if (bad(at, w0, w1, (vertexDmaBase + res(w1)) & 0xFFFFFF, (((w0 >> 19) & 31) + 1) * 10)) return false;
+            break;
+        case 0x05: if (bad(at, w0, w1, res(w1), (((w0 >> 20) & 15) + 1) * 16)) return false; break;
+        case 0xBF: matrixDmaBase = w0 & 0xFFFFFF, vertexDmaBase = w1 & 0xFFFFFF; break;
+        case 0x07:
+            if (bad(at, w0, w1, res(w1) & ~7u, ((w0 >> 16) & 0xFF) * 8)) return false;
+            if (run.end == 0 && ((w0 >> 16) & 0xFF) != 0) run = {res(w1) & ~7u, (res(w1) & ~7u) + ((w0 >> 16) & 0xFF) * 8};
+            break;
+        case 0x06:
+            if (bad(at, w0, w1, res(w1), 8)) return false;
+            if (run.end != 0) break;   /* (not followed inside a G_DMADL run) */
+            if (!((w0 >> 16) & 1)) {
+                if (sp >= 18) {
+                    logf("live: task %u: display lists nested too deep at %06X\n", g_tasks, at);
+                    return false;
+                }
+                stack[sp++] = a;
+            }
+            a = res(w1);
+            break;
+        case 0xB8:
+            if (run.end != 0) break;
+            if (sp == 0) return true;
+            a = stack[--sp];
+            break;
+        case 0xBC:
+            if ((w0 & 0xFF) == 6) seg[((w0 >> 8) & 0xFFFF) / 4 & 15] = w1 & 0xFFFFFF;
+            break;
+        case 0xE4: case 0xE5: /* texture rectangles take the next two commands */
+            if (run.end != 0) {
+                run.at += 16;
+                if (run.at >= run.end) run.end = 0;
+            } else {
+                a += 16;
+            }
+            break;
+        default: break;
+        }
+    }
+    logf("live: task %u: display list longer than 100000 commands: the task is not drawn\n", g_tasks);
+    return false;
+}
+
+/* ---- input ------------------------------------------------------------------- */
+SDL_GameController *g_pad;
+unsigned short g_button;
+signed char g_stickX, g_stickY;
+
+enum : unsigned short {
+    N_A = 0x8000, N_B = 0x4000, N_Z = 0x2000, N_START = 0x1000, N_DU = 0x0800, N_DD = 0x0400, N_DL = 0x0200,
+    N_DR = 0x0100, N_L = 0x0020, N_R = 0x0010, N_CU = 0x0008, N_CD = 0x0004, N_CL = 0x0002, N_CR = 0x0001
+};
+
+void openPad() {
+    if (g_pad != nullptr) return;
+    for (int i = 0; i < SDL_NumJoysticks(); i++)
+        if (SDL_IsGameController(i) && (g_pad = SDL_GameControllerOpen(i)) != nullptr) {
+            logf("live: controller: %s\n", SDL_GameControllerName(g_pad));
+            return;
+        }
+}
+
+int axis(SDL_GameControllerAxis a) {
+    int v = SDL_GameControllerGetAxis(g_pad, a);
+    if (v > -8000 && v < 8000) return 0;
+    return v * 80 / 32767;
+}
+
+/* controller 1 from the keyboard and the first game controller, with the
+ * Blast Corps port's default bindings:
+ *   stick: arrows / left stick          A: X / pad A          B: C / pad B or X
+ *   Z: Z or Space / either trigger       START: Enter / Start  L, R: A, S / shoulders
+ *   C buttons: I J K L / right stick     D-pad: T F G H / D-pad */
+void pollInput() {
+    const Uint8 *k = SDL_GetKeyboardState(nullptr);
+    unsigned b = 0;
+    int x = 0, y = 0;
+    if (k[SDL_SCANCODE_X]) b |= N_A;
+    if (k[SDL_SCANCODE_C]) b |= N_B;
+    if (k[SDL_SCANCODE_Z] || k[SDL_SCANCODE_SPACE]) b |= N_Z;
+    if (k[SDL_SCANCODE_RETURN] && !(SDL_GetModState() & KMOD_ALT)) b |= N_START;
+    if (k[SDL_SCANCODE_A]) b |= N_L;
+    if (k[SDL_SCANCODE_S]) b |= N_R;
+    if (k[SDL_SCANCODE_I]) b |= N_CU;
+    if (k[SDL_SCANCODE_K]) b |= N_CD;
+    if (k[SDL_SCANCODE_J]) b |= N_CL;
+    if (k[SDL_SCANCODE_L]) b |= N_CR;
+    if (k[SDL_SCANCODE_T]) b |= N_DU;
+    if (k[SDL_SCANCODE_G]) b |= N_DD;
+    if (k[SDL_SCANCODE_F]) b |= N_DL;
+    if (k[SDL_SCANCODE_H]) b |= N_DR;
+    if (k[SDL_SCANCODE_LEFT]) x -= 80;
+    if (k[SDL_SCANCODE_RIGHT]) x += 80;
+    if (k[SDL_SCANCODE_UP]) y += 80;
+    if (k[SDL_SCANCODE_DOWN]) y -= 80;
+    if (g_pad != nullptr) {
+        auto btn = [](SDL_GameControllerButton c) { return SDL_GameControllerGetButton(g_pad, c) != 0; };
+        if (btn(SDL_CONTROLLER_BUTTON_A)) b |= N_A;
+        if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) b |= N_B;
+        if (btn(SDL_CONTROLLER_BUTTON_START)) b |= N_START;
+        if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) b |= N_L;
+        if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) b |= N_R;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP)) b |= N_DU;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) b |= N_DD;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) b |= N_DL;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) b |= N_DR;
+        if (SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000 ||
+            SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 12000)
+            b |= N_Z;
+        int rx = axis(SDL_CONTROLLER_AXIS_RIGHTX), ry = axis(SDL_CONTROLLER_AXIS_RIGHTY);
+        if (rx < -40) b |= N_CL;
+        if (rx > 40) b |= N_CR;
+        if (ry < -40) b |= N_CU;
+        if (ry > 40) b |= N_CD;
+        int lx = axis(SDL_CONTROLLER_AXIS_LEFTX), ly = -axis(SDL_CONTROLLER_AXIS_LEFTY);
+        if (lx != 0 || ly != 0) x = lx, y = ly;
+    }
+    g_button = (unsigned short) b;
+    g_stickX = (signed char) std::max(-80, std::min(80, x));
+    g_stickY = (signed char) std::max(-80, std::min(80, y));
+}
+
+void pumpEvents() {
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE)) g_quit = true;
+        if (e.type == SDL_CONTROLLERDEVICEADDED) openPad();
+        if (e.type == SDL_CONTROLLERDEVICEREMOVED && g_pad != nullptr && !SDL_GameControllerGetAttached(g_pad)) {
+            SDL_GameControllerClose(g_pad);
+            g_pad = nullptr;
+        }
+    }
+    pollInput();
+}
+
+/* ---- pacing ------------------------------------------------------------------- */
+LARGE_INTEGER g_freq, g_t0;
+unsigned g_vi0;
+
+void pace(unsigned vi) {
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    if (g_t0.QuadPart == 0) {
+        g_t0 = now;
+        g_vi0 = vi;
+        return;
+    }
+    const double due = double(vi - g_vi0) / 60.0;
+    double t = double(now.QuadPart - g_t0.QuadPart) / double(g_freq.QuadPart);
+    if (t > due + 0.25) { /* far behind (a level load, a stall): start over */
+        g_t0 = now;
+        g_vi0 = vi;
+        return;
+    }
+    while (t < due) {
+        const double left = due - t;
+        if (left > 0.002) Sleep(DWORD((left - 0.0015) * 1000.0));
+        QueryPerformanceCounter(&now);
+        t = double(now.QuadPart - g_t0.QuadPart) / double(g_freq.QuadPart);
+    }
+}
+
+} // namespace
+
+/* ---- the interface (jfg_live.h) ---------------------------------------------------- */
+
+JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
+    if (config == nullptr || config->version != JFG_LIVE_VERSION) return 0;
+    g_cfg = *config;
+    if (g_cfg.scale == 0) g_cfg.scale = 3;
+    if (const char *d = getenv("JFG_DL_DUMP")) {
+        g_dumpFirst = unsigned(strtoul(d, nullptr, 0));
+        const char *c = strchr(d, ':');
+        g_dumpCount = c != nullptr ? unsigned(strtoul(c + 1, nullptr, 0)) : 1;
+    }
+    for (unsigned i = 0; i < g_cfg.dump_count; i++) g_dumpAt.push_back(g_cfg.dump_at[i]);
+    std::sort(g_dumpAt.begin(), g_dumpAt.end());
+    QueryPerformanceFrequency(&g_freq);
+    hostSectionsInit();
+    timeBeginPeriod(1);
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+    SDL_SetMainReady();
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) != 0) {
+        logf("live: can't start SDL: %s\n", SDL_GetError());
+        return 0;
+    }
+    SDL_Rect usable;
+    unsigned scale = g_cfg.scale;
+    if (SDL_GetDisplayUsableBounds(0, &usable) == 0)
+        while (scale > 1 && (320 * scale > unsigned(usable.w) || 240 * scale + 40 > unsigned(usable.h))) scale--;
+    g_window = SDL_CreateWindow("Jet Force Gemini (port, stage 3a)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                int(320 * scale), int(240 * scale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    if (g_window == nullptr) {
+        logf("live: can't create the window: %s\n", SDL_GetError());
+        return 0;
+    }
+    SDL_SysWMinfo wm;
+    SDL_VERSION(&wm.version);
+    if (!SDL_GetWindowWMInfo(g_window, &wm)) {
+        logf("live: SDL_GetWindowWMInfo: %s\n", SDL_GetError());
+        return 0;
+    }
+    g_hwnd = wm.info.win.window;
+    openPad();
+
+    RT64::Application::Core core = {};
+    core.window = g_hwnd;
+    core.HEADER = g_header;
+    core.RDRAM = g_cfg.rdram;
+    core.DMEM = g_dmem;
+    core.IMEM = g_imem;
+    core.MI_INTR_REG = &MI_INTR_REG;
+    core.DPC_START_REG = &DPC_START_REG;
+    core.DPC_END_REG = &DPC_END_REG;
+    core.DPC_CURRENT_REG = &DPC_CURRENT_REG;
+    core.DPC_STATUS_REG = &DPC_STATUS_REG;
+    core.DPC_CLOCK_REG = &DPC_CLOCK_REG;
+    core.DPC_BUFBUSY_REG = &DPC_BUFBUSY_REG;
+    core.DPC_PIPEBUSY_REG = &DPC_PIPEBUSY_REG;
+    core.DPC_TMEM_REG = &DPC_TMEM_REG;
+    core.VI_STATUS_REG = &VI_STATUS_REG;
+    core.VI_ORIGIN_REG = &VI_ORIGIN_REG;
+    core.VI_WIDTH_REG = &VI_WIDTH_REG;
+    core.VI_INTR_REG = &VI_INTR_REG;
+    core.VI_V_CURRENT_LINE_REG = &VI_V_CURRENT_LINE_REG;
+    core.VI_TIMING_REG = &VI_TIMING_REG;
+    core.VI_V_SYNC_REG = &VI_V_SYNC_REG;
+    core.VI_H_SYNC_REG = &VI_H_SYNC_REG;
+    core.VI_LEAP_REG = &VI_LEAP_REG;
+    core.VI_H_START_REG = &VI_H_START_REG;
+    core.VI_V_START_REG = &VI_V_START_REG;
+    core.VI_V_BURST_REG = &VI_V_BURST_REG;
+    core.VI_X_SCALE_REG = &VI_X_SCALE_REG;
+    core.VI_Y_SCALE_REG = &VI_Y_SCALE_REG;
+    core.checkInterrupts = checkInterrupts;
+
+    RT64::ApplicationConfiguration appConfig;
+    appConfig.useConfigurationFile = false;
+    appConfig.detectDataPath = false;
+    g_app = new RT64::Application(core, appConfig);
+    g_app->userConfig.graphicsAPI =
+        g_cfg.vulkan ? RT64::UserConfiguration::GraphicsAPI::Vulkan : RT64::UserConfiguration::GraphicsAPI::D3D12;
+    RT64::Application::SetupResult res = g_app->setup(GetCurrentThreadId());
+    if (res != RT64::Application::SetupResult::Success || !g_app->device) {
+        logf("live: RT64 could not start with %s (setup result %d)\n", g_cfg.vulkan ? "Vulkan" : "Direct3D 12", int(res));
+        return 0;
+    }
+    /* the game's microcode, by name (see the top of this file) */
+    g_app->interpreter->forceUCodeGBI(RT64::GBIUCode::F3DDKR);
+    int pw, ph;
+    SDL_GetWindowSizeInPixels(g_window, &pw, &ph);
+    logf("live: RT64 up (%s), window %dx%d pixels, microcode F3DDKR, pacing %s\n", g_cfg.vulkan ? "Vulkan" : "D3D12", pw,
+         ph, g_cfg.pace ? "60 retraces/s" : "off");
+    return 1;
+}
+
+JFG_EXPORT void jfg_live_gfx_task(unsigned ucode, unsigned ucode_data, unsigned dl, unsigned dl_size) {
+    (void) ucode, (void) ucode_data, (void) dl_size;
+    if (g_app == nullptr) return;
+    g_tasks++;
+    const bool print = g_tasks >= g_dumpFirst && g_tasks < g_dumpFirst + g_dumpCount;
+    if (print) logf("live: task %u: display list %06X\n", g_tasks, dl & 0xFFFFFF);
+    hostSectionsCopy();
+    if (!walkTask(dl, print)) {
+        g_badTasks++;
+        return;
+    }
+    g_app->interpreter->forceUCodeGBI(RT64::GBIUCode::F3DDKR);
+    g_app->processDisplayLists(g_cfg.rdram, dl & 0xFFFFFF, 0, true);
+}
+
+JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
+    if (g_app == nullptr) return 0;
+    VI_STATUS_REG = r->status;
+    VI_ORIGIN_REG = r->origin;
+    VI_WIDTH_REG = r->width;
+    VI_INTR_REG = r->intr;
+    VI_V_CURRENT_LINE_REG = 0;
+    VI_TIMING_REG = r->burst;
+    VI_V_SYNC_REG = r->v_sync;
+    VI_H_SYNC_REG = r->h_sync;
+    VI_LEAP_REG = r->leap;
+    VI_H_START_REG = r->h_start;
+    VI_V_START_REG = r->v_start;
+    VI_V_BURST_REG = r->v_burst;
+    VI_X_SCALE_REG = r->x_scale;
+    VI_Y_SCALE_REG = r->y_scale;
+    if (g_cfg.pace) pace(vi);
+    g_app->updateScreen();
+    pumpEvents();
+    if (g_cfg.dump_dir != nullptr) {
+        bool due = std::binary_search(g_dumpAt.begin(), g_dumpAt.end(), vi) ||
+                   (g_cfg.dump_every != 0 && vi != 0 && vi % g_cfg.dump_every == 0);
+        if (due) dumpFrame(*r, vi);
+    }
+    return g_quit ? 0 : 1;
+}
+
+JFG_EXPORT void jfg_live_input(unsigned short *buttons, signed char *x, signed char *y) {
+    *buttons = g_button;
+    *x = g_stickX;
+    *y = g_stickY;
+}
+
+JFG_EXPORT void jfg_live_end(void) {
+    logf("live: %u gfx tasks (%u not drawn: bad addresses), %u frames dumped, %u addresses of the exe's data "
+         "rewritten; RT64 interrupts SP %u DP %u\n",
+         g_tasks, g_badTasks, g_dumps, g_rewrites, g_spIntr, g_dpIntr);
+    if (g_pad != nullptr) SDL_GameControllerClose(g_pad);
+    if (g_app != nullptr) g_app->end();
+    if (g_window != nullptr) SDL_DestroyWindow(g_window);
+    SDL_Quit();
+    g_app = nullptr;
+}

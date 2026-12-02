@@ -91,6 +91,11 @@ PI_TABLES = [
     ("__ASSETS_LUT_START", "__ASSETS_LUT_END", "4", "asset lookup table"),
 ]
 
+# main data the scan sees read only through pointers, whose element width the code that reads it gives
+WIDTH_OVERRIDES = {
+    "D_800A2EC4": 2,   # the bone poser's default command list, u16 pairs (func_80073E80, port/game/handwritten.c)
+}
+
 LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),
               0x23: (4, "l"), 0x2B: (4, "s"), 0x31: (4, "f"), 0x39: (4, "s"), 0x37: (8, "l"), 0x3F: (8, "s"),
               0x35: (8, "f"), 0x3D: (8, "s"), 0x22: (4, "l"), 0x26: (4, "l"), 0x2A: (4, "s"), 0x2E: (4, "s")}
@@ -737,9 +742,13 @@ def image_widths(elf, img_lo, img_hi, text_end, report):
             k = 4 if 4 in ws else min(ws)
             w[s - img_lo:e - img_lo] = bytes([k]) * (e - s)
         elif not any(a in direct for a in range(s, e)):
-            # read only through pointers: a string by its shape, else words (a guess, listed)
+            # read only through pointers: a known width (WIDTH_OVERRIDES), a string by its shape, else words
+            # (a guess, listed)
             raw = b"".join(struct.pack(">I", elf.word(a) or 0) for a in range(s & ~3, e, 4))[s & 3:][:e - s]
-            if looks_like_text(raw):
+            known = [k for n in by_addr.get(s, []) for k in [WIDTH_OVERRIDES.get(n)] if k]
+            if known:
+                w[s - img_lo:e - img_lo] = bytes([known[0]]) * (e - s)
+            elif looks_like_text(raw):
                 w[s - img_lo:e - img_lo] = b"\x01" * (e - s)
                 strings += 1
             else:

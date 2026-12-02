@@ -57,4 +57,16 @@ extern HostOpts host_opts;
 /* the first stub hit ends the run (host.c; called from the generated traps) */
 void stage_stub_hit(const char *name, void *ret);
 
+/* The windowed build (--window, stage 3a): jfg_live.dll's entry points
+ * (port/live/jfg_live.h), loaded by host.c; NULL in a headless run. */
+typedef struct HostViRegs {
+    unsigned status, origin, width, intr, burst, v_sync, h_sync, leap, h_start, x_scale, v_start, v_burst, y_scale;
+} HostViRegs;
+typedef struct HostLive {
+    void (*gfx_task)(unsigned ucode, unsigned ucode_data, unsigned dl, unsigned dl_size);
+    int (*vi)(const HostViRegs *regs, unsigned vi_count); /* 0: the window was closed */
+    void (*input)(unsigned short *buttons, signed char *stick_x, signed char *stick_y);
+} HostLive;
+extern const HostLive *host_live;
+
 #endif

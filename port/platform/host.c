@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "plat_host.h"
+#include "../live/jfg_live.h"
 
 #define RDRAM_BASE 0x80000000u
 #define RDRAM_KSEG1 0xA0000000u
@@ -69,8 +70,15 @@ void host_log(const char *fmt, ...) {
     va_end(ap);
 }
 
+static JfgLiveEndFn g_live_end;
+
 void host_exit(int code) {
     plat_report();
+    if (g_live_end != NULL) {
+        JfgLiveEndFn end = g_live_end;
+        g_live_end = NULL;
+        end();
+    }
     fflush(stdout);
     fflush(stderr);
     ExitProcess((UINT) code);
@@ -162,7 +170,15 @@ static void stack_scan(uintptr_t sp) {
 
 static LONG WINAPI on_fault(EXCEPTION_POINTERS *e) {
     EXCEPTION_RECORD *r = e->ExceptionRecord;
+    HMODULE mod = NULL;
+    char name[MAX_PATH];
     printf("FAULT code 0x%08lX at 0x%08lX", (unsigned long) r->ExceptionCode, (unsigned long) (uintptr_t) r->ExceptionAddress);
+    /* in a DLL (the windowed build's jfg_live.dll): which, and the offset into it (its link map names it) */
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR) r->ExceptionAddress, &mod) &&
+        mod != GetModuleHandleA(NULL) && GetModuleFileNameA(mod, name, sizeof name))
+        printf(" (%s+0x%lX)", strrchr(name, '\\') ? strrchr(name, '\\') + 1 : name,
+               (unsigned long) ((uintptr_t) r->ExceptionAddress - (uintptr_t) mod));
     if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
         printf(" (%s 0x%08lX)", r->ExceptionInformation[0] == 0 ? "read" : r->ExceptionInformation[0] == 1 ? "write"
                                                                                                          : "execute",
@@ -363,19 +379,85 @@ static unsigned opt_num(const char *s) {
     return (unsigned) strtoul(s, NULL, 0);
 }
 
+/* ---- the windowed build (stage 3a): jfg_live.dll ------------------------------ */
+
+const HostLive *host_live;
+static HostLive g_live;
+typedef char host_vi_regs_match[sizeof(HostViRegs) == sizeof(JfgViRegs) ? 1 : -1];
+static JfgLiveConfig g_live_cfg;
+static unsigned g_dump_at[256];
+
+static void live_log(const char *line) {
+    fputs(line, stdout);
+}
+
+/* "300,600,1200": the retraces whose pictures --dump-frames saves */
+static unsigned parse_list(const char *s, unsigned *out, unsigned max) {
+    unsigned n = 0;
+    while (*s && n < max) {
+        char *end;
+        out[n++] = (unsigned) strtoul(s, &end, 0);
+        if (*end != ',') break;
+        s = end + 1;
+    }
+    return n;
+}
+
+/* jfg_live.dll and its DLLs (SDL2, DXC) from the exe's folder; the renderer
+ * and the window start before the game */
+static void live_start(void) {
+    char dir[MAX_PATH], path[MAX_PATH + 16];
+    char *slash;
+    HMODULE m;
+    JfgLiveStartFn start;
+    GetModuleFileNameA(NULL, dir, MAX_PATH);
+    slash = strrchr(dir, '\\');
+    if (slash != NULL) *slash = 0;
+    SetDllDirectoryA(dir);
+    snprintf(path, sizeof path, "%s\\jfg_live.dll", dir);
+    m = LoadLibraryA(path);
+    if (m == NULL) host_fatal("--window: can't load %s (%lu); build it with port/tools/live_build.sh", path, GetLastError());
+    start = (JfgLiveStartFn) (void *) GetProcAddress(m, "jfg_live_start");
+    g_live.gfx_task = (JfgLiveGfxTaskFn) (void *) GetProcAddress(m, "jfg_live_gfx_task");
+    g_live.vi = (int (*)(const HostViRegs *, unsigned)) (void *) GetProcAddress(m, "jfg_live_vi");
+    g_live.input = (JfgLiveInputFn) (void *) GetProcAddress(m, "jfg_live_input");
+    g_live_end = (JfgLiveEndFn) (void *) GetProcAddress(m, "jfg_live_end");
+    if (start == NULL || g_live.gfx_task == NULL || g_live.vi == NULL || g_live.input == NULL || g_live_end == NULL)
+        host_fatal("--window: %s lacks an entry point", path);
+    g_live_cfg.version = JFG_LIVE_VERSION;
+    g_live_cfg.rdram = (unsigned char *) (uintptr_t) RDRAM_BASE;
+    g_live_cfg.rdram_size = RDRAM_SIZE;
+    g_live_cfg.log = live_log;
+    if (g_live_cfg.dump_dir != NULL) CreateDirectoryA(g_live_cfg.dump_dir, NULL);
+    if (!start(&g_live_cfg)) {
+        g_live_end = NULL;
+        host_fatal("--window: the window or the renderer could not start");
+    }
+    host_live = &g_live;
+}
+
 static void usage(void) {
     printf("usage: jfg_stage2.exe [ROM] [--vis N] [--gfx N] [--stubs N] [--switches N] [-v]\n"
+           "                      [--window [--api d3d12|vulkan] [--no-pace] [--scale N]\n"
+           "                       [--dump-frames LIST|--dump-every N] [--dump-dir DIR]]\n"
            "  ROM: the user's Jet Force Gemini (USA) ROM (or the environment variable JFG_ROM)\n"
-           "  --vis N      stop after N retraces (default 3600)\n"
-           "  --gfx N      stop once N graphics tasks were sent (default 1; 0: never)\n"
+           "  --vis N      stop after N retraces (default 3600; 0: never)\n"
+           "  --gfx N      stop once N graphics tasks were sent (default 1, with --window 0; 0: never)\n"
            "  --stubs N    let N traps return before stopping (a diagnostic)\n"
            "  --switches N log the first N thread switches (default 64)\n"
-           "  --no-audio   never start the audio manager's thread (a diagnostic)\n");
+           "  --no-audio   never start the audio manager's thread (a diagnostic)\n"
+           "  --window     draw in a window (jfg_live.dll: SDL2 and RT64, next to the exe); Esc closes it\n"
+           "  --api A      the window's graphics API (default d3d12)\n"
+           "  --no-pace    run as fast as possible (default: 60 retraces a second)\n"
+           "  --scale N    window size 320x240 times N (default 3)\n"
+           "  --dump-frames LIST  save the pictures of these retraces (\"300,600\") as PNGs in --dump-dir\n"
+           "  --dump-every N      and every N-th retrace's\n"
+           "  --dump-dir DIR      where (default: frames)\n");
     ExitProcess(1);
 }
 
 int main(int argc, char **argv) {
-    int i;
+    int i, window = 0, gfx_given = 0;
     setvbuf(stdout, NULL, _IONBF, 0);
     SetUnhandledExceptionFilter(on_fault);
     host_opts.max_vis = 3600;
@@ -387,7 +469,15 @@ int main(int argc, char **argv) {
     host_opts.rom_path = getenv("JFG_ROM");
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--vis") && i + 1 < argc) host_opts.max_vis = opt_num(argv[++i]);
-        else if (!strcmp(argv[i], "--gfx") && i + 1 < argc) host_opts.gfx_after = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--gfx") && i + 1 < argc) host_opts.gfx_after = opt_num(argv[++i]), gfx_given = 1;
+        else if (!strcmp(argv[i], "--window")) window = 1;
+        else if (!strcmp(argv[i], "--api") && i + 1 < argc) g_live_cfg.vulkan = !strcmp(argv[++i], "vulkan");
+        else if (!strcmp(argv[i], "--no-pace")) g_live_cfg.pace = -1;
+        else if (!strcmp(argv[i], "--scale") && i + 1 < argc) g_live_cfg.scale = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--dump-frames") && i + 1 < argc)
+            g_live_cfg.dump_count = parse_list(argv[++i], g_dump_at, 256);
+        else if (!strcmp(argv[i], "--dump-every") && i + 1 < argc) g_live_cfg.dump_every = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--dump-dir") && i + 1 < argc) g_live_cfg.dump_dir = argv[++i];
         else if (!strcmp(argv[i], "--stubs") && i + 1 < argc) host_opts.stub_limit = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--switches") && i + 1 < argc) host_opts.trace_switches = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--no-audio")) host_opts.audio_off = 1;
@@ -396,13 +486,22 @@ int main(int argc, char **argv) {
         else host_opts.rom_path = argv[i];
     }
     if (host_opts.rom_path == NULL) usage();
+    if (!window && (g_live_cfg.dump_count || g_live_cfg.dump_every)) usage();
     host_opts.rom = read_rom(host_opts.rom_path, &host_opts.rom_size);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_main_thread, 0, FALSE,
                     DUPLICATE_SAME_ACCESS);
-    CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     map_n64();
     load_image();
     seed_boot_words();
+    if (window) {
+        if (!gfx_given) host_opts.gfx_after = 0;
+        g_live_cfg.pace = g_live_cfg.pace < 0 ? 0 : 1;
+        g_live_cfg.dump_at = g_dump_at;
+        if ((g_live_cfg.dump_count || g_live_cfg.dump_every) && g_live_cfg.dump_dir == NULL) g_live_cfg.dump_dir = "frames";
+        live_start();
+    }
+    /* (after the renderer's start-up, which compiles its shaders) */
+    CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     printf("boot: RDRAM at 0x%08X (+KSEG1), RCP registers at 0x%08X, cartridge at 0x%08X; calling mainproc\n",
            RDRAM_BASE, RCP_BASE, CART_BASE);
     plat_boot();
