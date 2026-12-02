@@ -1,0 +1,17 @@
+# The opening story: through the name keyboard into the story, then A to move it on, with some walking and Z:
+# space, the ship's interior, Goldwood, the ship again, its corridors and the space flight.
+# The format: docs/runner.md. The input is in port/runner/inputs/ (two files, played together).
+
+title    = The opening story (Goldwood and the ship)
+retraces = 11000
+window   = fast
+input    = to_name_entry.txt, story_walk.txt
+picture  = n64          # the game's own picture: the same on every run, also while the camera moves
+
+[checkpoints]
+2400       the story begins in space    compare
+3900       the ship's interior          compare
+6600       Goldwood                     compare
+7500       the ship in space            compare
+9000       the corridors                compare
+10500      the space flight             compare

@@ -1,0 +1,12 @@
+# The PLAY menu and name entry: START through the title, PLAY, an empty game, the name keyboard, its end key.
+# The format: docs/runner.md. The input is in port/runner/inputs/to_name_entry.txt.
+
+title    = The PLAY menu and name entry
+retraces = 2200
+window   = fast
+input    = to_name_entry.txt
+
+[checkpoints]
+1200       title choices         compare
+1400       the games to choose   compare
+1800       name keyboard         compare

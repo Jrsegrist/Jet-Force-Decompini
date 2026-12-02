@@ -1,0 +1,25 @@
+# Controller 1: from the title through PLAY and the save screen to the name keyboard, then its end key.
+#
+# Each line:  READ  WHAT  [for N]
+#   READ  the controller read it starts at. The game reads the controller once a frame, so read N
+#         is about retrace 2N (read 300 is about 10 seconds in).
+#   WHAT  buttons (A B Z START L R DUP DDOWN DLEFT DRIGHT CUP CDOWN CLEFT CRIGHT, joined with +),
+#         and/or the stick: "stick up", "stick left 100", "stick 40 -80" (X Y, -128 to 127),
+#         or "nothing" to let go of everything.
+#   for N holds it for N reads, then lets go. Without "for" it holds until the next line.
+# Anything after # is a comment.
+
+300   START  for 6     # START through the title screens ...
+360   START  for 6
+420   START  for 6
+480   START  for 6
+540   START  for 6
+600   START  for 6
+660   START  for 6     # ... and onto PLAY
+760   A      for 6     # game 1 (empty): the name keyboard
+900   stick right 100  for 4   # four keys to the right
+930   stick right 100  for 4
+960   stick right 100  for 4
+990   stick right 100  for 4
+1030  stick up 100     for 4   # up: onto the end key
+1080  A      for 6     # the end key: the name is kept and the story starts

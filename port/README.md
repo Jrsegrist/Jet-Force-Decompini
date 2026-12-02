@@ -29,6 +29,7 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `live/` | stage 3a's `jfg_live.dll` (MSVC Win32): the window, RT64 and input; `jfg_live.h` is its C interface with the exe |
 | `cmake/`, `rt64/patches/` | RT64's pinned commit and this port's patches to it (32-bit Windows, native RDRAM layout, the F3DDKR microcode) |
 | `tools/live_build.sh` | builds `jfg_live.dll` from WSL with Visual Studio's x86 tools |
+| `runner/` | the offline test runner (double-click `run_all.bat`): scripted scenarios, checked pictures, a report page; see [docs/runner.md](../docs/runner.md) |
 
 ## Stage 1: the headless link
 

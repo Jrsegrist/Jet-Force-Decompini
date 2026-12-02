@@ -1,0 +1,9 @@
+# The title screen: no buttons pressed, past the logos to the title.
+# The format: docs/runner.md.
+
+title    = The title screen
+retraces = 1500
+window   = fast
+
+[checkpoints]
+1300       title screen          compare

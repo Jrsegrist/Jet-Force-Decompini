@@ -1,0 +1,165 @@
+*For anyone checking the port by hand: how to run its test scenarios yourself, read the report, and change what is tested.*
+
+# The port's test runner
+
+The runner plays the port through a list of **scenarios** (boot to the logos, the title, the menus, the opening
+story ...) with scripted controller input, saves a picture at chosen moments, checks each one, and writes a
+**report page** that opens in your browser. It needs nothing but WSL (Ubuntu) and your ROM, which the port
+already uses.
+
+Everything it makes goes to `JFGPortBuild\runner` in your Windows home folder, **outside the repository**:
+
+| folder | what |
+| --- | --- |
+| `report\index.html` | the report page (opened at the end of every run) |
+| `runs\NAME\` | the last run of each scenario: `log.txt`, the input it used, `frames\` (full-size pictures) |
+| `refs\NAME\` | the reference pictures you blessed |
+| `build.txt` | the build's output |
+
+The pictures come from your ROM: never put them in the repository.
+
+## Run it
+
+All the files are in `port\runner\` of the repository (in Explorer: `\\wsl.localhost\Ubuntu\home\...\jetforcegemini\port\runner`).
+
+1. **Everything:** double-click `run_all.bat`. A black window shows the progress; when it is done, the report
+   opens in your browser and the window waits for a key.
+2. **Some scenarios:** double-click `run_one.bat`. It lists the scenarios; type one or more names (the start of a
+   name is enough, e.g. `03`) and press Enter. Add `--watch` after the names to see them in the window at real speed.
+3. **Keep the pictures as the references:** after a run whose pictures look right in the report, double-click
+   `bless.bat` (see "References" below).
+
+Each run first builds what changed (the matching build with `make`, then the port's exe, then the window's DLL if
+its sources changed). That takes a few seconds when nothing changed, and a few minutes after big changes.
+
+A scenario that opens a window shows the game while it runs; leave it alone until it closes by itself
+(closing it early counts as a failure). The whole set takes a few minutes.
+
+From a Windows command prompt the same `.bat` files take options, for example
+`run_one.bat 01 02 --watch`, or `run_all.bat --no-build`. All the options: `runner.bat --help`.
+
+## Read the report
+
+- At the top: how many scenarios passed or failed, and a table with each one's result, how far it got (retraces
+  reached of those asked for), and how long it took.
+- Then one box per scenario, with a small picture for each checkpoint. Click a picture to see it full size.
+  With a reference, the reference is shown on the right.
+- A failed scenario says **why** in red, shows **the end of its log**, and, for a crash or a stub, the place in
+  the code (function and file) where it stopped. The full log is linked at the top of the box.
+
+What counts as a failure:
+
+| failure | meaning |
+| --- | --- |
+| crash (exit 4, `FAULT`) | the exe crashed |
+| stub (exit 2, `STUB`) | the game called code that has no C yet |
+| hang | no new retrace for `hang` seconds (default 30), or the exe's own 8-second watchdog (exit 5) |
+| time limit | the run took longer than `time_limit` seconds |
+| ended early | the run stopped before the retraces asked for (or you closed the window) |
+| checkpoint | a picture is missing (not reached), black, or too different from its reference |
+
+A checkpoint marked **WARN** passed, with a note: usually "no reference yet".
+
+"Retrace" is the N64's screen refresh: 60 a second. Retrace 600 is 10 seconds of game time.
+
+## Scenarios
+
+Each scenario is a text file in `port\runner\scenarios\`. They run in file-name order, which is why they start
+with a number. Open one in Notepad to see the format; for example:
+
+    title    = The title screen
+    retraces = 1400            # how long to run (60 retraces = 1 second)
+    window   = fast            # watch: real speed; fast: as fast as it goes; none: no window, no pictures
+
+    [checkpoints]
+    # RETRACE  [label]      [compare [TOLERANCE]]  [dark]
+    1200       title menu   compare
+
+    [input]
+    # READ  WHAT  [for N]
+    300   START  for 6
+
+**Settings** (one per line, `name = value`; all but `retraces` may be left out):
+
+| setting | meaning | default |
+| --- | --- | --- |
+| `title` | the name shown in the report | the file name |
+| `retraces` | how many retraces to run | (needed) |
+| `window` | `watch` (real speed: you can watch it), `fast` (window, full speed), `none` (no window: the pictures aren't checked, only how far the run got) | `fast` |
+| `input` | input files from `port\runner\inputs\`, separated by commas | none |
+| `hang` | seconds without a new retrace that count as a hang | 30 |
+| `time_limit` | seconds the whole run may take | from `retraces` |
+| `tolerance` | how different from the reference a picture may be: 0 = identical, 255 = completely different | 3 |
+| `min_lit` | the percentage of a picture that must not be black | 0.5 |
+| `picture` | which picture to check: `window` (what the window shows) or `n64` (the game's own framebuffer) | `window` |
+| `audio` | `on` or `off` | `on` |
+| `extra` | more options for the exe (for experts) | none |
+
+**Checkpoints** (under `[checkpoints]`, one per line): the retrace, then any words as a label, then:
+- `compare` to compare the picture with its reference (optionally followed by a tolerance for this picture only);
+- `dark` if the picture is meant to be black (a fade), so the black check is skipped.
+
+Every checkpoint saves a picture and checks that it isn't black.
+
+**To add a scenario**, copy a file in `scenarios\`, give it a new name (the number sets its place), and edit it.
+To find the right retrace for a checkpoint, run the scenario once with checkpoints every few hundred retraces
+(e.g. 300, 600, 900 ...), look at the pictures in the report, and keep the ones you want. Pick moments when the
+picture holds still for a while: the window's picture is the last one it showed, which during a fade or a
+camera move can be a frame early or late from one run to the next. (The game's own picture, `picture = n64`, is
+exactly the same on every run, but it can lack what only the renderer draws.)
+
+## Input
+
+Controller 1's buttons and stick, as lines under `[input]` in the scenario, or in a file in `port\runner\inputs\`
+named by `input = ...` (several files are combined). Each line is:
+
+    READ   WHAT   [for N]
+
+- **READ**: when it starts, counted in controller reads. The game reads the controller once a frame, so read N
+  is about **retrace 2N** (read 300 is about 10 seconds in).
+- **WHAT**: buttons, the stick, or both:
+  - buttons: `A B Z START L R`, the D-pad `DUP DDOWN DLEFT DRIGHT`, the C buttons `CUP CDOWN CLEFT CRIGHT`;
+    several together with `+` (`A+Z`);
+  - the stick: `stick up`, `stick left`, `stick right 100` (how far, up to 127; 80 if left out), or
+    `stick X Y` (each -128 to 127; up and right are positive);
+  - `nothing` lets go of everything.
+- **for N**: hold it for N reads, then let go. Without `for`, it holds until the next line.
+
+Lines with `for` can overlap: `10 stick up for 100` then `20 A for 5` walks up and presses A while walking.
+Anything after `#` is a comment.
+
+Example (`inputs\to_name_entry.txt`): START a few times through the title, A on PLAY, the stick to move on the
+name keyboard, A on its end key.
+
+The exe's own input format (`@READ BUTTONS X Y` lines, as `--input` takes) is accepted too. To turn such a file
+into the format above: `runner.bat convert FILE` from a command prompt in `port\runner` (with a WSL path to FILE).
+
+### Recording new input
+
+The port can't record what you play yet (asked for: an exe option that writes each change of the controller as an
+input line). Until then:
+1. Write the input lines by hand, starting from an existing input file.
+2. Run the scenario with `run_one.bat NAME --watch` and watch it.
+3. Each change of the controller is in the scenario's log (`runs\NAME\log.txt`, lines `controller read N`), with
+   the retrace it happened at. Move a line earlier or later and run again.
+
+## References
+
+A reference is a picture you have checked and want later runs to look like. Checkpoints marked `compare` are
+compared with theirs; with no reference yet they pass with a note.
+
+1. Run the scenarios (`run_all.bat`).
+2. Look at the pictures in the report. If they are right, double-click `bless.bat` and type the scenario names
+   (or `ALL`). This copies the **last run's** pictures into `refs\`.
+3. From then on, a picture that differs from its reference by more than the tolerance fails, and the report shows
+   the two side by side.
+
+To bless while running: `run_one.bat NAME --bless`. To forget a reference, delete its file from `refs\NAME\`.
+After a change that is meant to change the pictures (a renderer fix, say), check the new pictures and bless again.
+
+## Good to know
+
+- The runner uses its own copy of the exe (`build\port\runner` in the repository), so it doesn't disturb other
+  builds.
+- If the build fails, the report says so; `build.txt` has the details.
+- `runner.py` is plain Python (no extra packages). Its options: `runner.bat --help`.
