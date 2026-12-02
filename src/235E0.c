@@ -479,6 +479,7 @@ void func_8002333C(void *arg0, void *arg1, void *arg2, void *buf) {
     u32 t;
     u32 word;
     s32 offset;
+    u16 *st;
 
     vertices = arg0;
     cmd = arg1;
@@ -520,7 +521,11 @@ void func_8002333C(void *arg0, void *arg1, void *arg2, void *buf) {
             do {
                 offset = *(s16 *) cmd;
                 cmd += 2;
-                *(u32 *) (vertices + (offset & ~1)) = word;
+                /* The assembly stores word with one sw: s's halfword first, then t's. Two u16 stores give that layout
+                 * on any host's byte order (the port reads the vertex's s and t as halfwords). */
+                st = (u16 *) (vertices + (offset & ~1));
+                st[0] = word >> 16;
+                st[1] = word;
             } while (offset & 1);
         } while (--count != 0);
     }
