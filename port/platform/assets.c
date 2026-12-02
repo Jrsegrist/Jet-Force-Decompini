@@ -589,6 +589,30 @@ static void s_object_model(Walk *w) {
     if (o != 0 && o < w->len) recs(w, o, o + 16 * w->be[0x4F], 16, "xx 1 1 4 4 4");
     n = w_be32(w, 0x7C);
     if (n < 0x100) arr(w, SEC(0x80), SEC(0x80) + n, 1);
+    /* the environment-map stream at 0x70 (235E0.c func_8002333C reads it natively): groups of a count byte (0
+     * ends it), a direction byte and a u16 of flags and shifts, then count entries of an s16 normal offset and
+     * s16 triangle offsets, each with bit 0 set when another follows */
+    o = w_be32(w, 0x70);
+    if (o != 0 && o < w->len) {
+        u32 count, more;
+        while (o < w->len && w->be[o] != 0) {
+            count = w->be[o];
+            leaves(w, o, "1 1 2");
+            o += 4;
+            while (count-- > 0 && o + 2 <= w->len) {
+                f(w, o, 2);
+                o += 2;
+                do {
+                    more = w_be16(w, o) & 1;
+                    f(w, o, 2);
+                    o += 2;
+                } while (more && o + 2 <= w->len);
+            }
+        }
+        if (o < w->len) f(w, o, 1);
+    }
+    /* (0x68, the normals and base colours, and 0x6C, the lighting streams, are read bytewise: func_800229E0,
+     * func_80022BC4 and func_80022E98 take the stream's words as big-endian bytes, so they stay as they are) */
 #undef SEC
 }
 
@@ -739,6 +763,10 @@ static const Schema g_schemas[] = {
     {0x2A, s_words, NULL, "animation offsets into 0x2B (3C470.c asset_cache_get)"},
     {0x2B, s_anims, NULL, "animations (3C470.c asset_cache_get, func_8003D21C)"},
     {0x2C, s_words, NULL, "model block offsets into 0x2D (3C470.c model_asset_block_load)"},
+    /* 0x2D: per model, an s8 for each (animation, bone): the value func_8003D21C copies into each bone's frame[]
+     * (3C470.c PoseModel3D.boneFrames, `src = boneFrames + animIndex * numBones`; the block is loaded raw by
+     * model_asset_block_load and kept at the model's 0x58).  Bytes. */
+    {0x2D, s_bytes, NULL, "per model, a bone frame byte per animation and bone (3C470.c PoseModel3D.boneFrames)"},
     {0x2E, s_words, NULL, "object header offsets, -1 ended (m034 D_800F2C74)"},
     {0x2F, s_obj_headers, NULL, "object headers (53C0.c load_object_header and the other views)"},
     {0x30, s_halves, NULL, "object type -> header index, s16 (m034 D_800F2CF8)"},
