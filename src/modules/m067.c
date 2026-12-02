@@ -432,80 +432,79 @@ static s32 func_m067_008C4(Object *obj, M067State *s, s32 updateRate) {
     M067Event *ev;
 
     ev = s->events;
-    if (ev == NULL) {
-        return;
-    }
-    model = *(M067Points **) obj->modelInstances;
-    s->unk38 += updateRate;
-    while (s->unk38 >= ev->time) {
-        s->unk38 -= ev->time;
-        ev++;
-        if (ev->time != 0) {
-            x = model->points[ev->point].x;
-            y = model->points[ev->point].y;
-            z = model->points[ev->point].z;
-            if (ev->part != -1) {
-                s->unk3C[ev->part] = ev->value;
-            }
-            n = ev->numDrops;
-            if (n != 0) {
-                while (n--) {
-                    rot.y_rotation = func_80048E2C(-0x8000, 0x7FFF);
-                    rot.x_rotation = func_80048E2C(0, 0x3000);
-                    vel.z = func_80048E2C(450, 600) * -0.01f;
-                    func_8004944C(&rot, &vel);
-                    func_m008_001CC(x, y, z, vel.x, vel.y, vel.z, 0xFF, 1, 1.0f);
+    if (ev != NULL) {
+        model = *(M067Points **) obj->modelInstances;
+        s->unk38 += updateRate;
+        while (s->unk38 >= ev->time) {
+            s->unk38 -= ev->time;
+            ev++;
+            if (ev->time != 0) {
+                x = model->points[ev->point].x;
+                y = model->points[ev->point].y;
+                z = model->points[ev->point].z;
+                if (ev->part != -1) {
+                    s->unk3C[ev->part] = ev->value;
                 }
-            }
-            n = ev->numSparks;
-            if (n != 0) {
-                spark.x_position = x;
-                spark.y_position = y;
-                spark.z_position = z;
-                spark.textureID = 20;
-                spark.lifeSteps = 10;
-                spark.alpha = 255;
-                spark.colour1 = ev->colour1;
-                spark.colour2 = ev->colour2;
-                while (n--) {
-                    spark.y_rotation = func_80048E2C(-0x8000, 0x7FFF);
-                    spark.x_rotation = func_80048E2C(0, 0x3000);
-                    spark.speed = func_80048E2C(70, 90) * 0.1f;
-                    spark.sparkSize = func_80048E2C(25, 50) * 0.1f;
-                    func_m010_0000C(&spark);
-                }
-            }
-            n = ev->numPieces;
-            if (n != 0) {
-                debris.objectID = ev->pieceID;
-                debris.unkE = 60;
-                debris.unkF = 1;
-                debris.unk14 = -0.3f;
-                debris.x = x;
-                debris.y = y;
-                debris.z = z;
-                while (n--) {
-                    debris.yRotation = func_80048E2C(-0x8000, 0x7FFF);
-                    debris.xRotation = func_80048E2C(0, 0x3000);
-                    debris.unk10 = func_80048E2C(750, 900) * 0.01f;
-                    piece = func_80005F14(&debris, 1);
-                    if (piece != NULL) {
-                        piece->level_entry = NULL;
+                n = ev->numDrops;
+                if (n != 0) {
+                    while (n--) {
+                        rot.y_rotation = func_80048E2C(-0x8000, 0x7FFF);
+                        rot.x_rotation = func_80048E2C(0, 0x3000);
+                        vel.z = func_80048E2C(450, 600) * -0.01f;
+                        func_8004944C(&rot, &vel);
+                        func_m008_001CC(x, y, z, vel.x, vel.y, vel.z, 0xFF, 1, 1.0f);
                     }
                 }
+                n = ev->numSparks;
+                if (n != 0) {
+                    spark.x_position = x;
+                    spark.y_position = y;
+                    spark.z_position = z;
+                    spark.textureID = 20;
+                    spark.lifeSteps = 10;
+                    spark.alpha = 255;
+                    spark.colour1 = ev->colour1;
+                    spark.colour2 = ev->colour2;
+                    while (n--) {
+                        spark.y_rotation = func_80048E2C(-0x8000, 0x7FFF);
+                        spark.x_rotation = func_80048E2C(0, 0x3000);
+                        spark.speed = func_80048E2C(70, 90) * 0.1f;
+                        spark.sparkSize = func_80048E2C(25, 50) * 0.1f;
+                        func_m010_0000C(&spark);
+                    }
+                }
+                n = ev->numPieces;
+                if (n != 0) {
+                    debris.objectID = ev->pieceID;
+                    debris.unkE = 60;
+                    debris.unkF = 1;
+                    debris.unk14 = -0.3f;
+                    debris.x = x;
+                    debris.y = y;
+                    debris.z = z;
+                    while (n--) {
+                        debris.yRotation = func_80048E2C(-0x8000, 0x7FFF);
+                        debris.xRotation = func_80048E2C(0, 0x3000);
+                        debris.unk10 = func_80048E2C(750, 900) * 0.01f;
+                        piece = func_80005F14(&debris, 1);
+                        if (piece != NULL) {
+                            piece->level_entry = NULL;
+                        }
+                    }
+                }
+                if (ev->burst != -1) {
+                    spawn_object_from_list(ev->burst, x, y, z, 100, 0);
+                }
+                if (ev->sound != -1) {
+                    func_80003410(ev->sound, x, y, z, 4, NULL);
+                }
+            } else {
+                ev = NULL;
+                break;
             }
-            if (ev->burst != -1) {
-                spawn_object_from_list(ev->burst, x, y, z, 100, 0);
-            }
-            if (ev->sound != -1) {
-                func_80003410(ev->sound, x, y, z, 4, NULL);
-            }
-        } else {
-            ev = NULL;
-            break;
         }
+        s->events = ev;
     }
-    s->events = ev;
 }
 
 void func_m067_00D70(Object *obj, M067Setup *setup) {

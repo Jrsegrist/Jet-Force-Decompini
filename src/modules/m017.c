@@ -923,7 +923,7 @@ void func_m017_00000(Object *obj, s32 updateRate) {
     m017_move(obj, racer, updateRate);
     player_squash_update(obj, racer, updateRate);
     if ((racer->unk520 & 0x8000) && racer->state != 10 && racer->unk5C8 == 0) {
-        func_80001248(0x214, (s32) &racer->unkD4);
+        func_80001248(0x214, &racer->unkD4);
         player_voice_play(obj, 3);
         interact = obj->interactObj;
         interact->hitPoints -= 0x900;
@@ -1019,7 +1019,7 @@ void func_m017_00000(Object *obj, s32 updateRate) {
          (obj->velocity.x < -1.0f || obj->velocity.x > 1.0f || obj->velocity.z < -1.0f || obj->velocity.z > 1.0f))) {
         obj->particleEmittersEnabled |= D_m017_06450[func_8004470C()->unkE2];
         if (racer->unkC8 == 0) {
-            func_80001248(0x1C, (s32) &racer->unkC8);
+            func_80001248(0x1C, &racer->unkC8);
         }
     } else {
         obj->particleEmittersEnabled &= ~6;
@@ -1107,7 +1107,7 @@ void func_m017_00000(Object *obj, s32 updateRate) {
             if (racer->unk5D8 == 0) {
                 racer->unk5EC = 0;
                 racer->unk5ED = 0x7F;
-                func_80001248(0x1F8, (s32) &racer->unk5D8);
+                func_80001248(0x1F8, &racer->unk5D8);
             }
             racer->unk5ED -= updateRate;
             if (racer->unk5ED < 0x30) {
@@ -1117,12 +1117,12 @@ void func_m017_00000(Object *obj, s32 updateRate) {
         } else if (racer->unk5D8 != 0 && racer->unk5EC == 0) {
             sound_stop(racer->unk5D8);
             racer->unk5EC = 1;
-            func_80001248(0x1F9, (s32) &racer->unk5D8);
+            func_80001248(0x1F9, &racer->unk5D8);
         }
     }
     if (racer->unk14A != 0) {
         if (racer->unkCC == 0) {
-            func_80001248(0x9C, (s32) &racer->unkCC);
+            func_80001248(0x9C, &racer->unkCC);
         }
     } else if (racer->unkCC != 0) {
         sound_stop(racer->unkCC);
@@ -1161,7 +1161,7 @@ static void m017_water_enter(Object *obj, Racer *racer, s32 updateRate) {
     if (volume > 0x7F) {
         volume = 0x7F;
     }
-    func_80001248(0xD, (s32) &racer->unkD4);
+    func_80001248(0xD, &racer->unkD4);
     func_800013FC(0xD, racer->unkD4, volume);
     if (racer->unk74 < -5.0f) {
         entry.objectID = 0xC0;
@@ -1718,7 +1718,7 @@ static void func_m017_03258(Object *obj, Racer *racer, f32 speed, s16 angle, f32
                 } else {
                     vol = 40.0f * fall / 200 + 60.0f;
                 }
-                func_80001248(0xF3, (s32) &racer->unk5DC);
+                func_80001248(0xF3, &racer->unk5DC);
                 func_800013FC(0xF3, racer->unk5DC, vol);
             }
             if (racer->unk60 < 1.0f) {

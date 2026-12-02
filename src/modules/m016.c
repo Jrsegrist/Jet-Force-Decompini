@@ -1027,7 +1027,7 @@ void func_m016_00000(Object *obj, s32 updateRate) {
          (obj->velocity.x < -1.0f || obj->velocity.x > 1.0f || obj->velocity.z < -1.0f || obj->velocity.z > 1.0f))) {
         obj->particleEmittersEnabled |= D_m016_07A60[func_8004470C()->unkE2];
         if (racer->unkC8 == 0) {
-            func_80001248(0x1C, (s32) &racer->unkC8);
+            func_80001248(0x1C, &racer->unkC8);
         }
     } else {
         obj->particleEmittersEnabled &= ~6;
@@ -1100,7 +1100,7 @@ void func_m016_00000(Object *obj, s32 updateRate) {
     func_8005F5AC(obj, updateRate);
     if (racer->unk14A != 0) {
         if (racer->unkCC == 0) {
-            func_80001248(0x9C, (s32) &racer->unkCC);
+            func_80001248(0x9C, &racer->unkCC);
         }
     } else if (racer->unkCC != 0) {
         sound_stop(racer->unkCC);
@@ -1154,7 +1154,7 @@ static void m016_water_enter(Object *obj, Racer *racer, s32 updateRate) {
     if (volume > 0x7F) {
         volume = 0x7F;
     }
-    func_80001248(0xD, (s32) &racer->unkD4);
+    func_80001248(0xD, &racer->unkD4);
     func_800013FC(0xD, racer->unkD4, volume);
     if (racer->unk74 < -5.0f) {
         entry.objectID = 0xC0;

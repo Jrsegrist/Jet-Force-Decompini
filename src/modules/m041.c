@@ -61,7 +61,6 @@ extern M041MenuItem D_800FF780[];
 
 extern s32 fb_mode(void);
 extern s32 func_80048E2C(s32 min, s32 max);                     /* DKR get_random_number */
-extern void func_80001248(u16 sound, s32 *handle);               /* DKR amSndPlay */
 extern void func_8003D21C(M041Instance *inst, void *model, Object *obj, f32 arg3, f32 arg4);
 extern void func_800221F0(Object *obj, M041Instance *inst, ObjectShading *shading, void *matrix);
 extern void func_80055C00(Gfx **dList, void *tex, s32 flags, s32 texOffset);

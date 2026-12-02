@@ -217,7 +217,7 @@ void func_m127_00104(Object *obj, s32 updateRate) {
             if (s->unk4 > 0.008f) {
                 obj->particleEmittersEnabled = 1;
                 if (s->unk1C == 0) {
-                    func_80001248(0x1BE, (s32) &s->unk1C);
+                    func_80001248(0x1BE, &s->unk1C);
                 }
             }
             s->unk2 -= updateRate;

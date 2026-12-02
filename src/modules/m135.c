@@ -539,7 +539,7 @@ void func_m135_002BC(Object *obj, s32 updateRate) {
     } else {
         cam->soundOn = TRUE;
         if (cam->sound == 0) {
-            func_80001248(0x23, (s32) &cam->sound);
+            func_80001248(0x23, &cam->sound);
         }
         if (cam->sound != 0) {
             f = (f32) i / 5000.0f;
@@ -721,7 +721,7 @@ void func_m135_01A04(Object *obj, s32 updateRate) {
                 }
             } else {
                 if (sc->sound == 0) {
-                    func_80001248(0xCF, (s32) &sc->sound);
+                    func_80001248(0xCF, &sc->sound);
                 }
                 if (sc->sound != 0) {
                     vol = sc->noise * 2;
@@ -834,7 +834,7 @@ void func_m135_021F8(Object *obj, s32 updateRate) {
     } else {
         sel->soundOn = TRUE;
         if (sel->sound == 0) {
-            func_80001248(0x23, (s32) &sel->sound);
+            func_80001248(0x23, &sel->sound);
         }
         if (sel->sound != 0) {
             f = (f32) v / 5000.0f;

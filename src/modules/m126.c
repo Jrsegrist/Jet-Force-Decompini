@@ -355,7 +355,7 @@ void func_m126_003D0(Object *obj, s32 updateRate) {
         }
     } else {
         if (s->unkFC4 == 0) {
-            func_80001248(0xDC, (s32) &s->unkFC4);
+            func_80001248(0xDC, &s->unkFC4);
         }
         func_80001500(s->unkFC4, s->unkFCA / 360.0f + 0.5f);
         if (s->unkFCA >= 0x12D) {

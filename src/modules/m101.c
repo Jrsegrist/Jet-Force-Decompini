@@ -45,6 +45,7 @@ typedef struct M101State {
 extern void func_80041CA0(Gfx **dl, s32 arg1, Object *obj, f32 scale, f32 arg4);
 extern void func_80055C00(Gfx **dl, void *tex, s32 flags, s32 offset); /* sets a texture */
 extern void mtx_pop(Gfx **dl);
+extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */
 
 extern s32 D_m101_01130; /* the module's number */
 
