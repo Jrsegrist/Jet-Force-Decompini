@@ -94,6 +94,8 @@ PI_TABLES = [
 # main data the scan sees read only through pointers, whose element width the code that reads it gives
 WIDTH_OVERRIDES = {
     "D_800A2EC4": 2,   # the bone poser's default command list, u16 pairs (func_80073E80, port/game/handwritten.c)
+    "D_800A6F04": 1,   # each character's font code from ' ', u8 (707F0.c fontConvertString reads it through a local)
+    "D_800A0838": 2,   # the texture offsets of a model with no animated textures, s16 (53C0.c), read by the RSP
 }
 
 LOAD_STORE = {0x20: (1, "l"), 0x24: (1, "l"), 0x28: (1, "s"), 0x21: (2, "l"), 0x25: (2, "l"), 0x29: (2, "s"),

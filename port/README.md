@@ -20,7 +20,7 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `tools/n64elf.py` | reads the matching build's MIPS ELF files (shared by the tools) |
 | `tools/spike_census.py` | stage 0's compile census (diagnostics by kind, undefined symbols) |
 | `tools/stage2.py` | stage 2's build: the headless i686 exe with the platform layer and its generated tables; run |
-| `platform/host.c`, `platform/plat_host.h` | stage 2's host side: options, the ROM, the N64 address space, main's data image, fibers, the fault reporter and watchdog |
+| `platform/host.c`, `platform/plat_host.h` | stage 2's host side: options, the ROM, the N64 address space, main's data image, fibers, the fault reporter and watchdog, scripted input (`--input`) |
 | `platform/os_thread.c`, `platform/plat.h` | threads, messages, events, timers and the virtual clock (libultra's scheduler, on fibers) |
 | `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table), a minimal FlashRAM, the PIF (SI), SP/DP tasks (dropped, counted), the AI FIFO |
 | `platform/assets.c` | the load layer: each asset's schema (its record types, from the C that reads it), applied to every DMA from the ROM and to every inflated asset |
@@ -125,7 +125,10 @@ points at on every retrace, paced to 60 retraces a second (`--no-pace`: as fast 
 closing the window ends the run. The game is unchanged: it hears that its tasks finished in the
 platform's virtual time, as in the headless run. Controller 1 comes from the keyboard (arrows: stick,
 X: A, C: B, Z or Space: Z, Enter: Start, A/S: L/R, I J K L: C buttons, T F G H: D-pad) or the first SDL
-game controller, the Blast Corps port's defaults. `--dump-frames LIST` (and `--dump-every N`) saves the
+game controller, the Blast Corps port's defaults; or, headless or windowed, from a file with `--input FILE`
+(the Blast Corps port's format: one line per controller read, `BUTTONS STICK_X STICK_Y`, decimal or 0x hex,
+`@N BUTTONS X Y` places a line at read N, a line holds until the next, `#` starts a comment; the game reads
+controller 1 once per frame, every second retrace; the run logs each change). `--dump-frames LIST` (and `--dump-every N`) saves the
 pictures of those retraces as PNGs in `--dump-dir` (`jfg_RETRACE_n64.png`: the framebuffer the VI shows,
 read back from RDRAM; `jfg_RETRACE_window.png`: the window as presented). They are pictures of the
 user's ROM: keep them out of the repository.
@@ -150,6 +153,23 @@ user's ROM: keep them out of the repository.
   `RT64_NATIVE_HOST_LAYOUT` patch as it is; 0004 adds F3DDKR (`src/gbi/rt64_gbi_f3ddkr.cpp`: the
   commands, from the game's C and DKR's `f3ddkr.h`), a way to choose a GBI by name
   (`Interpreter::forceUCodeGBI`) and three RSP helpers it uses.
+
+**Stage 3b** (the picture past the title):
+- **Text**: the font code table `gFontConversionTable` (`D_800A6F04`, u8, read through a local by
+  707F0.c `fontConvertString`) was swapped as words by the data image (the scan saw no read of it), so
+  every character took the code of its neighbour in the same word ('P' drew 'S', 'E' drew 'F').
+  `stage2.py`'s `WIDTH_OVERRIDES` now gives it width 1 (and `D_800A0838`, the RSP's texture offsets of
+  a model without animated textures, width 2).
+- **Title art**: the game issued every draw; RT64 dropped the orthographic ones.  RT64 inverts its
+  projection to place a matrix set directly, and F3DDKR's camera slot under `mtx_ortho` is the game's
+  orthographic matrix (40240.c `func_80042134`: w = half the screen width, no z row or column), which
+  is singular, so every vertex came out NaN.  The handler now gives RT64 an invertible stand-in
+  (a 1 on the diagonal of each empty axis); the vertices still use the game's matrix.
+- **F3DDKR 0x02**: the texture offsets of animated textures (see the handler's header comment).
+  Lights and `G_LINE3D` stay no-ops: the game lights its vertices on the CPU, never sets `G_LIGHTING`
+  or loads a light, and builds no `G_LINE3D` (it appears only in its display-list printer).
+- **Input**: the PIF answer's buttons are a native u16 for libultra's read format (they were written
+  big-endian, so no button reached the game); `--input FILE` scripts controller 1.
 
 ## RL_CALL checker
 
@@ -179,7 +199,8 @@ body, with a check that the counts agree). **Its output is ROM-derived: never co
   writer), `live/CMakeLists.txt` its CMake RT64/DXC/SDL2 set-up, `cmake/fetch_rt64.cmake` is its file,
   `tools/live_build.sh` adapts its `tools/msvc_build.sh`, and `rt64/patches/0003-native-host-layout.patch`
   is its patch 0003 unchanged; patches 0001/0002 redo the 32-bit changes of its retired mingw patches
-  for MSVC.
+  for MSVC. `--input FILE` (`platform/host.c`) takes the format and the lookup of its
+  `src/platform/input.c`.
 - RT64 (github.com/rt64/rt64) is MIT; it is downloaded at build time, never committed. The F3DDKR
   handler is written from the game's own C and the DKR decompilation's `include/f3ddkr.h` (CC0), not
   from any microcode, emulator or GPL source.
