@@ -155,7 +155,7 @@ user's ROM: keep them out of the repository.
   (`Interpreter::forceUCodeGBI`) and three RSP helpers it uses.
 
 **Stage 3b** (the picture past the title):
-- **Text**: the font code table `gFontConversionTable` (`D_800A6F04`, u8, read through a local by
+- **Text**: the font code table `gFontConversionTable` (`gFontConversionTable`, u8, read through a local by
   707F0.c `fontConvertString`) was swapped as words by the data image (the scan saw no read of it), so
   every character took the code of its neighbour in the same word ('P' drew 'S', 'E' drew 'F').
   `stage2.py`'s `WIDTH_OVERRIDES` now gives it width 1 (and `D_800A0838`, the RSP's texture offsets of
