@@ -1537,9 +1537,12 @@ s32 func_80018024(f32 *start, f32 *dir, f32 *base, f32 *axis, f32 radius, f32 *i
 s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f32 *tFar);
 
 /**
- * NON_MATCHING: a first body written from the ROM: the ROM's frame (0x158), 641 of 642 words, 253 aligned rows
- * differ (registers: n/obj in s5/s4, the ROM s4/s5; FP temporaries; skipType's word). The sort's inner loop is written
+ * NON_MATCHING: a first body written from the ROM: the ROM's length and frame (642 words, 0x158) with every declared
+ * slot, 204 aligned rows differ (registers: the box loop's end pointer is rebuilt in the loop where the ROM keeps it
+ * in a1, which moves every later t-register by one; n/obj in s5/s4, the ROM s4/s5; FP temporaries). The box test is a
+ * do/while (the ROM's index starts as a constant), and the sort's flag lives in k. The sort's inner loop is written
  * `while (TRUE) { ...; if (j == last) break; }`: as a for or do/while IDO unrolls it (817 words).
+ * Checked equal to the ROM by simulation (round 76).
  * NOT PORTABLE: noLineHits is the second bit from the top of the sphere's flag word (IDO's bitfield order).
  * JFG: the swept sphere (query->unk24; query->unk28 as its half height) from query->start to query->end against
  * the hit sets of count objects from objs (not self; and not type 1 objects when self is of type 2): a set whose
@@ -1579,11 +1582,11 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
     s32 k;
     s32 found;
     s32 plane;
-    s32 skipType;
     s32 j;
     s32 last;
-    s32 sorted;
+    UNUSED s32 pad;
     LineObjHit *rec;
+    s32 skipType;
 
     if (count <= 0) {
         return 0;
@@ -1647,13 +1650,15 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
             setMax[0] = set->pos.x + set->radius;
             setMax[1] = set->pos.y + set->radius2;
             setMax[2] = set->pos.z + set->radius;
-            for (k = 0; k < 3 && found; k++) {
+            k = 0;
+            do {
                 if (boxMin[k] < setMin[k] && boxMax[k] < setMin[k]) {
                     found = FALSE;
                 } else if (setMax[k] < boxMin[k] && setMax[k] < boxMax[k]) {
                     found = FALSE;
                 }
-            }
+                k++;
+            } while (k < 3 && found);
             if (found) {
                 r = query->unk24 + set->radius;
                 found = FALSE;
@@ -1762,7 +1767,7 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
     last = n - 1;
     j = 0;
     do {
-        sorted = TRUE;
+        k = TRUE; /* the sorted flag: the ROM keeps it in the sphere counter's register */
         if (last > 0) {
             rec = D_80104808;
             while (TRUE) {
@@ -1775,7 +1780,7 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
                     hitX = rec[0].pos.x;
                     hitY = rec[0].pos.y;
                     hitZ = rec[0].pos.z;
-                    sorted = FALSE;
+                    k = FALSE;
                     rec[0].obj = rec[1].obj;
                     rec[0].set = rec[1].set;
                     rec[0].part = rec[1].part;
@@ -1798,7 +1803,7 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
             }
         }
         j = 0;
-    } while (!sorted);
+    } while (!k);
     return n;
 }
 #else
