@@ -30,10 +30,18 @@ typedef struct M009Icon {
     /* 0x0E */ s16 scrollV;
     /* 0x10 */ s16 glowScrollU; /* the glow's scroll, per frame */
     /* 0x12 */ s16 glowScrollV;
-    /* 0x14 */ u8 pad14[0x22 - 0x14];
-    /* 0x22 */ s16 unk22;
-    /* 0x24 */ s16 unk24;
-    /* 0x26 */ u8 pad26[0x30 - 0x26];
+    /* 0x14 */ u8 pad14[0x18 - 0x14];
+    /* 0x18 */ s8 parent;        /* -1: none; else the world model this one circles (00690) */
+    /* 0x19 */ u8 pad19[0x1C - 0x19];
+    /* 0x1C */ f32 orbitScaleZ;  /* the circle's depth, relative to its radius */
+    /* 0x20 */ s16 orbitYaw;     /* the circle's rotation */
+    /* 0x22 */ s16 unk22;        /* the model's starting unk4D6 */
+    /* 0x24 */ s16 unk24;        /* and unk4D8 */
+    /* 0x26 */ s16 orbitSpeed;   /* per frame */
+    /* 0x28 */ s16 orbitRadius;
+    /* 0x2A */ s16 unk2A;        /* added to the model's unk4D6 each update */
+    /* 0x2C */ s16 unk2C;        /* and to unk4D8 */
+    /* 0x2E */ u8 pad2E[0x30 - 0x2E];
 } M009Icon;
 
 #ifdef NON_MATCHING
@@ -69,9 +77,9 @@ typedef struct M009Place {
     /* 0x0 */ u8 kind;  /* 0: a world model, else a menu item */
     /* 0x1 */ u8 index;
     /* 0x2 */ u8 world;
-    /* 0x3 */ u8 pad3;
+    /* 0x3 */ u8 shown; /* set each frame by 00690: the character can go there */
     /* 0x4 */ f32 scale; /* the map's scale there */
-    /* 0x8 */ s16 unk8;
+    /* 0x8 */ s16 unk8; /* the map's rl_m009_097BC heads for it there */
     /* 0xA */ u8 padA[0xC - 0xA];
 } M009Place;
 
@@ -87,12 +95,13 @@ typedef struct M009Model {
     /* 0x4C8 */ M009Icon *icon;
     /* 0x4CC */ s16 x;
     /* 0x4CE */ s16 y;
-    /* 0x4D0 */ s16 timer;
+    /* 0x4D0 */ s16 depth; /* the drawing order (deepest first) and the model's shrink */
     /* 0x4D2 */ s16 unk4D2;
-    /* 0x4D4 */ u8 pad4D4[2];
+    /* 0x4D4 */ s16 orbitAngle;
     /* 0x4D6 */ s16 unk4D6;
     /* 0x4D8 */ s16 unk4D8;
-    /* 0x4DA */ u8 pad4DA[0x4E0 - 0x4DA];
+    /* 0x4DA */ u8 shown;
+    /* 0x4DB */ u8 pad4DB[0x4E0 - 0x4DB];
 } M009Model;
 
 /* The game's save data, as used here */
@@ -307,7 +316,602 @@ void func_m009_0066C(void) {
     menu_assetgroup_free(rl_m009_04400);
 }
 
+#ifdef NON_MATCHING
+/* A character's record in the saved settings (0x76 bytes each, from get_settings() + 0x15C; m018's
+   char_record_lookup gives the same records) */
+typedef struct M009Record {
+    /* 0x00 */ u8 pad0[4];
+    /* 0x04 */ u16 unk4;   /* the low five bits: passed to func_80046334 with the level */
+    /* 0x06 */ u8 pad6[0x64 - 0x6];
+    /* 0x64 */ u16 worlds; /* a bit per world the character can go to */
+    /* 0x66 */ u8 pad66[0x71 - 0x66];
+    /* 0x71 */ u8 world;   /* the world the character is in */
+    /* 0x72 */ u8 pad72[0x74 - 0x72];
+    /* 0x74 */ u16 level;  /* >> 5: the level the character is at */
+} M009Record;
+#define M009_RECORDS(save) ((M009Record *) ((u8 *) (save) + 0x15C))
+
+/* A path between two places on the map (0x14 bytes; a `from` of 0xFF ends the list) */
+typedef struct M009Link {
+    /* 0x00 */ u8 from;
+    /* 0x01 */ u8 to;
+    /* 0x02 */ u8 dirTo;          /* the stick direction from `from` to `to`: 0 left, 1 right, 2 up, 3 down */
+    /* 0x03 */ u8 dirBack;        /* and from `to` back */
+    /* 0x04 */ s16 points[4][2];  /* the line drawn (x, y); a third or fourth x of -1: no more points */
+} M009Link;
+
+/* What render_ortho_triangle_image draws an image with (m018's M018Sprite) */
+typedef struct M009Sprite {
+    /* 0x00 */ ObjectTransform trans;
+    /* 0x18 */ u8 pad18[0x28 - 0x18];
+    /* 0x28 */ f32 unk28;
+} M009Sprite;
+
+extern u8 rl_m009_043A0[];         /* .data: the two triangles of a place's marker */
+extern s8 rl_m009_043C0[8];        /* the marker's four vertices: x offset, and y times the height step */
+extern s16 rl_m009_04438[];        /* the map's dots: x, y pairs ending at an x of -1 */
+extern s16 rl_m009_0475C[];        /* per world (4 halfwords): the world, then each character's level there */
+extern M009Link rl_m009_047DC[];   /* the paths */
+extern s32 rl_m009_04910;
+extern s8 D_800FF3D8[];            /* the stick's x moves this frame, per player */
+extern s8 D_800FF3DC[];            /* and its y moves */
+extern u8 D_800A5068;              /* every place open (a cheat) */
+extern u8 D_800A4FC0;
+extern void *D_800FF3A0;
+extern u16 func_80043510(s32 player); /* the buttons pressed */
+extern void func_80000F2C(void);        /* stops the music */
+extern void settings_clear_stats(void);
+extern s32 leveltable_region(s32 level);
+extern void func_80046334(s32 *level, s32 *arg1, s32 *arg2);
+extern void func_m019_00324(s32 level, s32 character, s32 arg2, s32 arg3);
+extern void func_m019_001B0(s32 screen);
+extern void level_goto(s32 level, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+extern void func_8004DFC4(Gfx **dl, void *mtx, s32 arg2); /* draws the background */
+extern void func_m038_00000(void);
+extern void func_80055B80(Gfx **dl);
+extern void func_80055C00(Gfx **dl, void *tex, s32 flags, s32 arg3); /* loads a texture */
+extern void set_active_camera(s32 camera);
+extern void viewport_apply(Gfx **dl, void *mtx);
+extern void func_8003F7F4(f32 fov, s32 arg1); /* sets the field of view */
+extern void func_80040E64(Gfx **dl, void *mtx);
+extern void render_ortho_triangle_image(Gfx **dl, void *mtx, void *vtx, M009Sprite *sprite, void *tex, s32 arg5,
+                                        u8 alpha);
+extern void func_m005_0050C(Gfx **dl, f32 focal);
+extern void func_m005_00434(f32 velX, f32 velY, f32 velZ, s32 updateRate);
+extern void func_800496B0(s32 count, s16 *rotation, f32 *in, f32 *out); /* DKR: vec3f_rotate */
+extern s32 fb_mode(void);
+extern void func_8006FC54(s32 font);
+extern void func_8006FC68(s32 r, s32 g, s32 b, s32 a, s32 opacity);
+extern void func_8006FCA8(Gfx **dl, s32 x, s32 y, char *text, s32 flags);
+extern int func_800639E8(char *buf, char *fmt, ...); /* sprintf */
+extern char *get_world_name(s32 world);
+extern void zbuffer_clear_rect(Gfx **dl, u32 width, u32 height, s32 ulx, s32 uly, s32 lrx, s32 lry);
+extern void cam_fov_scale_set(f32 x, f32 y);
+extern void func_8005A0D0(s32 item); /* draws a menu item */
+void func_m009_02FB0(s16 x1, s16 y1, s16 x2, s16 y2);
+void func_m009_0343C(s32 updateRate);
+void func_m009_039F0(void);
+
+/* The assembly's sllv uses the low five bits of the shift. */
+#define M009_BIT(n) (1U << ((n) & 31))
+
+/* Display-list addresses are 32-bit words; a host build converts through an integer of pointer size. */
+#ifdef PORT_HOST
+#define M009_ADDR(p) ((u32) (__UINTPTR_TYPE__) (p))
+#else
+#define M009_ADDR(p) ((u32) (p))
+#endif
+
+/*
+ * NON_MATCHING: a first body, written from the ROM's assembly and checked against it by simulation.
+ * The map screen's update and draw, each frame:
+ * - With the A button (0x8000), a character that can go to the place picked goes there: to the level it is at
+ *   in that world if it is in it (when picking a character), else to its level for that world from the table
+ *   at 0475C.
+ * - The stick moves along a path to the next open place (a sound either way).
+ * - The map's scroll, scale and height step ease towards the place picked.
+ * - It draws the background, the map's dots, the menu items of the open places, the world models (circling
+ *   their parents, sorted deepest first), a grid, the paths, each open place's marker, and the places' names
+ *   and positions, then the character carousel (0343C) and the menu items over the map.
+ * - B (0x4000) when picking a character leaves the screen.
+ */
+void func_m009_00690(s32 updateRate) {
+    M009Save *save;
+    M009Record *rec;
+    M009Place *place;
+    M009Link *link;
+    M009Model *model;
+    M009Model **p;
+    M009Icon *icon;
+    M009MenuItem *item;
+    Gfx *gfx;
+    Vertex *v;
+    s16 *dot;
+    s16 *entry;
+    M009Sprite sprite;
+    M009Model *sorted[11];
+    s16 rotation[3];
+    f32 offset[3];
+    char buf[32];
+    f32 oldX;
+    f32 oldY;
+    f32 scale;
+    s32 left;
+    s32 right;
+    s32 up;
+    s32 down;
+    s32 level;
+    s32 sub;
+    s32 sub2;
+    s32 world;
+    s32 character;
+    s32 found;
+    s32 next;
+    s32 shown;
+    s32 swapped;
+    s32 i;
+    s32 k;
+    s32 x;
+    s32 y;
+    s32 x1;
+    s32 y1;
+    s32 x2;
+    s32 y2;
+    s32 x3;
+    s32 y3;
+    s32 d;
+
+    left = right = up = down = FALSE;
+    if (rl_m009_04908 == 0) {
+        return;
+    }
+    save = get_settings();
+    func_8000E4D0(0);
+
+    /* A: go to the place picked */
+    if ((func_80043510(rl_m009_097C4) & 0x8000) && rl_m009_097C8 == 0) {
+        rec = &M009_RECORDS(save)[rl_m009_04914];
+        if ((M009_BIT(rl_m009_0469C[rl_m009_0490C].world) & rec->worlds) || D_800A5068 != 0) {
+            level = -1;
+            func_80001248(0x16D, NULL);
+            world = rl_m009_0469C[rl_m009_0490C].world;
+            if (rec->world == world) {
+                func_80000F2C();
+                settings_clear_stats();
+                world = rl_m009_0469C[rl_m009_0490C].world;
+            }
+            if (rec->world == world && rl_m009_097C0 == 1) {
+                level = rec->level >> 5;
+                sub = rec->level & 0x1F;
+            } else if (level == -1) {
+                entry = rl_m009_0475C;
+                /* JFG: an s16 compared with 0xFFFF, so the end mark never matches (the ROM's compare too): the
+                   table must hold the world */
+                if (entry[0] != 0xFFFF) {
+                    do {
+                        if (entry[0] == world) {
+                            sub = 0;
+                            level = entry[1 + rl_m009_04914];
+                        } else {
+                            entry += 4;
+                        }
+                    } while (level == -1 && entry[0] != 0xFFFF);
+                }
+            }
+            if (level != -1) {
+                if (leveltable_region(level) != 0 || level != rec->level >> 5) {
+                    rec->unk4 &= 0xFFE0;
+                }
+                sub2 = rec->unk4 & 0x1F;
+                func_80046334(&level, &sub, &sub2);
+                rec->unk4 = (sub2 & 0x1F) | (rec->unk4 & 0xFFE0);
+                if (rl_m009_097C0 == 1) {
+                    character = rl_m009_04914;
+                    if ((character & 3) == 3) {
+                        character = D_800A4FC0;
+                        rl_m009_04914 = character;
+                    }
+                    func_m019_00324(level, character, sub, 0x10);
+                } else {
+                    level_goto(level, rl_m009_04914, 0, 0x10, 1, 0);
+                }
+            }
+        }
+    }
+
+    oldX = rl_m009_09790;
+    oldY = rl_m009_09794;
+    func_8004DFC4(&D_800FF398, &D_800FF39C, 0);
+    func_m038_00000();
+    func_80055B80(&D_800FF398);
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xBC000002;
+    gfx->words.w1 = 0;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xB6000000;
+    gfx->words.w1 = 0x1001;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xF8000000;
+    gfx->words.w1 = 0xFFFFFFFF;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xBC000008;
+    gfx->words.w1 = 0x64009867;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xE7000000;
+    gfx->words.w1 = 0;
+    set_active_camera(0);
+    viewport_apply(&D_800FF398, NULL);
+    func_8003F7F4(52.0f, 1);
+
+    /* The stick */
+    if (rl_m009_097C8 == 0) {
+        if (D_800FF3D8[rl_m009_097C4] < -32) {
+            left = TRUE;
+        } else if (D_800FF3D8[rl_m009_097C4] > 32) {
+            right = TRUE;
+        }
+        if (D_800FF3DC[rl_m009_097C4] < -32) {
+            down = TRUE;
+        } else if (D_800FF3DC[rl_m009_097C4] > 32) {
+            up = TRUE;
+        }
+    }
+    if (rl_m009_097A8 == 0) {
+        link = rl_m009_047DC;
+        found = FALSE;
+        if (link->from != 0xFF) {
+            do {
+                if (rl_m009_0490C == link->from && rl_m009_0469C[link->to].shown &&
+                    rl_m009_0469C[link->from].shown &&
+                    ((left && link->dirTo == 0) || (right && link->dirTo == 1) || (down && link->dirTo == 3) ||
+                     (up && link->dirTo == 2))) {
+                    next = link->to;
+                    found = TRUE;
+                } else if (rl_m009_0490C == link->to && rl_m009_0469C[link->to].shown &&
+                           rl_m009_0469C[link->from].shown &&
+                           ((left && link->dirBack == 0) || (right && link->dirBack == 1) ||
+                            (down && link->dirBack == 3) || (up && link->dirBack == 2))) {
+                    next = link->from;
+                    found = TRUE;
+                }
+                link++;
+            } while (link->from != 0xFF && !found);
+        }
+        if (found) {
+            func_80001248(0x16B, NULL);
+            map_place_pick(next);
+        } else if (left || right || up || down) {
+            func_80001248(0x16E, NULL);
+        }
+    }
+
+    /* The map eases towards the place picked */
+    if (rl_m009_097A8 != 0) {
+        rl_m009_097A8 -= updateRate;
+        if (rl_m009_097A8 < 0) {
+            rl_m009_097A8 = 0;
+        }
+    } else {
+        for (i = 0; i < updateRate; i++) {
+            rl_m009_09790 += (rl_m009_09798 - rl_m009_09790) * 0.125f;
+            rl_m009_09794 += ((rl_m009_0979C - 120.0f) - rl_m009_09794) * 0.125f;
+            rl_m009_097AC += (rl_m009_0469C[rl_m009_0490C].scale - rl_m009_097AC) * 0.1f;
+        }
+    }
+    for (i = 0; i < updateRate; i++) {
+        rl_m009_097BC += (rl_m009_0469C[rl_m009_0490C].unk8 - rl_m009_097BC) >> 3;
+        rl_m009_0979C += (rl_m009_097A4 - rl_m009_0979C) * 0.125f;
+        rl_m009_09798 += (rl_m009_097A0 - rl_m009_09798) * 0.125f;
+    }
+
+    /* The map's dots */
+    func_80040E64(&D_800FF398, &D_800FF39C);
+    sprite.trans.rotation.z_rotation = 0;
+    sprite.trans.rotation.x_rotation = 0;
+    sprite.trans.rotation.y_rotation = 0;
+    sprite.trans.z_position = 0.0f;
+    sprite.unk28 = 0.0f;
+    sprite.trans.scale = 0.5f;
+    func_80055B80(&D_800FF398);
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xE7000000;
+    gfx->words.w1 = 0;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFA000000;
+    gfx->words.w1 = 0xFFFFFFFF;
+    dot = rl_m009_04438;
+    if (dot[0] != -1) {
+        do {
+            sprite.trans.x_position = dot[0] - rl_m009_09790 * 0.75f;
+            sprite.trans.y_position = 120.0f - (dot[1] - rl_m009_09794 * 0.75f);
+            dot += 2;
+            render_ortho_triangle_image(&D_800FF398, &D_800FF39C, &D_800FF3A0, &sprite, D_800FF3F8[66], 5, 0xFF);
+        } while (dot[0] != -1);
+    }
+    func_m005_0050C(&D_800FF398, 256.0f);
+    func_80040E64(&D_800FF398, &D_800FF39C);
+
+    /* Which places are open; the open menu items */
+    place = rl_m009_0469C;
+    if (place->kind != 0xFF) {
+        do {
+            if ((M009_BIT(place->world) & M009_RECORDS(save)[rl_m009_04914].worlds) || D_800A5068 != 0) {
+                place->shown = 1;
+            } else {
+                place->shown = 0;
+            }
+            if (place->world == 1 && game_flag_get(0x5D)) {
+                place->shown = 0;
+            }
+            if (place->kind == 1 && place->shown) {
+                map_item_draw(place->index);
+            }
+            place++;
+        } while (place->kind != 0xFF);
+    }
+
+    /* The world models: those with a parent circle it */
+    func_80055B80(&D_800FF398);
+    model = rl_m009_04990;
+    p = sorted;
+    i = 0;
+    do {
+        icon = model->icon;
+        shown = FALSE;
+        if (icon->parent != -1) {
+            offset[0] = func_80049C34(model->orbitAngle) * icon->orbitRadius;
+            offset[1] = 0.0f;
+            offset[2] = func_80049C30(model->orbitAngle) * icon->orbitRadius * icon->orbitScaleZ;
+            rotation[0] = icon->orbitYaw;
+            rotation[1] = model->unk4D6;
+            rotation[2] = model->unk4D8;
+            func_800496B0(1, rotation, offset, offset);
+            model->x = (s32) (rl_m009_04990[icon->parent].x + offset[0]);
+            model->y = (s32) (rl_m009_04990[icon->parent].y + offset[1]);
+            model->depth = (s32) (rl_m009_04990[icon->parent].depth + offset[2]);
+            model->orbitAngle += icon->orbitSpeed * updateRate;
+            model->unk4D6 += icon->unk2A;
+            model->unk4D8 += icon->unk2C;
+        }
+        *p = model;
+        k = (icon->parent != -1) ? icon->parent : i;
+        i++;
+        place = rl_m009_0469C;
+        if (place->kind != 0xFF) {
+            do {
+                if (place->kind == 0 && k == place->index &&
+                    (M009_BIT(place->world) & M009_RECORDS(save)[rl_m009_04914].worlds)) {
+                    shown = TRUE;
+                }
+                place++;
+            } while (!shown && place->kind != 0xFF);
+        }
+        if (D_800A5068 != 0) {
+            shown = TRUE;
+        }
+        p++;
+        model->shown = shown;
+        model++;
+    } while (i != 11);
+    do {
+        swapped = FALSE;
+        for (p = sorted; p < &sorted[10]; p++) {
+            if (p[0]->depth < p[1]->depth) {
+                model = p[0];
+                p[0] = p[1];
+                p[1] = model;
+                swapped = TRUE;
+            }
+        }
+    } while (swapped);
+    sprite.trans.scale = 1.0f;
+    sprite.unk28 = 0.0f;
+    for (p = sorted; p < &sorted[11]; p++) {
+        model = *p;
+        func_m009_02978(model, updateRate);
+        if (model->shown) {
+            func_80040D64(&D_800FF398, &D_800FF39C);
+            map_world_model_draw(model);
+        }
+    }
+
+    /* A grid of 50-pixel squares, scrolled at 1.5 times the map */
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xE7000000;
+    gfx->words.w1 = 0;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xBA001402;
+    gfx->words.w1 = 0;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFCFFFFFF;
+    gfx->words.w1 = 0xFFFDF6FB;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFA000000;
+    gfx->words.w1 = 0x00400080;
+    for (x = -150; x < 1100; x += 50) {
+        x1 = x - (s32) (rl_m009_09790 * 1.5f);
+        x2 = x1 + 50;
+        if (x1 < 320 && x2 > 0) {
+            for (y = -100; y != 1150; y += 50) {
+                y1 = (s32) (y - rl_m009_09794 * 1.5f);
+                y2 = y1 + 50;
+                if (y1 < 240 && y2 > 0) {
+                    func_m009_02FB0(x1, y1, x2, y1);
+                    func_m009_02FB0(x1, y1, x1, y2);
+                }
+            }
+        }
+    }
+
+    /* The paths between open places */
+    func_80055B80(&D_800FF398);
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xBA001402;
+    gfx->words.w1 = 0;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFCFFFFFF;
+    gfx->words.w1 = 0xFFFDF6FB;
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFA000000;
+    gfx->words.w1 = 0x00FF0080;
+    if (fb_mode() & 1) {
+        scale = 0.75f;
+    } else {
+        scale = 1.0f;
+    }
+    link = rl_m009_047DC;
+    if (link->from != 0xFF) {
+        do {
+            if (rl_m009_0469C[link->from].shown && rl_m009_0469C[link->to].shown) {
+                x = (s32) (rl_m009_09790 * scale);
+                x1 = (s32) (link->points[0][0] * scale) - x + 160;
+                y = (s32) rl_m009_09794;
+                y1 = link->points[0][1] - y;
+                x2 = (s32) (link->points[1][0] * scale) - x + 160;
+                y2 = link->points[1][1] - y;
+                func_m009_02FB0(x1, y1, x2, y2);
+                if (link->points[2][0] != -1) {
+                    x3 = (s32) (link->points[2][0] * scale) - (s32) (rl_m009_09790 * scale) + 160;
+                    y3 = link->points[2][1] - (s32) rl_m009_09794;
+                    func_m009_02FB0(x2, y2, x3, y3);
+                    if (link->points[3][0] != -1) {
+                        x1 = (s32) (link->points[3][0] * scale) - (s32) (rl_m009_09790 * scale) + 160;
+                        y1 = link->points[3][1] - (s32) rl_m009_09794;
+                        func_m009_02FB0(x3, y3, x1, y1);
+                    }
+                }
+            }
+            link++;
+        } while (link->from != 0xFF);
+    }
+
+    /* Each open place's marker, raised or lowered by its height step */
+    func_80055C00(&D_800FF398, NULL, 0, 0);
+    func_80040D64(&D_800FF398, &D_800FF39C);
+    gfx = D_800FF398++;
+    gfx->words.w0 = 0xFA000000;
+    gfx->words.w1 = 0xFFFFFFFF;
+    place = rl_m009_0469C;
+    if (place->kind != 0xFF) {
+        do {
+            if (place->shown) {
+                if (place->kind == 0) {
+                    model = &rl_m009_04990[place->index];
+                    x = model->x - (s32) rl_m009_09790;
+                    y = (120 - model->y) + (s32) rl_m009_09794;
+                } else {
+                    item = &D_800FF780[place->index];
+                    x = (s32) (item->posX - (f32) (s32) rl_m009_09790);
+                    y = (s32) (120.0f - (item->posY - (f32) (s32) rl_m009_09794));
+                }
+                x -= 30;
+                d = place->unk8 - rl_m009_097BC;
+                if (d > 5000) {
+                    d = 5000;
+                }
+                if (d < -5000) {
+                    d = -5000;
+                }
+                d >>= 8;
+                if (d < 2) {
+                    if (d > 0) {
+                        d = 2;
+                    } else if (d >= -1 && d < 0) {
+                        d = -2;
+                    }
+                }
+                gfx = D_800FF398++;
+                gfx->words.w0 =
+                    ((((M009_ADDR(D_800FF3A0) + 0x80000000) & 6) | 0x20) & 0xFF) << 16 | 0x04000000 | 0x30;
+                gfx->words.w1 = M009_ADDR(D_800FF3A0) + 0x80000000;
+                for (k = 0; k < 4; k++) {
+                    v = D_800FF3A0;
+                    v->x = x - rl_m009_043C0[k * 2];
+                    v->y = rl_m009_043C0[k * 2 + 1] * d + y;
+                    v->z = 0;
+                    v->r = 0;
+                    v->g = 0xA0;
+                    v->b = 0;
+                    v->a = 0xFF;
+                    D_800FF3A0 = v + 1;
+                }
+                gfx = D_800FF398++;
+                gfx->words.w0 = 0x05110020;
+                gfx->words.w1 = M009_ADDR(rl_m009_043A0) + 0x80000000;
+            }
+            place++;
+        } while (place->kind != 0xFF);
+    }
+
+    /* Each place's name and position (the picked one brighter) */
+    place = rl_m009_0469C;
+    i = 0;
+    if (place->kind != 0xFF) {
+        do {
+            if (place->kind == 0) {
+                x = rl_m009_04990[place->index].x;
+                y = rl_m009_04990[place->index].y;
+            } else {
+                x = (s32) D_800FF780[place->index].posX;
+                y = (s32) D_800FF780[place->index].posY;
+            }
+            x = x - (s32) rl_m009_09790 + 160;
+            y = (s32) (y - rl_m009_09794);
+            func_8006FC54(2);
+            if (i == rl_m009_0490C) {
+                func_8006FC68(0xFF, 0xFF, 0, 0xFF, 0xFF);
+            } else {
+                func_8006FC68(0, 0xFF, 0, 0xFF, 0xFF);
+            }
+            if (place->shown) {
+                func_8006FCA8(&D_800FF398, x + 30, y - 15, get_world_name(place->world), 0);
+                func_8006FC54(3);
+                if (i == rl_m009_0490C) {
+                    func_8006FC68(0x62, 0x62, 0, 0xFF, 0xFF);
+                } else {
+                    func_8006FC68(0, 0x62, 0, 0xFF, 0xFF);
+                }
+                func_800639E8(buf, "(%03d, %03d)", x - 160, y - 120);
+                func_8006FCA8(&D_800FF398, x + 27, y + 6, buf, 0);
+                func_800639E8(buf, "%04d", place->unk8 - rl_m009_0469C[rl_m009_0490C].unk8);
+                func_8006FCA8(&D_800FF398, x + 27, y + 15, buf, 0);
+            }
+            place++;
+            i++;
+        } while (place->kind != 0xFF);
+    }
+
+    func_m009_039F0();
+    viewport_apply(&D_800FF398, NULL);
+    func_80040E64(&D_800FF398, &D_800FF39C);
+    func_m009_0343C(updateRate);
+    zbuffer_clear_rect(&D_800FF398, 320, 240, 0, 0, 319, 239);
+    cam_fov_scale_set(1.0f, 1.0f);
+    func_8003F7F4(52.0f, 1);
+    func_80040E64(&D_800FF398, &D_800FF39C);
+    func_8005A0D0(0x13);
+    func_8005A0D0(0x20);
+    func_8003F7F4(52.0f, 1);
+    func_m005_00434(0.5f - (rl_m009_09790 - oldX), rl_m009_09794 - oldY, 0, updateRate);
+    D_800FF780[16].x += updateRate << 8;
+    D_800FF780[17].x += updateRate << 7;
+    D_800FF780[18].x -= updateRate * 160;
+    D_800FF780[14].x += updateRate << 8;
+    D_800FF780[44].x += updateRate << 7;
+    D_800FF780[15].x += updateRate << 8;
+    D_800FF780[20].x += updateRate << 8;
+    D_800FF780[43].x += updateRate << 8;
+    D_800FF780[43].y += updateRate << 5;
+
+    /* B leaves the character screen */
+    if (rl_m009_097C0 == 1 && (func_80043510(rl_m009_097C4) & 0x4000)) {
+        func_m019_001B0(1);
+        rl_m009_097C8 = 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/modules/m009/ro", func_m009_00690);
+#endif
 
 /* Picks map place `index`: the map heads for its world model or menu item (module m009, 0x02880). */
 static void map_place_pick(s32 index) {
@@ -445,7 +1049,7 @@ extern void func_80048D84(MtxF *mtx, void *out);               /* to a fixed-poi
 extern void func_80055C00(Gfx **dl, void *tex, s32 flags, s32 arg3); /* loads a texture */
 
 /*
- * Draws a world model on the map: its body and, if it has one, its glowing layer, shrunk as its timer runs.
+ * Draws a world model on the map: its body and, if it has one, its glowing layer, shrunk by its depth.
  * (Commands: the matrix, 25 vertices, 16 + 7 triangles; then pipe sync and the glow's prim colour.) (module m009, 0x030E8).
  */
 static void map_world_model_draw(M009Model *model) {
@@ -779,7 +1383,7 @@ static void func_m009_03D0C(M009Icon *icon) {
 
     model = &rl_m009_04990[rl_m009_097B4++];
     model->x = icon->x;
-    model->timer = 0;
+    model->depth = 0;
     model->unk4D2 = 0;
     model->y = icon->y;
     model->tex = (u8 *) D_800FF3F8[icon->image];

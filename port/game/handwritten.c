@@ -855,7 +855,8 @@ u8 *func_80073E80(f32 **out, f32 *base, BonesAnim *anim, BonesBone *bones, s32 n
 /* END BONES */
 
 /* 0x80049BEC: x to the integer power n, by repeated multiplication (n > 0) or
- * division (n < 0) of 1.0, one operation at a time as the assembly does. */
+ * division (n < 0) of 1.0, one operation at a time as the assembly does.
+ * Simulated against the ROM's assembly on random inputs (round 87). */
 f32 func_80049BEC(f32 x, s32 n) {
     f32 r = 1.0f;
     if (n > 0) {
@@ -888,8 +889,10 @@ void func_80048E20(s32 seed) {
 /* 0x80048E2C (DKR: get_random_number): a 33-bit shift register stepped once
  * (64-bit shifts on the sign-extended state), then min + (state - min)
  * modulo (max - min + 1).  The ROM traps (break 7) on an empty range; here
- * it returns min.  Checked by hand against the assembly (not yet by
- * simulation). */
+ * it returns min.  Its sub/addi/add also trap on a signed overflow (a range or
+ * a result past the s32 range); here they wrap (unsigned arithmetic, so no
+ * undefined behaviour).  Simulated against the ROM's assembly on random
+ * inputs (round 87: every case outside those traps). */
 s32 rand_range(s32 min, s32 max) {
     u64 t0 = (u64) (s64) (s32) D_800A33E4;
     u64 t1 = ((t0 << 63) >> 31) | ((t0 << 31) >> 32);
@@ -899,9 +902,21 @@ s32 rand_range(s32 min, s32 max) {
     t3 = (t1 >> 20) & 0xFFF;
     state = (u32) (t3 ^ t1);
     D_800A33E4 = state;
-    range = (u32) (max - min + 1);
+    range = (u32) max - (u32) min + 1;
     if (range == 0) {
         return min;
     }
-    return (s32) ((state - (u32) min) % range) + min;
+    return (s32) ((state - (u32) min) % range + (u32) min);
+}
+
+/* the platform's fatal error (port/platform/host.c) */
+void host_fatal(const char *fmt, ...);
+
+/* 0x800496AC: the whole routine is one `break 7` (no return).  Game code calls
+ * it when it cannot go on: m024's level load calls it when there is no memory
+ * for the level model.  On the N64 the breakpoint exception stops the game;
+ * here it is the platform's fatal error.  (Nothing to simulate: the ROM's
+ * routine has no other instruction.) */
+void func_800496AC(void) {
+    host_fatal("func_800496AC: the game stopped itself (the ROM's break 7)");
 }
