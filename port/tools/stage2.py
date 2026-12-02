@@ -506,7 +506,7 @@ def c_structs(text):
         if typ in SCALAR:
             return SCALAR[typ], SCALAR[typ]
         if typ in raw and depth < 6:
-            fields = layout(typ, depth + 1)
+            layout(typ, depth + 1)  # fills sizes[typ]
             if typ in sizes:
                 return sizes[typ]
         return None, None
