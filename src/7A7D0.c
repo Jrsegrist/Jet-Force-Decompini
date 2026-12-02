@@ -3896,9 +3896,9 @@ INCLUDE_ASM("asm/nonmatchings/7A7D0", func_80081658);
 #ifdef NON_MATCHING
 /* JFG: find the object edge (flag bits 3-5 of its triangle) that continues the line: one ending at
    the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1.
-   NON_MATCHING: the right length and stack; the entry count sits in v0 (target a3), which
-   renumbers the loop's temporaries. k carrying the model index and the batch index (each dead by its next
-   assignment) took the aligned distance 96 -> 65. */
+   NON_MATCHING: the right length and stack; 21 aligned rows (from 65 with obj->data in its own local,
+   both index tables read before the pointers, and the unsigned shift): the batch index sits in v0 (target
+   a2, with the edge byte in v0), and the target loads start[0] before vb->x in the first compare. */
 s32 func_80081CB8(f32 *line, f32 *out) {
     s32 found;
     s32 i;
@@ -3916,6 +3916,7 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     Vertex7E *va;
     Vertex7E *vb;
     u8 flags;
+    Obj7EData *data;
 
     start[0] = line[0];
     start[1] = line[1];
@@ -3927,8 +3928,8 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     for (i = 0; i < D_801047F0 && !found; i++) {
         if (D_801047F4[i] > 0) {
             obj = (Obj7E *) (D_801047F4[i] | 0x80000000);
-            k = obj->data->modelIndex;
-            model = obj->modelInstances[k];
+            data = obj->data;
+            model = obj->modelInstances[data->modelIndex];
             header = model->header;
             if (model->edges != NULL) {
                 edges = model->edges;
@@ -3937,10 +3938,10 @@ s32 func_80081CB8(f32 *line, f32 *out) {
             }
         } else {
             tri = D_801047FC[i];
-            triangle = &header->triangles[tri];
             k = D_801047F8[i];
+            triangle = &header->triangles[tri];
             verts = &model->vertices[header->batches[k].verticesOffset];
-            flags = edges->edgeFlags[tri] >> 3;
+            flags = (u32) edges->edgeFlags[tri] >> 3;
             if (flags & 7) {
                 for (j = 0; j < 3; j++) {
                     if (flags & (1 << j)) {
