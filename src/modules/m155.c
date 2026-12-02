@@ -71,6 +71,21 @@ typedef struct M155Enemy {
     /* 0xB0 */ M155Flags *flags;
 } M155Enemy;
 
+/* Bit 0 of the halfword at 0x4 (module 3's FLAGS4 unk16, module 140's `seen`): the troop has seen the target.
+   Port: module 3 and module 140 set it through bit-fields, which give the same bits on the host too (host compilers
+   fill each unit from the low bit, so a field stays in its byte, mirrored within it), but a mask on the halfword
+   does not. So a host build (PORT_HOST) reads it as a bit-field, as module 140 declares it; under IDO it is the
+   original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M155Seen {
+    u16 pad : 15;
+    u16 seen : 1;
+} M155Seen;
+#define ENEMY_SEEN(e) (((M155Seen *) &(e)->unk4)->seen)
+#else
+#define ENEMY_SEEN(e) ((e)->unk4 & 1)
+#endif
+
 extern void func_8004AA80(void *data); /* DKR mempool_free */
 extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */
 extern s32 func_80049C84(f32 a, f32 b); /* the angle of (a, b) */
@@ -1184,7 +1199,7 @@ void func_m155_02BB0(Object *obj) {
             goto stop;
         }
         if (sEnemy->target->behaviorId == 1) {
-            if (!(sEnemy->unk4 & 1)) {
+            if (!ENEMY_SEEN(sEnemy)) {
                 goto stop;
             }
             troop->order[0] = 5;
@@ -1198,7 +1213,7 @@ void func_m155_02BB0(Object *obj) {
             sEnemy->flags->go = 1;
             sEnemy->flags->alerted = 0;
         }
-        if (sEnemy->target == NULL || !(sEnemy->unk4 & 1)) {
+        if (sEnemy->target == NULL || !ENEMY_SEEN(sEnemy)) {
             goto stop;
         }
         troop->order[0] = 5;

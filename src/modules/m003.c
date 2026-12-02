@@ -157,6 +157,16 @@ typedef struct M003Flags4 {
 } M003Flags4;
 #define FLAGS4(m) ((M003Flags4 *) &(m)->unk4)
 
+/* Bit 0 of the member's halfword at 0x4 (FLAGS4's unk16, module 140's `seen`): its troop has seen the target.
+   Port: the bit-field views of these bytes give the same bits on the host too (host compilers fill each unit from
+   the low bit, so a field stays in its byte, mirrored within it), but a mask on the halfword does not. So a host
+   build (PORT_HOST) reads the bit-field; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define MEMBER_SEEN(m) (FLAGS4(m)->unk16)
+#else
+#define MEMBER_SEEN(m) ((m)->unk4 & 1)
+#endif
+
 /* The member's group byte as bit fields */
 typedef struct M003Group {
     u8 inactive : 1; /* the sign bit of `group` */
@@ -5222,7 +5232,7 @@ s32 func_m003_0C324(obj)
             h->flags |= 0x40;
         }
         func_m155_03C4C(((Object *) m->shotBy)->trans.x_position, ((Object *) m->shotBy)->trans.z_position);
-        if (!(m->unk4 & 1) && sBody->unk2B != 5) {
+        if (!MEMBER_SEEN(m) && sBody->unk2B != 5) {
             if (m->headless && h->unk30 == 2) {
                 h->unk30 = 3;
             }
@@ -5314,7 +5324,7 @@ void func_m003_0CD34(Object *obj) {
     anim = troop_anim_pick(5, 1);
     found = FALSE;
     i = 4;
-    if (!(sMember->unk4 & 1)) {
+    if (!MEMBER_SEEN(sMember)) {
         shotBy = sMember->shotBy;
         sMember->shotBy = sClosestPlayer;
         func_m003_0C324(obj);
@@ -5357,7 +5367,7 @@ void func_m003_0CD34(Object *obj) {
 void func_m003_0CF40(void) {
     s32 shotBy = sMember->shotBy;
 
-    if (!(sMember->unk4 & 1)) {
+    if (!MEMBER_SEEN(sMember)) {
         sMember->shotBy = sClosestPlayer;
         func_m003_0C324();
         if (sMember->shotBy == 0) {
@@ -6010,7 +6020,7 @@ s16 *func_m003_0EB40(Object *obj) {
             GROUP(sMember)->aiming = TRUE;
         }
     }
-    if (((M003BodyFlags *) &sBody->unk24)->unk11 && sMember->shotBy != 0 && (sMember->unk4 & 1) &&
+    if (((M003BodyFlags *) &sBody->unk24)->unk11 && sMember->shotBy != 0 && MEMBER_SEEN(sMember) &&
         anim->aim != 0) {
         if ((anim->aim & 1) && sBody->aim0Joint != 0) {
             dx = sMember->aim0Pos[0] - SHOOTER_AT(0);

@@ -22,6 +22,16 @@ typedef struct M136Entry {
 
 #define OBJ_REACH(obj) (*(f32 *) ((u8 *) (obj) + 0x34))
 #define TROOP_KIND16(t) (*(u16 *) &(t)->kind)
+/* A troop's leader nibble: the top four bits of its halfword at 0x1A, which module 3, module 143 and 51AD0.c read
+   as u16 bit-fields and this module writes as u8 ones (M136Kind).
+   Port: every bit-field view of those bytes gives the same bits on the host too (host compilers fill each unit
+   from the low bit, so a field stays in its byte, mirrored within it), but a shift of the whole halfword does not.
+   So a host build (PORT_HOST) reads the bit-field; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define TROOP_LEADER(t) ((u32) (t)->kind.leader)
+#else
+#define TROOP_LEADER(t) ((u32) TROOP_KIND16(t) >> 12)
+#endif
 #define ENTRY_U8(e, off) (((u8 *) (e))[off])
 #define ENTRY_S8(e, off) (((s8 *) (e))[off])
 #define ENTRY_S16(e, off) (*(s16 *) ((u8 *) (e) + (off)))
@@ -836,7 +846,7 @@ static Object *troop_nearest_non_leader(Object *obj) {
     nearest = NULL;
     while (count--) {
         o = objects[count];
-        if (obj != o && ((u32) TROOP_KIND16((M136Troop *) o->unk68) >> 12) != 4) {
+        if (obj != o && TROOP_LEADER((M136Troop *) o->unk68) != 4) {
             d = point_distance_squared(o->trans.x_position, o->trans.y_position, o->trans.z_position, obj->trans.x_position,
                               obj->trans.y_position, obj->trans.z_position);
             if (d < best) {
@@ -854,7 +864,7 @@ void func_m136_01850(Object *obj, M136Entry *setup) {
     M136Troop *troop = obj->unk68;
 
     troop->unk64 = ENTRY_U8(setup, 0x2D);
-    if (((u32) TROOP_KIND16(troop) >> 12) == 4) {
+    if (TROOP_LEADER(troop) == 4) {
         if (troop->leader == NULL) {
             troop->leader = troop_nearest_non_leader(obj);
         }
