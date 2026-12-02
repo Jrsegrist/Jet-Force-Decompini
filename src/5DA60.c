@@ -922,6 +922,35 @@ ParticleEmitter *emitter_alloc_from_pool(s32 behaviourID, s32 particleID) {
     return NULL;
 }
 
+/* Port: reads of the word at offset 4 of a particle description (GenDesc, LineSegDesc, LineDesc and
+   ParticleDesc below). IDO allocates bit-fields from the top bit of a big-endian word and the matching code
+   also reads that word through u32/u16 views; host compilers (clang, MSVC) lay bit-fields out from the low bit
+   of a little-endian unit. The port keeps bytes 4 and 5 in N64 order and swaps the s16 at 6 to host order
+   (port/platform/assets.c, asset type 0x36). So under IDO each macro is the original spelling (the ROM is
+   unchanged), and on a host build (PORT_HOST) it reads the bytes: byte 4 = kind (high nibble) and movement
+   type (low nibble), byte 5 = GenDesc's unk5, LineDesc's shape (high nibble), LineSegDesc's axis (low
+   nibble); the s16 at 6 = the texture id. */
+#ifdef PORT_HOST
+#define DESC_BYTE(d, n) (((u8 *) (d))[n])
+#define GENDESC_KIND(d) (DESC_BYTE(d, 4) >> 4)
+#define GENDESC_MOVEMENT_TYPE(d) (DESC_BYTE(d, 4) & 0xF)
+#define GENDESC_UNK5(d) (DESC_BYTE(d, 5))
+#define GENDESC_TEXTURE_ID(d) (((s16 *) (d))[3])
+#define LINESEGDESC_KIND(d) (DESC_BYTE(d, 4) >> 4)
+#define LINESEGDESC_AXIS(d) (DESC_BYTE(d, 5) & 0xF)
+#define LINEDESC_SHAPE(d) (DESC_BYTE(d, 5) >> 4)
+#define PARTICLEDESC_KIND(d) (DESC_BYTE(d, 4) >> 4)
+#else
+#define GENDESC_KIND(d) ((d)->kind)
+#define GENDESC_MOVEMENT_TYPE(d) ((d)->movementType)
+#define GENDESC_UNK5(d) ((d)->unk5)
+#define GENDESC_TEXTURE_ID(d) ((d)->textureID)
+#define LINESEGDESC_KIND(d) ((d)->u4.kind >> 28)
+#define LINESEGDESC_AXIS(d) ((d)->u4.axis & 0xF)
+#define LINEDESC_SHAPE(d) ((d)->shape)
+#define PARTICLEDESC_KIND(d) ((d)->flags >> 28)
+#endif
+
 typedef struct ParticleDesc ParticleDesc;
 extern ParticleDesc **D_800A5D9C;
 s32 point_particle_set_alloc(ParticleDesc *desc, ParticleBehaviour *behaviour, ParticleEmitter *emitter);
@@ -1013,9 +1042,9 @@ s32 point_particle_set_alloc(ParticleDesc *desc, ParticleBehaviour *behaviour, P
     }
     if (found != 0xFF) {
         set->unkA4 = 2;
-        set->numVerts = ((LineDesc *) desc)->shape;
+        set->numVerts = LINEDESC_SHAPE((LineDesc *) desc);
         v = set->verts;
-        src = D_800A5F78[((LineDesc *) desc)->shape];
+        src = D_800A5F78[LINEDESC_SHAPE((LineDesc *) desc)];
         for (j = 0; j < set->numVerts; j++) {
             v->x = src[0];
             v->y = src[1];
@@ -1746,19 +1775,19 @@ void *func_80060434(GenObj *obj, ParticleEmitter *emitter, s32 assetID) {
     s32 kind;
 
     descriptor = (GenDesc *) D_800A5D9C[emitter->descriptorID];
-    kind = descriptor->kind;
+    kind = GENDESC_KIND(descriptor);
     if (kind == 5) {
         return NULL;
     }
     if (assetID == -1) {
-        assetID = descriptor->textureID;
+        assetID = GENDESC_TEXTURE_ID(descriptor);
     }
     behaviour = (GenBehaviour *) emitter->behaviour;
     particle = (GenParticle *) particle_alloc(kind, assetID);
     if (particle == NULL) {
         return particle;
     }
-    particle->movementType = descriptor->movementType;
+    particle->movementType = GENDESC_MOVEMENT_TYPE(descriptor);
     particle->descFlags = descriptor->flags;
     particle->unk2F = 0;
     particle->parentObj = obj;
@@ -2286,7 +2315,7 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
     f32 t;
 
     desc = (LineSegDesc *) D_800A5D9C[emitter->descriptorID];
-    if ((desc->u4.kind >> 28) == 5 && emitter->index != 0xFF) {
+    if (LINESEGDESC_KIND(desc) == 5 && emitter->index != 0xFF) {
         set = &D_800A5D84[emitter->index];
         if (set->count == 9) {
             return;
@@ -2331,7 +2360,7 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
                              obj->velocity.z * obj->velocity.z) *
                        0.1f;
             }
-            axis = desc->u4.axis & 0xF;
+            axis = LINESEGDESC_AXIS(desc);
             if (!(desc->flags & 0x4000)) {
                 dir.y = 0.0f;
                 dir.z = 0.0f;
@@ -2699,7 +2728,7 @@ void point_particle_set_add(void *arg0, ParticleEmitter *emitter) {
     s32 particle;
 
     if (emitter->index != 0xFF) {
-        if ((desc->flags >> 28) == 4) {
+        if (PARTICLEDESC_KIND(desc) == 4) {
             set = &D_800A5D88[emitter->index];
             if (set->count != 15) {
                 particle = (s32) func_80060434((struct GenObj *) arg0, emitter, -1); // the set keeps them as s32
