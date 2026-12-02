@@ -554,8 +554,17 @@ def difference(a, b):
 
 # ---- running --------------------------------------------------------------------------------------------
 
-# not "until retrace N": the DLL's play-back line names where play-back ends, not where the game is
-VI_RE = re.compile(r"\bvi (\d+)|(?<!until )\bretrace (\d+)|(\d+) retraces reached")
+# Progress is read only from the lines that say where the game is, each matched at the start of its line (the
+# exe's `trace:`/`asset:`/`report: vi N`, its `stopping:` lines, the DLL's dump, play-back-done, checkpoint and
+# recording-end lines).  Any other number is not progress: the DLL's "playing back ... until retrace N" names where
+# play-back will end, and a line can carry other numbers (an input file's reads, a game's own text).
+VI_RE = re.compile(r"(?:trace|asset|report): vi (\d+)\b"
+                   r"|live: (?:retrace|play-back done at retrace|checkpoint marked at retrace"
+                   r"|recording ended at retrace) (\d+)\b"
+                   r"|stopping: (?:the window was closed \(retrace (\d+)\)|(\d+) retraces reached)")
+# and never more than this many retraces past the last progress at once: the exe reports at least every 60
+# retraces, so a bigger step is a number that isn't the game's retrace (it would stop the hang check for good)
+VI_MAX_STEP = 6000
 
 
 def exe_args(sc, rom_w, input_w, frames_w):
@@ -607,12 +616,12 @@ def run_exe(cmd, logpath, sc, env=None):
             for raw in proc.stdout:
                 line = raw.decode("utf-8", "replace")
                 log.write(line)
-                m = VI_RE.search(line)
+                m = VI_RE.match(line)
                 with lock:
                     state["lines"] += 1
                     if m:
                         v = int(next(g for g in m.groups() if g))
-                        if v > state["vi"]:
+                        if state["vi"] < v <= state["vi"] + VI_MAX_STEP:
                             state["vi"] = v
                             state["last"] = time.time()
         th = threading.Thread(target=reader, daemon=True)
