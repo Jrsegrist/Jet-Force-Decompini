@@ -1,0 +1,16 @@
+# The space flight and on, to 20000 retraces (about 5.5 minutes of game time): the same input as the opening
+# story; after it the game is left alone in the next room. In that room only a rotating card draws for now
+# (a known renderer gap: the game reads the picture back from memory).
+# The format: docs/runner.md.
+
+title    = The space flight, to 20000 retraces
+retraces = 20000
+window   = fast
+input    = to_name_entry.txt, story_walk.txt
+picture  = n64          # the game's own picture: the same on every run, also while the camera moves
+
+[checkpoints]
+10500      the space flight             compare
+11400      the corridors after          compare
+12000      the next room (card only)    compare
+19800      still running near the end

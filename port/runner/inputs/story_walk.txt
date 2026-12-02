@@ -1,0 +1,14 @@
+# Controller 1 after the name keyboard (use it after to_name_entry.txt): the opening story, moved on with A,
+# with some walking and Z. (The input of the Round 87 port run that reached 20000 retraces.)
+# The format is described at the top of to_name_entry.txt.
+
+2300  stick up     for 120
+2430  A            for 6     # moves the story on (Goldwood follows)
+2460  stick right  for 30
+2500  stick up     for 150
+2660  Z            for 6
+2680  Z            for 6
+2700  stick left   for 40
+2750  stick up     for 200
+2960  A            for 6
+3000  stick down   for 100

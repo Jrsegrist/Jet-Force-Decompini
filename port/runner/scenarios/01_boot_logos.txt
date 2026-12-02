@@ -1,0 +1,13 @@
+# Boot to the logos: no buttons pressed.
+# The format: docs/runner.md. Settings first, then [checkpoints], then [input] (none here).
+
+title    = Boot to the logos
+retraces = 800          # 60 retraces = 1 second
+window   = fast         # watch = real speed, fast = as fast as it goes, none = no window (no pictures)
+
+[checkpoints]
+# RETRACE  label                 options (compare = compare with the reference picture)
+# (Pick moments when the picture is still: during a fade the window's picture can be a frame early or late.)
+260        game logo             compare
+550        Nintendo logo         compare
+750        Rareware logo         compare

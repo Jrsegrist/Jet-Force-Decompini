@@ -1,0 +1,1046 @@
+#!/usr/bin/env python3
+"""The port's offline test runner: plays scripted scenarios on the stage-2 exe and writes a report page.
+
+    python3 port/runner/runner.py                  run every scenario (port/runner/scenarios/*.txt)
+    python3 port/runner/runner.py NAME [NAME ...]  run only these (file names without .txt, or a unique start)
+    python3 port/runner/runner.py --bless [NAME]   run, then keep the checkpoint pictures as the references
+    python3 port/runner/runner.py bless [NAME]     keep the last run's pictures as the references (no new run)
+    python3 port/runner/runner.py list             list the scenarios
+    python3 port/runner/runner.py convert FILE     print a stage-2 --input file in the runner's input format
+
+Standard library only.  How to use it and how to write a scenario: docs/runner.md.  The scenario format is
+parsed by read_scenario() and the input format by read_input(); both are described at the top of each
+scenario file as well.
+
+Everything the runner writes (the runs' logs and pictures, the references, the report) goes to a folder
+outside the repository (--out; by default JFGPortBuild\\runner in your Windows home folder): the pictures
+are made from your ROM and must never be committed.
+"""
+import argparse
+import glob
+import html
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import threading
+import time
+import zlib
+
+ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+RUNNER = os.path.join(ROOT, "port", "runner")
+SCENARIOS = os.path.join(RUNNER, "scenarios")
+INPUTS = os.path.join(RUNNER, "inputs")
+BUILD = os.path.join(ROOT, "build", "port", "runner")
+EXE = os.path.join(BUILD, "jfg_stage2.exe")
+LIVE_DLLS = ("jfg_live.dll", "SDL2.dll", "dxcompiler.dll", "dxil.dll")
+ADDR2LINE = "i686-w64-mingw32-addr2line"
+
+# controller 1's buttons (libultra's bits)
+BUTTONS = {
+    "A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000,
+    "DUP": 0x0800, "DDOWN": 0x0400, "DLEFT": 0x0200, "DRIGHT": 0x0100,
+    "L": 0x0020, "R": 0x0010,
+    "CUP": 0x0008, "CDOWN": 0x0004, "CLEFT": 0x0002, "CRIGHT": 0x0001,
+}
+STICK_WORDS = {"up": (0, 1), "down": (0, -1), "left": (-1, 0), "right": (1, 0)}
+STICK_DEFAULT = 80
+
+# what each exit code of the exe means (port/platform/host.c)
+EXIT_MEANING = {
+    0: "finished",
+    1: "the exe did not accept its options",
+    2: "a trap stub was hit (code with no C yet)",
+    3: "a fatal error in the platform layer",
+    4: "a crash (fault)",
+    5: "a hang (the exe's own watchdog: no progress for 8 s)",
+}
+
+
+class ScenarioError(Exception):
+    pass
+
+
+# ---- input --------------------------------------------------------------------------------------------
+
+def parse_num(tok):
+    return int(tok, 0)
+
+
+def is_number(tok):
+    try:
+        parse_num(tok)
+        return True
+    except ValueError:
+        return False
+
+
+def parse_what(words, where):
+    """the part of an input line after its read number: buttons, a stick position, `nothing`, `for N`.
+    Returns (buttons, stick or None, length or None, nothing)."""
+    buttons, stick, length, nothing = 0, None, None, False
+    i = 0
+    toks = []
+    for w in words:
+        toks += [t for t in w.replace("+", " + ").split() if t != "+"]
+    while i < len(toks):
+        t = toks[i]
+        u = t.upper()
+        if u in BUTTONS:
+            buttons |= BUTTONS[u]
+            i += 1
+        elif t.lower() in ("nothing", "release", "none"):
+            nothing = True
+            i += 1
+        elif t.lower() == "for":
+            if i + 1 >= len(toks) or not is_number(toks[i + 1]):
+                raise ScenarioError("%s: `for` needs a number of reads" % where)
+            length = parse_num(toks[i + 1])
+            if length <= 0:
+                raise ScenarioError("%s: `for` needs a number above 0" % where)
+            i += 2
+        elif t.lower() == "stick":
+            if i + 1 < len(toks) and toks[i + 1].lower() in STICK_WORDS:
+                dx, dy = STICK_WORDS[toks[i + 1].lower()]
+                amount = STICK_DEFAULT
+                i += 2
+                if i < len(toks) and is_number(toks[i]):
+                    amount = parse_num(toks[i])
+                    i += 1
+                stick = (dx * amount, dy * amount)
+            elif i + 2 < len(toks) and is_number(toks[i + 1]) and is_number(toks[i + 2]):
+                stick = (parse_num(toks[i + 1]), parse_num(toks[i + 2]))
+                i += 3
+            else:
+                raise ScenarioError("%s: `stick` needs X Y (numbers) or up/down/left/right" % where)
+            if not all(-128 <= v <= 127 for v in stick):
+                raise ScenarioError("%s: the stick goes from -128 to 127" % where)
+        else:
+            raise ScenarioError("%s: I don't know `%s` (buttons: %s; or stick, nothing, for)" % (
+                where, t, " ".join(BUTTONS)))
+    if nothing and (buttons or stick):
+        raise ScenarioError("%s: `nothing` can't go with buttons or the stick" % where)
+    if not nothing and not buttons and stick is None:
+        raise ScenarioError("%s: no buttons, no stick and not `nothing`" % where)
+    return buttons, stick, length, nothing
+
+
+def raw_lines_to_events(lines, where):
+    """a stage-2 --input file (`@READ BUTTONS X Y` or `BUTTONS X Y`, each holding until the next) as events"""
+    events, idx = [], 0
+    for n, line in enumerate(lines, 1):
+        s = line.split("#", 1)[0].strip()
+        if not s:
+            continue
+        if s.startswith("@"):
+            parts = s[1:].replace(",", " ").split()
+            idx = parse_num(parts[0])
+            parts = parts[1:]
+        else:
+            parts = s.replace(",", " ").split()
+        vals = [parse_num(p) for p in parts] + [0, 0]
+        b, x, y = vals[0], vals[1], vals[2]
+        events.append({"at": idx, "buttons": b & 0xFFFF, "stick": (x, y), "len": None, "nothing": False,
+                       "absolute": True, "where": "%s line %d" % (where, n)})
+        idx += 1
+    return events
+
+
+def is_raw_input(lines):
+    content = [ln.split("#", 1)[0].strip() for ln in lines]
+    content = [c for c in content if c]
+    return bool(content) and all(all(is_number(t) for t in c.lstrip("@").replace(",", " ").split()) for c in content)
+
+
+def read_input(lines, where):
+    """The runner's input lines: `READ  WHAT  [for N]`.  WHAT is button names (A B Z START L R DUP DDOWN DLEFT
+    DRIGHT CUP CDOWN CLEFT CRIGHT, joined with + or spaces), `stick X Y` or `stick up|down|left|right [AMOUNT]`,
+    or `nothing`.  `for N` holds it for N controller reads and then lets go; without `for` it holds until the
+    next line.  The game reads controller 1 once a frame: every second retrace."""
+    events = []
+    for n, line in enumerate(lines, 1):
+        s = line.split("#", 1)[0].strip()
+        if not s:
+            continue
+        w = "%s line %d" % (where, n) if where else "input line %d" % n
+        toks = s.split()
+        if not is_number(toks[0]):
+            raise ScenarioError("%s: an input line starts with the read number" % w)
+        buttons, stick, length, nothing = parse_what(toks[1:], w)
+        events.append({"at": parse_num(toks[0]), "buttons": buttons, "stick": stick, "len": length,
+                       "nothing": nothing, "absolute": False, "where": w})
+    return events
+
+
+def events_to_raw(events):
+    """the events as stage-2 --input lines: one `@READ BUTTONS X Y` at every change"""
+    evs = sorted(enumerate(events), key=lambda e: (e[1]["at"], e[0]))
+    starts = sorted(set(e["at"] for _, e in evs))
+    ivs = []
+    for order, e in evs:
+        if e["len"] is not None:
+            end = e["at"] + e["len"]
+        else:
+            later = [s for s in starts if s > e["at"]]
+            end = later[0] if later else None
+        ivs.append({"start": e["at"], "end": end, "order": order, "e": e})
+    # `nothing` (and a stage-2 line, which sets the whole state) ends everything active when it starts
+    for iv in ivs:
+        e = iv["e"]
+        if e["nothing"] or e["absolute"]:
+            for other in ivs:
+                if other is not iv and other["start"] <= iv["start"] and (other["end"] is None or other["end"] > iv["start"]):
+                    if (other["start"], other["order"]) < (iv["start"], iv["order"]):
+                        other["end"] = iv["start"]
+    points = sorted(set([0] + [iv["start"] for iv in ivs] + [iv["end"] for iv in ivs if iv["end"] is not None]))
+    out, last = [], None
+    for p in points:
+        active = [iv for iv in ivs if iv["start"] <= p and (iv["end"] is None or iv["end"] > p)]
+        b = 0
+        stick = (0, 0)
+        best = None
+        for iv in active:
+            b |= iv["e"]["buttons"]
+            if iv["e"]["stick"] is not None and (best is None or (iv["start"], iv["order"]) > best):
+                best = (iv["start"], iv["order"])
+                stick = iv["e"]["stick"]
+        state = (b, stick[0], stick[1])
+        if state != last:
+            out.append("@%d 0x%04X %d %d" % (p, state[0], state[1], state[2]))
+            last = state
+    return out
+
+
+def describe_state(b, x, y):
+    names = [n for n, bit in BUTTONS.items() if b & bit]
+    parts = []
+    if names:
+        parts.append("+".join(names))
+    if (x, y) != (0, 0):
+        word = {v: k for k, v in STICK_WORDS.items()}
+        dx = (x > 0) - (x < 0)
+        dy = (y > 0) - (y < 0)
+        if (dx == 0 or dy == 0) and (dx, dy) in word and abs(x or y) == STICK_DEFAULT:
+            parts.append("stick %s" % word[(dx, dy)])
+        else:
+            parts.append("stick %d %d" % (x, y))
+    return " ".join(parts) if parts else "nothing"
+
+
+def convert_raw(lines):
+    """a stage-2 --input file in the runner's format (for `convert`)"""
+    raw = events_to_raw(raw_lines_to_events(lines, "file"))
+    states = []
+    for r in raw:
+        p, b, x, y = r[1:].split()
+        states.append((int(p), int(b, 16), int(x), int(y)))
+    out = []
+    i = 0
+    while i < len(states):
+        p, b, x, y = states[i]
+        nxt = states[i + 1] if i + 1 < len(states) else None
+        if (b, x, y) == (0, 0, 0):
+            if out:
+                out.append("%-6d nothing" % p)
+            i += 1
+            continue
+        if nxt is not None and (nxt[1], nxt[2], nxt[3]) == (0, 0, 0):
+            out.append("%-6d %s for %d" % (p, describe_state(b, x, y), nxt[0] - p))
+            i += 2
+            continue
+        out.append("%-6d %s" % (p, describe_state(b, x, y)))
+        i += 1
+    return out
+
+
+# ---- scenarios ----------------------------------------------------------------------------------------
+
+SETTINGS = {
+    "title": str, "retraces": int, "window": str, "hang": int, "time_limit": int, "input": str,
+    "audio": str, "picture": str, "min_lit": float, "tolerance": float, "extra": str,
+}
+
+
+def read_scenario(path):
+    """A scenario file: `key = value` settings, then a [checkpoints] section and an optional [input] section.
+    Lines starting with # are comments."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    sc = {"name": name, "path": path, "title": name, "retraces": None, "window": "fast", "hang": 30,
+          "time_limit": None, "input": None, "audio": "on", "picture": "window", "min_lit": 0.5,
+          "tolerance": 3.0, "extra": "", "checkpoints": [], "input_lines": []}
+    section = None
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for n, line in enumerate(lines, 1):
+        where = "%s line %d" % (os.path.basename(path), n)
+        s = line.split("#", 1)[0].strip()
+        if not s:
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            section = s[1:-1].strip().lower()
+            if section not in ("checkpoints", "input"):
+                raise ScenarioError("%s: unknown section [%s] (there are [checkpoints] and [input])" % (where, section))
+            continue
+        if section == "input":
+            sc["input_lines"].append((line, where))
+            continue
+        if section == "checkpoints":
+            sc["checkpoints"].append(read_checkpoint(s, where))
+            continue
+        if "=" not in s:
+            raise ScenarioError("%s: expected `setting = value`" % where)
+        key, val = (x.strip() for x in s.split("=", 1))
+        key = key.lower().replace(" ", "_")
+        if key not in SETTINGS:
+            raise ScenarioError("%s: unknown setting `%s` (settings: %s)" % (where, key, ", ".join(SETTINGS)))
+        try:
+            sc[key] = SETTINGS[key](val) if SETTINGS[key] is not str else val
+        except ValueError:
+            raise ScenarioError("%s: `%s` needs a number" % (where, key))
+    if not sc["retraces"] or sc["retraces"] <= 0:
+        raise ScenarioError("%s: `retraces = N` is missing" % os.path.basename(path))
+    sc["window"] = sc["window"].lower()
+    if sc["window"] not in ("watch", "fast", "none"):
+        raise ScenarioError("%s: window is watch, fast or none" % os.path.basename(path))
+    if sc["picture"] not in ("window", "n64"):
+        raise ScenarioError("%s: picture is window or n64" % os.path.basename(path))
+    if sc["audio"] not in ("on", "off"):
+        raise ScenarioError("%s: audio is on or off" % os.path.basename(path))
+    for cp in sc["checkpoints"]:
+        if cp["at"] > sc["retraces"]:
+            raise ScenarioError("%s: checkpoint %d is past the end of the run (retraces = %d)" % (
+                os.path.basename(path), cp["at"], sc["retraces"]))
+    if len(sc["checkpoints"]) > 256:
+        raise ScenarioError("%s: at most 256 checkpoints" % os.path.basename(path))
+    if sc["time_limit"] is None:
+        speed = 60 if sc["window"] == "watch" else 40
+        sc["time_limit"] = sc["retraces"] // speed + 180
+    sc["events"] = input_events(sc)
+    return sc
+
+
+def read_checkpoint(s, where):
+    """`RETRACE [label words] [compare [TOLERANCE]] [dark]`"""
+    toks = s.split()
+    if not is_number(toks[0]):
+        raise ScenarioError("%s: a checkpoint line starts with the retrace number" % where)
+    cp = {"at": parse_num(toks[0]), "compare": False, "tolerance": None, "dark": False, "label": ""}
+    label = []
+    i = 1
+    while i < len(toks):
+        t = toks[i].lower()
+        if t == "compare":
+            cp["compare"] = True
+            if i + 1 < len(toks):
+                try:
+                    cp["tolerance"] = float(toks[i + 1])
+                    i += 1
+                except ValueError:
+                    pass
+        elif t == "dark":
+            cp["dark"] = True
+        else:
+            label.append(toks[i])
+        i += 1
+    cp["label"] = " ".join(label)
+    return cp
+
+
+def input_events(sc):
+    """the scenario's input: its input files (`input = a.txt, b.txt`), then its [input] lines"""
+    events = []
+    for name in [x.strip() for x in (sc["input"] or "").split(",") if x.strip()]:
+        for base in (os.path.dirname(sc["path"]), INPUTS, ROOT):
+            if os.path.exists(os.path.join(base, name)):
+                p = os.path.join(base, name)
+                break
+        else:
+            raise ScenarioError("%s: input file %s not found (looked next to the scenario and in %s)" % (
+                os.path.basename(sc["path"]), name, os.path.relpath(INPUTS, ROOT)))
+        with open(p, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        if is_raw_input(lines):
+            events += raw_lines_to_events(lines, name)
+        else:
+            events += read_input(lines, name)
+    if sc["input_lines"]:
+        for line, where in sc["input_lines"]:
+            events += read_input([line], where)
+    return events
+
+
+def find_scenarios(names):
+    files = sorted(glob.glob(os.path.join(SCENARIOS, "*.txt")))
+    if not names:
+        return files
+    picked = []
+    for n in names:
+        n = n[:-4] if n.endswith(".txt") else n
+        exact = [f for f in files if os.path.basename(f)[:-4] == n]
+        start = [f for f in files if os.path.basename(f).startswith(n)]
+        hits = exact or start
+        if len(hits) != 1:
+            raise ScenarioError("no single scenario called %s (%s)" % (
+                n, "several: " + ", ".join(os.path.basename(h)[:-4] for h in hits) if hits else "none"))
+        if hits[0] not in picked:
+            picked.append(hits[0])
+    return picked
+
+
+# ---- paths --------------------------------------------------------------------------------------------
+
+def wslpath(flag, p):
+    r = subprocess.run(["wslpath", flag, p], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        raise SystemExit("runner: wslpath %s %s failed: %s" % (flag, p, r.stderr.strip()))
+    return r.stdout.strip()
+
+
+def windows_home():
+    r = subprocess.run(["cmd.exe", "/c", "echo %USERPROFILE%"], capture_output=True, text=True, cwd="/mnt/c")
+    home = r.stdout.strip().splitlines()[-1].strip() if r.stdout.strip() else ""
+    if not home or "%" in home:
+        raise SystemExit("runner: can't find your Windows home folder: give --out")
+    return wslpath("-u", home)
+
+
+# ---- building -----------------------------------------------------------------------------------------
+
+def step(log, what, cmd, timeout, cwd=ROOT):
+    print("build: %s" % what, flush=True)
+    log.write("\n==== %s: %s\n" % (what, " ".join(cmd)))
+    log.flush()
+    try:
+        r = subprocess.run(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False
+    return r.returncode == 0
+
+
+def same_tree(a, b):
+    r = subprocess.run(["diff", "-rq", a, b], capture_output=True, text=True)
+    return r.returncode == 0
+
+
+def headers_newer_than(exe):
+    """a header of the game, the modules or the port changed after the exe was linked (or there is no exe)"""
+    if not os.path.exists(exe):
+        return None
+    t = os.path.getmtime(exe)
+    for top in ("include", "src", "port", "lib"):
+        for d, _, files in os.walk(os.path.join(ROOT, top)):
+            for f in files:
+                if f.endswith(".h") and os.path.getmtime(os.path.join(d, f)) > t:
+                    return os.path.relpath(os.path.join(d, f), ROOT)
+    return None
+
+
+def build(args, out, need_window):
+    """make (the matching build), stage2.py (the exe) into build/port/runner, and the window's DLLs"""
+    os.makedirs(out, exist_ok=True)
+    logpath = os.path.join(out, "build.txt")
+    with open(logpath, "w") as log:
+        if not step(log, "make (the matching build and its ROM check)", ["make"], 3600):
+            return "`make` failed (see %s)" % logpath
+        # stage2.py's cache compares each object with its own .c only: after a header change, build afresh
+        cmd = [sys.executable, "port/tools/stage2.py", "--out", os.path.relpath(BUILD, ROOT), "--rom", args.rom]
+        newer = headers_newer_than(EXE)
+        if newer:
+            print("build: %s changed since the last build: everything is compiled again" % newer)
+            cmd.append("--clean")
+        if not step(log, "the stage-2 exe (port/tools/stage2.py)", cmd, 3600):
+            return "port/tools/stage2.py failed (see %s)" % logpath
+        if not need_window:
+            return None
+        live = args.live_dir
+        mirror_ok = all(same_tree(os.path.join(ROOT, "port", d), os.path.join(live, "src", "port", d))
+                        for d in ("live", "cmake", "rt64"))
+        have = all(os.path.exists(os.path.join(live, "b", d)) for d in LIVE_DLLS)
+        if args.dll == "build" or (args.dll == "auto" and not (mirror_ok and have)):
+            if not step(log, "the window's DLL (port/tools/live_build.sh %s)" % live,
+                        ["bash", "port/tools/live_build.sh", live, BUILD], 7200):
+                return "port/tools/live_build.sh failed (see %s)" % logpath
+        else:
+            if not have:
+                return "no jfg_live.dll in %s/b: build it with port/tools/live_build.sh" % live
+            if not mirror_ok:
+                print("build: (the DLL in %s was built from other port/live sources; used as it is)" % live)
+            for d in LIVE_DLLS:
+                shutil.copy2(os.path.join(live, "b", d), os.path.join(BUILD, d))
+    return None
+
+
+# ---- PNG ------------------------------------------------------------------------------------------------
+
+def png_read(path):
+    """(width, height, RGB bytes) of an 8-bit RGB or RGBA PNG"""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat, w = 8, [], None
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            if depth != 8 or ctype not in (2, 6) or body[12] != 0:
+                raise ValueError("only 8-bit RGB/RGBA PNGs")
+        elif kind == b"IDAT":
+            idat.append(body)
+        elif kind == b"IEND":
+            break
+        pos += 12 + n
+    bpp = 3 if ctype == 2 else 4
+    raw = zlib.decompress(b"".join(idat))
+    stride = w * bpp
+    rows, prev = [], bytearray(stride)
+    for y in range(h):
+        ft = raw[y * (stride + 1)]
+        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        if ft == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 255
+        elif ft == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 255
+        elif ft == 3:
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 255
+        elif ft == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pr = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 255
+        rows.append(bytes(line))
+        prev = line
+    rgb = b"".join(rows)
+    if bpp == 4:
+        rgb = bytes(b for i, b in enumerate(rgb) if i % 4 != 3)
+    return w, h, rgb
+
+
+def png_write(path, w, h, rgb):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+    stride = w * 3
+    raw = b"".join(b"\x00" + rgb[y * stride:(y + 1) * stride] for y in range(h))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) +
+                chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+
+def thumbnail(src, dst, width=240):
+    w, h, rgb = png_read(src)
+    k = max(1, w // width)
+    tw, th = w // k, h // k
+    rows = []
+    for y in range(th):
+        row = rgb[(y * k) * w * 3:(y * k + 1) * w * 3]
+        rows.append(b"".join(row[x * k * 3:x * k * 3 + 3] for x in range(tw)))
+    png_write(dst, tw, th, b"".join(rows))
+
+
+def lit_percent(rgb):
+    """the share of pixels that aren't (nearly) black, in percent"""
+    n = len(rgb) // 3
+    if n == 0:
+        return 0.0
+    lit = sum(1 for i in range(0, len(rgb), 3) if max(rgb[i], rgb[i + 1], rgb[i + 2]) > 24)
+    return 100.0 * lit / n
+
+
+def difference(a, b):
+    """mean absolute difference (0-255) per colour value, and the share of values off by more than 40"""
+    if len(a) != len(b) or not a:
+        return None, None
+    diffs = [abs(x - y) for x, y in zip(a, b)]
+    return sum(diffs) / len(diffs), 100.0 * sum(1 for d in diffs if d > 40) / len(diffs)
+
+
+# ---- running --------------------------------------------------------------------------------------------
+
+VI_RE = re.compile(r"\bvi (\d+)|\bretrace (\d+)|(\d+) retraces reached")
+
+
+def exe_args(sc, rom_w, input_w, frames_w):
+    a = [rom_w, "--vis", str(sc["retraces"])]
+    if sc["window"] != "none":
+        a.append("--window")
+        if sc["window"] == "fast":
+            a.append("--no-pace")
+        if sc["checkpoints"]:
+            a += ["--dump-frames", ",".join(str(c["at"]) for c in sc["checkpoints"]), "--dump-dir", frames_w]
+    else:
+        a += ["--gfx", "0"]
+    if sc["audio"] == "off":
+        a.append("--no-audio")
+    if input_w:
+        a += ["--input", input_w]
+    a += sc["extra"].split()
+    return a
+
+
+def run_exe(cmd, logpath, sc):
+    """run, watching the retrace count; returns (exit code or None, why it was stopped, last retrace)"""
+    state = {"vi": 0, "last": time.time(), "lines": 0}
+    lock = threading.Lock()
+    t0 = time.time()
+    with open(logpath, "w", encoding="utf-8", errors="replace") as log:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=BUILD)
+
+        def reader():
+            for raw in proc.stdout:
+                line = raw.decode("utf-8", "replace")
+                log.write(line)
+                m = VI_RE.search(line)
+                with lock:
+                    state["lines"] += 1
+                    if m:
+                        v = int(next(g for g in m.groups() if g))
+                        if v > state["vi"]:
+                            state["vi"] = v
+                            state["last"] = time.time()
+        th = threading.Thread(target=reader, daemon=True)
+        th.start()
+        stopped = None
+        while proc.poll() is None:
+            time.sleep(0.5)
+            now = time.time()
+            with lock:
+                vi, last = state["vi"], state["last"]
+            if now - t0 > sc["time_limit"]:
+                stopped = "time limit: still running after %d s (time_limit)" % sc["time_limit"]
+            elif vi == 0 and now - t0 > sc["hang"] + 90:
+                stopped = "hang: no retrace at all in the first %d s" % (sc["hang"] + 90)
+            elif vi > 0 and now - last > sc["hang"]:
+                stopped = "hang: no new retrace for %d s (after retrace %d)" % (sc["hang"], vi)
+            if stopped:
+                proc.kill()
+                break
+        rc = proc.wait()
+        th.join(10)
+        if stopped:
+            log.write("\n[runner] stopped the run: %s\n" % stopped)
+            rc = None
+    return rc, stopped, state["vi"]
+
+
+def name_addresses(text):
+    """the exe's addresses in the text (the fault's, then the stack's, in order), named with addr2line"""
+    addrs = []
+    for x in re.findall(r"0x(4[0-9A-Fa-f]{7})\b", text):
+        if int(x, 16) not in addrs:
+            addrs.append(int(x, 16))
+    addrs = addrs[:24]
+    out = []
+    for a in addrs:
+        try:
+            q = subprocess.run([ADDR2LINE, "-f", "-e", EXE, "0x%x" % (a - 1)], capture_output=True, text=True,
+                               timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return out
+        p = q.stdout.split("\n")
+        if p and p[0] and p[0] != "??":
+            src = os.path.relpath(p[1], ROOT) if len(p) > 1 and p[1].startswith("/") else (p[1] if len(p) > 1 else "")
+            out.append("0x%08X  %s  %s" % (a, p[0], src))
+    return out
+
+
+def check_picture(sc, cp, frames, refs, img_dir):
+    """one checkpoint's picture: saved, not black, like the reference"""
+    res = {"at": cp["at"], "label": cp["label"], "status": "pass", "notes": [], "thumb": None, "ref_thumb": None,
+           "full": None, "lit": None, "diff": None, "off": None}
+    if sc["window"] == "none":
+        res["notes"].append("no picture (window = none): only checked that the run got here")
+        return res
+    pic = os.path.join(frames, "jfg_%06d_%s.png" % (cp["at"], sc["picture"]))
+    if not os.path.exists(pic):
+        res["status"] = "fail"
+        res["notes"].append("no picture was saved at this retrace")
+        return res
+    res["full"] = pic
+    other = os.path.join(frames, "jfg_%06d_%s.png" % (cp["at"], "n64" if sc["picture"] == "window" else "window"))
+    res["other"] = other if os.path.exists(other) else None
+    try:
+        w, h, rgb = png_read(pic)
+    except (ValueError, OSError, zlib.error) as e:
+        res["status"] = "fail"
+        res["notes"].append("the picture can't be read (%s)" % e)
+        return res
+    thumb = os.path.join(img_dir, "%s_%06d.png" % (sc["name"], cp["at"]))
+    thumbnail(pic, thumb)
+    res["thumb"] = thumb
+    res["lit"] = lit_percent(rgb)
+    if not cp["dark"] and res["lit"] < sc["min_lit"]:
+        res["status"] = "fail"
+        res["notes"].append("the picture is black (%.2f%% of it lit; at least %.2f%% wanted)" % (res["lit"], sc["min_lit"]))
+    if cp["compare"]:
+        ref = os.path.join(refs, sc["name"], "%06d_%s.png" % (cp["at"], sc["picture"]))
+        tol = cp["tolerance"] if cp["tolerance"] is not None else sc["tolerance"]
+        if not os.path.exists(ref):
+            res["notes"].append("not compared: no reference yet (bless a good run to make one)")
+            if res["status"] == "pass":
+                res["status"] = "warn"
+        else:
+            rw, rh, rrgb = png_read(ref)
+            rthumb = os.path.join(img_dir, "%s_%06d_ref.png" % (sc["name"], cp["at"]))
+            thumbnail(ref, rthumb)
+            res["ref_thumb"] = rthumb
+            if (rw, rh) != (w, h):
+                res["status"] = "fail"
+                res["notes"].append("a different size from the reference (%dx%d, the reference %dx%d)" % (w, h, rw, rh))
+            else:
+                d, off = difference(rgb, rrgb)
+                res["diff"], res["off"] = d, off
+                if d > tol:
+                    res["status"] = "fail"
+                    res["notes"].append("differs from the reference: %.2f (tolerance %.2f; %.2f%% of values off by more "
+                                        "than 40)" % (d, tol, off))
+                else:
+                    res["notes"].append("like the reference: %.2f (tolerance %.2f)" % (d, tol))
+    return res
+
+
+def run_scenario(sc, args, out, img_dir):
+    run_dir = os.path.join(out, "runs", sc["name"])
+    frames = os.path.join(run_dir, "frames")
+    os.makedirs(frames, exist_ok=True)
+    for old in glob.glob(os.path.join(frames, "jfg_*.png")):
+        os.remove(old)
+    input_w = None
+    if sc["events"]:
+        inp = os.path.join(run_dir, "input.txt")
+        with open(inp, "w") as f:
+            f.write("# made by port/runner/runner.py from %s\n" % os.path.basename(sc["path"]))
+            f.write("\n".join(events_to_raw(sc["events"])) + "\n")
+        input_w = wslpath("-w", inp)
+    cmd = [EXE] + exe_args(sc, wslpath("-w", os.path.realpath(args.rom)), input_w, wslpath("-w", frames))
+    logpath = os.path.join(run_dir, "log.txt")
+    print("run: %s (%d retraces, window %s)" % (sc["name"], sc["retraces"], sc["window"]), flush=True)
+    t0 = time.time()
+    rc, stopped, vi = run_exe(cmd, logpath, sc)
+    secs = time.time() - t0
+    with open(logpath, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    lines = text.splitlines()
+    fails = []
+    if stopped:
+        fails.append(stopped)
+    elif rc != 0:
+        fails.append("exit %s: %s" % (rc, EXIT_MEANING.get(rc, "unexpected exit code")))
+    first = next((ln for ln in lines if ln.startswith(("FAULT", "STUB", "WATCHDOG", "FATAL"))), None)
+    if first and not stopped:
+        fails.append(first.strip())
+    if rc == 0 and not stopped:
+        if "the window was closed" in text:
+            fails.append("the window was closed before the end")
+        elif vi < sc["retraces"]:
+            fails.append("ended at retrace %d of %d" % (vi, sc["retraces"]))
+    cps = []
+    for cp in sc["checkpoints"]:
+        if cp["at"] > vi:
+            cps.append({"at": cp["at"], "label": cp["label"], "status": "fail", "notes": ["not reached"],
+                        "thumb": None, "ref_thumb": None, "full": None, "lit": None, "diff": None, "off": None})
+        else:
+            cps.append(check_picture(sc, cp, frames, os.path.join(out, "refs"), img_dir))
+    bad = [c for c in cps if c["status"] == "fail"]
+    if bad:
+        fails.append("%d of %d checkpoints failed" % (len(bad), len(cps)))
+    tail = lines[-40:] if fails else []
+    where = name_addresses("\n".join(tail)) if fails and os.path.exists(EXE) else []
+    status = "fail" if fails else ("warn" if any(c["status"] == "warn" for c in cps) else "pass")
+    result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "seconds": secs,
+              "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": sc["window"], "checkpoints": cps,
+              "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames}
+    with open(os.path.join(run_dir, "result.json"), "w") as f:
+        json.dump(result, f, indent=1)
+    print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails)) if fails else ""),
+          flush=True)
+    return result
+
+
+# ---- blessing ---------------------------------------------------------------------------------------------
+
+def bless(out, results):
+    """the checkpoint pictures of these results become the references"""
+    n = 0
+    for r in results:
+        dst = os.path.join(out, "refs", r["name"])
+        os.makedirs(dst, exist_ok=True)
+        for c in r["checkpoints"]:
+            if c.get("full") and os.path.exists(c["full"]):
+                shutil.copy2(c["full"], os.path.join(dst, "%06d_%s.png" % (c["at"], r["picture"])))
+                n += 1
+        if r["status"] == "fail":
+            print("bless: note: %s failed (%s); its pictures were kept all the same" % (r["name"], "; ".join(r["fails"])))
+    print("bless: %d pictures are now the references (%s)" % (n, os.path.join(out, "refs")))
+
+
+def last_results(out, names):
+    res = []
+    for f in sorted(glob.glob(os.path.join(out, "runs", "*", "result.json"))):
+        with open(f) as fh:
+            r = json.load(fh)
+        if not names or any(r["name"] == n or r["name"].startswith(n) for n in names):
+            res.append(r)
+    return res
+
+
+# ---- the report -------------------------------------------------------------------------------------------
+
+CSS = """
+:root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc; --pass:#1f7a4d; --pass-bg:#e3f3ea;
+  --fail:#b3261e; --fail-bg:#fbe7e5; --warn:#8a5a00; --warn-bg:#fdf1d8; --code:#f0f0ec; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#1f1f1d; --ink:#ececE8; --muted:#a0a09a; --line:#33332f;
+  --pass:#6fd39f; --pass-bg:#173326; --fail:#ff8a80; --fail-bg:#3a1a17; --warn:#f3c56b; --warn-bg:#3a2d12; --code:#272724; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.summary { display:flex; flex-wrap:wrap; gap:8px; margin: 0 0 24px; }
+.pill { padding: 4px 12px; border-radius: 999px; font-weight:600; font-size: 14px; }
+.pass { color: var(--pass); background: var(--pass-bg); } .fail { color: var(--fail); background: var(--fail-bg); }
+.warn { color: var(--warn); background: var(--warn-bg); }
+table.list { width:100%; border-collapse: collapse; margin: 0 0 28px; background: var(--card); border:1px solid var(--line);
+  border-radius: 8px; overflow:hidden; }
+table.list td, table.list th { text-align:left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+section.sc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 0 0 20px; }
+section.sc h2 { font-size: 18px; margin: 0 0 4px; display:flex; gap: 10px; align-items:center; flex-wrap: wrap; }
+.meta { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+ul.why { margin: 0 0 12px; padding-left: 20px; color: var(--fail); }
+.cps { display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.cp { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.cp img { width: 100%; height: auto; display:block; background:#000; border-radius: 4px; image-rendering: auto; }
+.cp .pair { display:grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.cp .cap { font-size: 13px; margin-top: 6px; }
+.cp .cap b { font-variant-numeric: tabular-nums; }
+.cp .note { color: var(--muted); font-size: 12px; }
+.empty { aspect-ratio: 4/3; display:flex; align-items:center; justify-content:center; background: var(--code); color: var(--muted);
+  border-radius: 4px; font-size: 13px; }
+details { margin-top: 12px; }
+pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; line-height: 1.4; }
+a { color: inherit; }
+"""
+
+
+def rel(path, base):
+    return os.path.relpath(path, base).replace(os.sep, "/")
+
+
+def write_report(out, results, info):
+    rep = os.path.join(out, "report")
+    os.makedirs(rep, exist_ok=True)
+    e = html.escape
+    counts = {k: sum(1 for r in results if r["status"] == k) for k in ("pass", "warn", "fail")}
+    h = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
+         '<meta name="viewport" content="width=device-width, initial-scale=1">',
+         "<title>Port test report</title><style>%s</style></head><body><main>" % CSS,
+         "<h1>Port test report</h1>",
+         '<p class="sub">%s &middot; %s &middot; %s</p>' % (e(info["when"]), e(info["commit"]), e(info["total"])),
+         '<div class="summary">']
+    for k, word in (("pass", "passed"), ("warn", "passed with notes"), ("fail", "failed")):
+        if counts[k]:
+            h.append('<span class="pill %s">%d %s</span>' % (k, counts[k], word))
+    h.append("</div>")
+    if info.get("build_error"):
+        h.append('<section class="sc"><h2><span class="pill fail">build failed</span></h2><p>%s</p></section>' %
+                 e(info["build_error"]))
+    h.append('<table class="list"><tr><th>Scenario</th><th>Result</th><th>Reached</th><th>Time</th><th>Why</th></tr>')
+    for r in results:
+        h.append('<tr><td><a href="#%s">%s</a></td><td><span class="pill %s">%s</span></td>'
+                 '<td class="num">%d / %d</td><td class="num">%s</td><td>%s</td></tr>' % (
+                     e(r["name"]), e(r["title"]), r["status"], r["status"].upper(), r["reached"], r["retraces"],
+                     fmt_secs(r["seconds"]), e("; ".join(r["fails"][:2]))))
+    h.append("</table>")
+    for r in results:
+        h.append('<section class="sc" id="%s"><h2>%s <span class="pill %s">%s</span></h2>' % (
+            e(r["name"]), e(r["title"]), r["status"], r["status"].upper()))
+        h.append('<p class="meta">%s.txt &middot; retrace %d of %d &middot; %s &middot; window: %s &middot; '
+                 'pictures checked: %s &middot; <a href="%s">full log</a></p>' % (
+                     e(r["name"]), r["reached"], r["retraces"], fmt_secs(r["seconds"]), e(r["window"]),
+                     "the window's" if r["picture"] == "window" else "the game's own (n64)", e(rel(r["log"], rep))))
+        if r["fails"]:
+            h.append('<ul class="why">%s</ul>' % "".join("<li>%s</li>" % e(f) for f in r["fails"]))
+        if r["checkpoints"]:
+            h.append('<div class="cps">')
+            for c in r["checkpoints"]:
+                h.append('<div class="cp">')
+                if c["thumb"] and c["ref_thumb"]:
+                    h.append('<div class="pair"><a href="%s"><img src="%s" alt="retrace %d"></a><img src="%s" '
+                             'alt="reference"></div>' % (e(rel(c["full"], rep)), e(rel(c["thumb"], rep)), c["at"],
+                                                         e(rel(c["ref_thumb"], rep))))
+                elif c["thumb"]:
+                    h.append('<a href="%s"><img src="%s" alt="retrace %d"></a>' % (
+                        e(rel(c["full"], rep)), e(rel(c["thumb"], rep)), c["at"]))
+                else:
+                    h.append('<div class="empty">no picture</div>')
+                cap = "retrace <b>%d</b>" % c["at"]
+                if c["label"]:
+                    cap += " &middot; %s" % e(c["label"])
+                h.append('<div class="cap"><span class="pill %s">%s</span> %s</div>' % (
+                    c["status"], c["status"].upper(), cap))
+                notes = list(c["notes"])
+                if c["lit"] is not None:
+                    notes.insert(0, "%.1f%% lit" % c["lit"])
+                if c["thumb"] and c["ref_thumb"]:
+                    notes.append("left: this run, right: the reference")
+                for n in notes:
+                    h.append('<div class="note">%s</div>' % e(n))
+                if c.get("other"):
+                    h.append('<div class="note"><a href="%s">%s</a></div>' % (
+                        e(rel(c["other"], rep)), "the window's picture" if r["picture"] == "n64" else "the game's own picture"))
+                h.append("</div>")
+            h.append("</div>")
+        if r["tail"]:
+            h.append("<details open><summary>The end of the log</summary><pre>%s</pre></details>" % e("\n".join(r["tail"])))
+        if r["where"]:
+            h.append("<details open><summary>Where (addresses in the log, named)</summary><pre>%s</pre></details>" %
+                     e("\n".join(r["where"])))
+        h.append("</section>")
+    h.append('<p class="sub">Made by port/runner/runner.py. The pictures come from your ROM: keep them out of the '
+             "repository.</p></main></body></html>")
+    path = os.path.join(rep, "index.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(h))
+    return path
+
+
+def fmt_secs(s):
+    s = int(round(s))
+    return "%d:%02d" % (s // 60, s % 60) if s >= 60 else "%d s" % s
+
+
+def commit_info():
+    r = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=ROOT, capture_output=True, text=True)
+    d = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True,
+                       text=True)
+    c = r.stdout.strip()[:90] or "(no git)"
+    return c + (" (with local changes)" if d.stdout.strip() else "")
+
+
+def open_in_browser(path):
+    try:
+        subprocess.run(["explorer.exe", wslpath("-w", path)], cwd="/mnt/c", capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        print("report: open %s in your browser" % path)
+
+
+# ---- main ---------------------------------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 epilog="See docs/runner.md.")
+    ap.add_argument("names", nargs="*", help="scenario names, or: list | bless [NAMES] | convert FILE")
+    ap.add_argument("--bless", action="store_true", help="after the run, keep its checkpoint pictures as the references")
+    ap.add_argument("--watch", action="store_true", help="show every scenario at real speed (window = watch)")
+    ap.add_argument("--out", help="where runs, references and the report go (default: JFGPortBuild\\runner in your "
+                                  "Windows home folder); a Windows or WSL path")
+    ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.us.z64"), help="your ROM (default baserom.us.z64)")
+    ap.add_argument("--no-build", action="store_true", help="use the exe as it is")
+    ap.add_argument("--dll", choices=("auto", "copy", "build"), default="auto",
+                    help="the window's DLL: build it when its sources changed (auto), only copy it, or always build")
+    ap.add_argument("--live-dir", help="the DLL's build folder (default: JFGPortBuild in your Windows home folder)")
+    ap.add_argument("--no-open", action="store_true", help="don't open the report in the browser")
+    args = ap.parse_args()
+    names = args.names
+
+    try:
+        if names[:1] == ["list"]:
+            for f in find_scenarios([]):
+                sc = read_scenario(f)
+                print("%-28s %6d retraces  window %-5s  %d checkpoints  %s" % (
+                    sc["name"], sc["retraces"], sc["window"], len(sc["checkpoints"]), sc["title"]))
+            return 0
+        if names[:1] == ["convert"]:
+            if len(names) != 2:
+                raise ScenarioError("convert takes one file")
+            with open(names[1], encoding="utf-8") as f:
+                print("\n".join(convert_raw(f.read().splitlines())))
+            return 0
+    except ScenarioError as err:
+        print("runner: %s" % err)
+        return 2
+
+    home = None
+    if args.out:
+        out = wslpath("-u", args.out) if re.match(r"^[A-Za-z]:\\|^\\\\", args.out) else args.out
+    else:
+        home = windows_home()
+        out = os.path.join(home, "JFGPortBuild", "runner")
+    if args.live_dir:
+        args.live_dir = wslpath("-u", args.live_dir) if re.match(r"^[A-Za-z]:\\", args.live_dir) else args.live_dir
+    else:
+        args.live_dir = os.path.join(home or windows_home(), "JFGPortBuild")
+    if not out.startswith("/mnt/"):
+        print("runner: --out must be on a Windows drive (/mnt/c/...), so the exe can write its pictures there")
+        return 2
+    os.makedirs(out, exist_ok=True)
+
+    if names[:1] == ["bless"]:
+        res = last_results(out, names[1:])
+        if not res:
+            print("bless: no earlier run found in %s" % os.path.join(out, "runs"))
+            return 1
+        bless(out, res)
+        return 0
+
+    try:
+        files = find_scenarios(names)
+        scs = [read_scenario(f) for f in files]
+    except ScenarioError as err:
+        print("runner: %s" % err)
+        return 2
+    if not scs:
+        print("runner: no scenarios in %s" % SCENARIOS)
+        return 2
+    if args.watch:
+        for sc in scs:
+            sc["window"] = "watch"
+            sc["time_limit"] = max(sc["time_limit"], sc["retraces"] // 60 + 180)
+    if not os.path.exists(args.rom):
+        print("runner: no ROM at %s (give --rom)" % args.rom)
+        return 2
+
+    t0 = time.time()
+    info = {"when": time.strftime("%Y-%m-%d %H:%M"), "commit": commit_info()}
+    rep = os.path.join(out, "report")
+    img_dir = os.path.join(rep, "img")
+    os.makedirs(img_dir, exist_ok=True)
+    for old in glob.glob(os.path.join(img_dir, "*.png")):
+        os.remove(old)
+    results = []
+    err = None if args.no_build else build(args, out, any(sc["window"] != "none" for sc in scs))
+    if err:
+        print("build: FAILED: %s" % err)
+        info["build_error"] = err
+    elif not os.path.exists(EXE):
+        info["build_error"] = "no exe at %s" % EXE
+    else:
+        for sc in scs:
+            results.append(run_scenario(sc, args, out, img_dir))
+    info["total"] = "%d scenarios in %s" % (len(results), fmt_secs(time.time() - t0))
+    path = write_report(out, results, info)
+    print("report: %s" % wslpath("-w", path))
+    if args.bless and results:
+        bless(out, results)
+    if not args.no_open:
+        open_in_browser(path)
+    ok = not info.get("build_error") and all(r["status"] != "fail" for r in results)
+    print("runner: %s" % ("all passed" if ok else "FAILED"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
