@@ -1080,6 +1080,15 @@ void func_m143_02450(M143Group *group) {
 extern u8 *D_80102D60[4]; /* the effect slots' two buffers */
 extern u8 *D_80102D78[4];
 
+/* An IA16 texel (intensity high, alpha low) as stored in the texture.
+   Port: the texture's texels stay in N64 (big-endian) order on the host (the RDP's bytes, as the texture asset
+   keeps them), but a halfword computed on the host is little-endian. So a host build (PORT_HOST) stores the
+   texel's bytes swapped, as m135's M135_TEXEL does; under IDO it is the original spelling (the ROM is unchanged). */
+#ifdef PORT_HOST
+#define M143_TEXEL(v) ((u16) ((((v) >> 8) & 0xFF) | (((v) & 0xFF) << 8)))
+#else
+#define M143_TEXEL(v) (v)
+#endif
 
 /*
  * An effect slot's handler (effect_slot_start in 69050.c calls it with the slot, the texture and an init flag):
@@ -1178,7 +1187,7 @@ void func_m143_02520(s32 slot, u8 *tex, s32 init) {
                 if (c >= 256) {
                     c = 255;
                 }
-                *out++ = c | (v << 8);
+                *out++ = M143_TEXEL(c | (v << 8));
                 cur++;
             }
         } else {
@@ -1198,7 +1207,7 @@ void func_m143_02520(s32 slot, u8 *tex, s32 init) {
                 if (c >= 256) {
                     c = 255;
                 }
-                *out = c | (v << 8);
+                *out = M143_TEXEL(c | (v << 8));
                 cur++;
             }
             out = row + w;

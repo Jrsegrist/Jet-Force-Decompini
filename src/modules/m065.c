@@ -27,6 +27,16 @@ extern u8 *D_80102D78[]; /* the other heat buffers */
  * build keeps the data in asm too.
  */
 #ifdef NON_MATCHING
+/* A pixel (red high, green low) as stored in the texture.
+   Port: the texture's pixels stay in N64 (big-endian) order on the host (the RDP's bytes, as the texture asset
+   keeps them), but a halfword computed on the host is little-endian. So a host build (PORT_HOST) stores the
+   pixel's bytes swapped, as m135's M135_TEXEL does; under IDO it is the original spelling. */
+#ifdef PORT_HOST
+#define M065_TEXEL(v) ((u16) ((((v) >> 8) & 0xFF) | (((v) & 0xFF) << 8)))
+#else
+#define M065_TEXEL(v) (v)
+#endif
+
 static u8 sOtherBuffer = 0;
 static s32 sSeeded = 0;
 
@@ -157,7 +167,7 @@ void func_m065_00000(s32 index, M065Texture *tex, s32 arg2) {
                 if (g >= 256) {
                     g = 255;
                 }
-                *pix++ = (r << 8) | g;
+                *pix++ = M065_TEXEL((r << 8) | g);
             }
         } else {
             for (j = 0; j < width; j++) {
@@ -178,7 +188,7 @@ void func_m065_00000(s32 index, M065Texture *tex, s32 arg2) {
                 if (g >= 256) {
                     g = 255;
                 }
-                row[off + j] = (r << 8) | g;
+                row[off + j] = M065_TEXEL((r << 8) | g);
             }
             pix = row + width;
         }
