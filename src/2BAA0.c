@@ -1775,9 +1775,10 @@ void sound_volume_set_relative(u16 soundID, struct ALSoundState *soundHandle, u8
  *   three command words, func_800319C0, and the four flight sounds.
  * corona and cam are only set in the flown branch and only read in the later flown branch, as in the ROM.
  * The three float-to-u8 conversions (the corona's brightness and two volumes) stay in 0..255 in play.
- * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). 1629 words against 1626,
- * the ROM's frame 0x120 (`box` holds the ROM's register-only word at 0x90; `i--` as a value cost a compiler
- * temporary word, so the countdown tests `i == 0` first). Registers left.
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). The ROM's length (1626
+ * words) and frame 0x120 (`box` holds the ROM's register-only word at 0x90; `dir` is block-scoped, as the ROM
+ * spills &state->dir below the declared words; the countdown's old-value copy is written out in `last`, since
+ * `i--` as a value costs a compiler temporary word; the stick values share `i`). Registers left.
  */
 void func_8002F728(u8 *obj, s32 updateRate) {
     PointHit hit;
@@ -1807,7 +1808,7 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     s32 iz;
     s32 segment;
     s32 roll;
-    s32 stick;
+    s32 last;
     s32 i;
     s32 old;
     s16 yaw;
@@ -1867,43 +1868,43 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     } else {
         *(s16 *) (obj + 6) |= 0x400;
         t = 1.0f - func_80049BEC(0.9f, updateRate);
-        stick = D_800F6DB4;
-        if (stick > 12) {
-            if (stick > 65) {
-                stick = 65;
+        i = D_800F6DB4;
+        if (i > 12) {
+            if (i > 65) {
+                i = 65;
             }
-            stick = 12 - stick;
-            stick <<= 3;
-        } else if (stick < -12) {
-            if (stick < -65) {
-                stick = -65;
+            i = 12 - i;
+            i <<= 3;
+        } else if (i < -12) {
+            if (i < -65) {
+                i = -65;
             }
-            stick += 12;
-            stick = -(stick << 3);
+            i += 12;
+            i = -(i << 3);
         } else {
-            stick = 0;
+            i = 0;
         }
-        state->unk66 += (s32) ((stick - state->unk66) * t);
-        if (stick == 0 && state->unk66 > -18 && state->unk66 < 18) {
+        state->unk66 += (s32) ((i - state->unk66) * t);
+        if (i == 0 && state->unk66 > -18 && state->unk66 < 18) {
             state->unk66 = 0;
         }
         state->rot[0] += state->unk66 * updateRate;
-        stick = D_800F6DB8;
-        if (stick > 12) {
-            if (stick > 65) {
-                stick = 65;
+        i = D_800F6DB8;
+        if (i > 12) {
+            if (i > 65) {
+                i = 65;
             }
-            stick = (stick - 12) * 6;
-        } else if (stick < -12) {
-            if (stick < -65) {
-                stick = -65;
+            i = (i - 12) * 6;
+        } else if (i < -12) {
+            if (i < -65) {
+                i = -65;
             }
-            stick = (stick + 12) * 6;
+            i = (i + 12) * 6;
         } else {
-            stick = 0;
+            i = 0;
         }
-        state->unk68 += (s32) ((stick - state->unk68) * t);
-        if (stick == 0 && state->unk68 > -18 && state->unk68 < 18) {
+        state->unk68 += (s32) ((i - state->unk68) * t);
+        if (i == 0 && state->unk68 > -18 && state->unk68 < 18) {
             state->unk68 = 0;
         }
         state->rot[1] += state->unk68 * updateRate;
@@ -1924,18 +1925,19 @@ void func_8002F728(u8 *obj, s32 updateRate) {
         corona = racer->unk554;
         cam = cam_get_active_camera();
         cam_shake_off();
+        /* the clamps are written with an int 1: IDO then keeps the 1.0f in one register for both, as the ROM */
         if (gPlayerButtonsHeld & 0x8000) {
             state->unk38 += updateRate * 0.02f;
-            if (state->unk38 > 1.0f) {
-                state->unk38 = 1.0f;
+            if (state->unk38 > 1) {
+                state->unk38 = 1;
             }
         } else {
             state->unk38 = 0.0f;
         }
         if (gPlayerButtonsHeld & 0x4000) {
             state->unk3C += updateRate * 0.02f;
-            if (state->unk3C > 1.0f) {
-                state->unk3C = 1.0f;
+            if (state->unk3C > 1) {
+                state->unk3C = 1;
             }
         } else {
             state->unk3C = 0.0f;
@@ -1946,6 +1948,8 @@ void func_8002F728(u8 *obj, s32 updateRate) {
         vec[2] = accel;
         func_8004944C(state->rot, vec);
         if (accel != 0.0f) {
+            f32 *dir = state->dir;
+
             state->dir[0] *= state->speed;
             state->dir[1] *= state->speed;
             state->dir[2] *= state->speed;
@@ -1953,14 +1957,14 @@ void func_8002F728(u8 *obj, s32 updateRate) {
             p[1] = state->dir[1] + vec[1];
             p[2] = state->dir[2] + vec[2];
             t = 1.0f - func_80049BEC(0.8f, updateRate);
-            state->dir[0] += (p[0] - state->dir[0]) * t;
-            state->dir[1] += (p[1] - state->dir[1]) * t;
-            state->dir[2] += (p[2] - state->dir[2]) * t;
-            state->speed = sqrtf(state->dir[0] * state->dir[0] + state->dir[1] * state->dir[1] + state->dir[2] * state->dir[2]);
+            dir[0] += (p[0] - dir[0]) * t;
+            dir[1] += (p[1] - dir[1]) * t;
+            dir[2] += (p[2] - dir[2]) * t;
+            state->speed = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
             if (state->speed > 0.0f) {
-                state->dir[0] /= state->speed;
-                state->dir[1] /= state->speed;
-                state->dir[2] /= state->speed;
+                dir[0] /= state->speed;
+                dir[1] /= state->speed;
+                dir[2] /= state->speed;
                 if (state->speed > 8.0f) {
                     state->speed = 8.0f;
                 }
@@ -1998,11 +2002,7 @@ void func_8002F728(u8 *obj, s32 updateRate) {
         if (racer->unk10D == 1) {
             old = state->unk1C;
             i = updateRate;
-            while (state->unk1C > 0) {
-                if (i == 0) {
-                    break;
-                }
-                i--;
+            while (state->unk1C > 0 && (last = i, i--, last)) {
                 D_800A3204++;
                 state->unk1E--;
                 if (state->unk1E <= 0) {
@@ -2118,8 +2118,10 @@ void func_8002F728(u8 *obj, s32 updateRate) {
     if (state->unk90 > 0xFF) {
         state->unk90 = 0xFF;
     }
-    *(f32 *) (obj + 0xC) = func_80049C34(state->unk18 << 1) * state->unk6C + state->pos[0];
-    *(f32 *) (obj + 0x10) = func_80049C34(state->unk18) * state->unk70 + state->pos[1];
+    sine = func_80049C34(state->unk18 << 1);
+    *(f32 *) (obj + 0xC) = sine * state->unk6C + state->pos[0];
+    sine = func_80049C34(state->unk18);
+    *(f32 *) (obj + 0x10) = sine * state->unk70 + state->pos[1];
     *(f32 *) (obj + 0x14) = state->pos[2];
     if (state->flags.unk7 || (racer->unk10D & 1)) {
         func_80031090(obj, (struct PlayerAim *) state, racer->unk10D, updateRate);
