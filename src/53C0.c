@@ -132,7 +132,7 @@ typedef struct ObjectHeader {
     /* 0xC0 */ f32 collRadius2;
     /* 0xC4 */ f32 collArg9;
     /* 0xC8 */ f32 collArg10;
-    /* 0xCC */ u8 padCC[0xD0 - 0xCC];
+    /* 0xCC */ f32 farDistance; // JFG: > 0: past this distance the next attachment is drawn (func_8000CC64)
     /* 0xD0 */ s32 unkD0; // 0: none
     /* 0xD4 */ void *unkD4;
     /* 0xD8 */ s16 unkD8; // -1: none
@@ -189,7 +189,7 @@ typedef struct Object {
     /* 0x3C */ s32 levelEntry; // JFG: the level object entry it was spawned from
 
     /* 0x40 */ struct ObjectHeader *header;
-    /* 0x44 */ u8 pad44[0x48 - 0x44];
+    /* 0x44 */ u8 *vertices; // JFG: the vertices of the attachment last drawn (func_8000CC64)
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 unk4A;
     /* 0x4C */ struct ObjectPoints *unk4C;
@@ -211,9 +211,11 @@ typedef struct Object {
     /* 0x8C */ s32 setupEntrance; // JFG: a setup point's entrance
     /* 0x90 */ u8 numSpriteSlots;
     /* 0x91 */ u8 unk91; // JFG: the header's unkA7
-    /* 0x92 */ u8 pad92[0x97 - 0x92];
-    /* 0x97 */ u8 unk97[4]; // JFG: set to 0xFF when spawned
-    /* 0x9B */ u8 pad9B[0xA0 - 0x9B];
+    /* 0x92 */ u8 pad92;
+    /* 0x93 */ u8 markMode[4]; // JFG: per camera, the screen marker func_8000CC64 draws round it (0: none)
+    /* 0x97 */ u8 unk97[4]; // JFG: set to 0xFF when spawned; per camera, the marked point (0xFF: the centre)
+    /* 0x9B */ u8 markSize[4]; // JFG: per camera, the marker's half size / 2 (grows to 8)
+    /* 0x9F */ u8 pad9F;
     /* 0xA0 */ u8 freed; // JFG: already on the free list
     /* 0xA1 */ u8 padA1;
     /* 0xA2 */ u8 unkA2; // JFG: nonzero: func_80007C68 calls particles_offset_by_position
@@ -1001,7 +1003,8 @@ typedef struct ObjectPoint {
     /* 0x08 */ s8 unk8;
     /* 0x09 */ u8 unk9;
     /* 0x0A */ s16 unkA;
-    /* 0x0C */ u8 padC[0x24 - 0xC];
+    /* 0x0C */ f32 pos[3]; // JFG: where func_8000CC64 puts its screen marker
+    /* 0x18 */ u8 pad18[0x24 - 0x18];
     /* 0x24 */ f32 unk24;
     /* 0x28 */ f32 unk28;
     /* 0x2C */ s16 unk2C;
@@ -1015,7 +1018,9 @@ typedef struct ObjectPoint {
 typedef struct ObjectPoints {
     /* 0x00 */ u8 pad0[0x9];
     /* 0x09 */ u8 flags9; // JFG: 8 = the object is updated elsewhere
-    /* 0x0A */ u8 padA[0x32 - 0xA];
+    /* 0x0A */ u8 padA[0xC - 0xA];
+    /* 0x0C */ f32 pos[3]; // JFG: the screen marker's centre (func_8000CC64)
+    /* 0x18 */ u8 pad18[0x32 - 0x18];
     /* 0x32 */ s16 count;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
     /* 0x40 */ ObjectPoint *points;
@@ -1690,6 +1695,9 @@ typedef struct ObjectModel53 {
     /* 0x65 */ u8 pad65[0x74 - 0x65];
     /* 0x74 */ Gfx *dl;
     /* 0x78 */ Gfx *dlTransparent;
+    /* 0x7C */ s32 lastPart; // JFG: nonzero: the model is drawn as parts 0 to lastPart (func_8000CC64)
+    /* 0x80 */ u8 pad80[0x84 - 0x80];
+    /* 0x84 */ Gfx **parts;
 } ObjectModel53;
 
 #ifdef NON_MATCHING
@@ -3532,7 +3540,9 @@ INCLUDE_ASM("asm/nonmatchings/53C0", func_8000AA34);
 typedef struct ObjectTwinDraw {
     /* 0x00 */ u8 pad0[4];
     /* 0x04 */ f32 scale;
-    /* 0x08 */ u8 pad8[0x34 - 0x8];
+    /* 0x08 */ u8 pad8[0x28 - 0x8];
+    /* 0x28 */ s32 grey; // JFG: the low byte is the grey level it is drawn with (func_8000CC64)
+    /* 0x2C */ u8 pad2C[0x34 - 0x2C];
     /* 0x34 */ s16 offset;
     /* 0x36 */ u8 pad36[0x42 - 0x36];
     /* 0x42 */ u8 kind;
@@ -3837,7 +3847,7 @@ void rendermode_reset(Gfx **dList);
 
 /* JFG: draw the object's held item (slot as in func_8000BC28) with the matrix, lighting it and
    animating its textures first when it asks. */
-void func_8000BE5C(Object *obj, s32 arg1, s32 arg2, s32 slot, f32 *mtx) {
+void func_8000BE5C(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32 slot, f32 *mtx) {
     Object *held;
     ObjectAttachment *item;
     Gfx *dl;
@@ -4240,7 +4250,312 @@ void obj_flash_fog_set(Object *obj, s32 playerID) {
     }
 }
 
+#ifdef NON_MATCHING
+/* JFG: a player's data (behaviour 1), the fields func_8000CC64 reads */
+typedef struct DrawPlayer53 {
+    /* 0x000 */ s8 player;
+    /* 0x001 */ s8 character;
+    /* 0x002 */ u8 pad2[0x78 - 0x2];
+    /* 0x078 */ f32 heldMtx[16]; // the held item's matrix (func_8000BE5C)
+    /* 0x0B8 */ u8 padB8[0x10E - 0xB8];
+    /* 0x10E */ s16 ownViewTimer; // > 0: drawn only in its own player's view
+} DrawPlayer53;
+
+/* JFG: a behaviour 0x18 object's data, the fields func_8000CC64 reads */
+typedef struct DrawMarkTarget53 {
+    /* 0x00 */ u8 pad0[0x24];
+    /* 0x24 */ struct Object *owner;
+    /* 0x28 */ u8 pad28[0xA6 - 0x28];
+    /* 0xA6 */ s16 unkA6; // <= 0: no marker lines
+} DrawMarkTarget53;
+
+/* JFG: the owner's data: the object ID obj_id_is_special tests */
+typedef struct DrawMarkOwner53 {
+    /* 0x00 */ u8 pad0[0x2C];
+    /* 0x2C */ u16 objectID;
+} DrawMarkOwner53;
+
+/* Display-list addresses are 32-bit words; a host build converts through an integer of pointer size. */
+#ifdef PORT_HOST
+#define DRAW53_ADDR(p) ((u32) (__UINTPTR_TYPE__) (p))
+#else
+#define DRAW53_ADDR(p) ((u32) (p))
+#endif
+
+#ifdef PORT_HOST
+/* MIPS cvt.w.s (as the ROM's float -> int conversions run): 0x7FFFFFFF for NaN and out of range */
+static s32 draw53_f2i(f32 x) {
+    if (x >= -2147483648.0f && x < 2147483648.0f) {
+        return (s32) x;
+    }
+    return 0x7FFFFFFF;
+}
+#define DRAW53_F2I(x) draw53_f2i(x)
+#else
+#define DRAW53_F2I(x) ((s32) (x))
+#endif
+
+s32 cam_get_active_camera_id(void);
+s32 obj_id_is_special(s32 objectID);
+void fb_size(u32 *width, u32 *height);
+void screen_line_add(s16 x1, s16 y1, s16 x2, s16 y2, u8 colour);
+void func_8003D21C(ObjectAttachment *inst, ObjectModel53 *model, Object *obj, f32 scaleY, f32 offsetY);
+void object_do_player_tumble(Object *this);
+void object_undo_player_tumble(Object *obj);
+
+/**
+ * JFG: draw an object's model (the object types whose header unk1E is 0).
+ * - A player (behaviour 1) whose ownViewTimer is set is drawn only in its own player's view.
+ * - The camera's screen marker (obj->markMode): 6 sets the fog from the behaviour data's colour; 2, 3 and 4
+ *   draw a square, a cross-hair with a square, or an octagon round the marked point (screen_line_add),
+ *   red for a type 0x18 object whose owner is special, green otherwise; the marker's fog flashes on odd sizes.
+ * - Past the header's farDistance the next attachment's model and vertices are drawn (unless that is past
+ *   the last attachment).
+ * - The attachment is posed (func_8003D21C, when the model has animations) and lit (func_800221F0); its
+ *   textures are animated. Types 0x99, 0x8A and 0xA6 push their matrix in a module.
+ * - The model is one display list (the transparent one below full opacity) or parts 0 to lastPart, each with
+ *   its fog set (obj_flash_fog_set). Then the held item (types 1 and 0x33) and the fog are restored.
+ * NON_MATCHING: a first body written from the ROM (not measured against it yet).
+ */
+void func_8000CC64(Object *obj) {
+    DrawPlayer53 *racer;
+    ObjectAttachment *inst;
+    ObjectAttachment *inst2;
+    ObjectModel53 *model;
+    ObjectModel53 *model2;
+    Gfx *dl;
+    s32 i;
+    s32 cam;
+    s32 far;
+    s32 texFlag;
+    s32 mode;
+    s32 red;
+    s32 green;
+    s32 flags;
+    s32 grey;
+    f32 screenX;
+    f32 screenY;
+    f32 *pos;
+    s16 sx;
+    s16 sy;
+    s16 size;
+    s16 half;
+    s16 d;
+    u32 width;
+    u32 height;
+    u8 *colour;
+    DrawMarkTarget53 *target;
+    s16 near;
+    s16 farFog;
+    s16 unk;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 unk2;
+
+    cam = cam_get_active_camera_id() & 3;
+    if (obj->behaviorId == BHV_RACER && ((DrawPlayer53 *) obj->racer)->player != cam &&
+        ((DrawPlayer53 *) obj->racer)->ownViewTimer > 0) {
+        return;
+    }
+    inst = obj->attachments[obj->attachmentIndex];
+    if (inst == NULL) {
+        return;
+    }
+    texFlag = FALSE;
+    model = inst->model;
+    mode = obj->markMode[cam];
+    if (mode == 6) {
+        colour = (u8 *) obj->racer;
+        gDPSetFogColor(gObjectCurrDisplayList++, colour[0], colour[1], colour[2], 255);
+        gMoveWd(gObjectCurrDisplayList++, G_MW_FOG, G_MWO_FOG, (0x500 << 16) | 0x500);
+    } else if (mode != 0) {
+        size = obj->markSize[cam] * 2;
+        if (obj->behaviorId == 0x18) {
+            target = (DrawMarkTarget53 *) obj->racer;
+        } else {
+            target = NULL;
+        }
+        if (obj->unk97[cam] != 0xFF && obj->unk97[cam] >= obj->unk4C->count) {
+            obj->unk97[cam] = 0xFF;
+        }
+        if (D_800A0C6C != 0 && obj->markSize[cam] < 8) {
+            obj->markSize[cam]++;
+        }
+        if (obj->markMode[cam] != 5) {
+            red = 0x32;
+            green = 0xFF;
+            if (target != NULL &&
+                obj_id_is_special(((DrawMarkOwner53 *) target->owner->racer)->objectID)) {
+                red = 0xFF;
+                green = 0x32;
+            }
+            if ((obj->markSize[cam] & 1) && obj->behaviorId != 0x6C && obj->behaviorId != 0x82) {
+                gDPSetFogColor(gObjectCurrDisplayList++, red, green, 0x32, 255);
+                gMoveWd(gObjectCurrDisplayList++, G_MW_FOG, G_MWO_FOG, (0x500 << 16) | 0x500);
+            }
+            if (obj->markMode[cam] != 1 && (target == NULL || target->unkA6 > 0)) {
+                if (obj->unk97[cam] == 0xFF) {
+                    pos = obj->unk4C->pos;
+                } else {
+                    pos = obj->unk4C->points[obj->unk97[cam]].pos;
+                }
+                if (func_80041E58(pos[0], pos[1], pos[2], &screenX, &screenY, 1)) {
+                    flags = 0;
+                    if (red == 0xFF) {
+                        flags = 0x10;
+                    }
+                    fb_size(&width, &height);
+                    sx = DRAW53_F2I(screenX);
+                    sy = DRAW53_F2I(screenY);
+                    switch (obj->markMode[cam]) {
+                        case 3: // a cross-hair to the screen's edges, then the square
+                            screen_line_add(0, sy, sx - size, sy, flags);
+                            screen_line_add(sx + size, sy, width - 1, sy, flags);
+                            screen_line_add(sx, 0, sx, sy - size, flags);
+                            screen_line_add(sx, sy + size, sx, height - 1, flags);
+                            /* fallthrough */
+                        case 2:
+                            screen_line_add(sx - size, sy - size, sx + size, sy - size, flags);
+                            screen_line_add(sx - size, sy + size, sx + size, sy + size, flags);
+                            screen_line_add(sx - size, sy - size, sx - size, sy + size, flags);
+                            screen_line_add(sx + size, sy - size, sx + size, sy + size, flags);
+                            break;
+                        case 4: // an octagon, at the size after this frame's growth
+                            half = obj->markSize[cam] * 2;
+                            d = DRAW53_F2I(half * 0.41421357f);
+                            screen_line_add(sx - d, sy - half, sx + d, sy - half, flags);
+                            screen_line_add(sx - d, sy + half, sx + d, sy + half, flags);
+                            screen_line_add(sx - half, sy - d, sx - half, sy + d, flags);
+                            screen_line_add(sx + half, sy - d, sx + half, sy + d, flags);
+                            flags = (flags & 0xFFF0) | 2;
+                            screen_line_add(sx - half, sy + d, sx - d, sy + half, flags);
+                            screen_line_add(sx - half, sy - d, sx - d, sy - half, flags);
+                            screen_line_add(sx + half, sy + d, sx + d, sy + half, flags);
+                            screen_line_add(sx + half, sy - d, sx + d, sy - half, flags);
+                            break;
+                    }
+                }
+            }
+        }
+    }
+
+    far = D_800A0A20;
+    if (far == 0 && obj->header->farDistance > 0.0f) {
+        if (obj->header->farDistance <
+            -get_distance_to_camera(obj->trans.x_position, obj->trans.y_position, obj->trans.z_position)) {
+            far++;
+        }
+    }
+    if (obj->attachmentIndex + far >= obj->header->numAttachments) {
+        far = 0;
+    }
+    inst2 = obj->attachments[obj->attachmentIndex + far];
+    model2 = inst2->model;
+    if (obj->behaviorId == BHV_RACER) {
+        racer = (DrawPlayer53 *) obj->racer;
+        object_do_player_tumble(obj);
+    } else {
+        racer = NULL;
+    }
+    obj->vertices = inst->vertices;
+    if (model->numAnims != 0) {
+        if (inst->unkA != 0) {
+            func_8003D21C(inst, model, obj, D_800F2E98, 0.0f);
+            func_800221F0(obj, inst, obj->shade, (f32 *) inst->matrices[inst->matrixIndex]);
+        }
+    } else if (inst->unkA != 0) {
+        if (model->hasTexAnims) {
+            inst->matrixIndex ^= 1;
+        }
+        func_800221F0(obj, inst, obj->shade, (f32 *) inst->matrices[inst->matrixIndex]);
+    }
+    if (inst2 != inst && inst2->unkA != 0) {
+        func_800221F0(obj, inst2, obj->shade, (f32 *) inst->matrices[inst->matrixIndex]);
+        inst2->unkA = 0;
+    }
+    if (model->hasTexAnims) {
+        if (inst->unkA != 0) {
+            obj_tex_animate((struct ObjectTexAnimState *) obj, model, (struct ModelInstance53 *) inst, inst->unkA);
+        }
+        texFlag = TRUE;
+    }
+    inst->unkA = 0;
+    if (racer != NULL) {
+        object_undo_player_tumble(obj);
+    }
+    if (obj->opacity == 255) {
+        dl = model2->dl;
+    } else {
+        dl = model2->dlTransparent;
+    }
+    if (obj->behaviorId == 7) {
+        grey = (u8) ((ObjectTwinDraw *) obj->racer)->grey;
+        gDPSetPrimColor(gObjectCurrDisplayList++, 0, 0, grey, grey, grey, obj->opacity);
+    } else {
+        gDPSetPrimColor(gObjectCurrDisplayList++, 0, 0, 255, 255, 255, obj->opacity);
+    }
+    if (model->numAnims == 0) {
+        if (obj->behaviorId == 0x99) {
+            func_80054530(&gObjectCurrDisplayList, &gObjectCurrMatrix, obj);
+        } else if (obj->behaviorId == 0x8A) {
+            func_80054530(&gObjectCurrDisplayList, &gObjectCurrMatrix, obj);
+        } else if (obj->behaviorId == 0xA6) {
+            func_80054530(&gObjectCurrDisplayList, &gObjectCurrMatrix, obj);
+        } else {
+            mtx_cam_push(&gObjectCurrDisplayList, &gObjectCurrMatrix, obj, D_800F2E98, 0.0f);
+        }
+    }
+    fast3d_cmd(gObjectCurrDisplayList++,
+               ((DRAW53_ADDR(inst->matrices[inst->matrixIndex]) + 0x80000000) & 0xFFFFFF) | 0xBF000000,
+               DRAW53_ADDR(inst2->vertices) + 0x80000000);
+    if (texFlag) {
+        if (far != 0) {
+            fast3d_cmd(gObjectCurrDisplayList++, 0x02000050, DRAW53_ADDR(D_A0838));
+        } else {
+            fast3d_cmd(gObjectCurrDisplayList++, 0x02000050,
+                       DRAW53_ADDR(inst->texOffsets[inst->matrixIndex]) + 0x80000000);
+        }
+    }
+    if (model->lastPart != 0) {
+        for (i = 0; i <= model->lastPart; i++) {
+            obj_flash_fog_set(obj, i);
+            if (texFlag) {
+                fast3d_cmd(gObjectCurrDisplayList++, 0x02000050, DRAW53_ADDR(D_A0838));
+            }
+            fast3d_cmd(gObjectCurrDisplayList++, 0x06000000, DRAW53_ADDR(model->parts[i]) + 0x80000000);
+        }
+    } else {
+        fast3d_cmd(gObjectCurrDisplayList++, 0x06000000, DRAW53_ADDR(dl) + 0x80000000);
+    }
+    fast3d_cmd(gObjectCurrDisplayList++, 0xBF000000, 0);
+    mtx_pop(&gObjectCurrDisplayList);
+    rendermode_reset(&gObjectCurrDisplayList);
+    if (obj->behaviorId == BHV_RACER) {
+        func_8000BE5C(obj, inst, model,
+                      ((MuzzleChar *) char_record_lookup(racer->player, racer->character))->unk70, racer->heldMtx);
+    } else if (obj->behaviorId == 0x33) {
+        if (obj->unk60 != NULL) {
+            func_8000BE5C(obj, inst, model, obj->setupEntrance, (f32 *) obj->racer);
+        }
+    }
+    if (obj->markMode[cam] != 0 || model->lastPart != 0) {
+        get_fog_settings(cam_get_active_camera_id(), &near, &farFog, &unk, &r, &g, &b, &unk2);
+        gDPSetFogColor(gObjectCurrDisplayList++, r, g, b, 255);
+        if (farFog != near) {
+            gSPFogPosition(gObjectCurrDisplayList++, near, farFog);
+        } else {
+            /* the ROM divides by zero here (break 7) */
+            gMoveWd(gObjectCurrDisplayList++, G_MW_FOG, G_MWO_FOG, 0);
+        }
+    }
+    gDPSetPrimColor(gObjectCurrDisplayList++, 0, 0, 255, 255, 255, 255);
+    gDPSetEnvColor(gObjectCurrDisplayList++, 255, 255, 255, 255);
+    D_800A0A20 = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/53C0", func_8000CC64);
+#endif
 
 void render_object_parts(Object *obj);
 
