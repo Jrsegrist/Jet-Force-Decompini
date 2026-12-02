@@ -5226,7 +5226,8 @@ extern u8 D_800FD7A8[];
    weapon fired this frame (or 3/11 for a started charge or throw), -1 if none. `found` is dead after the ammo
    search and carries the current weapon in three later blocks (one variable, one register, as in the ROM). */
 /* Portable twin (user ruling): the NON_MATCHING body is the same function with a portable read of
-   D_800FD7A8's halfword at +0xC; the matching body reads it through a (u32) cast. */
+   D_800FD7A8's halfword at +0xC (byte by byte, big-endian, independent of the host's byte order); the matching
+   body reads it as a u16 through a (u32) cast. */
 #ifdef NON_MATCHING
 s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
     f32 x;
@@ -5309,7 +5310,9 @@ s32 func_80037550(u8 *obj, Racer *racer, f32 updateRateF) {
             chr[0x70] = next;
         }
     }
-    if (((u16 *) D_800FD7A8)[6] != 0xE773) {
+    /* The halfword at +0xC, read byte by byte in N64 (big-endian) order so the check means the same on any
+       host. */
+    if ((D_800FD7A8[0xC] << 8 | D_800FD7A8[0xD]) != 0xE773) {
         racer->flags.unk7 = 1;
     }
     if (racer->flags.unk7) {
