@@ -274,7 +274,8 @@ void func_m121_00438(Object *obj) {
  * the shard flies off along the triangle's normal at a random speed.
  */
 #ifdef NON_MATCHING
-/* equivalent; register allocation differs (the normal's FP temps, an `addiu s3,s3,0` induction artefact) */
+/* equivalent; two words short, register allocation differs (the corner loads' order and the normal's FP temps,
+ * the vertex command's temps) */
 static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlags, s32 clearFlags, s32 firstGroup,
                             s32 lastGroup) {
     M121Instance *inst;
@@ -355,8 +356,8 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 tex = NULL;
                 hasTexture = FALSE;
             } else {
-                tex = model->textures[texIndex].texture;
                 texOffset = batch->texOffset << 14;
+                tex = model->textures[texIndex].texture;
                 hasTexture = TRUE;
             }
             flags = (flags | extraFlags | renderFlags) & clearFlags;
@@ -389,7 +390,9 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 sz = 0;
                 for (k = 0; k < 3; k++) {
                     vi = tri->vi[k];
-                    v = &inst->vertices[vi + batch->verticesOffset];
+                    bone = vi; // (bone holds the vertex index first, then the bone)
+                    bone += batch->verticesOffset;
+                    v = &inst->vertices[bone];
                     if (vi < batch->limit1) {
                         bone = batch->group;
                     } else if (vi < batch->limit2) {
@@ -397,7 +400,8 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                     } else {
                         bone = batch->bone2;
                     }
-                    func_80048B60(&inst->matrices[inst->matrixIndex][bone], v->x, v->y, v->z, &ox, &oy, &oz);
+                    // (the bone's matrix as 16 floats per bone, as func_8003E638)
+                    func_80048B60((MtxF *) ((f32 *) inst->matrices[inst->matrixIndex] + bone * 16), v->x, v->y, v->z, &ox, &oy, &oz);
                     sx += ox;
                     sy += oy;
                     sz += oz;
