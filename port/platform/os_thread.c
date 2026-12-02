@@ -318,9 +318,17 @@ s32 osJamMesg(OSMesgQueue *mq, OSMesg msg, s32 flag) {
     return 0;
 }
 
+static void clock_tick(void);
+
+/* A poll of an empty queue (OS_MESG_NOBLOCK) takes a little time, as a read of the clock does: the game
+ * busy-waits on one (audio.c func_80000B80, during a level load) for a message that only a retrace's work
+ * sends, and with no time passing it would wait for ever. */
 s32 osRecvMesg(OSMesgQueue *mq, OSMesg *msg, s32 flag) {
     while (mq->validCount == 0) {
-        if (flag == OS_MESG_NOBLOCK) return -1;
+        if (flag == OS_MESG_NOBLOCK) {
+            clock_tick();
+            return -1;
+        }
         block_on(&mq->mtqueue);
     }
     if (msg != NULL) *msg = mq->msg[mq->first];

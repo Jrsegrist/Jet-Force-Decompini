@@ -182,6 +182,15 @@ user's ROM: keep them out of the repository.
   bone, which `func_8003D21C` copies into the bones (`PoseModel3D.boneFrames`): bytes.
 - **The name entry's repeated glyph** is the game's: m042's keyboard starts with its cursor on the first key
   (`sCursorKey = 0`), and A adds that key's character each time.
+- **Object models' environment-map stream** (0x27, the section at header offset 0x70; 235E0.c
+  `func_8002333C`, which reads its u16 flags and s16 offsets natively) now has a schema: groups of a count
+  byte, a direction byte and a u16, then per entry an s16 normal offset and s16 triangle offsets (bit 0: another
+  follows). Left as bytes, its offsets were read byte-swapped and the texture words were written over other
+  memory (seen as a broken path node in m047 when the first level loaded). The sections at 0x68 and 0x6C stay
+  bytes: the lighting routines read them bytewise.
+- **A poll of an empty message queue takes a little virtual time** (`os_thread.c` `osRecvMesg` with
+  `OS_MESG_NOBLOCK`, as `osGetCount` does). The level load busy-waits on one (audio.c `func_80000B80`) for a
+  message that only a retrace's work sends, so without that the run hung at the first level's load.
 - Each frame dump's log line now carries the F3DDKR counters (triangles, texture offset tables 0x02, offsets
   applied).
 
