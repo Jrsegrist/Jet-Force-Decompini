@@ -1,0 +1,21 @@
+# The first tribal hut: scenario 07's input (the boot to Juno out of the pool basin, 26314 retraces), then
+# south-east past the pond to the first hut, in, the King Bear's talk (A through it) and his story of the
+# invasion (the ships, the ants, the village burning), back in the hut and across it, to 36000 retraces. The input
+# after 07's was worked out with a waypoint autopilot in a run copy (round 91) and kept as plain input. Checks the
+# HUD's data widths (round 91: the weapon panel's frame, no spike from the message panel inside the hut).
+# The format: docs/runner.md.
+
+title    = The first hut and the King Bear's story, to 36000 retraces
+retraces = 36000
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
+
+[checkpoints]
+26500      the village and the hut         compare
+27500      inside the hut                  compare
+29100      the King Bear's talk            compare
+31800      the ants (his story)            compare
+33000      the village at night            compare
+35000      the village burning             compare
+36000      back in the hut                 compare

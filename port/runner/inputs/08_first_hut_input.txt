@@ -1,0 +1,583 @@
+# 08_first_hut: controller 1 after 07_leave_pool's input (which this scenario plays first), worked out with a
+# waypoint autopilot in a run copy (port91, round 91) and kept as plain input: south-east past the pond to the first
+# tribal hut's door, in, to the King Bear (A through his talk), then across the hut after the invasion story.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+11880  stick -60 -60
+11882  stick -50 -60
+11884  stick -70 -50
+11885  stick -70 -40
+11886  stick -50 -70
+11887  stick -60 -60
+11888  stick -50 -60
+11889  stick -60 -60
+11890  stick -50 -60
+11892  stick -30 -80
+11893  stick -30 -70
+11894  stick down
+11895  stick -20 -80
+11898  stick -30 -80
+11899  stick -30 -70
+11901  stick -40 -70
+11903  stick -70 -40
+11904  stick -80 -20
+11905  stick -70 -40
+11906  stick -70 -30
+11907  stick -80 -20
+11908  stick -80 -10
+11909  stick -80 10
+11910  stick -80 -10
+11911  stick -80 20
+11913  stick -70 30
+11914  stick -50 60
+11915  stick -70 30
+11916  stick -70 40
+11917  stick -60 50
+11918  stick -60 60
+11919  stick -50 70
+11920  stick -40 70
+11921  stick -30 70
+11922  stick -20 80
+11924  stick -10 80
+11927  stick up
+11928  stick -10 80
+11932  stick -20 80
+11936  stick -30 80
+11937  stick -20 80
+11949  stick -10 80
+11952  stick up
+11956  stick 20 80 for 2
+11959  stick 60 60
+11960  stick 50 60
+11961  stick 40 70
+11962  stick -10 80
+11963  stick up
+11966  stick 10 80
+11968  stick 20 80
+11969  stick 30 70
+11971  stick 40 70
+11973  stick 60 50
+11974  stick 40 70
+11976  A stick 30 70
+11977  A stick 10 80
+11978  A stick 50 60
+11979  stick 80 20
+11980  stick 60 50
+11981  stick 40 70
+11982  stick 60 50
+11983  stick 20 80
+11984  stick 10 80
+11985  stick up
+11986  stick -10 80
+11987  stick 10 80
+11988  stick 60 60
+11989  stick 50 60
+11991  stick 40 70
+11992  stick 30 70
+11993  stick 20 80
+11994  stick 10 80
+11996  stick 20 80
+11997  stick 30 70
+11998  stick 20 80
+12000  A stick 10 80
+12001  A stick up
+12002  A stick -10 80
+12003  stick -10 80
+12004  stick -20 80
+12006  stick -30 70
+12007  stick up
+12008  stick 10 80
+12010  stick 30 70
+12011  stick 30 80
+12012  stick 70 40
+12013  stick 80 10
+12014  stick 80 20
+12015  stick 80 30
+12016  stick 60 50
+12017  stick 40 70
+12018  stick 70 50
+12019  stick 30 70
+12020  stick 40 70
+12021  stick 50 60
+12022  stick 60 60
+12023  stick 50 60
+12024  A stick 60 50
+12026  A stick 80 20 for 1
+12028  stick -60 50
+12029  stick -50 60
+12031  stick -40 70
+12033  stick -30 70
+12034  stick -20 80
+12036  stick -60 50
+12037  stick -70 40
+12038  stick -70 30
+12039  stick -70 40
+12040  stick -60 50
+12041  stick -50 60
+12042  stick -40 70
+12043  stick -30 70
+12044  stick -40 70
+12045  stick -50 60
+12046  stick -20 80
+12047  stick -40 70
+12048  A stick -70 30
+12049  A stick -60 50
+12050  A stick -60 60
+12051  stick -50 60
+12056  stick -40 70
+12057  stick -10 80
+12058  stick -20 80
+12059  stick -30 70
+12060  stick -40 70
+12067  stick -50 60
+12068  stick -40 70
+12070  stick -50 70
+12071  stick -70 40
+12072  A stick -60 50
+12073  A stick -50 60
+12075  stick -50 60
+12077  stick -40 70
+12080  stick -50 70
+12081  stick -50 60
+12082  stick -70 30
+12083  stick -70 40
+12085  stick -70 50
+12086  stick -60 50
+12089  stick -60 60
+12091  stick -50 60
+12094  stick -40 70
+12096  A stick -40 70
+12098  A stick -30 70
+12099  stick -30 70
+12100  stick -40 70
+12104  stick -50 70
+12105  stick -50 60
+12106  stick -40 70
+12113  stick -50 60
+12116  stick -40 70
+12119  stick -30 70
+12120  A stick -20 80
+12121  A stick -30 70
+12122  A stick -40 70
+12123  stick -40 70
+12126  stick -30 70
+12127  stick -40 70
+12130  stick -30 70
+12131  stick -40 70
+12134  stick -50 60
+12135  stick -60 60
+12136  stick -60 50
+12137  stick -70 40
+12138  stick -70 30
+12139  stick -80 20 for 1
+12141  stick -30 70
+12143  stick -30 80
+12144  A stick -30 80
+12147  stick -20 80
+12156  stick -10 80
+12161  stick up
+12162  stick 10 80
+12163  stick 20 80
+12165  stick 30 70
+12166  stick 10 80
+12167  stick -10 80
+12168  A stick -20 80
+12169  A stick -40 70
+12171  stick -20 80
+12172  stick -10 80 for 2
+12175  stick -40 70
+12176  stick -20 80
+12177  stick -30 70
+12179  stick -40 70
+12180  stick -50 60
+12181  stick -60 60
+12182  stick -50 60
+12184  stick -70 40
+12185  stick -60 50
+12186  stick -70 50
+12187  stick -80 20 for 2
+12300  stick 50 70
+12305  stick 40 70
+12308  stick 30 70
+12310  stick 30 80
+12311  stick 20 80
+12312  stick 10 80
+12314  stick 20 80
+12316  stick up
+12317  stick 10 80
+12318  stick 40 70
+12319  stick 10 80
+12320  stick 40 70
+12321  stick 10 80
+12323  stick 30 70
+12324  stick 10 80
+12325  stick -10 80
+12326  stick up for 1
+12328  stick -60 60
+12329  stick -50 60
+12331  stick -60 60
+12332  stick -30 70
+12333  stick -60 50 for 1
+12360  A for 4
+12400  A for 4
+12440  A for 4
+12480  A for 4
+12520  A for 4
+12560  A for 4
+12600  A for 4
+12635  stick -70 50
+12648  A stick -70 50
+12651  stick -70 50
+12672  A stick -70 50
+12675  stick -70 50
+12696  A stick -70 50
+12699  stick -70 50
+12720  A stick -70 50
+12723  stick -70 50
+12744  A stick -70 50
+12747  stick -70 50
+12768  A stick -70 50
+12771  stick -70 50
+12792  A stick -70 50
+12795  stick -70 50
+12816  A stick -70 50
+12819  stick -70 50
+12840  A stick -70 50
+12843  stick -70 50
+12864  A stick -70 50
+12867  stick -70 50
+12888  A stick -70 50
+12891  stick -70 50
+12912  A stick -70 50
+12915  stick -70 50
+12936  A stick -70 50
+12939  stick -70 50
+12960  A stick -70 50
+12963  stick -70 50
+12984  A stick -70 50
+12987  stick -70 50
+13008  A stick -70 50
+13011  stick -70 50
+13032  A stick -70 50
+13035  stick -70 50
+13056  A stick -70 50
+13059  stick -70 50
+13080  A stick -70 50
+13083  stick -70 50
+13104  A stick -70 50
+13107  stick -70 50
+13128  A stick -70 50
+13131  stick -70 50
+13152  A stick -70 50
+13155  stick -70 50
+13176  A stick -70 50
+13179  stick -70 50
+13200  A stick -70 50
+13203  stick -70 50
+13224  A stick -70 50
+13227  stick -70 50
+13248  A stick -70 50
+13251  stick -70 50
+13272  A stick -70 50
+13275  stick -70 50
+13296  A stick -70 50
+13299  stick -70 50
+13320  A stick -70 50
+13323  stick -70 50
+13344  A stick -70 50
+13347  stick -70 50
+13368  A stick -70 50
+13371  stick -70 50
+13392  A stick -70 50
+13395  stick -70 50
+13416  A stick -70 50
+13419  stick -70 50
+13440  A stick -70 50
+13443  stick -70 50
+13464  A stick -70 50
+13467  stick -70 50
+13488  A stick -70 50
+13491  stick -70 50
+13512  A stick -70 50
+13515  stick -70 50
+13536  A stick -70 50
+13539  stick -70 50
+13560  A stick -70 50
+13563  stick -70 50
+13584  A stick -70 50
+13587  stick -70 50
+13608  A stick -70 50
+13611  stick -70 50
+13632  A stick -70 50
+13635  stick -70 50
+13656  A stick -70 50
+13659  stick -70 50
+13680  A stick -70 50
+13683  stick -70 50
+13704  A stick -70 50
+13707  stick -70 50
+13728  A stick -70 50
+13731  stick -70 50
+13752  A stick -70 50
+13755  stick -70 50
+13776  A stick -70 50
+13779  stick -70 50
+13800  A stick -70 50
+13803  stick -70 50
+13824  A stick -70 50
+13827  stick -70 50
+13848  A stick -70 50
+13851  stick -70 50
+13872  A stick -70 50
+13875  stick -70 50
+13896  A stick -70 50
+13899  stick -70 50
+13920  A stick -70 50
+13923  stick -70 50
+13944  A stick -70 50
+13947  stick -70 50
+13968  A stick -70 50
+13971  stick -70 50
+13992  A stick -70 50
+13995  stick -70 50
+14016  A stick -70 50
+14019  stick -70 50
+14040  A stick -70 50
+14043  stick -70 50
+14064  A stick -70 50
+14067  stick -70 50
+14088  A stick -70 50
+14091  stick -70 50
+14112  A stick -70 50
+14115  stick -70 50
+14136  A stick -70 50
+14139  stick -70 50
+14160  A stick -70 50
+14163  stick -70 50
+14184  A stick -70 50
+14187  stick -70 50
+14208  A stick -70 50
+14211  stick -70 50
+14232  A stick -70 50
+14235  stick -70 50
+14256  A stick -70 50
+14259  stick -70 50
+14280  A stick -70 50
+14283  stick -70 50
+14304  A stick -70 50
+14307  stick -70 50
+14328  A stick -70 50
+14331  stick -70 50
+14352  A stick -70 50
+14355  stick -70 50
+14376  A stick -70 50
+14379  stick -70 50
+14400  A stick -70 50
+14403  stick -70 50
+14424  A stick -70 50
+14427  stick -70 50
+14448  A stick -70 50
+14451  stick -70 50
+14472  A stick -70 50
+14475  stick -70 50
+14496  A stick -70 50
+14499  stick -70 50
+14520  A stick -70 50
+14523  stick -70 50
+14544  A stick -70 50
+14547  stick -70 50
+14568  A stick -70 50
+14571  stick -70 50
+14592  A stick -70 50
+14595  stick -70 50
+14616  A stick -70 50
+14619  stick -70 50
+14640  A stick -70 50
+14643  stick -70 50
+14664  A stick -70 50
+14667  stick -70 50
+14688  A stick -70 50
+14691  stick -70 50
+14712  A stick -70 50
+14715  stick -70 50
+14736  A stick -70 50
+14739  stick -70 50
+14760  A stick -70 50
+14763  stick -70 50
+14784  A stick -70 50
+14787  stick -70 50
+14808  A stick -70 50
+14811  stick -70 50
+14832  A stick -70 50
+14835  stick -70 50
+14856  A stick -70 50
+14859  stick -70 50
+14880  A stick -70 50
+14883  stick -70 50
+14904  A stick -70 50
+14907  stick -70 50
+14928  A stick -70 50
+14931  stick -70 50
+14952  A stick -70 50
+14955  stick -70 50
+14976  A stick -70 50
+14979  stick -70 50
+15000  A stick -70 50
+15003  stick -70 50
+15024  A stick -70 50
+15027  stick -70 50
+15048  A stick -70 50
+15051  stick -70 50
+15072  A stick -70 50
+15075  stick -70 50
+15096  A stick -70 50
+15099  stick -70 50
+15120  A stick -70 50
+15123  stick -70 50
+15144  A stick -70 50
+15147  stick -70 50
+15168  A stick -70 50
+15171  stick -70 50
+15192  A stick -70 50
+15195  stick -70 50
+15216  A stick -70 50
+15219  stick -70 50
+15240  A stick -70 50
+15243  stick -70 50
+15264  A stick -70 50
+15267  stick -70 50
+15288  A stick -70 50
+15291  stick -70 50
+15312  A stick -70 50
+15315  stick -70 50
+15336  A stick -70 50
+15339  stick -70 50
+15360  A stick -70 50
+15363  stick -70 50
+15384  A stick -70 50
+15387  stick -70 50
+15408  A stick -70 50
+15411  stick -70 50
+15432  A stick -70 50
+15435  stick -70 50
+15456  A stick -70 50
+15459  stick -70 50
+15480  A stick -70 50
+15483  stick -70 50
+15504  A stick -70 50
+15507  stick -70 50
+15528  A stick -70 50
+15531  stick -70 50
+15552  A stick -70 50
+15555  stick -70 50
+15576  A stick -70 50
+15579  stick -70 50
+15600  A stick -70 50
+15603  stick -70 50
+15624  A stick -70 50
+15627  stick -70 50
+15648  A stick -70 50
+15651  stick -70 50
+15672  A stick -70 50
+15675  stick -70 50
+15696  A stick -70 50
+15699  stick -70 50
+15720  A stick -70 50
+15723  stick -70 50
+15744  A stick -70 50
+15747  stick -70 50
+15768  A stick -70 50
+15771  stick -70 50
+15792  A stick -70 50
+15795  stick -70 50
+15816  A stick -70 50
+15819  stick -70 50
+15840  A stick -70 50
+15843  stick -70 50
+15864  A stick -70 50
+15867  stick -70 50
+15888  A stick -70 50
+15891  stick -70 50
+15912  A stick -70 50
+15915  stick -70 50
+15936  A stick -70 50
+15939  stick -70 50
+15960  A stick -70 50
+15963  stick -70 50
+15984  A stick -70 50
+15987  stick -70 50
+16008  A stick -70 50
+16011  stick -70 50
+16032  A stick -70 50
+16035  stick -70 50
+16056  A stick -70 50
+16059  stick -70 50
+16080  A stick -70 50
+16083  stick -70 50
+16104  A stick -70 50
+16107  stick -70 50
+16128  A stick -70 50
+16131  stick -70 50
+16152  A stick -70 50
+16155  stick -70 50
+16176  A stick -70 50
+16179  stick -70 50
+16200  A stick -70 50
+16203  stick -70 50
+16224  A stick -70 50
+16227  stick -70 50
+16248  A stick -70 50
+16251  stick -70 50
+16272  A stick -70 50
+16275  stick -70 50
+16296  A stick -70 50
+16299  stick -70 50
+16320  A stick -70 50
+16323  stick -70 50
+16344  A stick -70 50
+16347  stick -70 50
+16368  A stick -70 50
+16371  stick -70 50
+16388  stick -80 -20
+16389  stick left
+16392  A stick -80 -10
+16395  stick -80 -10
+16397  stick -80 -20
+16400  stick -80 -30
+16402  stick -70 -30
+16403  stick -70 -40
+16405  stick -60 -50 for 1
+16407  stick 80 10
+16408  stick 70 -30
+16409  stick 80 -20
+16410  stick 80 -30
+16411  stick 70 -40
+16412  stick 60 -50
+16413  stick 80 -30
+16414  stick 80 -20
+16415  stick 60 -60
+16416  A stick 60 -50
+16419  stick 60 -50
+16420  stick 60 -60
+16422  stick 50 -60
+16423  stick 10 -80
+16424  stick -30 -80
+16425  stick 20 -80
+16427  stick 30 -70
+16429  stick 40 -70
+16437  stick 20 -80
+16438  stick 30 -70
+16440  A stick 40 -70
+16443  stick 40 -70
+16444  stick 50 -60
+16446  stick 60 -60
+16447  stick 60 -50
+16449  stick 70 -30
+16450  stick 50 -60 for 1
+16452  stick 70 -40
+16453  stick 70 -30
+16454  stick 80 -20
+16455  stick 80 -10
+16456  stick right
+16457  stick 80 10
+16458  stick 80 20
+16459  stick 70 30 for 1
