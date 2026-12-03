@@ -275,6 +275,20 @@ user's ROM: keep them out of the repository.
 - Runner scenario 06 (`06_juno_first_level`, input `juno_first_level.txt`): the boot to Juno's first level, the
   first talk, walking, jumping, firing and aiming, to retrace 22000.
 
+**Stage 3h** (out of the pool basin, into the first hut):
+- **The HUD's data** (m014, still assembly, read only through pointers made from `rl_m014_03E70` plus offsets, so the
+  width scan saw nothing and loaded it all as words) has its widths by hand in `MODULE_WIDTH_OVERRIDES`: the RSP's
+  vertices and triangles (the weapon wheel, the side panels, the arrows, the sight), the scope's line lists, the
+  sight's s8 points, the ammo bar's boxes and the two s16 image lists. As words, the weapon panel's frame drew as loose
+  bars, and the message panel's first triangle named vertex 0x40 (its bytes reversed), never loaded: a spike across the
+  screen whenever the panel slid in (first seen in the first hut).
+- Runner scenario 08 (`08_first_hut`, inputs `07_leave_pool_input.txt` then `08_first_hut_input.txt`): from the end
+  of the user's recording to the first tribal hut, the King Bear's talk and his story of the invasion (ships, ants,
+  the village burning), back in the hut, to retrace 36000. Its input past 07's was worked out with a waypoint
+  autopilot in a run copy (Juno's position and the camera's yaw turned into the stick) and kept as plain input.
+- Other modules whose C draws vertices or triangles from their still-assembly data (m008, m018, m061, m067, m068,
+  m069) may have the same word-width problem; not checked yet.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

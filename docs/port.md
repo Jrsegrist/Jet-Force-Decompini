@@ -221,5 +221,13 @@ read.
    each term alone (a diagnostic), the vertex colour, both texture tiles, the lerp and the bed are each right;
    only a reference picture from the hardware could say more. Scenario 06 (runner) plays Juno's first level to
    retrace 22000.
+   **Stage 3h** (the first hut): the user recorded the way out of the pool basin (scenario 07); from its end, play
+   goes through the next part of the level to the first tribal hut. The tan pyramids by the path are the level's own
+   low-poly rocks (level geometry with its stone texture, not objects). Inside the hut a spike ran from the screen's
+   corner to the middle: the HUD's message panel, sliding in, drew a triangle whose third vertex was never loaded.
+   The HUD module's data (still assembly) is reached only through pointers, so it had been loaded as words, and its
+   RSP vertices and triangles came out byte-reversed; the weapon panel's frame had always drawn as loose bars for the
+   same reason. That block now has its widths by hand (vertices, triangles, the scope's lines, the sight's points,
+   the ammo bar's boxes, the image lists).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

@@ -184,8 +184,36 @@ WIDTH_OVERRIDES = {
 # 8 s16, read by the RSP), then the copy count (s8) and its padding; the scan saw only that byte (lb
 # %lo(rl_m004_01660 + 0xC8) in the assembly), so the whole block was left as bytes: the floats and commands
 # byte-reversed, the shadow textures never drawn (all zero) and the main frame's texture load running garbage.
+#
+# m014 (the HUD): its data is read through pointers made from a few names (rl_m014_03E70 + offset in the C), so the
+# scan saw no width and the whole block was loaded as words. The RSP-only vertices (s16 x, y, z, u8 r, g, b, a) and
+# triangles (u8 flags and three indices, s16 texture coordinates) came out byte-reversed: the message panel's first
+# triangle named vertex 0x40, never loaded, and drew a spike across the screen when the panel slid in (the first
+# hut). Also the scope's line lists (M014Line, s16), the sight's s8 points and box corners, the ammo bar's boxes
+# (M014Box: four s16 and a colour) and the two image lists (s16, ending at -1: read as words, the first list ended
+# one image early).
+_M014_V = "2221111"      # Vertex
+_M014_T = "1111222222"   # Triangle
+_M014_LINE = "22222"     # M014Line
+_M014_BOX = "22224"      # M014Box
 MODULE_WIDTH_OVERRIDES = {
     "rl_m004_01660": "4" * 14 + "4" * 32 + "2" * 8 + "1" * 8,
+    # +0: a display list (2 commands); +0x10: 20 vertices; +0xD8: 23 triangles (the weapon wheel's); +0x248: 8
+    # vertices; +0x298: 6 triangles (the side panels'); +0x2F8: 4 vertices; +0x320: 2 triangles; +0x340: 24 vertices;
+    # +0x430: 26 triangles (the panel round the wheel)
+    "rl_m014_03E70": ("4444" + _M014_V * 20 + _M014_T * 23 + _M014_V * 8 + _M014_T * 6 + _M014_V * 4 + _M014_T * 2 +
+                      _M014_V * 24 + _M014_T * 26),
+    "rl_m014_04440": "2",
+    "rl_m014_04460": "2",
+    "rl_m014_0447C": _M014_BOX * 7 + "44",
+    "rl_m014_044D8": _M014_T,
+    "rl_m014_044E8": _M014_V * 3 + "2",
+    "rl_m014_04508": _M014_V * 3 + "2",
+    # the blink timer, then the scope's lines (26, 2, 5 at +0x6BC/+0x7C0/+0x7D4 from rl_m014_03E70, 22 at +0x808,
+    # each list padded to a word) and the sight's 4 triangles (+0x8E8)
+    "rl_m014_04528": "4" + _M014_LINE * 33 + "2" + _M014_LINE * 22 + "22" + _M014_T * 4,
+    "rl_m014_04798": "1",   # the sight centre's s8 x, y pairs (+0x928) and the lock box's s8 corners (+0x940)
+    "rl_m014_04814": _M014_BOX,
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
