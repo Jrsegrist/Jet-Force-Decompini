@@ -3768,14 +3768,11 @@ extern s16 D_800A0BD8[]; // JFG: the type 0x33 object IDs that take the point's 
 s32 func_8003B740(Object *obj, Object_Racer *racer);
 void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
-#ifdef NON_MATCHING
 /* JFG: build the matrix of the object's held item (index slot, 8 past the first nine or while the
    player's unk53C is set, 0 while unk1FA's check is under 2) from the model's joint matrix, and
-   transform the item's point by it; returns whether it did.
-   NON_MATCHING: ROM length and frame, 16 aligned rows: the copy loop's counter and source pointer
-   are swapped (v0/a0), and the ROM's id search tests D_800A0BD8[0] through %lo before the loop and
-   steps the pointer before each load. The copy loop written with `continue` keeps IDO's slti test,
-   and the joint matrix as an f32 pointer plus `joint * 16` gives the ROM's hidden temporary. */
+   transform the item's point by it; returns whether it did. The copy loop written with `continue`
+   keeps IDO's slti test, the joint matrix as an f32 pointer plus `joint * 16` gives the ROM's hidden
+   temporary, and the id search is indexed, stepping the index inside the compare. */
 s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32 slot, f32 *mtx, f32 *x, f32 *y,
                   f32 *z) {
     Object_Racer *racer;
@@ -3784,7 +3781,7 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
     f32 *dst;
     f32 *src;
     s32 i;
-    s16 *id;
+    s32 j;
     ObjectAttachment *item;
 
     racer = obj->racer;
@@ -3800,8 +3797,8 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
         held = obj->unk60->children[0];
         if (held != NULL) {
             i = 0;
-            src = (f32 *) inst->matrices[inst->matrixIndex] + model->unk30[0][1] * 16;
             dst = mtx;
+            src = (f32 *) inst->matrices[inst->matrixIndex] + model->unk30[0][1] * 16;
             while (TRUE) {
                 *dst++ = *src++;
                 i++;
@@ -3813,8 +3810,8 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
             mtx[11] = 0.0f;
             mtx[15] = 1.0f;
             if (obj->behaviorId == 0x33 && model->unk30 != NULL) {
-                for (id = D_800A0BD8; *id != -1; id++) {
-                    if (obj->unk4A == *id) {
+                for (j = 0; D_800A0BD8[j] != -1;) {
+                    if (obj->unk4A == D_800A0BD8[j++]) {
                         mtx[12] = inst->point[0];
                         mtx[13] = inst->point[1];
                         mtx[14] = inst->point[2];
@@ -3822,7 +3819,6 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
                     }
                 }
             }
-            if (i) {}
             item = held->attachments[slot];
             if (item != NULL && item->point != NULL) {
                 func_80048B60(mtx, item->point[0], item->point[1], item->point[2], x, y, z);
@@ -3832,9 +3828,6 @@ s32 func_8000BC28(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s32
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/53C0", func_8000BC28);
-#endif
 
 extern u8 D_800A0A20;
 extern s16 D_800A0838[]; // JFG: the frame list used for a model without animated textures
