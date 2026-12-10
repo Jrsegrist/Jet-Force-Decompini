@@ -238,5 +238,26 @@ read.
    hut, north through the village, the first troop member's init crashed: module 3's func_m003_1477C takes and
    passes nothing in the ROM, leaving the object and its entry in a0/a1 for func_m003_0DF84; a host twin passes
    them on (a src fix pending). Scenario 09 reaches a closed door beyond a villager (retrace 37600).
+   **Stage 3j**: calls that leave the callee reading arguments its caller never passed. `port/tools/argcheck.py`
+   reads clang's AST of every game C file with the port's flags (and, with `--trap`, main's module calls against
+   their targets from the ROM's import table). Three real cases, each a src fix for the lead as a whole-body
+   `PORT_HOST` twin or a declaration: module 3's func_m003_0CF40 (one of the troop members' per-body updates,
+   called as `update(member)`) takes nothing and calls func_m003_0C324 with nothing, so the ROM's 0C324 sees the
+   member in a0; module 41's hub screen called the animation advance with no prototype in scope (speed promoted to
+   double, the rate passed as an int; the ROM passes both as floats); and main's run_object_init_func never
+   writes a2, so every module init it calls through the trap gets its `param` (0) as a third argument, and seven
+   of them read it (module 66, 76, 80, 87, 104 and two of 136's). With module 41's fix the character room plays
+   differently from the build the scenario inputs were recorded on, so from about retrace 18000 on (the first
+   talk) the recorded inputs of scenarios 06-09 no longer lead to the same places: those need recording again
+   once the fixes are in.
+   The troop that hung in the air by the village's closed door (behaviour 23, its three members, behaviour 24) was a
+   port fault, three bit-field layouts in module 3 that the host lays out from the low bit where IDO starts at the
+   top. The members' group byte: a body that does not burn sets `fireproof` in it, which on the host landed on the
+   sign bit the member update tests for "inactive", so the members were never updated. The body descriptions'
+   flags (gravity, aiming, burning) and the animation entries' bit-field word read the wrong bits too; host-only
+   declarations put each field at IDO's bit (a src fix for the lead). Module 3's still-assembly data also needed
+   widths the scan can't see (its own assembly reaches the data as the section start plus an offset, its C through
+   pointers): the animation part rows, the animation entries, two byte tables and the per-body sounds, given by
+   range in stage2's new `MODULE_REGION_WIDTHS`.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
