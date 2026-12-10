@@ -1125,6 +1125,33 @@ s32 line_particle_set_alloc(ParticleDesc *desc, ParticleBehaviour *behaviour) {
 }
 
 /* JFG: switch off an object's emitter and release its line/point buffer (0x8005F438). */
+#ifdef PORT_HOST
+/* The host's twin. An emitter whose line/point set allocation failed (all sets taken: in the village one fire
+   effect holds all ten point sets) keeps index 0xFF, and the ROM's release below still marks "set 255" as let go,
+   one byte past the end of the array. Where that lands depends on the heap; on the host it was a sound bank's wave
+   table loop pointer, and the audio thread faulted in alLoadParam. The host releases a set only when the emitter
+   has one, and tests that before taking the set's address. */
+void obj_disable_emitter(ParticleObj *obj, s32 emitterIndex) {
+    ParticleEmitter *emitter = &obj->emitters[emitterIndex];
+    s32 flags;
+    s32 index;
+
+    emitter->flags &= ~PARTICLE_ACTIVE;
+    obj->activeEmitters--;
+    flags = obj->emitters[emitterIndex].flags;
+    if (flags & (PARTICLE_LINE | PARTICLE_POINT)) {
+        index = emitter->index;
+        emitter->index = 0xFF;
+        if (index != 0xFF) {
+            if (flags & PARTICLE_LINE) {
+                D_800A5D84[index].unk124 = TRUE;
+            } else {
+                D_800A5D88[index].unkA4 = TRUE;
+            }
+        }
+    }
+}
+#else
 void obj_disable_emitter(ParticleObj *obj, s32 emitterIndex) {
     ParticleEmitter *emitter = &obj->emitters[emitterIndex];
     s32 flags;
@@ -1144,6 +1171,7 @@ void obj_disable_emitter(ParticleObj *obj, s32 emitterIndex) {
         point->unkA4 = TRUE;
     }
 }
+#endif
 
 /* JFG: switch off every active emitter of an object (0x8005F4F4). */
 void obj_disable_all_emitters(ParticleObj *obj) {
