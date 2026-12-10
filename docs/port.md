@@ -234,6 +234,9 @@ read.
    ship scenes, module 8's green drops and their marks now draw (missing before). The window's DLL now checks every triangle
    against the vertex slots its task's G_VTX commands loaded and logs each list naming an unloaded slot; the runner
    turns a non-zero count into a warning. Its first find was in main data: the textured particles' triangles and
-   shapes (m026 hands them to the particle lists), read only through pointers and so loaded as words.
+   shapes (m026 hands them to the particle lists), read only through pointers and so loaded as words. Out of the
+   hut, north through the village, the first troop member's init crashed: module 3's func_m003_1477C takes and
+   passes nothing in the ROM, leaving the object and its entry in a0/a1 for func_m003_0DF84; a host twin passes
+   them on (a src fix pending). Scenario 09 reaches a closed door beyond a villager (retrace 37600).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

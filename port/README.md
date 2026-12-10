@@ -297,6 +297,12 @@ user's ROM: keep them out of the repository.
   at the end; the runner marks a scenario WARN when the count isn't 0. Its first find: the textured particles'
   shapes and triangles in main data (`D_800A5F9C`, `D_800A5FA8`, `D_800A6128`, `D_800A6138`; m026 gives them to
   the particle lists, 5DA60.c draws them), now in `WIDTH_OVERRIDES`. All shipped scenarios are quiet.
+- Out of the hut and north through the village, the exe crashed (a NULL read) when the first troop member there was
+  set up: module 3's func_m003_1477C (the members' init) is `void (void)` in the ROM and calls func_m003_0DF84 with
+  nothing, so that gets the object and its level entry in a0/a1 as the init's caller left them; on the host it read
+  garbage. A PORT_HOST twin passing both on (round 92, a src fix for the lead) gets past it, to a closed door
+  beyond a villager. Runner scenario 09 (`09_village_door`, inputs 07, 08, then `09_village_door_input.txt`) goes
+  there, to retrace 37600; it needs that fix (without it, a crash at about retrace 36775).
 
 ## RL_CALL checker
 
