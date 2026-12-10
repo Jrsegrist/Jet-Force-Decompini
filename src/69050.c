@@ -2831,8 +2831,8 @@ s32 func_8004966C(s16 angle); /* sine of a 16-bit angle (fixed point) */
 /*
  * JFG: fill the rows top..bottom-1 between x1 and x2 with one-pixel rectangles whose colour is a wave made of
  * three sines (phases D_800A6D10/14/18, advanced by speed each call), when the level has a strength (unkF6).
- * NON_MATCHING: a first body written from the ROM, with the ROM's length and frame (232 words, 0xA8); aligned
- * distance 182. IDO keeps the three phase globals' addresses in registers (lui/addiu, then lh/sh through them)
+ * NON_MATCHING: a first body written from the ROM, with the ROM's frame (234/232 words, 0xA8; the high-side
+ * alpha is unkF6 * 88 >> 7 as in the ROM, it read 24 before round 93). IDO keeps the three phase globals' addresses in registers (lui/addiu, then lh/sh through them)
  * where the ROM addresses each load and store on its own, so the schedule and every temporary after it differ;
  * highA stays in fp where the ROM spills it and keeps the fill rectangle's left word there.
  */
@@ -2872,7 +2872,7 @@ void func_8006F084(Gfx **dList, s32 x1, s32 top, s32 x2, s32 bottom, s32 speed) 
     p1 = n1 + top * 0x400;
     p2 = n2 + top * 0xBA2;
     p3 = n3 + top * 0x28F;
-    highA = (level->unkF6 * 24) >> 7;
+    highA = (level->unkF6 * 88) >> 7;
     baseA = (level->unkF6 * 80) >> 7;
     lowA = (level->unkF6 * 72) >> 7;
     for (y = top; y < bottom; y++) {

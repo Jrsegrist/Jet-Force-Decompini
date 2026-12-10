@@ -4565,10 +4565,6 @@ s32 func_80081CB8(f32 *seg, f32 *next);                    // the ledge next to 
 s32 track_edge_find_next(f32 *seg, f32 *next);
 void func_8004A2FC(MtxF *mf, f32 *in, f32 *out);
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: the frame and the declared stack slots match; the float registers are numbered differently from the
- * else branch on (the target loads the segment ends into f4..f18 in turn) and the temporaries sit one word lower.
- * 216 words (from 298, with the hang position's y stored first). */
 /* JFG: grab the ledge the player has just crossed, if the move allows it: snap to the point along it, enter the hang
  * state (6) facing the wall, and slide towards the middle when the next ledge turns away. */
 void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, HangParams *params) {
@@ -4647,7 +4643,8 @@ void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, H
     pitch = func_80049C84(dy, dist);
     angle = -yaw;
     s = func_80049C34(angle);
-    roll = func_80049C84(normal[2] * s + normal[0] * func_80049C30(angle), normal[1]);
+    c1 = func_80049C30(angle);
+    roll = func_80049C84(normal[0] * c1 + normal[2] * s, normal[1]);
     ok = 0;
     velX = racer->velX;
     velZ = racer->velZ;
@@ -4656,31 +4653,32 @@ void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, H
     side = yaw - 0x4000;
     c2 = func_80049C30(side);
     s2 = func_80049C34(side);
+    s = func_80049C34(angle);
     if (-params->rangeX < velX && velX < params->rangeX && -params->rangeZ < velZ && velZ < params->rangeZ) {
         ok = 1;
     } else if (arg2 == 0.0f && (velX != 0.0f || velZ != 0.0f)) {
         ok = 1;
-    } else if (func_80049C34(angle) * s2 + c2 * c1 > 0.0f) {
+    } else if (s * s2 + c2 * c1 > 0.0f) {
         ok = 1;
     }
     if (ok && *(f32 *) (obj + 0x10) - 10.0f < hang[1] && hang[1] < *(f32 *) (obj + 0x10) + 10.0f) {
-        *(f32 *) (obj + 0x10) = hang[1];
         *(f32 *) (obj + 0xC) = hang[0];
+        *(f32 *) (obj + 0x10) = hang[1];
         *(f32 *) (obj + 0x14) = hang[2];
         racer->unk568 = 6;
         racer->unk579 = params->turnFrames;
-        racer->unk17C = racer->unk11C - side;
         racer->unk578 = params->frames;
+        racer->unk17C = racer->unk11C - side;
         racer->unk17C /= params->turnFrames;
+        racer->unk170 = params->distance / params->frames;
         racer->unk576 = 0;
         racer->unk13E = 0;
         racer->unk16C = racer->platform;
-        racer->unk170 = params->distance / params->frames;
         racer->unk17E = pitch;
-        racer->unk182 = side;
         racer->unk180 = roll;
-        racer->unk1F4 = 0;
+        racer->unk182 = side;
         racer->unk178 = hang[1];
+        racer->unk1F4 = 0;
         if (racer->platform != NULL) {
             result = func_80081CB8(seg, adj);
         } else {
@@ -4713,18 +4711,9 @@ void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, H
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80035E14);
-#endif
 
 void func_8007EB6C(f32 *min, f32 *max, s32 arg2, s32 arg3, void *exclude); // JFG: collects the objects in a box
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: ROM frame and every stack slot, one word short (28 aligned rows, from 77): only the leap block differs.
-   The ROM materialises the state 12 before the `t >= 1.0f` branch and keeps that block's stores and reloads in
-   source order (unk568 first, the 0x17C reload after the unk578 store, unk182 after the divide); here as1 moves
-   the 12 into the block's nop. hit as a pointer (one load for the test and the platform read), the matrix
-   through pd and its index (the ROM's 0x40 word is that address's temporary), hit = NULL before the track test. */
 /* JFG: while falling, look for a ledge ahead (on the track or a platform) that the jump can still reach: if one is
  * crossed below the jump's height, enter the leap state (12) aimed at it, with the per-frame steps (0x170/0x174,
  * 0x17C) to land there. */
@@ -4830,12 +4819,12 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
                     if (t >= 1.0f) {
                         racer->unk568 = 12;
                         racer->unk578 = t;
-                        racer->unk17C = racer->unk11C - yaw;
                         racer->unk170 = dx / racer->unk578;
                         racer->unk174 = dz / racer->unk578;
+                        racer->unk17C = racer->unk11C - yaw;
                         racer->unk17C /= racer->unk578;
-                        racer->unk182 = yaw;
                         racer->unk17E = pitch;
+                        racer->unk182 = yaw;
                         racer->unk178 = point[1];
                         if (hit != NULL) {
                             racer->unk16C = hit;
@@ -4848,9 +4837,6 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_800364D4);
-#endif
 
 void *func_800822D8(f32 *point, f32 radius, void *ignore, f32 *outY);
 void falling_objects_hit_box(f32 *min, f32 *max, void *ignore);
