@@ -31,6 +31,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -291,9 +292,40 @@ uint32_t hostToRdram(uint32_t a) {
     return 0;
 }
 
+/* ---- the unloaded-vertex check ----
+ * A triangle naming a vertex slot that no G_VTX of the task has loaded draws whatever the slot holds (in RT64,
+ * a zero vertex with w 0: a spike across the screen).  Seen when data the RSP reads (in module data still in
+ * assembly) was loaded at the wrong width, so its index bytes came out reversed (m014's HUD, round 91).  The walk
+ * marks the slots each G_VTX loads (F3DDKR's destination and append rules) and checks every triangle's indices;
+ * each triangle list found naming an unloaded (or out-of-range) slot is logged once (up to 40), and all are
+ * counted in the end line. */
+constexpr uint32_t DkrMaxVertices = 128;
+std::set<uint32_t> g_unloadedSeen;
+unsigned g_unloadedTris, g_unloadedLogged;
+
+void checkTriangles(uint32_t at, uint32_t w0, uint32_t tris, const uint8_t *loaded) {
+    const uint32_t count = ((w0 >> 20) & 15) + 1;
+    for (uint32_t t = 0; t < count; t++) {
+        const uint8_t *tri = g_cfg.rdram + tris + t * 16;
+        uint32_t bad = DkrMaxVertices;
+        for (uint32_t c = 1; c <= 3 && bad == DkrMaxVertices; c++)
+            if (tri[c] >= DkrMaxVertices || !loaded[tri[c]]) bad = tri[c];
+        if (bad == DkrMaxVertices) continue;
+        g_unloadedTris++;
+        if (g_unloadedLogged < 40 && g_unloadedSeen.insert(tris).second) {
+            g_unloadedLogged++;
+            logf("live: task %u: triangle %u of the list at %06X (command at %06X) names vertex %u, which no G_VTX "
+                 "of the task loaded (flags %02X, vertices %u %u %u): a data width?\n", g_tasks, t, tris, at, bad,
+                 tri[0], tri[1], tri[2], tri[3]);
+        }
+    }
+}
+
 bool walkTask(uint32_t dl, bool print) {
     const uint32_t size = g_cfg.rdram_size;
     uint32_t seg[16] = {0}, stack[18], matrixDmaBase = 0, vertexDmaBase = 0;
+    uint8_t loaded[DkrMaxVertices] = {0};
+    uint32_t lastLoadCount = 0;
     int sp = 0;
     unsigned n = 0;
     auto res = [&](uint32_t a) { return (seg[(a >> 24) & 15] + (a & 0xFFFFFF)) & 0xFFFFFF; };
@@ -334,8 +366,18 @@ bool walkTask(uint32_t dl, bool print) {
         case 0x01: if (bad(at, w0, w1, (matrixDmaBase + res(w1)) & 0xFFFFFF, 0x40)) return false; break;
         case 0x04:
             if (bad(at, w0, w1, (vertexDmaBase + res(w1)) & 0xFFFFFF, (((w0 >> 19) & 31) + 1) * 10)) return false;
+            {
+                const uint32_t count = ((w0 >> 19) & 31) + 1;
+                uint32_t dst = (w0 >> 9) & 0x7F;
+                if ((w0 >> 16) & 1) dst += lastLoadCount;
+                else lastLoadCount = count;
+                for (uint32_t i = 0; i < count && dst + i < DkrMaxVertices; i++) loaded[dst + i] = 1;
+            }
             break;
-        case 0x05: if (bad(at, w0, w1, res(w1), (((w0 >> 20) & 15) + 1) * 16)) return false; break;
+        case 0x05:
+            if (bad(at, w0, w1, res(w1), (((w0 >> 20) & 15) + 1) * 16)) return false;
+            checkTriangles(at, w0, res(w1), loaded);
+            break;
         case 0xBF: matrixDmaBase = w0 & 0xFFFFFF, vertexDmaBase = w1 & 0xFFFFFF; break;
         case 0x07:
             if (bad(at, w0, w1, res(w1) & ~7u, ((w0 >> 16) & 0xFF) * 8)) return false;
@@ -778,6 +820,8 @@ JFG_EXPORT void jfg_live_end(void) {
     logf("live: %u gfx tasks (%u not drawn: bad addresses), %u frames dumped, %u addresses of the exe's data "
          "rewritten; RT64 interrupts SP %u DP %u\n",
          g_tasks, g_badTasks, g_dumps, g_rewrites, g_spIntr, g_dpIntr);
+    logf("live: %u triangles named a vertex no G_VTX of their task loaded (%u lists logged)\n", g_unloadedTris,
+         g_unloadedLogged);
     if (g_rec != nullptr) {
         fprintf(g_rec, "# end: retrace %u, %u controller reads\n", g_vi, g_reads);
         fclose(g_rec);

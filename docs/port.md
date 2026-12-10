@@ -229,5 +229,11 @@ read.
    RSP vertices and triangles came out byte-reversed; the weapon panel's frame had always drawn as loose bars for the
    same reason. That block now has its widths by hand (vertices, triangles, the scope's lines, the sight's points,
    the ammo bar's boxes, the image lists).
+   **Stage 3i**: the other modules whose C points the RSP at their still-assembly data (8, 18, 61, 67, 68, 69) have
+   their regions' widths by hand too (from the C, checked against each data.s); in one of the opening story's
+   ship scenes, module 8's green drops and their marks now draw (missing before). The window's DLL now checks every triangle
+   against the vertex slots its task's G_VTX commands loaded and logs each list naming an unloaded slot; the runner
+   turns a non-zero count into a warning. Its first find was in main data: the textured particles' triangles and
+   shapes (m026 hands them to the particle lists), read only through pointers and so loaded as words.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

@@ -565,6 +565,9 @@ VI_RE = re.compile(r"(?:trace|asset|report): vi (\d+)\b"
 # and never more than this many retraces past the last progress at once: the exe reports at least every 60
 # retraces, so a bigger step is a number that isn't the game's retrace (it would stop the hang check for good)
 VI_MAX_STEP = 6000
+# the DLL's end line from its unloaded-vertex check (port/live/live_rt64.cpp): a triangle naming a vertex slot no
+# G_VTX of its task loaded is how a data-width fault in the RSP's vertices or triangles shows (a warning)
+UNLOADED_RE = re.compile(r"^live: (\d+) triangles named a vertex", re.M)
 
 
 def exe_args(sc, rom_w, input_w, frames_w):
@@ -772,16 +775,21 @@ def run_scenario(sc, args, out, img_dir):
     bad = [c for c in cps if c["status"] == "fail"]
     if bad:
         fails.append("%d of %d checkpoints failed" % (len(bad), len(cps)))
+    warns = []
+    m = UNLOADED_RE.search(text)
+    if m and int(m.group(1)):
+        warns.append("%s triangles named a vertex slot no G_VTX of their task loaded (a data width? the log's "
+                     "`live: task` lines give the triangle lists' addresses)" % m.group(1))
     tail = lines[-40:] if fails else []
     where = name_addresses("\n".join(tail)) if fails and os.path.exists(EXE) else []
-    status = "fail" if fails else ("warn" if any(c["status"] == "warn" for c in cps) else "pass")
-    result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "seconds": secs,
+    status = "fail" if fails else ("warn" if warns or any(c["status"] == "warn" for c in cps) else "pass")
+    result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "warns": warns, "seconds": secs,
               "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": window, "checkpoints": cps,
               "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames}
     with open(os.path.join(run_dir, "result.json"), "w") as f:
         json.dump(result, f, indent=1)
-    print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails)) if fails else ""),
-          flush=True)
+    print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails + warns))
+                                            if fails or warns else ""), flush=True)
     return result
 
 
@@ -942,6 +950,7 @@ section.sc { background: var(--card); border: 1px solid var(--line); border-radi
 section.sc h2 { font-size: 18px; margin: 0 0 4px; display:flex; gap: 10px; align-items:center; flex-wrap: wrap; }
 .meta { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
 ul.why { margin: 0 0 12px; padding-left: 20px; color: var(--fail); }
+ul.note { margin: 0 0 12px; padding-left: 20px; color: var(--warn); }
 .cps { display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .cp { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
 .cp img { width: 100%; height: auto; display:block; background:#000; border-radius: 4px; image-rendering: auto; }
@@ -984,7 +993,7 @@ def write_report(out, results, info):
         h.append('<tr><td><a href="#%s">%s</a></td><td><span class="pill %s">%s</span></td>'
                  '<td class="num">%d / %d</td><td class="num">%s</td><td>%s</td></tr>' % (
                      e(r["name"]), e(r["title"]), r["status"], r["status"].upper(), r["reached"], r["retraces"],
-                     fmt_secs(r["seconds"]), e("; ".join(r["fails"][:2]))))
+                     fmt_secs(r["seconds"]), e("; ".join((r["fails"] + r.get("warns", []))[:2]))))
     h.append("</table>")
     for r in results:
         h.append('<section class="sc" id="%s"><h2>%s <span class="pill %s">%s</span></h2>' % (
@@ -995,6 +1004,8 @@ def write_report(out, results, info):
                      "the window's" if r["picture"] == "window" else "the game's own (n64)", e(rel(r["log"], rep))))
         if r["fails"]:
             h.append('<ul class="why">%s</ul>' % "".join("<li>%s</li>" % e(f) for f in r["fails"]))
+        if r.get("warns"):
+            h.append('<ul class="note">%s</ul>' % "".join("<li>%s</li>" % e(f) for f in r["warns"]))
         if r["checkpoints"]:
             h.append('<div class="cps">')
             for c in r["checkpoints"]:

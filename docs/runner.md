@@ -61,7 +61,10 @@ What counts as a failure:
 | ended early | the run stopped before the retraces asked for (or you closed the window) |
 | checkpoint | a picture is missing (not reached), black, or too different from its reference |
 
-A checkpoint marked **WARN** passed, with a note: usually "no reference yet".
+A checkpoint marked **WARN** passed, with a note: usually "no reference yet". A scenario is also marked WARN when
+the window's DLL saw triangles that name a vertex slot no G_VTX of their task loaded (its end line `live: N
+triangles named a vertex ...`, with the first lists' addresses earlier in the log): that is how RSP vertices or
+triangles loaded at the wrong data width show, before they draw a spike.
 
 "Retrace" is the N64's screen refresh: 60 a second. Retrace 600 is 10 seconds of game time.
 

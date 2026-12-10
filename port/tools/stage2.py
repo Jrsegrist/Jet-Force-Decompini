@@ -176,6 +176,14 @@ WIDTH_OVERRIDES = {
     "D_800A269C": "2",
     "D_800A26B0": "2",
     "D_800A26BC": "2",
+    # the textured particles' shapes and triangles (m026 particle_list_new gives them to the triangle and rectangle
+    # lists; 5DA60.c func_8005D93C reads the shape as s16 (x, y) pairs and points the RSP at the triangles, three
+    # tables per list: for 64- and 32-wide and other textures). Read only through those pointers, so they were
+    # loaded as words: a rectangle's first triangle named vertex 0x40 (found by the DLL's unloaded-vertex check).
+    "D_800A5F9C": "2",
+    "D_800A5FA8": "1111 222222",
+    "D_800A6128": "2",
+    "D_800A6138": "1111 222222",
 }
 
 # module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
@@ -192,10 +200,30 @@ WIDTH_OVERRIDES = {
 # hut). Also the scope's line lists (M014Line, s16), the sight's s8 points and box corners, the ammo bar's boxes
 # (M014Box: four s16 and a colour) and the two image lists (s16, ending at -1: read as words, the first list ended
 # one image early).
+#
+# The same in the other modules whose C points the RSP at their still-assembly data (round 92; each layout from the C,
+# checked against the module's data.s), with the tables next to them that the C reads at other widths:
+# - m008 (drops and their marks): 6 triangles (a drop's streak, two pairs; a mark's two).
+# - m018 (the front end and the pause screens): the s16 asset lists given to menu_assetgroup_*, each weapon's u16 bit,
+#   the items' u8 texture ids, the arrows' s8 frames and ids, the prompt's s16 opacity, the s8 part list; the page
+#   arrow's 6 vertices and its triangle sit inside the region of the asset list at 06930 (with the s16 item table at
+#   06938, the s32 model ids at 069D0 and the s16 item lists at 069E8). As words, an asset list's halfwords came out
+#   swapped (the -1 end in the wrong place), the weapon bits paired wrongly, and the arrow's triangle named vertex
+#   0x40.
+# - m061 (the deathmatch HUD): one region from rl_m061_02FA0 (the C reaches it by offsets): the dial's triangles and
+#   vertices, the message bar's, the radar's, the sweep's s16 angle and s32, a display list, the s16 asset and image
+#   lists (0x510-0x588: no reader found, left as words).
+# - m067 (an enemy pair: jump points, rocks, a bolt): the hit spheres' u8 pairs, the four death event lists (M067Event), the bolt's 4
+#   triangles and 5 vertices (the 6th loaded vertex runs into .rodata, which is words).
+# - m068: the trail's 2 triangles (given to func_8000A300), the strips' widths, the core's 7 vertices (8 loaded; the
+#   last runs into the triangles) and 6 triangles, its two colours.
+# - m069 (a multiplayer game): the crosshair's s8 lines and points, its 4 triangles; the .rodata after them (strings,
+#   then floats) shares the region.
 _M014_V = "2221111"      # Vertex
 _M014_T = "1111222222"   # Triangle
 _M014_LINE = "22222"     # M014Line
 _M014_BOX = "22224"      # M014Box
+_M067_EVENT = "4111111244" + "22"   # M067Event (0x18 bytes)
 MODULE_WIDTH_OVERRIDES = {
     "rl_m004_01660": "4" * 14 + "4" * 32 + "2" * 8 + "1" * 8,
     # +0: a display list (2 commands); +0x10: 20 vertices; +0xD8: 23 triangles (the weapon wheel's); +0x248: 8
@@ -214,6 +242,44 @@ MODULE_WIDTH_OVERRIDES = {
     "rl_m014_04528": "4" + _M014_LINE * 33 + "2" + _M014_LINE * 22 + "22" + _M014_T * 4,
     "rl_m014_04798": "1",   # the sight centre's s8 x, y pairs (+0x928) and the lock box's s8 corners (+0x940)
     "rl_m014_04814": _M014_BOX,
+    "rl_m008_01660": _M014_T * 6,
+    "rl_m018_06684": "2",
+    "rl_m018_0668C": "2",
+    "rl_m018_06694": "2",
+    "rl_m018_066A0": "2",
+    "rl_m018_066F8": "2",
+    "rl_m018_06718": "2",
+    "rl_m018_06724": "2",
+    "rl_m018_0676C": "1",
+    "rl_m018_067BC": "1",
+    "rl_m018_067C0": "1",
+    "rl_m018_067C4": "2",
+    "rl_m018_067E0": "2",
+    "rl_m018_067E8": "2",
+    "rl_m018_06808": "1",
+    "rl_m018_06810": "2",
+    "rl_m018_0681C": "2",
+    "rl_m018_0692C": "2",
+    # 06930 list, 06938 item table (s16, to -1), 069D0 s32 x6, 069E8 s16 x4, 069F0 6 vertices, pad, 06A30 a triangle
+    "rl_m018_06930": "2" * 0x50 + "4" * 6 + "2" * 4 + _M014_V * 6 + "22" + _M014_T,
+    # +0: 18 triangles; +0x120: 20 vertices; +0x1E8: 2 triangles (the message bar); +0x208: 4 vertices; +0x230: 2
+    # triangles; +0x250: 16 (sTriangles); +0x350: 8; +0x3D0: 9 vertices (10 loaded); +0x430: 2 triangles; +0x450: 4
+    # vertices; +0x478: the sweep's s16 angle; +0x47C: s32; +0x480: a display list (3 x 2 words); +0x4B0: sAssets;
+    # +0x500: sImages; +0x510: unknown (words)
+    "rl_m061_02FA0": (_M014_T * 18 + _M014_V * 20 + _M014_T * 2 + _M014_V * 4 + _M014_T * 2 + _M014_T * 16 +
+                      _M014_T * 8 + _M014_V * 9 + "222" + _M014_T * 2 + _M014_V * 4 + "22" + "4" + "4" * 12 +
+                      "2" * 40 + "2" * 8 + "4" * 30),
+    "rl_m067_044F0": "1",
+    "rl_m067_04700": _M067_EVENT,
+    "rl_m067_047C0": _M067_EVENT,
+    "rl_m067_048C8": _M067_EVENT,
+    "rl_m067_049A0": _M067_EVENT,
+    "rl_m067_04C88": _M014_T * 4,
+    "rl_m067_04CC8": _M014_V * 5 + "222" + "4" * 96,
+    "rl_m068_12630": _M014_T * 2 + "4" * 9 + _M014_V * 7 + "222" + _M014_T * 6 + "4" * 4,
+    "rl_m069_01F08": "1",
+    "rl_m069_01F50": "1",
+    "rl_m069_01F68": _M014_T * 4 + "44" + "1" * 0x38 + "4" * 6,
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
