@@ -238,5 +238,40 @@ read.
    hut, north through the village, the first troop member's init crashed: module 3's func_m003_1477C takes and
    passes nothing in the ROM, leaving the object and its entry in a0/a1 for func_m003_0DF84; a host twin passes
    them on (a src fix pending). Scenario 09 reaches a closed door beyond a villager (retrace 37600).
+   **Stage 3j**: calls that leave the callee reading arguments its caller never passed. `port/tools/argcheck.py`
+   reads clang's AST of every game C file with the port's flags (and, with `--trap`, main's module calls against
+   their targets from the ROM's import table). Three real cases, each a src fix for the lead as a whole-body
+   `PORT_HOST` twin or a declaration: module 3's func_m003_0CF40 (one of the troop members' per-body updates,
+   called as `update(member)`) takes nothing and calls func_m003_0C324 with nothing, so the ROM's 0C324 sees the
+   member in a0; module 41's hub screen called the animation advance with no prototype in scope (speed promoted to
+   double, the rate passed as an int; the ROM passes both as floats); and main's run_object_init_func never
+   writes a2, so every module init it calls through the trap gets its `param` (0) as a third argument, and seven
+   of them read it (module 66, 76, 80, 87, 104 and two of 136's: the flapping flyers' set-up, the pickups' drop to
+   the ground, the height zones' registration among them). Module 41's fix makes the character room's scanner
+   panel slide up as it should, and both it and run_object_init_func's change the game from the build the
+   scenario inputs were recorded on: from about retrace 18000 on (the first talk) the recorded inputs of scenarios
+   06-09 no longer lead to the same places, so those need recording again once the fixes are in.
+   The troop that hung in the air by the village's closed door (behaviour 23, its three members, behaviour 24) was a
+   port fault, three bit-field layouts in module 3 that the host lays out from the low bit where IDO starts at the
+   top. The members' group byte: a body that does not burn sets `fireproof` in it, which on the host landed on the
+   sign bit the member update tests for "inactive", so the members were never updated. The body descriptions'
+   flags (gravity, aiming, burning; module 155 reads two of them through its own view) and the animation entries'
+   bit-field word read the wrong bits too; host-only declarations put each field at IDO's bit (src fixes for the
+   lead). With them the three drones come down and fly round the door at their own heights, and attack. The door
+   (behaviour 7, group 2) opens when the troop is finished. Open: a run-copy autopilot that fires (Z) while
+   turning to the nearest drone hit none before Juno died, so whether the shots should hit (aim, or a fault in the
+   hits) is not known yet; and once, in the fight, the audio thread faulted on a wave table whose loop pointer
+   was 1 (naudio_928E0.c alLoadParam). Module 3's still-assembly data also needed
+   widths the scan can't see (its own assembly reaches the data as the section start plus an offset, its C through
+   pointers): the animation part rows, the animation entries, two byte tables and the per-body sounds, given by
+   range in stage2's new `MODULE_REGION_WIDTHS` (each entry states its record size: the per-body sounds were first
+   given a 6-byte pattern for an 8-byte record, which misread the sound ids and is a likely cause of that audio
+   fault). All five src fixes are in the tree now (the user's decision), and scenarios 07-09's inputs were made again
+   on it with a run-copy waypoint autopilot along the old route: 07 keeps the user's recording up to its own part
+   (read 10769) and re-makes the rest, out of the pool basin to the edge of the village; 08 goes to the hut, the King
+   Bear's talk and story, and ends back in the hut at retrace 35400 (no buttons during the story: A next to the
+   King Bear starts it again); 09 goes north through the village to the villager and the door and ends at 37500,
+   before the drones, which now come down, attack. 06's scripted input is kept. Two full runner passes on that tree
+   gave identical checkpoint pictures (34 of 34); 06-09's refs need blessing again.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
