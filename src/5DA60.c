@@ -2296,9 +2296,6 @@ typedef struct LineSegObj {
     /* 0x1C */ Vec3f velocity;
 } LineSegObj;
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: ROM length; from the line-set address on the t-registers are numbered one lower (the ROM keeps the
-   emitter's behaviour in a1) and the second axis swap uses other FPRs. */
 /* JFG: add a segment to a line emitter's set (at most 9): its life, colour and fade from the description, its two
    ends on either side of the emitter's position (rotated by the object), along an axis or the velocity. */
 #define obj ((LineSegObj *) objAddr)
@@ -2306,22 +2303,26 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
     LineSegDesc *desc;
     LineParticleSet *set;
     LineSeg *seg;
-    f32 scale;
+    f32 speed;
     f32 size;
-    f32 lenSq;
+    f32 scale; /* the squared length, then the scale, then the swap temporary */
     Vec3f pos;
     Vec3f dir;
     s32 axis;
-    f32 t;
+    ParticleBehaviour *behaviour;
 
     desc = (LineSegDesc *) D_800A5D9C[emitter->descriptorID];
-    if (LINESEGDESC_KIND(desc) == 5 && emitter->index != 0xFF) {
+    if (LINESEGDESC_KIND(desc) != 5) {
+        return;
+    }
+    if (emitter->index != 0xFF) {
         set = &D_800A5D84[emitter->index];
         if (set->count == 9) {
             return;
         }
         {
-            size = desc->length * emitter->behaviour->unk50;
+            behaviour = emitter->behaviour;
+            size = desc->length * behaviour->unk50;
             seg = set->segs[set->count];
             set->count++;
             seg->life = desc->life;
@@ -2339,8 +2340,8 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
                 seg->b = desc->b;
             }
             seg->fadeDelay = desc->fadeDelay;
-            seg->colourIndex = 0;
             seg->colourDelay = desc->colourDelay;
+            seg->colourIndex = 0;
             seg->alpha.value = desc->alphaStart << 8;
             if (seg->fadeDelay < seg->life) {
                 seg->fadeRate = ((desc->alphaEnd - desc->alphaStart) << 8) / (seg->life - seg->fadeDelay);
@@ -2355,16 +2356,15 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
             pos.y += obj->pos.y;
             pos.z += obj->pos.z;
             if (emitter->behaviour->flags & 0x1000) {
-                size = size *
-                       sqrtf(obj->velocity.x * obj->velocity.x + obj->velocity.y * obj->velocity.y +
-                             obj->velocity.z * obj->velocity.z) *
-                       0.1f;
+                speed = sqrtf(obj->velocity.x * obj->velocity.x + obj->velocity.y * obj->velocity.y +
+                              obj->velocity.z * obj->velocity.z);
+                size = size * speed * 0.1f;
             }
             axis = LINESEGDESC_AXIS(desc);
             if (!(desc->flags & 0x4000)) {
+                dir.x = 0.0f;
                 dir.y = 0.0f;
                 dir.z = 0.0f;
-                dir.x = 0.0f;
                 switch (axis) {
                     default:
                         dir.x = size;
@@ -2381,25 +2381,25 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
                 dir.x = obj->velocity.x;
                 dir.y = obj->velocity.y;
                 dir.z = obj->velocity.z;
-                lenSq = dir.z * dir.z + (dir.x * dir.x + dir.y * dir.y);
-                if (lenSq < 0.01f) {
+                scale = dir.z * dir.z + (dir.x * dir.x + dir.y * dir.y);
+                if (scale < 0.01f) {
                     scale = 1.0f;
                 } else {
-                    scale = size / sqrtf(lenSq);
+                    scale = size / sqrtf(scale);
                 }
                 dir.x *= scale;
                 dir.y *= scale;
                 dir.z *= scale;
                 switch (axis) {
                     case 0:
-                        t = dir.x;
+                        scale = dir.x;
                         dir.x = -dir.z;
-                        dir.z = t;
+                        dir.z = scale;
                         break;
                     case 1:
-                        t = dir.y;
+                        scale = dir.y;
                         dir.y = -dir.z;
-                        dir.z = t;
+                        dir.z = scale;
                         break;
                 }
             }
@@ -2413,9 +2413,6 @@ void func_80061698(ParticleObj *objAddr, ParticleEmitter *emitter) {
     }
 }
 #undef obj
-#else
-INCLUDE_ASM("asm/nonmatchings/5DA60", func_80061698);
-#endif
 
 s32 texture_anim_advance(TextureHeader *tex, s32 *flags, s32 updateRate, f32 *frame, s32 arg4);
 
