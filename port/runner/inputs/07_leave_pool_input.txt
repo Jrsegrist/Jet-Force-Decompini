@@ -1,4 +1,8 @@
-# 07_leave_pool: controller 1 as recorded with `runner.py record` on 2026-12-02 15:13 (from the input of 06_juno_first_level up to retrace 22000).
+# 07_leave_pool: controller 1. Up to read 10768 as recorded with `runner.py record` on 2026-12-02 15:13 (that
+# part is 06_juno_first_level's input, up to retrace 22000). From read 10769 the user's own recording was replaced in
+# round 93 (port93), after the src fixes for the port (module 41's prototype, run_object_init_func's twin) changed
+# the game from about retrace 18000: re-made with a waypoint autopilot in a run copy along the old route, out of the
+# pool basin by its west slope to the edge of the village, then waiting there.
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 300    START for 6
 360    START for 6
@@ -54,56 +58,152 @@
 8090   Z+R for 6
 8150   stick right
 8250   stick down for 250
-10769  L for 6
-10807  stick up for 6
-10844  stick up for 3
-10848  stick right
-10874  stick 80 80
-10875  stick up
-10889  stick -80 80
-10891  stick left
-10913  stick -80 80
-10930  stick up
-10937  stick -80 80
-10943  stick up
-10953  stick 80 80
-10957  stick right
-10975  stick 80 80
-10976  stick up
-10983  stick -80 80
-11019  stick up
-11031  stick -80 80
-11046  stick left
-11078  stick -80 80
-11081  stick up
-11090  stick 80 80
-11093  stick right
-11105  stick up for 8
-11115  stick down
-11140  stick right
-11154  stick down for 12
-11167  stick right
-11172  stick 80 80
-11173  stick up
-11187  stick -80 80
-11196  stick up
-11215  stick 80 80
-11216  stick right for 4
-11221  stick down
-11246  stick right for 5
-11266  stick right for 5
-11273  stick up for 5
-11280  stick left
-11290  stick -80 80
-11292  stick up
-11293  stick -80 80
-11296  stick up
-11300  stick -80 80
-11305  stick left
-11309  stick down
-11313  stick -80 -80
-11315  stick left
-11321  stick -80 80
-11325  stick up
-11349  stick -80 80
-11365  stick up for 10
+10769  stick right
+10770  stick 80 -20
+10775  stick 80 -10
+10777  stick 70 40
+10778  stick 80 30
+10779  stick 70 30
+10780  stick 70 40
+10782  stick 70 30
+10784  stick right
+10786  stick 80 10
+10791  stick 80 20
+10792  stick 70 30
+10793  stick 80 30
+10794  stick 80 20
+10796  stick 80 10 for 1
+10798  stick -40 70
+10799  stick -50 60
+10800  A stick -50 60
+10803  stick -60 50
+10806  stick -70 40
+10810  stick -80 10
+10811  stick left
+10812  stick -80 20
+10814  stick -80 10
+10818  stick -70 50
+10819  stick -30 70
+10820  stick -40 70
+10821  stick -60 60
+10822  stick -60 50
+10823  stick -80 10
+10824  A stick -80 20 for 1
+10826  A stick -70 -40
+10827  stick -70 -40
+10828  stick -30 -70
+10829  stick -40 -70
+10831  stick -30 -70
+10833  stick -20 -80
+10834  stick -10 -80
+10835  stick down
+10836  stick 10 -80
+10837  stick 30 -80
+10838  stick 40 -70
+10839  stick 60 -50
+10840  stick 70 -40
+10841  stick 80 -20
+10842  stick 80 -10
+10843  stick 80 10
+10844  stick 80 20
+10845  stick 70 30
+10846  stick 60 50
+10847  stick 60 60
+10848  A stick 40 70
+10849  A stick 30 70
+10850  A stick 20 80
+10851  stick 10 80
+10852  stick up
+10853  stick -20 80
+10854  stick up
+10855  stick 20 80
+10856  stick -10 80
+10857  stick -20 80
+10858  stick -30 70
+10859  stick -50 70
+10860  stick -50 60
+10861  stick -60 50
+10862  stick -10 80
+10863  stick -40 70
+10865  stick -50 60
+10866  stick -60 50
+10867  stick -50 60 for 1
+10869  stick -80 -10
+10870  stick -80 -20
+10871  stick -60 -50
+10872  A stick -70 -50
+10875  stick left
+10877  stick -80 -10
+10878  stick -80 -20
+10880  stick -80 -30
+10881  stick -50 -70
+10882  stick -60 -50
+10883  stick -70 -40
+10884  stick left
+10885  stick -70 -40
+10886  stick -70 -30
+10888  stick -70 -40
+10895  stick -70 -30
+10896  A stick -70 -30
+10897  A stick -80 -20
+10898  A stick -80 -10
+10899  stick left
+10901  stick -80 10
+10902  stick -80 20
+10903  stick -80 10
+10904  stick -80 -10
+10906  stick left
+10907  stick -80 10
+10908  stick left for 1
+10910  stick 50 60
+10911  stick 70 40
+10913  stick 80 10
+10914  stick 80 20
+10915  stick 80 30
+10916  stick 70 40
+10918  stick 60 50
+10927  stick 70 40
+10929  stick 60 50
+10931  stick 60 60
+10932  stick 50 60
+10934  stick 40 70
+10936  stick 30 70
+10939  stick 30 80
+10940  stick 20 80 for 1
+10942  stick 10 80
+10943  stick 30 80
+10944  stick 60 50
+10945  stick 60 60
+10946  stick 50 60
+10947  stick 40 70
+10949  stick 30 70
+10950  stick 20 80
+10951  stick 10 80
+10952  stick -10 80
+10953  stick 10 80 for 2
+10956  stick 40 70
+10957  stick 20 80
+10958  stick up
+10960  stick 10 80
+10961  stick -50 60
+10962  stick -40 70
+10963  stick -20 80
+10964  stick -10 80
+10968  stick up
+10970  stick -40 70
+10972  stick -30 70
+10973  stick 20 80
+10974  stick 60 50
+10976  stick -50 60
+10980  stick -60 60
+10981  stick -60 50
+10983  stick -70 50
+10984  stick -70 40
+10990  stick -80 20
+10991  stick -70 40
+10992  stick -80 20
+10993  stick -70 30
+10994  stick -80 10
+10997  stick -80 20
+10999  stick -80 30
+11000  stick -70 30 for 3

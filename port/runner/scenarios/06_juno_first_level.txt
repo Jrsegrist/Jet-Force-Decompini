@@ -2,6 +2,9 @@
 # first talk (three A presses), walking, jumping, firing and aiming, to 22000 retraces (about 6 minutes of game
 # time). Needs round 90's main (mt90's src fixes: module 7's text words, modules 15-17's pose bytes, 7457664),
 # module 156's boot word (host.c, round 90: without it Juno's health drains) and the F3DDKR bone fix (round 89).
+# Round 93's src fixes (module 41's prototype, run_object_init_func's twin) change the game from the character room
+# on, and from about retrace 18000 Juno's path into the pool differs; the scripted input is kept, as it still walks,
+# jumps, fires and aims in the same places (its pictures change: references to be blessed again).
 # The format: docs/runner.md.
 
 title    = Juno's first level, to 22000 retraces
