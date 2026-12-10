@@ -303,7 +303,7 @@ user's ROM: keep them out of the repository.
   nothing, so that gets the object and its level entry in a0/a1 as the init's caller left them; on the host it read
   garbage. A PORT_HOST twin passing both on (round 92, a src fix for the lead) gets past it, to a closed door
   beyond a villager. Runner scenario 09 (`09_village_door`, inputs 07, 08, then `09_village_door_input.txt`) goes
-  there, to retrace 37600; it needs that fix (without it, a crash at about retrace 36775).
+  there (now to retrace 37500: stage 3j); it needs that fix (without it, a crash at about retrace 36775).
 
 **Stage 3j** (calls with missing arguments, the troop):
 - `tools/argcheck.py` (below) found three more leftover-register cases: module 3's func_m003_0CF40, module 41's
@@ -311,8 +311,9 @@ user's ROM: keep them out of the repository.
   in a2 in the ROM (src fixes for the lead). Module 41's and run_object_init_func's change the game (the character
   room's scanner panel; the inits that read `param`), so the scenario inputs recorded before them part from the game
   at about retrace 18000.
-- **`MODULE_REGION_WIDTHS`** (module -> [(start, end, record widths)], image offsets, applied after the scan, the
-  overrides and the views): ranges of module data in assembly that no name marks. Module 3 (the troops) needed it:
+- **`MODULE_REGION_WIDTHS`** (module -> [(start, end, record widths, record size)], image offsets, applied after the
+  scan, the overrides and the views; stage2 stops when a pattern doesn't add up to its record size): ranges of
+  module data in assembly that no name marks. Module 3 (the troops) needed it:
   its assembly reaches its data as the section start plus an offset and its C through pointers, so the animation
   part rows, the animation entries (with their bit-field word as a u32), two byte tables and the per-body sounds
   had the wrong widths.
@@ -321,6 +322,10 @@ user's ROM: keep them out of the repository.
   body that does not burn set the host's `fireproof` on the sign bit the member update reads as "inactive", so the
   members were never updated. Host-only declarations of the three structs, and of module 155's view of the body
   flags (src fixes for the lead), fix it: the three drones come down, fly round the door and attack.
+- All five src fixes are in the tree (round 93, the user's decision). Scenarios 07-09's inputs were made again on
+  it with a run-copy waypoint autopilot along the old route (07 keeps the user's recording up to its own part); 08
+  now ends at retrace 35400 back in the hut and 09 at 37500 by the door, before the drones attack. 06's scripted
+  input is kept; the references of 06-09 need blessing again.
 
 ## RL_CALL checker
 

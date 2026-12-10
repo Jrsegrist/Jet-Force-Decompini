@@ -264,6 +264,14 @@ read.
    was 1 (naudio_928E0.c alLoadParam). Module 3's still-assembly data also needed
    widths the scan can't see (its own assembly reaches the data as the section start plus an offset, its C through
    pointers): the animation part rows, the animation entries, two byte tables and the per-body sounds, given by
-   range in stage2's new `MODULE_REGION_WIDTHS`.
+   range in stage2's new `MODULE_REGION_WIDTHS` (each entry states its record size: the per-body sounds were first
+   given a 6-byte pattern for an 8-byte record, which misread the sound ids and is a likely cause of that audio
+   fault). All five src fixes are in the tree now (the user's decision), and scenarios 07-09's inputs were made again
+   on it with a run-copy waypoint autopilot along the old route: 07 keeps the user's recording up to its own part
+   (read 10769) and re-makes the rest, out of the pool basin to the edge of the village; 08 goes to the hut, the King
+   Bear's talk and story, and ends back in the hut at retrace 35400 (no buttons during the story: A next to the
+   King Bear starts it again); 09 goes north through the village to the villager and the door and ends at 37500,
+   before the drones, which now come down, attack. 06's scripted input is kept. Two full runner passes on that tree
+   gave identical checkpoint pictures (34 of 34); 06-09's refs need blessing again.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
