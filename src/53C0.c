@@ -5307,6 +5307,446 @@ void func_8007E4A0(Object *obj);
  * them in runlink modules), then set up its collision if it has any. `param` goes to the animator's init, as in
  * DKR (spawn_object passes 0).
  */
+#ifdef PORT_HOST
+/* The host's twin: the ROM's function never writes a2, so every module init it calls through the trap gets
+   `param` as a third argument (spawn_object passes 0), and some read it (m066, m076, m080, m087, m104, m136's
+   00E30 and 014C0). A host call passes only obj and entry, and those inits read whatever the stack held.
+   Here `param` is passed on to each module init. */
+void run_object_init_func(Object *obj, void *entry, s32 param) {
+    obj->behaviorId = obj->header->unk1C;
+    switch (obj->behaviorId) {
+        case 2:
+            func_8002F5F0(obj, entry);
+            break;
+        case 1:
+            func_80032130(obj, entry);
+            break;
+        case 3: case 4: case 5:
+            func_80054530(obj, entry, param);
+            break;
+        case 20:
+            func_80054530(obj, entry, param);
+            break;
+        case 77:
+            func_80054530(obj, entry, param);
+            break;
+        case 34:
+            func_800252EC(obj, entry, param);
+            break;
+        case 8:
+            func_80054530(obj, entry, param);
+            break;
+        case 45:
+            func_80054530(obj, entry, param);
+            break;
+        case 148:
+            func_80054530(obj, entry, param);
+            break;
+        case 17:
+            func_80054530(obj, entry, param);
+            break;
+        case 6:
+            func_80054530(obj, entry, param);
+            break;
+        case 7:
+            func_80054530(obj, entry, param);
+            break;
+        case 67:
+            func_80054530(obj, entry, param);
+            break;
+        case 60:
+            func_80054530(obj, entry, param);
+            break;
+        case 9:
+            func_80054530(obj, entry, param);
+            break;
+        case 10:
+            func_80054530(obj, entry, param);
+            break;
+        case 57: case 62:
+            obj_init_torch_mist(obj, entry);
+            break;
+        case 58:
+            obj_init_scaled_by_radius(obj, entry);
+            break;
+        case 35:
+            func_80054530(obj, entry, param);
+            break;
+        case 30:
+            func_80054530(obj, entry, param);
+            break;
+        case 16:
+            func_80054530(obj, entry, param);
+            break;
+        case 11:
+            func_80054530(obj, entry, param);
+            break;
+        case 12:
+            func_80054530(obj, entry, param);
+            break;
+        case 13:
+            func_80054530(obj, entry, param);
+            break;
+        case 14:
+            func_80054530(obj, entry, param);
+            break;
+        case 22:
+            func_80054530(obj, entry, param);
+            break;
+        case 48: case 49:
+            func_800274FC(obj, entry);
+            break;
+        case 54:
+            func_80054530(obj, entry, param);
+            break;
+        case 55:
+            func_80054530(obj, entry, param);
+            break;
+        case 32:
+            func_80054530(obj, entry, param);
+            break;
+        case 21:
+            func_80054530(obj, entry, param);
+            break;
+        case 18:
+            func_80054530(obj, entry, param);
+            break;
+        case 39:
+            obj_init_light_object(obj, entry);
+            break;
+        case 162:
+            func_80054530(obj, entry, param);
+            break;
+        case 63:
+            func_800275CC(obj, entry);
+            break;
+        case 152:
+            func_80054530(obj, entry, param);
+            break;
+        case 69:
+            func_80054530(obj, entry, param);
+            break;
+        case 158:
+            func_80054530(obj, entry, param);
+            break;
+        case 159:
+            func_80054530(obj, entry, param);
+            break;
+        case 160:
+            func_80054530(obj, entry, param);
+            break;
+        case 155:
+            func_80054530(obj, entry, param);
+            break;
+        case 161:
+            func_80054530(obj, entry, param);
+            break;
+        case 153:
+            func_80054530(obj, entry, param);
+            break;
+        case 135:
+            func_80054530(obj, entry, param);
+            break;
+        case 154:
+            func_80054530(obj, entry, param);
+            break;
+        case 157:
+            func_80054530(obj, entry, param);
+            break;
+        case 156:
+            func_80054530(obj, entry, param);
+            break;
+        case 23:
+            func_80054530(obj, entry, param);
+            break;
+        case 24:
+            func_80054530(obj, entry, param);
+            break;
+        case 149:
+            func_80054530(obj, entry, param);
+            break;
+        case 27:
+            func_80054530(obj, entry, param);
+            break;
+        case 56:
+            func_80054530(obj, entry, param);
+            break;
+        case 40:
+            obj_init_col_vertices(obj, entry);
+            break;
+        case 41:
+            func_80054530(obj, entry, param);
+            break;
+        case 38:
+            chroma_sprite_reset(obj, entry);
+            break;
+        case 19:
+            func_80054530(obj, entry, param);
+            break;
+        case 43:
+            func_80054530(obj, entry, param);
+            break;
+        case 61:
+            func_80054530(obj, entry, param);
+            break;
+        case 66:
+            func_80054530(obj, entry, param);
+            break;
+        case 65:
+            corona_from_level_entry(obj);
+            break;
+        case 68:
+            func_80054530(obj, entry, param);
+            break;
+        case 36:
+            func_80054530(obj, entry, param);
+            break;
+        case 37:
+            func_80054530(obj, entry, param);
+            break;
+        case 64:
+            func_800275E8(obj, entry);
+            break;
+        case 70:
+            func_80054530(obj, entry, param);
+            break;
+        case 71:
+            func_80054530(obj, entry, param);
+            break;
+        case 73:
+            obj_init_mover(obj, entry);
+            break;
+        case 74:
+            obj_init_spray(obj, entry);
+            break;
+        case 75:
+            drift_object_init(obj, entry);
+            break;
+        case 76:
+            func_80054530(obj, entry, param);
+            break;
+        case 78:
+            func_80054530(obj, entry, param);
+            break;
+        case 80:
+            obj_init_timer(obj, entry);
+            break;
+        case 81:
+            func_80054530(obj, entry, param);
+            break;
+        case 82:
+            func_80054530(obj, entry, param);
+            break;
+        case 88:
+            func_80054530(obj, entry, param);
+            break;
+        case 83:
+            func_80054530(obj, entry, param);
+            break;
+        case 85:
+            func_80054530(obj, entry, param);
+            break;
+        case 86:
+            func_80054530(obj, entry, param);
+            break;
+        case 163:
+            func_80054530(obj, entry, param);
+            break;
+        case 87:
+            func_80054530(obj, entry, param);
+            break;
+        case 166: case 167:
+            func_80054530(obj, entry, param);
+            break;
+        case 84: case 168:
+            func_80054530(obj, entry, param);
+            break;
+        case 89:
+            func_80054530(obj, entry, param);
+            break;
+        case 51:
+            obj_init_model_swap(obj, entry);
+            break;
+        case 147:
+            func_800270D4(obj, entry);
+            break;
+        case 90:
+            func_80054530(obj, entry, param);
+            break;
+        case 92:
+            func_80054530(obj, entry, param);
+            break;
+        case 91:
+            func_80054530(obj, entry, param);
+            break;
+        case 93:
+            func_80054530(obj, entry, param);
+            break;
+        case 141:
+            func_80054530(obj, entry, param);
+            break;
+        case 94:
+            func_80054530(obj, entry, param);
+            break;
+        case 59:
+            func_80054530(obj, entry, param);
+            break;
+        case 95: case 150:
+            func_80054530(obj, entry, param);
+            break;
+        case 164:
+            func_80054530(obj, entry, param);
+            break;
+        case 165:
+            func_80054530(obj, entry, param);
+            break;
+        case 96:
+            func_80054530(obj, entry, param);
+            break;
+        case 98:
+            func_80054530(obj, entry, param);
+            break;
+        case 100:
+            func_80054530(obj, entry, param);
+            break;
+        case 99:
+            func_80054530(obj, entry, param);
+            break;
+        case 102:
+            func_80054530(obj, entry, param);
+            break;
+        case 103:
+            func_80054530(obj, entry, param);
+            break;
+        case 104:
+            func_80054530(obj, entry, param);
+            break;
+        case 105:
+            func_80054530(obj, entry, param);
+            break;
+        case 107:
+            func_80054530(obj, entry, param);
+            break;
+        case 106:
+            func_80054530(obj, entry, param);
+            break;
+        case 151:
+            func_80054530(obj, entry, param);
+            break;
+        case 110:
+            func_80054530(obj, entry, param);
+            break;
+        case 111:
+            func_80054530(obj, entry, param);
+            break;
+        case 112:
+            func_80054530(obj, entry, param);
+            break;
+        case 113:
+            func_80054530(obj, entry, param);
+            break;
+        case 114:
+            func_80054530(obj, entry, param);
+            break;
+        case 116:
+            func_80054530(obj, entry, param);
+            break;
+        case 117:
+            func_80054530(obj, entry, param);
+            break;
+        case 118:
+            func_80054530(obj, entry, param);
+            break;
+        case 119:
+            func_80054530(obj, entry, param);
+            break;
+        case 120:
+            func_80054530(obj, entry, param);
+            break;
+        case 121:
+            func_80054530(obj, entry, param);
+            break;
+        case 122:
+            func_80054530(obj, entry, param);
+            break;
+        case 123:
+            func_80054530(obj, entry, param);
+            break;
+        case 124:
+            func_80054530(obj, entry, param);
+            break;
+        case 125:
+            func_80054530(obj, entry, param);
+            break;
+        case 127:
+            func_80054530(obj, entry, param);
+            break;
+        case 128:
+            func_80054530(obj, entry, param);
+            break;
+        case 129:
+            func_80054530(obj, entry, param);
+            break;
+        case 130:
+            func_80054530(obj, entry, param);
+            break;
+        case 169:
+            func_80054530(obj, entry, param);
+            break;
+        case 170:
+            func_80054530(obj, entry, param);
+            break;
+        case 172:
+            func_80054530(obj, entry, param);
+            break;
+        case 171:
+            func_80054530(obj, entry, param);
+            break;
+        case 137:
+            func_80054530(obj, entry, param);
+            break;
+        case 138:
+            func_80054530(obj, entry, param);
+            break;
+        case 173:
+            func_80054530(obj, entry, param);
+            break;
+        case 139:
+            func_80054530(obj, entry, param);
+            break;
+        case 174:
+            func_80054530(obj, entry, param);
+            break;
+        case 142:
+            func_80054530(obj, entry, param);
+            break;
+        case 132:
+            func_80054530(obj, entry, param);
+            break;
+        case 133:
+            func_80054530(obj, entry, param);
+            break;
+        case 134:
+            func_80054530(obj, entry, param);
+            break;
+        case 136:
+            func_80054530(obj, entry, param);
+            break;
+        case 143:
+            func_80054530(obj, entry, param);
+            break;
+        case 145:
+            func_80054530(obj, entry, param);
+            break;
+        case 146:
+            func_80054530(obj, entry, param);
+            break;
+    }
+    if (obj->unk5C != NULL) {
+        func_8007E4A0(obj);
+    }
+}
+#else
 void run_object_init_func(Object *obj, void *entry, s32 param) {
     obj->behaviorId = obj->header->unk1C;
     switch (obj->behaviorId) {
@@ -5741,6 +6181,7 @@ void run_object_init_func(Object *obj, void *entry, s32 param) {
         func_8007E4A0(obj);
     }
 }
+#endif
 
 /* JFG: the model flags of an object type (its header's id): obj_spawn_attachment keeps the low 3 bits. */
 s32 obj_type_model_flags(s32 id) {
