@@ -7659,11 +7659,22 @@ static Object *func_m003_14694(void) {
     return func_m003_0D810();
 }
 
+#ifdef PORT_HOST
+/* The host's twin: the ROM's 1477C takes nothing and calls 0DF84 with nothing, so 0DF84 gets the object and its
+   entry in a0/a1 as run_object_init_func left them (it calls the init with both). A host call passes nothing, and
+   0DF84 read garbage (a crash when the first member was set up). Here both are passed on. */
+void func_m003_1477C(Object *obj, M003MemberEntry *entry) {
+    if (!(D_800FE9B0 & 1) && !(D_800FE9B0 & 8)) {
+        func_m003_0DF84(obj, entry);
+    }
+}
+#else
 void func_m003_1477C(void) {
     if (!(D_800FE9B0 & 1) && !(D_800FE9B0 & 8)) {
         func_m003_0DF84();
     }
 }
+#endif
 
 /* A member of the current troop is set up from its level entry (or spawned when that fails) */
 void func_m003_147B8(LevelObjectEntryCommon *entry) {
