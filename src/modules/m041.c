@@ -76,6 +76,9 @@ extern void func_80040E64(Gfx **dList, Mtx **mtx);
 extern s32 check_fadeout_transition(void);
 extern void s32_to_decimal_string(char *buf, s32 value, s32 arg2); /* writes a number */
 extern void debug_text_add(s16 x, s16 y, char *text);       /* draws a text */
+/* advances the object's animation (53C0.c). The ROM passes speed and the rate as floats (a1, a2): without
+   this prototype the call promoted speed to double and passed the rate as an int. */
+extern s32 obj_anim_frame_advance(Object *obj, f32 speed, f32 updateRate);
 
 /*
  * NON_MATCHING, the whole module (its .rodata needs both functions in C). Both
