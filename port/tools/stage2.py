@@ -283,7 +283,7 @@ MODULE_WIDTH_OVERRIDES = {
 }
 
 # Module data still in assembly whose layout the scan can't see, by image offset range: module -> [(start, end,
-# record widths)], applied last.  The scan takes a width from loads against a name, but the module's own assembly
+# record widths, record size)], applied last; the widths must add up to the record size.  The scan takes a width from loads against a name, but the module's own assembly
 # reaches its data as the section start plus an offset, and C reaches tables through pointers, so a range can get
 # its section start's width.  m003 (the troops; its first troop is in the village north of the first hut):
 #   17A10  the animations' part rows (M003PartRow: f32 x4, then two u8[4]; 39 of them) - were words
@@ -293,8 +293,8 @@ MODULE_WIDTH_OVERRIDES = {
 #   19460  the per-body sounds (M003SlotSound: u16, u16, u8, u8, u16) - were halfwords
 #   197F0  kind 0x67's joints' body parts (u8[8]) - were halfwords
 MODULE_REGION_WIDTHS = {
-    "m003": [(0x17A10, 0x17DB8, "4444 1111 1111"), (0x17DB8, 0x19278, "2114"), (0x19430, 0x19434, "1"),
-             (0x19448, 0x1944C, "1"), (0x19460, 0x19610, "2211"), (0x197F0, 0x197F8, "1")],
+    "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
+             (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
@@ -1094,10 +1094,11 @@ def module_blobs(dec, modmap):
         for name, (path, typ) in MODULE_DATA_VIEWS.items():
             if name.startswith("rl_%s_" % m):
                 module_data_view(m, int(name[-5:], 16), path, typ, text, data, starts, w)
-        for lo, hi, pat in MODULE_REGION_WIDTHS.get(m, []):
+        for lo, hi, pat, size in MODULE_REGION_WIDTHS.get(m, []):
             rec = b"".join(bytes([int(d)]) * int(d) for d in pat.replace(" ", ""))
-            if not (text <= lo < hi <= text + data) or (hi - lo) % len(rec):
-                sys.exit("stage2: MODULE_REGION_WIDTHS %s %05X-%05X: outside the data or not whole records"
+            if len(rec) != size or not (text <= lo < hi <= text + data) or (hi - lo) % len(rec):
+                sys.exit("stage2: MODULE_REGION_WIDTHS %s %05X-%05X: not the record size, outside the data or not "
+                         "whole records"
                          % (m, lo, hi))
             w[lo - text:hi - text] = rec * ((hi - lo) // len(rec))
         i = 0
