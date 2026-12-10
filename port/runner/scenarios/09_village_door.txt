@@ -1,0 +1,18 @@
+# The village north of the first hut: scenario 08's input, then out of the hut, north through the village with
+# jumps, past a villager, to a closed door, to 37600 retraces. Its input past 08's was worked out with a waypoint
+# autopilot in a run copy (round 92) and kept as plain input.
+# Needs the host fix for module 3's func_m003_1477C (round 92, src_fixes_for_lead.diff: the init of the troop
+# members calls func_m003_0DF84 with nothing, which on the host read garbage): without it the exe crashes at about
+# retrace 36775, when the first troop member is set up. The format: docs/runner.md.
+
+title    = The village north of the first hut, to a closed door, to 37600 retraces
+retraces = 37600
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt
+
+[checkpoints]
+36250      out of the hut, by the channel      compare
+36800      north, the troop's members set up    compare
+37000      a villager by the door                compare
+37500      the closed door                       compare

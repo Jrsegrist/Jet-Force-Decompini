@@ -286,8 +286,23 @@ user's ROM: keep them out of the repository.
   of the user's recording to the first tribal hut, the King Bear's talk and his story of the invasion (ships, ants,
   the village burning), back in the hut, to retrace 36000. Its input past 07's was worked out with a waypoint
   autopilot in a run copy (Juno's position and the camera's yaw turned into the stick) and kept as plain input.
-- Other modules whose C draws vertices or triangles from their still-assembly data (m008, m018, m061, m067, m068,
-  m069) may have the same word-width problem; not checked yet.
+
+**Stage 3i** (data widths, the unloaded-vertex check):
+- The other modules whose C draws vertices or triangles from their still-assembly data (m008, m018, m061, m067, m068,
+  m069) have their regions' widths by hand in `MODULE_WIDTH_OVERRIDES` (layouts from the C, checked against each
+  data.s; the comment there lists them), with the tables beside them the C reads at other widths (s16 asset lists,
+  u16 bits, s8 points, event records). m008's drops (green, in an opening-story ship scene) now draw.
+- `jfg_live.dll` checks each triangle list against the vertex slots the task's G_VTX commands loaded (F3DDKR's
+  destination and append rules) and logs each list that names an unloaded slot (up to 40, once each), with a count
+  at the end; the runner marks a scenario WARN when the count isn't 0. Its first find: the textured particles'
+  shapes and triangles in main data (`D_800A5F9C`, `D_800A5FA8`, `D_800A6128`, `D_800A6138`; m026 gives them to
+  the particle lists, 5DA60.c draws them), now in `WIDTH_OVERRIDES`. All shipped scenarios are quiet.
+- Out of the hut and north through the village, the exe crashed (a NULL read) when the first troop member there was
+  set up: module 3's func_m003_1477C (the members' init) is `void (void)` in the ROM and calls func_m003_0DF84 with
+  nothing, so that gets the object and its level entry in a0/a1 as the init's caller left them; on the host it read
+  garbage. A PORT_HOST twin passing both on (round 92, a src fix for the lead) gets past it, to a closed door
+  beyond a villager. Runner scenario 09 (`09_village_door`, inputs 07, 08, then `09_village_door_input.txt`) goes
+  there, to retrace 37600; it needs that fix (without it, a crash at about retrace 36775).
 
 ## RL_CALL checker
 
