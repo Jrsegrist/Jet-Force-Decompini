@@ -1,0 +1,19 @@
+# Past the village's door: scenario 09's input, then Juno aims at the three drones of the troop above the door and
+# shoots them down (by about retrace 37900); the door opens and she goes through, and the next part loads (its
+# opening views from about 41200; Juno at its start by 46400). Its input past 09's was worked out with an aiming
+# autopilot in a run copy (round 94) and kept as plain input. It needs round 94's two src fixes for the port (hits
+# on the drones' hit sets, 7A7D0.c; the emitter release past the point sets, 5DA60.c): without the first no shot
+# hurts a drone and the door stays shut. The format: docs/runner.md.
+
+title    = Past the village's door: the drones shot down, through the door to the next part, to 46500 retraces
+retraces = 46500
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt
+
+[checkpoints]
+37800      aiming at the drones                 compare
+40800      the troop beaten, by the door        compare
+41200      the next part's opening views        compare
+45000      its story pictures                   compare
+46400      Juno at the next part's start        compare

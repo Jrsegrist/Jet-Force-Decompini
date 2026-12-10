@@ -273,5 +273,20 @@ read.
    King Bear starts it again); 09 goes north through the village to the villager and the door and ends at 37500,
    before the drones, which now come down, attack. 06's scripted input is kept. Two full runner passes on that tree
    gave identical checkpoint pictures (34 of 34); 06-09's refs need blessing again.
+   **Stage 3k** (past the door): Juno's shots did reach the drones but never hurt them. A drone's hit set has no
+   collision spheres, and for such a set the hit test (7A7D0.c func_8007C2E8) reports the set itself as the
+   sphere; func_8007A534 then reads the set's kind byte as the sphere's flag word, where IDO's `noLineHits` is the
+   kind's 0x40 bit and the host's is its 0x02 bit, so every hit on a kind 2 set (a vertical cylinder: the drones)
+   counted as passing through. A host-only reading of that bit (a src fix for the lead) lets them be shot down.
+   The audio thread's fault on a wave table whose loop pointer was 1 was a write past an array: when every point
+   particle set is taken (one fire effect holds all ten in the village), an emitter keeps the allocator's 0xFF,
+   and switching it off (5DA60.c obj_disable_emitter) still marks set 255 as let go, one byte past the array's
+   end; on the host that byte is a sound bank's wave table. The ROM has the same unchecked release; the port skips
+   it for set 255 (a src fix). Found with a hardware write watchpoint (a diagnostic, not kept). The stray
+   triangle at the door in scenario 09 (retrace 37300) is the level's own: one face of a small rock wedge at the
+   wall's foot (its vertices shared exactly with the wedge's other faces); leaving it out opens a hole onto the
+   painted backdrop. The large rainbow-coloured diamond near Juno in the fight is a drone seen from about 50 units
+   (its flat wings). With both fixes, scenario 10 (a run-copy aiming autopilot, kept as plain input) shoots the
+   three drones down by about retrace 37900, goes through the opened door, and the next level loads.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
