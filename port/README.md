@@ -308,8 +308,9 @@ user's ROM: keep them out of the repository.
 **Stage 3j** (calls with missing arguments, the troop):
 - `tools/argcheck.py` (below) found three more leftover-register cases: module 3's func_m003_0CF40, module 41's
   unprototyped call to the animation advance, and main's run_object_init_func, whose module inits get its `param`
-  in a2 in the ROM (src fixes for the lead). Module 41's changes the character room, so the scenario inputs recorded
-  before it part from the game at about retrace 18000.
+  in a2 in the ROM (src fixes for the lead). Module 41's and run_object_init_func's change the game (the character
+  room's scanner panel; the inits that read `param`), so the scenario inputs recorded before them part from the game
+  at about retrace 18000.
 - **`MODULE_REGION_WIDTHS`** (module -> [(start, end, record widths)], image offsets, applied after the scan, the
   overrides and the views): ranges of module data in assembly that no name marks. Module 3 (the troops) needed it:
   its assembly reaches its data as the section start plus an offset and its C through pointers, so the animation
@@ -318,7 +319,8 @@ user's ROM: keep them out of the repository.
 - The troop that hung in the air by the village's closed door: module 3's bit-fields (the member's group byte,
   the body flags, the animation entries) are laid out from the top bit by IDO and from the low bit on the host; a
   body that does not burn set the host's `fireproof` on the sign bit the member update reads as "inactive", so the
-  members were never updated. Host-only declarations of the three structs (a src fix for the lead) fix it.
+  members were never updated. Host-only declarations of the three structs, and of module 155's view of the body
+  flags (src fixes for the lead), fix it: the three drones come down, fly round the door and attack.
 
 ## RL_CALL checker
 
