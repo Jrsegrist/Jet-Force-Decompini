@@ -167,7 +167,24 @@ typedef struct M003Flags4 {
 #define MEMBER_SEEN(m) ((m)->unk4 & 1)
 #endif
 
-/* The member's group byte as bit fields */
+/* The member's group byte as bit fields.
+   Port: IDO lays bit-fields out from the top bit, host compilers from the low bit, and `inactive` must be the sign
+   bit that 05450 tests (`group < 0`). Declared in the IDO order on a host build, `fireproof` landed on the sign bit:
+   members of a body that does not burn were never updated (they hung where they were spawned). So a host build
+   (PORT_HOST) declares the fields in reverse, which puts each at IDO's bit; under IDO it is the original
+   declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Group {
+    u8 fireproof : 1;
+    u8 rest : 1;
+    u8 aiming : 1;
+    u8 aim1InRange : 1;
+    u8 aim0InRange : 1;
+    u8 aim1On : 1;
+    u8 aim0On : 1;
+    u8 inactive : 1;
+} M003Group;
+#else
 typedef struct M003Group {
     u8 inactive : 1; /* the sign bit of `group` */
     u8 aim0On : 1;     /* its first aiming joint points at its shooter (0EB40) */
@@ -178,8 +195,28 @@ typedef struct M003Group {
     u8 rest : 1;
     u8 fireproof : 1; /* its body does not burn (0D360) */
 } M003Group;
+#endif
 
-/* The body's word at 0x24 as bit fields */
+/* The body's word at 0x24 as bit fields.
+   Port: under IDO (bit-fields from the top bit) unk11, unk10 and unk9 are bits 3, 2 and 1 of byte 0x26, unk5 and
+   fireproof bits 5 and 4 of byte 0x27. The port keeps those two bytes in N64 order and the s16 at 0x24 in host
+   order (port/platform/assets.c, asset type 0x3E; module 154's KIND_CAN_OPEN reads unk9 the same way), so on a host
+   build (PORT_HOST) the fields are declared where those bits land in the host's little-endian word: the s16, then
+   byte 0x26 from its low bit, then byte 0x27. Under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003BodyFlags {
+    u32 pad0 : 16; /* the s16 at 0x24 */
+    u32 pad16 : 1;
+    u32 unk9 : 1;
+    u32 unk10 : 1;
+    u32 unk11 : 1;
+    u32 pad20 : 4;
+    u32 rest : 4;
+    u32 fireproof : 1;
+    u32 unk5 : 1;
+    u32 pad30 : 2;
+} M003BodyFlags;
+#else
 typedef struct M003BodyFlags {
     u32 pad20 : 20;
     u32 unk11 : 1;
@@ -190,6 +227,7 @@ typedef struct M003BodyFlags {
     u32 fireproof : 1;
     u32 rest : 4;
 } M003BodyFlags;
+#endif
 
 /* What a troop's home object keeps in obj->unk68 */
 typedef struct M003Home {
@@ -477,7 +515,26 @@ extern void func_m003_09A14(Object *obj);
 static s32 troop_anim_start(s32 index, s32 anim, s32 adjust);
 static s32 troop_anim_pick(s32 anim, s32 arg1);
 
-/* An animation entry (8 bytes) */
+/* An animation entry (8 bytes).
+   Port: the entries are the module's .data (still assembly), which the port loads with the word at 4 as a u32
+   (port/tools/stage2.py MODULE_REGION_WIDTHS). IDO lays its bit-fields out from the top bit, host compilers from
+   the low bit, so a host build (PORT_HOST) declares them in reverse, which puts each at IDO's bit of that word;
+   under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Anim {
+    /* 0x00 */ s16 unk0;
+    /* 0x02 */ u8 anim;
+    /* 0x03 */ u8 unk3;
+    /* 0x04 */ u32 pad4_0 : 9;
+    /* 0x04 */ u32 aim : 2;
+    /* 0x04 */ u32 unk4_11 : 4;
+    /* 0x04 */ u32 parts : 7;
+    /* 0x04 */ u32 unk4_22 : 3;
+    /* 0x04 */ u32 unk4_25 : 1;
+    /* 0x04 */ u32 pad4_5 : 1;
+    /* 0x04 */ u32 weight : 5;
+} M003Anim;
+#else
 typedef struct M003Anim {
     /* 0x00 */ s16 unk0; /* the first entry's: the animation speed, in some unit (044B4) */
     /* 0x02 */ u8 anim;
@@ -491,6 +548,7 @@ typedef struct M003Anim {
     /* 0x04 */ u32 aim : 2; /* bit 0: the body's first aiming joint aims, bit 1: its second (0EB40) */
     /* 0x04 */ u32 pad4_0 : 9;
 } M003Anim;
+#endif
 
 /* Parts of the module's .data (still assembly), by module offset */
 extern M003Anim rl_m003_17DB8[]; /* the animation entries */
