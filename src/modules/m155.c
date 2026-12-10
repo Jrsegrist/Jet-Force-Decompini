@@ -520,6 +520,23 @@ void func_m155_00FC4(s16 x, s16 z, s32 troop) {
     }
 }
 
+/* What module 3 gives for a troop's first member (its body description, asset 0x3E).
+   Port: under IDO (bit-fields from the top bit) unk24_200 is bit 1 of byte 0x26 and unk24_10 bit 4 of byte 0x27.
+   The port keeps those two bytes in N64 order and the s16 at 0x24 in host order (port/platform/assets.c, asset type
+   0x3E), so a host build (PORT_HOST) declares the fields where those bits land in the host's little-endian word
+   (as module 3's M003BodyFlags does); under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M155TroopInfo {
+    /* 0x00 */ u8 pad0[0x24];
+    /* 0x24 */ u32 pad24 : 17;
+    /* 0x24 */ u32 unk24_200 : 1;
+    /* 0x24 */ u32 pad24c : 10;
+    /* 0x24 */ u32 unk24_10 : 1;
+    /* 0x24 */ u32 pad24b : 3;
+    /* 0x28 */ u8 pad28[0x2E - 0x28];
+    /* 0x2E */ u8 interval;
+} M155TroopInfo;
+#else
 /* What module 3 gives for a troop's first member */
 typedef struct M155TroopInfo {
     /* 0x00 */ u8 pad0[0x24];
@@ -531,6 +548,7 @@ typedef struct M155TroopInfo {
     /* 0x28 */ u8 pad28[0x2E - 0x28];
     /* 0x2E */ u8 interval;
 } M155TroopInfo;
+#endif
 
 extern M155TroopInfo *func_m003_0D2C0(Object *obj);
 
