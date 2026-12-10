@@ -4714,12 +4714,6 @@ void func_80035E14(u8 *obj, Racer *racer, f32 arg2, f32 arg3, UNUSED s32 arg4, H
 
 void func_8007EB6C(f32 *min, f32 *max, s32 arg2, s32 arg3, void *exclude); // JFG: collects the objects in a box
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: ROM frame and every stack slot, one word short (28 aligned rows, from 77): only the leap block differs.
-   The ROM materialises the state 12 before the `t >= 1.0f` branch and keeps that block's stores and reloads in
-   source order (unk568 first, the 0x17C reload after the unk578 store, unk182 after the divide); here as1 moves
-   the 12 into the block's nop. hit as a pointer (one load for the test and the platform read), the matrix
-   through pd and its index (the ROM's 0x40 word is that address's temporary), hit = NULL before the track test. */
 /* JFG: while falling, look for a ledge ahead (on the track or a platform) that the jump can still reach: if one is
  * crossed below the jump's height, enter the leap state (12) aimed at it, with the per-frame steps (0x170/0x174,
  * 0x17C) to land there. */
@@ -4825,12 +4819,12 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
                     if (t >= 1.0f) {
                         racer->unk568 = 12;
                         racer->unk578 = t;
-                        racer->unk17C = racer->unk11C - yaw;
                         racer->unk170 = dx / racer->unk578;
                         racer->unk174 = dz / racer->unk578;
+                        racer->unk17C = racer->unk11C - yaw;
                         racer->unk17C /= racer->unk578;
-                        racer->unk182 = yaw;
                         racer->unk17E = pitch;
+                        racer->unk182 = yaw;
                         racer->unk178 = point[1];
                         if (hit != NULL) {
                             racer->unk16C = hit;
@@ -4843,9 +4837,6 @@ void func_800364D4(u8 *obj, Racer *racer, UNUSED f32 arg2, UNUSED f32 arg3, UNUS
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_800364D4);
-#endif
 
 void *func_800822D8(f32 *point, f32 radius, void *ignore, f32 *outY);
 void falling_objects_hit_box(f32 *min, f32 *max, void *ignore);
