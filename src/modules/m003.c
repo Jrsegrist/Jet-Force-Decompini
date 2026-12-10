@@ -5364,6 +5364,22 @@ void func_m003_0CD34(Object *obj) {
     }
 }
 
+#ifdef PORT_HOST
+/* The host's twin: the ROM's 0CF40 takes nothing and calls 0C324 with nothing, so 0C324 gets the member in a0 as
+   the body-update dispatch (sBodyUpdates[sBodyIndex](sObj)) left it. A host call passes nothing, and 0C324 read
+   garbage. Here the member is passed on. */
+void func_m003_0CF40(Object *obj) {
+    s32 shotBy = sMember->shotBy;
+
+    if (!MEMBER_SEEN(sMember)) {
+        sMember->shotBy = sClosestPlayer;
+        func_m003_0C324(obj);
+        if (sMember->shotBy == 0) {
+            sMember->shotBy = shotBy;
+        }
+    }
+}
+#else
 void func_m003_0CF40(void) {
     s32 shotBy = sMember->shotBy;
 
@@ -5375,6 +5391,7 @@ void func_m003_0CF40(void) {
         }
     }
 }
+#endif
 
 extern void func_80003614(s32 handle);
 
