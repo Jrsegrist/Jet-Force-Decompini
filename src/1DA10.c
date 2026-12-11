@@ -1898,9 +1898,8 @@ void func_8004A2FC(MtxF *mtx, f32 *in, f32 *out);                               
 void func_80048B60(MtxF *mtx, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz); // a point by the matrix
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (15 aligned rows, 306/307 words, frame right): the target loads the first face into v0, copies it
- * to j in the guard's delay slot and only then computes faceOff = j * 14; mine computes faceOff before the guard
- * (an explicit guard or a strength-reduced j * 14 gives 320-321 words). */
+/* NON_MATCHING (14 aligned rows, ROM length and frame): IDO's two strength-reduced words (j * 14, i * 16) sit in
+ * swapped stack slots (0x84/0x88), and the j * 14 start value is built in v0 where the target uses v1. */
 /*
  * JFG: collect the faces of the object's model that face up (normal y times the scale above 0.5) and overlap the
  * box (x1, z1)-(x2, z2): their three corners go to `out` as shorts (10 per face) and their planes, scaled, to
@@ -1928,8 +1927,7 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     s32 faceEnd;
     f32 vy, vz;
     s32 count;
-    UNUSED s32 pad3;
-    s32 faceOff;
+    s32 first;
 
     inst = obj->instances[obj->data->instanceIndex];
     model = inst->model;
@@ -1946,11 +1944,11 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     pointMtx = (MtxF *) ((u8 *) obj->data + (obj->data->matrixIndex << 6)) + 2;
     for (i = 0; i < model->numberOfBatches; i++) {
         if (!(model->batches[i].flags & 0x1C80)) {
-            j = model->batches[i].facesOffset;
+            first = model->batches[i].facesOffset;
             faceEnd = model->batches[i + 1].facesOffset;
             vertOffset = model->batches[i].verticesOffset;
-            for (faceOff = j * 14; j < faceEnd; j++, faceOff += 14) {
-                func_8004A2FC(mtx, (f32 *) ((u8 *) normals + (*(u16 *) (normalSet->faces + faceOff) << 4)), plane);
+            for (j = first; j < faceEnd; j++) {
+                func_8004A2FC(mtx, (f32 *) ((u8 *) normals + (*(u16 *) (normalSet->faces + j * 14) << 4)), plane);
                 if (plane[1] * obj->scale > 0.5f) {
                     for (k = 0; k < 3; k++) {
                         v = &inst->vertices[model->triangles[j].verticesArray[k + 1] + vertOffset];
