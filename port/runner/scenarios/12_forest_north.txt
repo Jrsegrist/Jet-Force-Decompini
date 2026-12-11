@@ -1,17 +1,18 @@
 # Past the crate: scenario 11's input, then from 600,-900 Juno aims at the crate's troop member up in the trees
 # (her shots do not reach it through the branches; the member on the ground by the crate is one of the forest's
-# people and is left alone), then walks north and west through the forest to about 100,-1900 (about retrace 46550)
-# and stands. Its input past 11's was worked out with the run-copy autopilot (round 96, made again on round 97's
-# tree). It needs round 97's member-flag fix, as scenario 11 does. The format: docs/runner.md.
+# people and is left alone), then walks north and west through the forest to about 100,-1900 (about retrace 47400)
+# and stops. Its input past 11's was worked out with the run-copy autopilot (round 96, made again on round 97's tree
+# and on round 98's, after the explosion records' load fix, asset 0x40). It needs round 97's member-flag fix, as
+# scenario 11 does. The format: docs/runner.md.
 
-title    = Past the crate, north-west through the forest, to 47500 retraces
-retraces = 47500
+title    = Past the crate, north-west through the forest, to 47400 retraces
+retraces = 47400
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt
 
 [checkpoints]
-45750      aiming up from 600,-900              compare
-46250      past the crate, going north          compare
-46500      north-west through the forest        compare
-47500      Juno standing in the forest          compare
+46750      aiming up from 600,-900              compare
+47100      past the crate, going north          compare
+47300      north-west through the forest        compare
+47400      Juno at about 100,-1900              compare

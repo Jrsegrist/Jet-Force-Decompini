@@ -372,9 +372,23 @@ user's ROM: keep them out of the repository.
   at NULL for the kinds no level uses.
 - The forest's edges Juno climbs are floor in the level data, not a port fault. The corner fall is left open for
   stage 5.
-- Runner scenario 13 (`13_forest_door`, inputs 07-12, then `13_forest_door_input.txt`, to retrace 47380): east
+- Runner scenario 13 (`13_forest_door`, inputs 07-12, then `13_forest_door_input.txt`, to retrace 47380; 48330
+  since round 98): east
   and north through the passage past a troop, then east along the open ground to the closed door at 2324,-2979.
   It needs the fixes above.
+
+**Stage 3o** (the health drain, the forest door, round 98):
+- The health drain at the forest door was a port fault. The explosion records (asset 0x40) were untyped, so
+  their s16 zone size and time were read byte-swapped, and a 0.4 s zone lasted 102 s. port/platform/assets.c
+  now types them, and one explosion costs Juno about 770 of her roughly 8700 health. The opening's
+  explosions change 04 (9000), 05 (12000, 19800) and 06 (15600, 18600; the landing z goes from 1133 to 1142).
+  Scenarios 07-13 were made again along the same routes, with new checkpoint times (13 now ends at retrace 48330).
+- The object free (53C0's func_80007C68, NON_MATCHING body) read D_8010D7A8 + 5, a name taken from %hi
+  without the %lo sign adjustment. The ROM reads D_800FD7A8 + 5, the CIC answer copy. With the wrong name the
+  port never ran obj_unlink_dependants, and a reused block was corrupted. Fixed; 01-14's pictures are unchanged.
+- Runner scenario 14 (`14_forest_door_open`, inputs 07-13, then `14_forest_door_open_input.txt`, to retrace
+  55500): Juno fights troop 25's four ants on the open ground. The troop counts the door's group down, the door
+  at 2324,-2979 unlocks and rises, and Juno goes through it.
 
 ## RL_CALL checker
 
