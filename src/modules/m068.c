@@ -6101,12 +6101,10 @@ typedef struct M068BoltModel {
 } M068BoltModel;
 
 
-#ifdef NON_MATCHING
 /*
  * A bolt: from a random point of the owner's section to section 4's joint, a zig-zag strip of two crossed
- * ribbons. Same length, frame and registers; left: the ROM's two loop temporaries (j * 360, &s->phase[j])
- * sit one word higher (ours have one more temporary word above them) and q's start is recomputed from sp
- * rather than copied from fp (the widths read by index: uopt strength-reduces it, as the ROM's s6).
+ * ribbons. The widths and the saved offsets are read by index (k counts the saved pairs): uopt
+ * strength-reduces both into pointers, as the ROM's s6 and s3.
  */
 void func_m068_0E668(Object *obj, s32 updateRate) {
     f32 dx;
@@ -6124,9 +6122,8 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     f32 len;
     f32 sy;
     f32 scale;
-    UNUSED f32 *pad0;
+    s32 k;
     f32 pos[3];
-    f32 *q;
     s32 angle;
     Vertex *v;
     s16 a;
@@ -6136,9 +6133,9 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     s32 j;
     s32 n;
     Triangle *t;
+    f32 size;
     UNUSED s16 pad16;
     s16 dzStep;
-    f32 size;
 
     s = obj->unk68;
     model = *(M068BoltModel **) s->owner->modelInstances;
@@ -6169,7 +6166,7 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
         z = 0;
         v = &s->verts[s->buffer][j * 36];
         w = v + 18;
-        for (q = saved, i = 0; i < 9; i++) {
+        for (k = 0, i = 0; i < 9; i++) {
             r = func_80049C34(a) * 70.0f * scale;
             a += 0x1000;
             pos[0] = func_80049C34(angle) * r;
@@ -6181,9 +6178,9 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
                 pos[0] = 0.0f;
                 pos[1] = 0.0f;
             }
+            sx = saved[k++];
+            sy = saved[k++];
             size = rl_m068_12650[i] * scale;
-            sx = *q++;
-            sy = *q++;
             hw = 18.0f * size;
             v[0].x = pos[0] - hw + sx;
             v[0].y = pos[1] + sy;
@@ -6217,9 +6214,6 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     }
     ((M068Object *) obj)->radius = len;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_0E668);
-#endif
 
 /* What the boss's death effect keeps in obj->unk68 */
 typedef struct M068Death {
