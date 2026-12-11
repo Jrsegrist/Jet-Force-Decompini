@@ -55,8 +55,9 @@ void func_m010_00000(f32 accel) {
 
 #ifdef NON_MATCHING
 /*
- * registers only: the original keeps the texture in a0 and the reread alpha/timer in a1/a2 (27 diffs; 40 with
- * h an s32: h only feeds s16 uv stores and is at most 254 << 5, so an s16 stores the same values)
+ * registers only (16 rows, ROM length): the original computes w << 5 and h << 5 in t8/t9 and keeps the
+ * texture in a0 and the reread alpha/timer in a1/a2; mine gives the shifts a0/a2. h is an s16 (37 rows as an
+ * s32): it is a texture height minus one, so the s16 uv stores get the same values.
  */
 void *func_m010_0000C(SparkParams *params) {
     M010Spark *spark = NULL;
@@ -74,28 +75,30 @@ void *func_m010_0000C(SparkParams *params) {
         if (spark != NULL) {
             spark->texture = func_80055694(params->textureID);
             if (spark->texture != NULL) {
-                w = (spark->texture[0] - 1) << 5;
-                h = (spark->texture[1] - 1) << 5;
+                w = spark->texture[0];
+                h = spark->texture[1];
+                w--;
+                h--;
                 spark->flags0 = 0x40;
                 spark->vi00 = 0;
-                spark->uv0[0][0] = w;
+                spark->uv0[0][0] = w << 5;
                 spark->uv0[0][1] = 0;
                 spark->vi01 = 1;
-                spark->uv0[1][0] = w;
-                spark->uv0[1][1] = h;
+                spark->uv0[1][0] = w << 5;
+                spark->uv0[1][1] = h << 5;
                 spark->vi02 = 2;
                 spark->uv0[2][0] = 0;
                 spark->uv0[2][1] = 0;
                 spark->flags1 = 0x40;
                 spark->vi10 = 1;
-                spark->uv1[0][0] = w;
-                spark->uv1[0][1] = h;
+                spark->uv1[0][0] = w << 5;
+                spark->uv1[0][1] = h << 5;
                 spark->vi11 = 2;
                 spark->uv1[1][0] = 0;
                 spark->uv1[1][1] = 0;
                 spark->vi12 = 3;
                 spark->uv1[2][0] = 0;
-                spark->uv1[2][1] = h;
+                spark->uv1[2][1] = h << 5;
                 spark->colour1.word = params->colour1;
                 spark->colour2.word = params->colour2;
                 spark->alpha = params->alpha;
