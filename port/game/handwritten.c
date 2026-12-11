@@ -7,7 +7,7 @@
 
 /* cvt.w.s in the default rounding mode (to nearest, ties to even); out of range
  * (or NaN) gives 0x7FFFFFFF, the R4300's result with the invalid-operation
- * trap disabled */
+ * trap disabled (the game enables it, so there the N64 stops) */
 static s32 cvt_w_s(f32 f) {
     s32 i;
     if (!(f > -2147483648.0f && f < 2147483648.0f)) return 0x7FFFFFFF;
@@ -21,7 +21,7 @@ static s32 cvt_w_s(f32 f) {
 /* ---- 16-bit angles ---------------------------------------------------------- */
 
 extern f32 D_800A7D94[]; /* sine of 0..0x4000 in 0x401 steps of 16 */
-extern s16 D_800A8D98[]; /* arctangent of 0..1 in 0x800 steps, as 16-bit angles */
+extern s16 D_800A8D98[]; /* arctangent of 0..1 in 0x400 steps, as 16-bit angles (0x404 entries) */
 
 /* 0x80049C34: the sine of a 16-bit angle, from the quarter-wave table (the
  * second quadrant reads it backwards, rounding the index up). */
@@ -42,7 +42,11 @@ f32 func_80049C30(s32 angle) {
     return func_80049C34(angle + 0x4000);
 }
 
-/* 0x80049C84: the 16-bit angle of (x, z) (an arctangent by octant, from the table). */
+/* 0x80049C84: the 16-bit angle of (x, z) (an arctangent by octant, from the table).
+ * The ratio is scaled by 2048 (0x45000000) and masked to an even byte offset, so
+ * the entry read is round(t * 2048) / 2.  Until round 99 this C scaled by 4096 and
+ * read twice as far into the table (past its end for t > 0.5): the float32 proof
+ * (docs/port.md stage 3p) found it. */
 s32 func_80049C84(f32 x, f32 z) {
     u32 v = 0;
     f32 t;
@@ -63,10 +67,10 @@ s32 func_80049C84(f32 x, f32 z) {
     }
     if (x < z) {
         t = x / z;
-        return (s32) ((v + (s32) D_800A8D98[(cvt_w_s(t * 4096.0f) & 0xFFE) / 2]) & 0xFFFF);
+        return (s32) ((v + (s32) D_800A8D98[(cvt_w_s(t * 2048.0f) & 0xFFE) / 2]) & 0xFFFF);
     }
     t = z / x;
-    return (s32) ((v + 0x4000 - (s32) D_800A8D98[(cvt_w_s(t * 4096.0f) & 0xFFE) / 2]) & 0xFFFF);
+    return (s32) ((v + 0x4000 - (s32) D_800A8D98[(cvt_w_s(t * 2048.0f) & 0xFFE) / 2]) & 0xFFFF);
 }
 
 /* 0x800492DC: rotate a vector by three angles (z, then x, then y). */
@@ -867,15 +871,85 @@ f32 func_80049BEC(f32 x, s32 n) {
     return r;
 }
 
-/* 0x80097140 (ultralib's assembly sqrtf: sqrt.s): the IEEE square root.  On the
- * i686 build, x87 fsqrt (53 or 64 significand bits, by the precision control)
- * rounded to single: correctly rounded, since a square root's double rounding
- * from at least 2 x 24 + 2 bits is exact (no libm call, which the game's link
- * would trap). */
+/* 0x80097140 (ultralib's assembly sqrtf: sqrt.s): the IEEE square root, one
+ * correctly rounded single-precision operation, as sqrt.s: SSE's sqrtss (game
+ * code is built for SSE scalar floats, docs/port.md stage 3p).  No libm call,
+ * which the game's link would trap.  (A negative x gives the default NaN; the
+ * N64 traps there, invalid operations being enabled.) */
 f32 func_80097140(f32 x) {
-    long double d = x;
-    __asm__("fsqrt" : "+t"(d));
-    return (f32) d;
+    f32 r;
+    __asm__("sqrtss %1, %0" : "=x"(r) : "x"(x));
+    return r;
+}
+
+/* sqrtf as game C calls it: the routine above (the matching build's alias for
+ * 0x80097140).  Nothing defined sqrtf for the host, so until round 99
+ * mingw-w64's libmingwex sqrtf (x87) answered the game's calls (stage 3p). */
+f32 sqrtf(f32 x) {
+    return func_80097140(x);
+}
+
+/* 0x80097150, sinf (written from the assembly): the game's own sine, a
+ * polynomial in double precision on [-pi/2, pi/2] after reducing x by the
+ * nearest multiple of pi.  The coefficients and the reduction constants are
+ * the ROM's, read from main's data image (typed as doubles there).  Until round
+ * 99 libmingwex's x87 sinf answered the game's calls, because the ultralib
+ * object the port compiles has sinf only as a weak alias; that object's own
+ * constants are not usable on the host anyway (two 32-bit words per double in
+ * N64 order).  Every operation is one IEEE double operation, as on the N64. */
+extern f64 D_800AF9A0[];  /* the polynomial's coefficients (+0x08 .. +0x20 are read) */
+extern f64 D_800AF9C8;    /* 1 / pi */
+extern f64 D_800AF9D0;    /* pi, high part */
+extern f64 D_800AF9D8;    /* pi, low part */
+extern f32 D_800AF9E0;    /* 0.0f: the answer for |x| >= 2^28 */
+extern f32 D_800AFAA0;    /* the quiet NaN, for a NaN x */
+
+f32 sinf(f32 x) {
+    union {
+        f32 f;
+        s32 i;
+    } bits;
+    f64 dx;
+    f64 xsq;
+    f64 poly;
+    f64 dn;
+    f64 result;
+    s32 n;
+    s32 xpt;
+
+    bits.f = x;
+    xpt = (bits.i >> 22) & 0x1FF; /* the exponent and the mantissa's top bit */
+    if (xpt < 0xFF) {
+        /* |x| < 1.5 */
+        if (xpt < 0xE6) {
+            return x; /* |x| < 2^-12 */
+        }
+        dx = x;
+        xsq = dx * dx;
+        poly = ((D_800AF9A0[4] * xsq + D_800AF9A0[3]) * xsq + D_800AF9A0[2]) * xsq + D_800AF9A0[1];
+        result = dx + (dx * xsq) * poly;
+        return (f32) result;
+    }
+    if (xpt < 0x136) {
+        /* |x| < 2^28 */
+        dx = x;
+        dn = dx * D_800AF9C8;
+        n = (dn >= 0.0) ? (s32) (dn + 0.5) : (s32) (dn - 0.5);
+        dn = n;
+        dx = dx - dn * D_800AF9D0;
+        dx = dx - dn * D_800AF9D8;
+        xsq = dx * dx;
+        poly = ((D_800AF9A0[4] * xsq + D_800AF9A0[3]) * xsq + D_800AF9A0[2]) * xsq + D_800AF9A0[1];
+        result = dx + (dx * xsq) * poly;
+        if ((n & 1) == 0) {
+            return (f32) result;
+        }
+        return -(f32) result;
+    }
+    if (x != x) {
+        return D_800AFAA0;
+    }
+    return D_800AF9E0;
 }
 
 /* the random number generator's state (asm data) */

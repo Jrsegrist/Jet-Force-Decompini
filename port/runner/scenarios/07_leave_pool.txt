@@ -3,7 +3,8 @@
 # src fixes for the port changed the game from about retrace 18000 (module 41's prototype, run_object_init_func's
 # twin): with a waypoint autopilot in a run copy, out of the pool basin by its west slope as the user went, and on
 # to the edge of the village, where Juno waits. Made again in round 98 (port98) along the same route, after the
-# explosion records' load fix (asset 0x40) changed the game from about retrace 9000.
+# explosion records' load fix (asset 0x40) changed the game from about retrace 9000, and in round 99 (port99)
+# after the switch to SSE single-precision floats (docs/port.md stage 3p).
 title    = 07_leave_pool (recorded; re-made after the split in round 93)
 retraces = 26314
 window   = fast

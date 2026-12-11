@@ -115,9 +115,24 @@ typedef struct {
     void *arg;
 } FiberStart;
 
+/* The N64's FPU state for the game's code (docs/port.md stage 3p).  Every libultra thread starts with FCSR
+ * 0x01000800 (osCreateThread's context, osInitialize's __osSetFpcCsr): round to nearest, invalid operations
+ * trapped, and FS set, so a result too small for a normal float is flushed to zero.  The game changes the FCSR
+ * only around a float-to-int conversion (round toward zero for one cvt.w.s, then put back), which C's casts
+ * already do.  On the host: SSE's MXCSR with round to nearest (bits 13-14 clear), every exception masked, and
+ * FTZ (bit 15) set, so denormal results are flushed to zero as FS does.  DAZ (bit 6) stays clear: FS flushes
+ * results only (the R4300 traps on a denormal operand, which no game operation produces).  Each fiber has its
+ * own floating-point state (FIBER_FLAG_FLOAT_SWITCH), so every fiber sets it when it starts. */
+static void host_fpu_n64(void) {
+    unsigned m = __builtin_ia32_stmxcsr();
+    m = (m & ~(0x6000u | 0x0040u)) | 0x8000u | 0x1F80u;
+    __builtin_ia32_ldmxcsr(m);
+}
+
 static void WINAPI fiber_trampoline(void *p) {
     FiberStart s = *(FiberStart *) p;
     free(p);
+    host_fpu_n64();
     s.fn(s.arg);
     host_fatal("a fiber returned");
 }
@@ -125,6 +140,7 @@ static void WINAPI fiber_trampoline(void *p) {
 HostFiber host_fiber_init(void) {
     void *f = ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
     if (f == NULL) host_fatal("ConvertThreadToFiberEx failed (%lu)", GetLastError());
+    host_fpu_n64();
     return f;
 }
 

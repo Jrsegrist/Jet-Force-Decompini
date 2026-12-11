@@ -1,13 +1,14 @@
 # The village north of the first hut: scenario 08's input, then out of the hut, north through the village with
-# jumps, past a villager, to a closed door, to 38300 retraces. Its input past 08's was worked out with a waypoint
+# jumps, past a villager, to a closed door, to 37000 retraces. Its input past 08's was worked out with a waypoint
 # autopilot in a run copy (round 92) and kept as plain input; re-made in round 93 after the src fixes changed the
-# game, and in round 98 after the explosion records' load fix (asset 0x40). Since round 93's troop fixes the three
-# drones above the door come down and attack once Juno is at the door. In round 98's run the villager's talk stops
-# Juno short of the door (about retraces 37000-38000); she walks on to the door after it, and the scenario ends
-# where scenario 10's aiming starts (read 17900). The format: docs/runner.md.
+# game, in round 98 after the explosion records' load fix (asset 0x40), and in round 99 after the switch to SSE
+# single-precision floats (docs/port.md stage 3p). Since round 93's troop fixes the three drones above the door
+# come down and attack once Juno is at the door. In round 99's run the villager no longer stops Juno on the way:
+# she is at the door by about retrace 36900, and the scenario ends where scenario 10's aiming starts (read 17182).
+# The format: docs/runner.md.
 
-title    = The village north of the first hut, to a closed door, to 38300 retraces
-retraces = 38300
+title    = The village north of the first hut, to a closed door, to 37000 retraces
+retraces = 37000
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt
@@ -15,5 +16,4 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 [checkpoints]
 36250      north through the village           compare
 36750      a villager, the drones by the door   compare
-37500      the villager's talk                  compare
-38250      by the closed door                   compare
+36950      by the closed door                   compare

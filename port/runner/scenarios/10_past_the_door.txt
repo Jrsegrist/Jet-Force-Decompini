@@ -1,12 +1,14 @@
 # Past the village's door: scenario 09's input, then Juno aims at the three drones of the troop above the door and
-# shoots them down (by about retrace 38500); the door opens and she goes through, and the next part loads (its
-# opening views from about 39200; Juno at its start by about 44200). Its input past 09's was worked out with an
-# aiming autopilot in a run copy (rounds 94 and 95; made again in round 98 after the explosion records' load fix,
-# asset 0x40) and kept as plain input. It needs round 94's two src fixes for the port (hits on the drones' hit sets,
-# 7A7D0.c; the emitter release past the point sets, 5DA60.c) and round 95's M003Flags4 one (m003.c): without the
-# first no shot hurts a drone and the door stays shut; without the second the audio thread faults (alLoadParam)
-# when the drones go down; without the last the drones fly and shoot as before round 95 and this input misses them.
-# The format: docs/runner.md.
+# shoots them down (by about retrace 37400); the door rises. Then the talk of the villager by the door (which since
+# round 99 comes after the drones; Juno walks round the tree east of the door to 75,-1985 and taps A, or the talk
+# never ends); she goes through the door and the next part loads (its opening views from about 38950; Juno at its
+# start by about 44000). Its input past 09's was worked out with an aiming autopilot in a run copy (rounds 94 and
+# 95; made again in round 98 after the explosion records' load fix, asset 0x40, and in round 99 after the switch to
+# SSE single-precision floats, docs/port.md stage 3p) and kept as plain input. It needs round 94's two src fixes for
+# the port (hits on the drones' hit sets, 7A7D0.c; the emitter release past the point sets, 5DA60.c) and round 95's
+# M003Flags4 one (m003.c): without the first no shot hurts a drone and the door stays shut; without the second the
+# audio thread faults (alLoadParam) when the drones go down; without the last the drones fly and shoot as before
+# round 95 and this input misses them. The format: docs/runner.md.
 
 title    = Past the village's door: the drones shot down, through the door to the next part, to 44600 retraces
 retraces = 44600
@@ -15,8 +17,10 @@ picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt
 
 [checkpoints]
-38500      aiming at the drones                 compare
-39000      the troop beaten, by the door        compare
+37000      aiming at the drones                 compare
+37500      the troop beaten, by the door        compare
+38500      the villager's talk at the door      compare
+39000      the next part's opening views        compare
 39250      the next part's opening views        compare
-42500      its story pictures                   compare
+42000      its story pictures                   compare
 44500      Juno at the next part's start        compare

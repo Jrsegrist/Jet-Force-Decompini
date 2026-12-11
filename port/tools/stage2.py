@@ -71,7 +71,7 @@ COMMON += ["-mllvm", "-enable-tail-merge=false", "-mllvm", "-simplifycfg-sink-co
            "-mllvm", "-simplifycfg-hoist-common=false"]
 PLAT_FLAGS = ["-Iport/platform", "-Wall", "-Wno-unknown-pragmas", "-Wno-pointer-to-int-cast",
               "-Wno-int-to-pointer-cast", "-Wno-unused-function"]
-HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall", "-Iport/platform"]
+HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall", "-Iport/platform"] + s1.FP_FLAGS
 # module files: tentative definitions as real ones, so all of a module's C data is in its own .data/.bss
 MODULE_FLAGS = ["-fno-common"]
 LDFLAGS = ["-Wl,--image-base,0x40000000", "-Wl,--disable-dynamicbase", "-Wl,--large-address-aware",
@@ -1450,6 +1450,13 @@ def main():
     if not os.path.exists(mod_flags) or open(mod_flags).read() != " ".join(MODULE_FLAGS):
         with open(mod_flags, "w") as f:
             f.write(" ".join(MODULE_FLAGS))
+    # every compile's flags in one file that each object depends on: a change of flags (stage 1's COMMON or
+    # FP_FLAGS, these) recompiles everything, not only the files whose source changed
+    all_flags = os.path.join(out, "weak", "game_flags.txt")
+    text = "\n".join(" ".join(f) for f in (game_flags, HOST_CFLAGS, PLAT_FLAGS)) + "\n"
+    if not os.path.exists(all_flags) or open(all_flags).read() != text:
+        with open(all_flags, "w") as f:
+            f.write(text)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
         for gname, files, inc in s1.groups():
             for p in files:
@@ -1457,7 +1464,7 @@ def main():
                 if gname == "modules":
                     extra, deps = extra + MODULE_FLAGS, deps + (mod_flags,)
                 jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + game_flags + inc + extra,
-                                              args.clean, deps)))
+                                              args.clean, deps + (all_flags,))))
         for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c")):
             if p.endswith("/host.c"):
                 flags = [s1.CLANG] + HOST_CFLAGS
@@ -1572,8 +1579,8 @@ def main():
 
     def gen_obj(c):
         o = os.path.join(out, c[:-2] + ".o")
-        p = subprocess.run([s1.CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-fno-builtin",
-                            os.path.join(out, c), "-o", o], capture_output=True, text=True)
+        p = subprocess.run([s1.CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-fno-builtin"] + s1.FP_FLAGS +
+                           [os.path.join(out, c), "-o", o], capture_output=True, text=True)
         if p.returncode:
             sys.exit("stage2: %s: %s" % (c, p.stderr[:4000]))
         return o

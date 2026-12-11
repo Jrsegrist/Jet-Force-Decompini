@@ -4,7 +4,9 @@
 # aiming autopilot in a run copy (round 95) and made again on round 96's tree (module 155's order flags: the ants
 # move differently), on round 97's (7A7D0's member-flag views: the figure on the ground by the crate is one of
 # the forest's people, and Juno coming near it no longer costs her health) and on round 98's (the explosion
-# records' load fix, asset 0x40; Juno aims at the ants from -450,-30, nearer than before). It needs round 95's
+# records' load fix, asset 0x40; Juno aims at the ants from -450,-30, nearer than before) and on round 99's (the
+# switch to SSE single-precision floats, docs/port.md stage 3p; same route, and at the end Juno is already aiming
+# up at the crate's troop member, scenario 12's first step). It needs round 95's
 # assets fix (the object headers' bounce settings): without it a falling object's sound id is read byte-swapped and
 # the spatial audio walks off the RAM. The format: docs/runner.md.
 

@@ -365,9 +365,9 @@ read.
    (876,-749) showed each plane test passing the same in the port's x87, in f32-per-operation and in f64. So the
    precision of the plane maths is not the cause there: she leaves past a triangle's edge. Whether the real game
    does the same is left for stage 5.
-   An x87 note: stage 2 builds for i686 with x87 extended precision. An SSE2 build parts from it early (a landing z
-   of 1158 instead of 1133 at about retrace 15200). No float-mode change was made. Before any such change,
-   float-to-int rounding, the transcendental helpers and any double maths would need auditing.
+   An x87 note: stage 2 built for i686 with x87 extended precision until round 99. An SSE2 build parted from it
+   early (a landing z of 1158 instead of 1133 at about retrace 15200). Stage 3p (round 99) made the switch, after
+   auditing the float-to-int rounding, the transcendental helpers and the double maths.
 
    | verdict | records |
    | --- | --- |
@@ -413,5 +413,63 @@ read.
    compares every D_ name in src/ and include/ whose low half is >= 0x8000 against the names the asm forms
    (port98's hiscan.py): this was the only name 0x10000 too high. The other high-half names it lists are only DKR
    names quoted in comments.
+
+   **Stage 3p** (float maths as the N64 does it, round 99): game code is now built for SSE scalar floats, with
+   every single-precision operation rounded on its own as the R4300 rounds it.
+   - Flags: `FP_FLAGS` in port/tools/stage1.py (`-msse2 -mfpmath=sse -ffp-contract=off`, no fast-math) go to
+     every compile of game C for the host: stage 1, and stage 2's game, module, ultralib and port/game objects,
+     host.c and the generated tables. Stage 2 keeps the flags in `weak/game_flags.txt` and recompiles everything
+     when they change. port_prelude.h stops the build unless `__FLT_EVAL_METHOD__` is 0. Before, stage 2 (i686)
+     used x87 extended precision for all game logic; stage 1 (x86_64, headless link check only) was SSE already.
+     The live DLL (MSVC, the renderer only) is unchanged (MSVC's x86 default is SSE2).
+   - The game's FPU mode: osInitialize writes FCSR 0x01000800 and osCreateThread puts the same value in every
+     thread's context (the exception handler restores it per thread): flush denormal results to zero (FS), the
+     invalid-operation trap on (EV), round to nearest. A scan of all main and module code finds no other FCSR
+     write than IDO's float-to-int idiom (`cfc1; ori 3; xori 2; ctc1; cvt.w.s; ctc1`: truncation, as C's cast)
+     and its float-to-u32 form (FCSR 1 around a 2^31 test). The cvt.w.s outside the idiom (round to nearest) are
+     all hand-written code: 49800 (func_80048D84, the atan func_80049C84) and 74A80's func_80074E50 in
+     port/game/handwritten.c and 235E0 (round_to_s32), which round to nearest by hand (74A80's func_800743D0 has
+     no host C: the port doesn't reach it). The game never changes the rounding mode otherwise. host.c sets
+     MXCSR to match, in the main fiber and at every fiber's start (each fiber has its own MXCSR): FTZ on, DAZ
+     off (the R4300 traps on a denormal operand
+     rather than reading it as 0, and with FS no result is one), round to nearest, exceptions masked. The N64
+     stops on an invalid operation (an unhandled exception); the port gets the default NaN and goes on.
+   - libm: the game's sqrtf and sinf calls went to mingw-w64's libmingwex (x87 fsqrt and fsin), not the game's
+     own code: nothing defined sqrtf, and ultralib's sinf object defines sinf only as a weak alias of `__sinf`,
+     which a PE link answers from the library first. Now handwritten.c defines `sqrtf` (0x80097140, one
+     `sqrtss`, as `sqrt.s`) and `sinf` (0x80097150, written from the assembly: the double-precision polynomial,
+     with the ROM's constants read from main's data image, where they are typed as doubles). The compiled
+     ultralib object can't serve: guint.h's `du` holds each double as two words in N64 order, and calling it hung
+     the audio thread (osc_update -> alCents2Ratio). The link map now takes nothing from libmingwex or libm for
+     game objects; libgcc gives only the 64-bit integer helpers.
+   - Double maths stays double (SSE2): the game's sinf, the libc printing helpers and a few module expressions.
+   - Left as is: an unsigned 32-bit int to float conversion of a value >= 2^31 rounds twice on the N64 (IDO's
+     `cvt.s.w` and an add of 2^32) and once on the host. About 140 sites, many of them u8/u16 operands that can't
+     reach it.
+   - Proof: a run copy records the inputs and outputs (float bits) of the game's float functions on Juno's
+     movement and collision path (12D50's sphere and cylinder sweeps func_800183D4 and func_80018024,
+     line_clip_plane, the segment test func_8001AB84, the atan func_80049C84, sqrtf and sinf) while scenario
+     06's input plays, and a script runs the ROM's own MIPS code for each call on an interpreter whose every
+     single-precision operation is rounded on its own (double precision for the double operations, the FS flush,
+     the RZ of the conversion idiom). On the SSE build all of them match bit for bit (20000 calls each from
+     retrace 15000; sinf 145 calls from the boot). The x87 build fails func_80018024 (998 of 20000, outputs one or
+     two units off in the last place). The same check found a port bug: handwritten.c's func_80049C84 scaled the
+     ratio by 4096 where the ROM scales by 2048, so it read twice as far into the arctangent table (past its end
+     for ratios over 0.5) and about two thirds of its answers were wrong angles. Fixed.
+   - Play: on scenario 06's input the SSE build parts from the x87 build at retrace 2200 (the first retrace whose
+     object transforms differ). Juno's landing z is 1142.0 in both (R98: 1142). The first talk now starts with
+     the A press at read 6450 and the three presses close it, as the scenario describes.
+   - Scenarios: 01-03 pass as before; 04 and 05 run to their end with other pictures at some checkpoints (the
+     game's own float results differ from the x87 ones); 06 reaches its goals on its old input, with Juno a little
+     elsewhere at three checkpoints. 07-14's inputs past
+     the user's recording (read 10769) were made again with the run-copy autopilot along round 98's routes. The
+     story in the first hut now runs earlier (08's checkpoints moved). At the village door the order changed: Juno
+     shoots the drones first, and the villager's talk by the door comes after; with Juno at the door (45,-1988)
+     the villager stops behind a tree (33,-1917) and the talk never ends, so she now walks round to 75,-1985 and
+     taps A (10). 09 ends
+     at the door (37000 retraces). In 14 the four ants are down and the door unlocked by about retrace 49500
+     and Juno goes back through the door at 2324,-2979 as before (55500 shows the next area). Checkpoint times were
+     rewritten where the events moved (08, 09, 10, 13, 14). The references in JFGPortBuild\runner\refs are the
+     user's to bless: two of 04's, two of 05's, three of 06's and all of 07-14's checkpoints differ from them.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

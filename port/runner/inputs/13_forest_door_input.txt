@@ -4,146 +4,60 @@
 # of its shots hits her), onto the open ground, and east along z -2950 to the closed door at 2324,-2979.
 # Made again in round 98 (port98) along the same route, after the explosion records' load fix (asset 0x40:
 # their s16 zone size and time were read byte-swapped) changed the game from about retrace 9000.
+# Made again in round 99 (port99) along the same route, after game code moved to SSE single-precision
+# floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-22181  stick right
-22186  stick 80 10
-22187  stick 80 20
-22188  stick 70 40
-22189  stick 80 20
-22190  stick up
-22191  stick 50 60
-22192  stick 30 70
-22193  stick 20 80
-22194  stick 10 80
-22195  stick 20 80
-22196  stick 30 70
-22199  stick 30 80
-22200  stick 20 80
-22202  stick 10 80
-22203  stick up
-22205  stick -10 80
-22207  stick -20 80
-22213  stick -10 80
-22215  stick up
-22217  stick 10 80
-22220  stick 20 80
-22226  stick 10 80
-22229  stick up
-22233  stick -10 80
+22180  stick up
+22181  stick -10 80
+22191  stick up
+22198  stick -10 80 for 1
+22200  stick -80 10
+22204  stick -80 20
+22206  stick -80 30
+22207  stick -70 30
+22208  stick -70 40
+22209  stick -60 50
+22210  stick -60 60
+22211  stick -50 60
+22212  stick -40 70
+22214  stick -30 70
+22215  stick -30 80
+22216  stick -20 80
+22218  stick -10 80
+22220  stick up
+22232  stick 10 80
 22239  stick up
-22243  stick 10 80
-22248  stick 20 80 for 4
-22253  stick -80 30
-22254  stick -80 20
-22258  stick -80 30
-22259  stick -70 30
-22260  stick -80 20
-22261  stick -80 10
-22263  stick left
-22264  stick -60 50
-22265  stick -80 30
-22266  stick -60 60
-22269  stick -50 60
-22270  stick -40 70
-22271  stick -20 80
-22272  stick -10 80
-22273  stick up
-22274  stick 10 80
-22275  stick 20 80
-22276  stick 30 80
-22277  stick 30 70
-22279  stick 40 70
-22281  stick 30 70
-22286  stick 30 80
-22287  stick 20 80
-22289  stick 10 80
-22291  stick up
-22292  stick -10 80
-22295  stick -20 80
-22299  stick -10 80
-22301  stick up
-22305  stick 10 80
-22314  stick 20 80
-22319  stick 10 80
-22325  stick up
-22330  stick -10 80
-22334  stick up
-22341  stick 10 80
+22251  stick 10 80 for 7
+22259  stick up
+22261  stick -10 80
+22271  stick up
+22291  stick -10 80 for 11
+22303  stick 80 20
+22305  stick 80 10
+22307  stick 80 20
+22309  stick 80 30
+22310  stick 70 30
+22311  stick 70 40
+22312  stick 60 50
+22314  stick 50 60
+22315  stick 50 70
+22316  stick 40 70
+22317  stick 30 70
+22318  stick 30 80
+22319  stick 20 80
+22321  stick 10 80
+22324  stick up
+22334  stick -10 80
 22342  stick up
-22345  stick 10 80
-22352  stick 20 80
-22363  stick 10 80
-22364  stick up
-22366  stick -10 80
-22369  stick -20 80 for 5
-22375  stick -10 80
-22377  stick up
-22380  stick 10 80
-22383  stick 20 80
-22389  stick 10 80
-22392  stick up
-22414  stick 10 80 for 5
-22420  stick right
-22425  stick 80 10
-22426  stick 80 20
-22427  stick 70 40
-22428  stick 60 50
-22429  stick 70 40
-22430  stick -10 80
-22432  stick 70 30
-22433  stick -20 80
-22434  stick 10 80
-22436  stick 20 80
-22440  stick 10 80
+22354  stick -10 80 for 3
+22358  stick 20 80
+22368  stick 10 80
+22376  stick up
+22417  stick 10 80
+22428  stick up for 4
+22433  stick -10 80
 22445  stick up
-22452  stick 10 80
-22458  stick 20 80
-22464  stick 10 80
-22468  stick up
-22474  stick -10 80 for 1
-22476  stick 40 70
-22478  stick 50 70
-22479  stick 50 60
-22488  stick 60 60
-22489  stick 40 70
-22490  stick 80 10
-22491  stick 50 60
-22492  stick -30 70
-22493  stick -20 80
-22494  stick 20 80
-22495  stick 40 70
-22496  stick 50 60
-22499  stick 60 60
-22501  stick 60 50
-22506  stick 60 60
-22507  stick 50 60
-22508  stick 40 70
-22509  stick 30 70
-22510  stick 20 80
-22512  stick 10 80
-22514  stick up
-22515  stick -10 80
-22517  stick -20 80
-22520  stick -30 80
-22523  stick -20 80
-22526  stick -10 80
-22528  stick up
-22532  stick 10 80
-22537  stick up
-22541  stick -10 80
-22545  stick -20 80
-22551  stick -10 80 for 2
-22554  stick -30 70
-22559  stick -20 80
-22561  stick -10 80
-22563  stick up
-22565  stick 10 80
-22567  stick 20 80
-22573  stick 10 80
-22576  stick up
-22579  stick -10 80
-22592  stick up
-22598  stick 10 80
-22606  stick up
-22626  stick -10 80 for 2
-22629  stick up for 15
+22482  stick -10 80
+22489  stick up
+22501  stick -10 80 for 6
+22508  stick up for 15

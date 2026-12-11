@@ -17,6 +17,14 @@
 #define PORT_HOST 1
 #endif
 
+/* The N64's FPU rounds every float operation to single precision (and every double one to double).  The port's
+ * game code must evaluate floats the same way: SSE scalar maths, FLT_EVAL_METHOD 0 (port/tools/stage1.py
+ * FP_FLAGS, docs/port.md stage 3p).  x87 maths (FLT_EVAL_METHOD 2, the i686 target's default) keeps intermediates
+ * in 80 bits and stops the build here. */
+#if !defined(__FLT_EVAL_METHOD__) || __FLT_EVAL_METHOD__ != 0
+#error "game code needs FLT_EVAL_METHOD 0 (SSE scalar float maths): build it with port/tools/stage1.py's FP_FLAGS"
+#endif
+
 #ifndef INCLUDE_ASM
 #define INCLUDE_ASM(dir, name) extern int __include_asm_##name
 #endif

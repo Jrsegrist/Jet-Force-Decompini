@@ -56,10 +56,17 @@ NM = "llvm-nm-18"
 ADDR2LINE = "x86_64-w64-mingw32-addr2line"
 UL = "lib/ultralib"
 
+# Float maths as the N64's FPU does it (round 99, docs/port.md stage 3p): every float operation rounded to single
+# precision on its own.  The i686 target's default is x87, which keeps intermediates in 80-bit registers and rounds
+# them only when stored; SSE scalar maths rounds each operation to its type (float to 32 bits, double to 64:
+# FLT_EVAL_METHOD 0, which port_prelude.h checks).  No contraction into fused multiply-adds (the R4300 has none),
+# and no -ffast-math.  Every compile of game code (stages 1 and 2, the platform layer, port/game, host.c and the
+# generated tables) takes these from here.
+FP_FLAGS = ["-msse2", "-mfpmath=sse", "-ffp-contract=off"]
 COMMON = [
     "-c", "--target=" + TARGET, "-std=gnu89", "-nostdinc", "-fms-extensions", "-mno-ms-bitfields",
     "-fno-builtin", "-fcommon", "-O1", "-g", "-fwrapv", "-fno-strict-aliasing",
-    "-fno-optimize-sibling-calls", "-fno-inline-functions", "-fno-auto-import", "-ffp-contract=off",
+    "-fno-optimize-sibling-calls", "-fno-inline-functions", "-fno-auto-import"] + FP_FLAGS + [
     "-Xclang", "-disable-lifetime-markers", "-w", "-ferror-limit=50",
     "-Iport/include", "-include", "port_prelude.h",
     "-D_LANGUAGE_C", "-D_FINALROM", "-DNDEBUG", "-DNON_MATCHING", "-DPORT_HOST",
@@ -80,7 +87,7 @@ MOD_INC = ["-Iinclude/modules"] + GAME_INC
 UL_INC = ["-I" + UL, "-I" + UL + "/include", "-I" + UL + "/include/PR",
           "-I" + UL + "/include/compiler/modern_gcc", "-I" + UL + "/src/libc", "-Isrc", "-Iinclude",
           "-DF3DEX_GBI_2"]
-HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall"]
+HOST_CFLAGS = ["--target=" + TARGET, "-c", "-O1", "-g", "-Wall"] + FP_FLAGS
 LDFLAGS = ["-Wl,--image-base,0x40000000", "-Wl,--disable-dynamicbase", "-Wl,--disable-high-entropy-va",
            "-Wl,--disable-reloc-section"]
 
@@ -300,8 +307,8 @@ def main():
     if unknown:
         print("  zero arrays (no address known): %d, e.g. %s" % (len(unknown), ", ".join(unknown[:8])))
     stubo = os.path.join(out, "stubs.o")
-    p = subprocess.run([CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-fno-builtin",
-                        os.path.join(out, "stubs.c"), "-o", stubo], capture_output=True, text=True)
+    p = subprocess.run([CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-fno-builtin"] + FP_FLAGS +
+                       [os.path.join(out, "stubs.c"), "-o", stubo], capture_output=True, text=True)
     if p.returncode:
         sys.exit("stage1: stubs.c: " + p.stderr[:4000])
 
