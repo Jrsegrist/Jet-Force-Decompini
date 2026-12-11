@@ -337,6 +337,20 @@ user's ROM: keep them out of the repository.
 - Runner scenario 10 (`10_past_the_door`, inputs 07-09, then `10_past_the_door_input.txt`, to retrace 46000):
   the drones shot down, through the door, the next level's start. It needs both src fixes.
 
+**Stage 3l** (bit-field audit):
+- `port/tools/bitfields.py` lists every bit-field record of the C with the port's flags (clang AST): its fields,
+  whether a host-only declaration exists, and each function's reads and writes; `--record NAME` for one record,
+  `--overlaps OFFSET` for plain members of other records at a bit-field unit's offset (raw casts need a text
+  search). Faults are bit-fields whose storage is also masked or shifted, filled from ROM data in N64 order, or
+  viewed in IDO's order elsewhere on the host.
+- Five src fixes: the player's aim lock (2BAA0, m014, m053), m003's M003Flags4/M003Word4, M003Flags8 and
+  M003Body24, and m136's way-point kind. Only M003Flags4 changes the game: scenario 10's input was made again on
+  it (to retrace 44000; its references need blessing).
+- The object headers' bounce settings (section 0xD0) are typed in port/platform/assets.c: left in N64 order, a
+  bounce sound id was read byte-swapped and the spatial audio's group walk (func_8000380C) ran off the RAM.
+- Runner scenario 11 (`11_forest_ants`, inputs 07-10, then `11_forest_ants_input.txt`, to retrace 47000): in the
+  forest part, the two ants shot down, along the path to the crate by the second troop. It needs the assets fix.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

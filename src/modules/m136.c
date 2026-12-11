@@ -859,6 +859,119 @@ static Object *troop_nearest_non_leader(Object *obj) {
 }
 
 /* Init (troop): copies its settings, home and facing; a kind-4 one links to the nearest non-kind-4 troop */
+#ifdef PORT_HOST
+/* Port: a way point's byte 0x17 as the host lays out its bit-fields: module 154 writes the top two bits (under
+   IDO; M154Node.unk17) and module 3 reads them as M003Node.kind; on the host they are the byte's low two bits. */
+typedef struct M136AreaKind {
+    /* 0x00 */ u8 pad0[0x17];
+    /* 0x17 */ u8 kind : 2;
+    /* 0x17 */ u8 rest : 6;
+} M136AreaKind;
+
+/* Port: twin of the function below. The ROM reads the way point's kind as `flags >> 6` (IDO puts the bit-field
+   at the byte's top); on the host that shift reads other bits, so the host build reads the bit-field. */
+void func_m136_01850(Object *obj, M136Entry *setup) {
+    M136Area *area;
+    M136Troop *troop = obj->unk68;
+
+    troop->unk64 = ENTRY_U8(setup, 0x2D);
+    if (TROOP_LEADER(troop) == 4) {
+        if (troop->leader == NULL) {
+            troop->leader = troop_nearest_non_leader(obj);
+        }
+        ENTRY_U8(setup, 0xB) = 0;
+    }
+    troop->unk2C = ENTRY_U16(setup, 0x36);
+    troop->unk1 = ENTRY_U8(setup, 0xB);
+    troop->unk3[0] = ENTRY_U8(setup, 0xC);
+    troop->unk3[1] = ENTRY_U8(setup, 0xD);
+    troop->unk3[2] = ENTRY_U8(setup, 0xE);
+    troop->unk3[3] = ENTRY_U8(setup, 0xF);
+    troop->unk3[4] = ENTRY_U8(setup, 0x10);
+    troop->unk3[5] = ENTRY_U8(setup, 0x11);
+    troop->unk3[6] = ENTRY_U8(setup, 0x12);
+    troop->unk3[7] = ENTRY_U8(setup, 0x13);
+    troop->unk3[8] = ENTRY_U8(setup, 0x14);
+    troop->unk2 = ENTRY_U8(setup, 0x15);
+    troop->unkC[0] = ENTRY_U8(setup, 0x16);
+    troop->unkC[1] = ENTRY_U8(setup, 0x17);
+    troop->unkC[2] = ENTRY_U8(setup, 0x18);
+    troop->unkC[3] = ENTRY_U8(setup, 0x19);
+    troop->unk10[0] = ENTRY_S8(setup, 0x1A);
+    troop->unk10[1] = ENTRY_S8(setup, 0x1B);
+    troop->unk10[2] = ENTRY_S8(setup, 0x1C);
+    troop->unk13[0] = ENTRY_U8(setup, 0x1D);
+    troop->unk13[1] = ENTRY_U8(setup, 0x1E);
+    troop->unk15[0] = ENTRY_S8(setup, 0x1F);
+    troop->unk15[1] = ENTRY_S8(setup, 0x20);
+    troop->unk15[2] = ENTRY_S8(setup, 0x21);
+    troop->unk18[0] = ENTRY_U8(setup, 0x22);
+    troop->unk18[1] = ENTRY_U8(setup, 0x23);
+    troop->kind.leader = ENTRY_U8(setup, 0x29);
+    troop->kind.sort = ENTRY_U8(setup, 0x24);
+    troop->unk1B[0] = ENTRY_S8(setup, 0x25);
+    troop->unk1B[1] = ENTRY_S8(setup, 0x26);
+    troop->unk1B[2] = ENTRY_S8(setup, 0x27);
+    troop->unk1E = ENTRY_U8(setup, 0x28);
+    troop->unk76 = ENTRY_U8(setup, 0x35);
+    troop->unk1F[0] = ENTRY_U8(setup, 0x2E);
+    troop->unk1F[1] = ENTRY_U8(setup, 0x2F);
+    troop->unk1F[2] = ENTRY_U8(setup, 0x30);
+    troop->unk22[0] = ENTRY_U8(setup, 0x32);
+    troop->unk22[1] = ENTRY_U8(setup, 0x33);
+    troop->unk2A = ENTRY_U8(setup, 0x34) << 8;
+    troop->unk24[0] = ENTRY_S8(setup, 0x38);
+    troop->unk24[1] = ENTRY_S8(setup, 0x39);
+    troop->unk28 = ENTRY_U16(setup, 0x3A) & 0xFFF7;
+    troop->unk26[0] = ENTRY_U8(setup, 0x3C);
+    troop->unk26[1] = ENTRY_U8(setup, 0x3D);
+    troop->unk34.lo = ENTRY_U8(setup, 0xA);
+    troop->unk60 = ENTRY_U8(setup, 0x2A);
+    troop->unk61 = ENTRY_U8(setup, 0x2B);
+    troop->unk33 = 0;
+    troop->unk34.rest = 0;
+    troop->unk35 = 0;
+    troop->unk2E = 1;
+    troop->unk37 = 0;
+    troop->unk38 = 1;
+    troop->unk39 = 1;
+    troop->unk3A = 0;
+    troop->unk3C = 0;
+    troop->unk54 = 0;
+    troop->pos.x = obj->trans.x_position;
+    troop->pos.y = obj->trans.y_position;
+    troop->pos.z = obj->trans.z_position;
+    troop->unk7B = ENTRY_U8(setup, 0x3E);
+    troop->unk66[0] = 0;
+    troop->unk66[1] = 0;
+    troop->unk66[2] = 0;
+    troop->unk6C = 1.0f;
+    troop->unk70 = 0.0f;
+    troop->unk62 = ENTRY_U8(setup, 0x2C);
+    troop->unk74 = 0;
+    troop->unk75 = ENTRY_U8(setup, 0x31);
+    troop->unk77 = 0xFF;
+    troop->unk36 = 0;
+    troop->unk78 = -1;
+    troop->unk7A = ENTRY_S8(setup, 0x3F);
+    troop->home[0] = obj->trans.x_position;
+    troop->home[1] = obj->trans.y_position;
+    troop->home[2] = obj->trans.z_position;
+    troop->unk65 = 0;
+    troop->unk92 = ENTRY_U16(setup, 0x40);
+    if (troop->unk58 == 0) {
+        troop->unk63 = 0;
+        troop->unk0 = 0;
+    }
+    obj->trans.rotation.y_rotation = 0xC000 - (troop->unk1B[0] << 8);
+    if (troop->kind.sort == 6) {
+        area = &D_800FEA9C[func_m154_00130(obj->trans.x_position, obj->trans.y_position, obj->trans.z_position, 0)];
+        if (area != NULL && ((M136AreaKind *) area)->kind != 0) {
+            troop->unk33 = 0x1F;
+        }
+    }
+}
+#else
 void func_m136_01850(Object *obj, M136Entry *setup) {
     M136Area *area;
     M136Troop *troop = obj->unk68;
@@ -960,6 +1073,7 @@ void func_m136_01850(Object *obj, M136Entry *setup) {
         }
     }
 }
+#endif
 
 /* Init (AI junction): takes the entry's id, or picks the lowest id no other junction uses and stores it */
 void func_m136_01CA4(Object *obj, M136Entry *setup) {
