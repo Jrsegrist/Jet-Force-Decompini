@@ -289,7 +289,8 @@ void func_m117_003F8(Object *obj, s32 updateRate) {
     }
 }
 
-/* NON_MATCHING: a first draft (51 aligned diffs); the build takes the assembly from ro/ with its .rodata floats */
+/* NON_MATCHING: 41 aligned rows, same length and frame; left: the head's int-to-float conversions (the ROM
+ * converts sizeX, sizeZ, then sizeY * 2 and keeps range in memory) and a store order in the first loop; the build takes the assembly from ro/ with its .rodata floats */
 #ifdef NON_MATCHING
 void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
     M117Cloud *cloud;
@@ -307,7 +308,7 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
     f32 base;
     f32 height;
     f32 range;
-    f32 fade;
+    UNUSED f32 fade;
     f32 swell;
     MtxF mtx;
     f32 depth[20];
@@ -331,7 +332,7 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         obj->trans.y_position = y;
         base = cloud->sizeZ;
         height = (cloud->sizeY * 2) * 0.5f;
-        fade = cloud->brightness / 255.0f;
+        scale = cloud->brightness / 255.0f; /* the ROM keeps the fade in scale's register */
         range = ((f32) cloud->sizeX - cloud->sizeZ) * 0.5f;
         pos = positions;
         mote = cloud->motes;
@@ -339,8 +340,8 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         for (i = 0; i < 20; i++) {
             swell = func_80049C30(mote->phase) + 1.0f;
             r = (range * swell + base) * mote->scale;
-            x = func_80049C34(mote->angle) * r * fade;
-            func_80048B60(&mtx, x, (height * swell + zero) * fade, func_80049C30(mote->angle) * r * fade, &pos->x,
+            x = func_80049C34(mote->angle) * r * scale;
+            func_80048B60(&mtx, x, (height * swell + zero) * scale, func_80049C30(mote->angle) * r * scale, &pos->x,
                           &pos->y, &pos->z);
             depth[i] = get_distance_to_camera(pos->x, pos->y, pos->z);
             order[i] = i;
@@ -364,11 +365,11 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         board.unk28 = 0.0f;
         draw_tint_pair_set(255, 255, 255, cloud->red, cloud->green, cloud->blue);
         for (i = 0; i < 20; i++) {
-            t = order[i];
-            mote = &cloud->motes[t];
-            board.trans.x_position = positions[t].x;
-            board.trans.y_position = positions[t].y;
-            board.trans.z_position = positions[t].z;
+            j = order[i];
+            mote = &cloud->motes[j];
+            board.trans.x_position = positions[j].x;
+            board.trans.y_position = positions[j].y;
+            board.trans.z_position = positions[j].z;
             board.trans.rotation.z_rotation = mote->roll << 8;
             board.trans.scale = func_80049C34(mote->spin << 8) * 0.125f + 0.55f;
             render_sprite_billboard(arg0, arg1, arg2, &board, tex, 7, cloud->brightness);
