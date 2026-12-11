@@ -2308,10 +2308,22 @@ typedef struct PushPlayer {
     /* 0x35C */ f32 pushZ;
 } PushPlayer;
 
+/* JFG: the state of an object of type 0x18 (a troop member, m003's M003Member), the bit used here: IDO's bit 8 of
+   the member's word 0 (byte 2's low bit). The word is a bit-field, which the host lays out from the low bit where IDO
+   starts at the top, so a host build (PORT_HOST) declares flags where that bit lands in the host's word (bit 23);
+   under IDO it is the original byte. */
+#ifdef PORT_HOST
+typedef struct PushInfo {
+    /* 0x00 */ u32 pad0_0 : 23;
+    /* 0x00 */ u32 flags : 1;
+    /* 0x00 */ u32 pad0_24 : 8;
+} PushInfo;
+#else
 typedef struct PushInfo {
     /* 0x00 */ u8 pad0[2];
     /* 0x02 */ u8 flags;
 } PushInfo;
+#endif
 
 typedef struct PushObj {
     /* 0x00 */ u8 pad0[0x48];
@@ -2478,12 +2490,26 @@ typedef struct PairBeam7D {
     /* 0xA0 */ PairObj7D *owner;
 } PairBeam7D;
 
-/* JFG: the state of an object of type 0x18, the fields used here */
+/* JFG: the state of an object of type 0x18 (a troop member, m003's M003Member), the fields used here: IDO's bits 8
+   (unk2 & 1) and 3 (unk3 & 8, the member's `headless` bit: one of the forest's people, not an enemy) of the member's
+   word 0. That word is a bit-field, which the host lays out from the low bit where IDO starts at the top, so a host
+   build (PORT_HOST) declares unk2 and unk3 where those bits land in the host's word: unk2 is the host's bit 23 and
+   unk3 a 4-bit field whose top bit (& 8) is the host's bit 28. Under IDO they are the original bytes. */
+#ifdef PORT_HOST
+typedef struct PairInfo7D {
+    /* 0x00 */ u32 pad0_0 : 23;
+    /* 0x00 */ u32 unk2 : 1;
+    /* 0x00 */ u32 pad0_24 : 1;
+    /* 0x00 */ u32 unk3 : 4;
+    /* 0x00 */ u32 pad0_29 : 3;
+} PairInfo7D;
+#else
 typedef struct PairInfo7D {
     /* 0x00 */ u8 pad0[2];
     /* 0x02 */ u8 unk2;
     /* 0x03 */ u8 unk3; // JFG: bit 3 (bit 3 of the big-endian word at 0)
 } PairInfo7D;
+#endif
 
 /* JFG: a character record, the fields used here */
 typedef struct PairChar7D {
