@@ -127,7 +127,20 @@ typedef struct M003Member {
     /* 0xC8 */ Object *spark; /* the electric spark on the member */
 } M003Member;
 
-/* The member's word at 0x8 as bit fields */
+/* The member's word at 0x8 as bit fields.
+   Port: IDO lays bit-fields out from the top bit, host compilers from the low bit, and 01764 and 10600 also test
+   the byte `flags8` with masks (`&= ~4` clears shocked, `& 3` reads unk24). So a host build (PORT_HOST) declares
+   the fields of byte 8 in reverse, which puts each at IDO's bit; under IDO it is the original declaration (the
+   ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Flags8 {
+    u8 unk24 : 2;
+    u32 shocked : 1;
+    u32 unk27 : 1;
+    u8 unk28 : 4;
+    u32 rest : 24;
+} M003Flags8;
+#else
 typedef struct M003Flags8 {
     u8 unk28 : 4; /* (0C324; a u8 field: `++unk28 >= 6` in 10600 compares signed, as the ROM does) */
     u32 unk27 : 1;
@@ -135,6 +148,7 @@ typedef struct M003Flags8 {
     u8 unk24 : 2; /* (a u8 field: 10600 reads it with lbu and masks its new value once, as the ROM does) */
     u32 rest : 24;
 } M003Flags8;
+#endif
 #define FLAGS8(m) ((M003Flags8 *) &(m)->flags8)
 
 /* The member's word at 0x4 as bit fields (also the word at its unkB0).
