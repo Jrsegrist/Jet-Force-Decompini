@@ -310,5 +310,39 @@ read.
    port/platform/assets.c, so a falling object's bounce sound 0x47 was read as 0x4700, whose spatial sound table
    entry, far past the table, gave group 51. The section is typed now (and the hit shape's x and z offsets).
    Scenario 11 (`11_forest_ants`) plays that route to retrace 47000.
+   **Stage 3m** (the rest of the bit-field audit): every record the tool lists now has a verdict (the table below).
+   Seven more faults, each a src fix (whole host declarations, one whole-body twin): the bounce state's
+   flag byte (291B0.c's ZonePush: a zone's push cleared the host's bit 6 instead of the "at rest" 2 that 53C0.c and
+   7A7D0.c test with masks, so a resting object never woke); module 155's order flags (M155Flags: since round 95 put
+   module 3's view of that word, M003Flags4, in IDO's bit order on the host, its `alerted` bit no longer met module
+   3's unk2, so a soldier never counted as alerted); module 155's view of the member's group byte (M155Enemy's unk7,
+   the bit M003Group calls fireproof, landed on the host's `inactive`: order 8 froze the member); the troop home's
+   byte 0x34 (module 136's M136Flags34 and module 3's M003Home34, read by module 3 as `& 3`); module 147's view of
+   the body description's byte 0x27 (M147Gun, kept in N64 order by the load layer); module 31's view of a
+   multiplayer slot's character (M031Slot, half of the u16 pair 45750.c already declares the other way round on
+   the host); and module 14's test of the drone's word 0x94 with `>> 31` (a twin reads the bit-field). Only the
+   M155Flags one changes the game the scenarios see: from retrace 44438 the second ant on the open ground takes
+   another order, Juno's path parts by 45238, and scenario 11's input was made again (the same autopilot route).
+   Juno knocked down by the crate at scenario 11's end is not one of these faults: it happens the same with and
+   without them. The crate has two troops, each of one member: one on the ground beside the crate, one up in the
+   trees above it. As Juno comes close to the ground one its animation changes and she is thrown back, 256 off her
+   health. Whether the real game does that is not settled: when that member is shot the game's tally counts it
+   with a crossed-out figure, as if it were one of the forest's people rather than an enemy, so stage 5 (an
+   emulator) should check it. Scenario 12 (`12_forest_north`) leaves the ground member alone, aims at the one in the
+   trees from 600,-900 (the shots don't reach it through the branches), then walks north and west through the
+   forest to about 100,-1900 (retrace 46550). Past it the run-copy autopilot found no way on yet: north of there
+   (z about -2150) and north and east of the crate Juno climbs the forest's edges (to a height of about 45-58) and
+   sticks in the plants, and once, east of the crate (about 876,-749 at height 58), she walked off the edge and
+   fell out of the world (health 0, then the game put her back at the forest's start). Whether the real game lets
+   her up there is not checked yet (stage 5).
+
+   | verdict | records |
+   | --- | --- |
+   | consistent: host storage, every view a bit-field of the same layout (fine) | the player's word 0x540 (RacerFlags in 2BAA0 and m015-m017, M050-M053Flags, 53C0 MuzzleRacer, M013Player, M014Flags, M061Flags); the word at 0x620 (12D50 RacerUnk564, 2BAA0 PlayerFlags622, M095Data, M137Pack); the drone's word 0x94 (2BAA0 Flags94 and AimFlags, m014's scope flags); the collision sphere's word 0x30 (7A7D0 CollisionSphere, 2BAA0 PlayerHitSet2B, 53C0 ObjectPoint, M067Sphere, M068Joint, M143/M149ZoneFlags, 291B0 HitPart/DamageObject, the AimPart/AimTarget views); 7A7D0 SphereSet; 291B0 ZoneHitData/ZoneOwner; the troop member's word 0 and byte 6 (M003Member, the enemy views M138/M141/M146/M147/M148/M149/M151/M155Enemy, 7A7D0 CollState18, 51AD0 SpawnedState), M003Parts, M003Word10, M003Interact, M140Enemy; way points (M003Node, M154Node, 51AD0 TroopSetupPoint); the home's halfword 0x1A (M003Home, M136Kind, M143Troop, 51AD0 TroopSetupState); 44350 LevelListEntry; 4BC70 RumbleData; 51AD0 UnloadTimer; 69050 ScreenLine; 3C470 PoseData3D; 53C0 ObjectFlags53; M013Line (C data); M155Entry |
+   | host-only declarations or accessors from earlier rounds | the u16 pairs (45750 CharacterData, 2BAA0 CharSave2B, M018Character, M058Player, M129Forms); m003's M003Group, M003BodyFlags, M003Anim, M003Flags4, M003Flags8, M003Word4, M003Body24; M155TroopInfo, M155Seen; M014AimLock, M053AimLock, M136AreaKind; accessors: 5DA60 GenDesc/LineDesc, M003Body's bounce, M154Kind's canOpen, MEMBER_SEEN, ENEMY_SEEN, TROOP_LEADER |
+   | faults fixed in round 96 (src fixes) | 291B0 ZonePush; M155Flags (byte 3); M155Enemy (byte 7); M136Flags34 with M003Home34; M147Gun; M031Slot; m014 func_m014_00B30's `unk94 >> 31` (twin) |
+   | ROM tables the port reads itself, or code it doesn't run | 51AD0 ModuleReloc, RunlinkSymbol and the jump word of runlink_reloc_apply, 55130 TrapModuleReloc (port/platform/runlink.c); 45750 code_patch_addiu_666's two instruction views |
+   | save records (stage 4: an N64-format save needs IDO's layout in the saved bytes) | 59060 SettingsFlags and its 55130 view VideoFlags (the saved settings at 0x6C), M031Record, M075Record |
+   | no uses | ultralib's abi.h and gbi.h bit-field structs |
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

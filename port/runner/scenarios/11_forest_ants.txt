@@ -1,9 +1,10 @@
 # The forest part past the village: scenario 10's input, then Juno shoots the two ants that come at her (down by
-# about retrace 44900), follows the path round to the east, and stops by the crate where the second troop waits
-# (about retrace 45500). Its input past 10's was worked out with a waypoint and aiming autopilot in a run copy
-# (round 95) and kept as plain input. It needs round 95's assets fix (the object headers' bounce settings): without
-# it a falling object's sound id is read byte-swapped and the spatial audio walks off the RAM (a fault at about
-# retrace 45134). The format: docs/runner.md.
+# about retrace 44900), follows the path round to the east to the crate, where two troops of one member each wait
+# (about retrace 45500), and steps back south-west of it. Its input past 10's was worked out with a waypoint and
+# aiming autopilot in a run copy (round 95) and made again on round 96's tree (module 155's order flags: the ants
+# move differently). It needs round 95's assets fix (the object headers' bounce settings): without it a falling
+# object's sound id is read byte-swapped and the spatial audio walks off the RAM (a fault at about retrace 45134).
+# The format: docs/runner.md.
 
 title    = The forest part: two ants shot down, along the path to the crate, to 47000 retraces
 retraces = 47000
@@ -15,4 +16,4 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 44500      the ants                             compare
 45000      the path west after them             compare
 45500      by the crate                         compare
-47000      Juno standing by the crate           compare
+47000      Juno south-west of the crate         compare
