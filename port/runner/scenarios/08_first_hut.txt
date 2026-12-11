@@ -2,7 +2,9 @@
 # south-east past the pond to the first hut, in, the King Bear's talk (A through it) and his story of the
 # invasion (the ships, the ants, the village burning), back in the hut, to 35400 retraces. The input after 07's was
 # worked out with a waypoint autopilot in a run copy (round 91) and kept as plain input; re-made in round 93 after
-# the src fixes changed the game (no buttons during the story: A next to the King Bear starts his talk again).
+# the src fixes changed the game (no buttons during the story: A next to the King Bear starts his talk again), and
+# in round 98 after the explosion records' load fix (asset 0x40): his talk now starts later (about retrace 28200),
+# so A is tapped for 1000 reads instead of 465, and the story runs about 400-1700 retraces later than before.
 # Checks the HUD's data widths (round 91: the weapon panel's frame, no spike from the message panel inside the hut).
 # The format: docs/runner.md.
 
@@ -15,8 +17,8 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
 [checkpoints]
 26500      the village, to the hut         compare
 27100      inside the hut                  compare
-27500      the King Bear's talk            compare
-29100      the ships (his story)           compare
-31800      the ants (his story)            compare
-33000      the village burning             compare
+28250      the King Bear's talk            compare
+29500      the ships (his story)           compare
+33000      the ants (his story)            compare
+34750      the village burning             compare
 35000      back in the hut                 compare

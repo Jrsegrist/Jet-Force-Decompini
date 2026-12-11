@@ -185,15 +185,63 @@ static void s_particle_behavs(Walk *w) {
     table_records(w, 0x37, behav_one);
 }
 
-/* 0x40: explosions (m033 M033Explosion): the header's s16 and the eight offsets at 0x0C-0x2B (the rest of
- * a record: not known yet) */
+static void entry_one(Walk *w, u32 p, u32 size, u32 type);
+
+/* 0x40: explosions (m033 M033Explosion; 291B0.c LevelObjectEntry_LightObj, read by obj_init_light_object and
+ * obj_explosion_update): each record is a level object entry that m033 makes type 0x4B, 0x58 bytes, so its
+ * fields are that type's behaviour's view (the zone's size, value and time, the light, corona and camera shake
+ * values, the end time, the counts at 0x30-0x32), with the eight offsets at 0x0C-0x2B (m033 relocates them).
+ * Five of them lead to arrays: the particle triggers' start and end times (s16 each, 0x30 of them), the
+ * repeated spawns' end times (s16) and start times and intervals (u8; 0x31 of them); two to entries spawned
+ * from the record: 0x31 entries of type 0x73 (0x22 bytes, ExplosionSpawn) and 0x32 of type 0x80 (0x1C bytes,
+ * ExplosionEvent, with its s16 time at 0x0A).  m033 writes those types and sizes into the headers.  An array
+ * or a group of entries that would run past its record (the next record's start) is skipped, not clipped, and
+ * counted in the report line. */
+static u32 g_explSkipped;
+
+/* the start of the array at the record's offset word `at` if `len` bytes from there fit in lo..hi, else 0
+ * (counted as skipped) */
+static u32 expl_span(Walk *w, u32 lo, u32 hi, u32 at, u32 len) {
+    u32 off = w_be32(w, lo + at);
+    if (len == 0) return 0; /* (an empty array: nothing to type) */
+    if (off >= hi - lo || len > hi - lo - off) {
+        g_explSkipped++;
+        return 0;
+    }
+    return lo + off;
+}
+
 static void expl_one(Walk *w, u32 lo, u32 hi) {
-    (void) hi;
-    f(w, lo, 2);
+    u32 nt, ns, ne, i, p;
+    if (lo + 0x58 > hi) {
+        f(w, lo, 2);
+        arr(w, lo + 0x0C, lo + 0x2C, 4);
+        return;
+    }
+    entry_one(w, lo, 0x58, 0x4B);
     arr(w, lo + 0x0C, lo + 0x2C, 4);
+    nt = w->be[lo + 0x30];
+    ns = w->be[lo + 0x31];
+    ne = w->be[lo + 0x32];
+    if ((p = expl_span(w, lo, hi, 0x10, 2 * nt)) != 0) arr(w, p, p + 2 * nt, 2);
+    if ((p = expl_span(w, lo, hi, 0x14, 2 * nt)) != 0) arr(w, p, p + 2 * nt, 2);
+    if ((p = expl_span(w, lo, hi, 0x1C, 2 * ns)) != 0) arr(w, p, p + 2 * ns, 2);
+    if ((p = expl_span(w, lo, hi, 0x20, ns)) != 0) arr(w, p, p + ns, 1);
+    if ((p = expl_span(w, lo, hi, 0x24, ns)) != 0) arr(w, p, p + ns, 1);
+    if ((p = expl_span(w, lo, hi, 0x18, 0x22 * ns)) != 0)
+        for (i = 0; i < ns; i++) entry_one(w, p + 0x22 * i, 0x22, 0x73);
+    if ((p = expl_span(w, lo, hi, 0x28, 0x1C * ne)) != 0)
+        for (i = 0; i < ne; i++) {
+            entry_one(w, p + 0x1C * i, 0x1C, 0x80);
+            /* (f only marks the map: a field already laid out at this width is left as it is, and each field is
+             * swapped once, when its bytes are copied) */
+            f(w, p + 0x1C * i + 0x0A, 2);
+        }
 }
 static void s_explosions(Walk *w) {
+    g_explSkipped = 0;
     table_records(w, 0x3F, expl_one);
+    host_log("asset: 0x40 explosions: %u arrays or entry groups past their record skipped\n", g_explSkipped);
 }
 
 /* ---- 0x34: the audio banks (m025 func_m025_00308, from the word table 0x33) ----
@@ -652,9 +700,24 @@ static s32 obj_type_behaviour(u32 id) {
     return (s16) (asset_byte(0x2F, off + 0x1C) << 8 | asset_byte(0x2F, off + 0x1D));
 }
 
+/* a level object entry of object type `type` and `size` bytes at p: the common start, then its behaviour's
+ * view past it */
+static void entry_one(Walk *w, u32 p, u32 size, u32 type) {
+    u32 i, b;
+    s32 beh = obj_type_behaviour(type);
+    leaves(w, p, "2 1 1 2 2 2");
+    for (b = 0; beh >= 0 && port_entry_layouts[b].layout != NULL; b++) {
+        const char *s = port_entry_layouts[b].layout;
+        if (port_entry_layouts[b].behaviour != beh) continue;
+        for (i = 0; s[i] != '\0' && i < size; i++) /* (the common start is typed above) */
+            if (i >= 0xA && s[i] >= '1' && s[i] <= '8' && i + (u32) (s[i] - '0') <= size)
+                f(w, p + i, (u32) (s[i] - '0'));
+        break;
+    }
+}
+
 static void obj_map_one(Walk *w, u32 lo, u32 hi) {
-    u32 p, end, size, i, b;
-    s32 beh;
+    u32 p, end, size;
     if (lo + 0x10 > hi) return;
     f(w, lo, 4);
     end = lo + 0x10 + w_be32(w, lo);
@@ -662,16 +725,7 @@ static void obj_map_one(Walk *w, u32 lo, u32 hi) {
     for (p = lo + 0x10; p + 0xA <= end; p += size) {
         size = w->be[p + 2];
         if (size < 0xA) break;
-        leaves(w, p, "2 1 1 2 2 2");
-        beh = obj_type_behaviour(w_be16(w, p));
-        for (b = 0; beh >= 0 && port_entry_layouts[b].layout != NULL; b++) {
-            const char *s = port_entry_layouts[b].layout;
-            if (port_entry_layouts[b].behaviour != beh) continue;
-            for (i = 0; s[i] != '\0' && i < size; i++) /* (the common start is typed above) */
-                if (i >= 0xA && s[i] >= '1' && s[i] <= '8' && i + (u32) (s[i] - '0') <= size)
-                    f(w, p + i, (u32) (s[i] - '0'));
-            break;
-        }
+        entry_one(w, p, size, w_be16(w, p));
     }
 }
 static void s_obj_maps(Walk *w) {

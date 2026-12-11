@@ -1,0 +1,22 @@
+# The door at 2324,-2979 opened: scenario 13's input, then Juno goes back west onto the open ground and fights the
+# troop of four ants there (troop id 25, its leader at 1145,-3007; walking at the nearest ant, Z tapped) until all
+# four are down. The troop's leader registered the door's group (1) at the level's start (obj_group_flag_first);
+# when the last member is gone the troop counts the door down (obj_group_countdown), the door's count reaches 0 and
+# it unlocks (about retrace 54500) and rises as Juno comes back to it (about retrace 55000); she goes through and the
+# next area loads (by retrace 55500). Some ants are also downed by the explosions of the troop member on the height
+# at 1805,300,-3110. Its input past 13's was worked out with the run-copy autopilot (round 98; its fight limited to
+# troop 25) and kept as plain input. It needs round 98's explosion records' load fix (asset 0x40): without it each
+# of that member's shots leaves a zone that takes Juno's health to 0. The format: docs/runner.md.
+
+title    = The forest door opened: troop 25's ants beaten, through the door, to 55500 retraces
+retraces = 55500
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt
+
+[checkpoints]
+49000      the fight on the open ground         compare
+52000      the fight goes on                    compare
+54500      the door unlocked                    compare
+55000      the door rising                      compare
+55500      past the door                        compare

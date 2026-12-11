@@ -378,5 +378,40 @@ read.
    | ROM tables the port reads itself, or code it doesn't run | 51AD0 ModuleReloc, RunlinkSymbol and the jump word of runlink_reloc_apply, 55130 TrapModuleReloc (port/platform/runlink.c); 45750 code_patch_addiu_666's two instruction views |
    | save records (stage 4: an N64-format save needs IDO's layout in the saved bytes) | 59060 SettingsFlags and its 55130 view VideoFlags (the saved settings at 0x6C), M031Record, M075Record |
    | no uses | ultralib's abi.h and gbi.h bit-field structs |
+
+   **Stage 3o** (the health drain, the forest door, round 98): Juno at the forest door losing all her health to
+   one shot was a port fault. The shot of the troop member on the height (1805,300,-3110) explodes into a level
+   object of type 0x4B (asset 0x40, offsets in 0x3F; LevelObjectEntry_LightObj in 291B0.c). Its s16 zone size and
+   time at 0x4A and 0x4E were never typed by the load layer, so they were read byte-swapped: 150 and 24 came out as
+   -27136 and 6144. zone_add then got a zone that lasted 102 s at full strength, and obj_apply_damage took 255 a
+   frame off her. port/platform/assets.c now types the explosion records: the entry itself (the common leaves and
+   the light object's behaviour layout), its eight offsets, the s16 trigger and spawn-end arrays, the u8 spawn start
+   and interval arrays, and the 0x22-byte spawn and 0x1C-byte event entries (an event's time at 0x0A). Every
+   offset-derived array and entry group is checked against the record's end and skipped if it would run past
+   it; none is skipped. Now a zone lasts 0.4 s with a value of 128 that decays to 0, and one hit costs Juno about
+   770 of her roughly 8700 health. The opening's explosions are read right too: the picture changes at
+   04's 9000 (1.8), 05's 12000 (0.2) and 19800, and 06's 15600 and 18600, where the camera shake differs and
+   Juno's landing z goes from 1133 to 1142. 07-13 were made again along the same routes (the King Bear's talk starts later, so A is tapped for 1000 reads; the villager's talk by the
+   village door holds Juno until about retrace 38000; the first forest ants are now aimed at from -450,-30). Each
+   input cut starts with the state already held at that read. The checkpoint times moved with them.
+   Retrace 46750 of the old scenario 13 (a close, broken-looking picture) is not broken geometry. The task's
+   display list has 171 matrices, all ordinary. The few far vertices are the extra vertex F3DDKR's G_VTX count
+   reads past each load, and no triangle uses one. The frames before it show two passage ants right at the camera,
+   and 46750 is the same view with the red tint of a hit.
+   The door at 2324,-2979 is a group door (behaviour 7; its group 1, locked, count 1). Troop 25 (four ants on
+   the open ground, its leader at 1145,-3007) registers the door's group at the level's start
+   (troop_members_number: obj_group_flag_first). When the troop's last member is gone, m003 counts the group down
+   (func_m003_09840: obj_group_countdown); the count reaches 0, the door unlocks, and it rises when Juno comes to it.
+   Scenario 14 (`14_forest_door_open`) fights the four ants (some also fall to the height member's explosions),
+   then goes back east and through the door; the next area loads by retrace 55500.
+   On another autopilot route past 13, the port faulted in free_3d_model (an object header's model count overwritten
+   with a pointer). The NON_MATCHING body of func_80007C68 (the object free) tested D_8010D7A8 + 5 against 0x4F
+   before obj_unlink_dependants. The symbol was named from %hi without the sign adjustment for a %lo >= 0x8000:
+   the ROM forms 0x800FD7A8, the CIC answer copy, whose byte +5 is 0x4F. On the port the test always failed, so
+   freed objects stayed in their troop member's prev/next list, and obj_list_insert_after later wrote into the
+   reused block (a hardware watch caught the write). With the right symbol, 01-14's pictures are unchanged. A scan
+   compares every D_ name in src/ and include/ whose low half is >= 0x8000 against the names the asm forms
+   (port98's hiscan.py): this was the only name 0x10000 too high. The other high-half names it lists are only DKR
+   names quoted in comments.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
