@@ -137,7 +137,32 @@ typedef struct M003Flags8 {
 } M003Flags8;
 #define FLAGS8(m) ((M003Flags8 *) &(m)->flags8)
 
-/* The member's word at 0x4 as bit fields (also the word at its unkB0) */
+/* The member's word at 0x4 as bit fields (also the word at its unkB0).
+   Port: its last byte is the member's group byte, which a host build declares in IDO's bit order (M003Group,
+   below); so a host build (PORT_HOST) declares that byte's fields here in reverse too, and the rest as before
+   (host compilers fill each unit from the low bit, which keeps every other field in its byte, mirrored within it,
+   as the other bit-field views of these bytes see it). Under IDO it is the original declaration (the ROM is
+   unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Flags4 {
+    u32 pad20 : 12;
+    u32 landed : 3;
+    u32 unk16 : 1;
+    u32 pad15 : 1;
+    u32 unk14 : 1;
+    u32 pad13 : 1;
+    u32 unk12 : 1;
+    u32 pad7 : 4;
+    u32 unk0 : 1; /* the group byte from here, in IDO's bit order (M003Group's fireproof) */
+    u32 pad1 : 1;
+    u32 unk2 : 1; /* (M003Group's aiming) */
+    u32 unk3 : 1;
+    u32 unk4 : 1;
+    u32 unk5 : 1;
+    u32 unk6 : 1;
+    u32 pad7b : 1;
+} M003Flags4;
+#else
 typedef struct M003Flags4 {
     u32 pad20 : 12;
     u32 landed : 3; /* 7 once it has hit the ground (0E3CC: the thud plays while 0) */
@@ -155,6 +180,7 @@ typedef struct M003Flags4 {
     u32 pad1 : 1;
     u32 unk0 : 1; /* (10600) */
 } M003Flags4;
+#endif
 #define FLAGS4(m) ((M003Flags4 *) &(m)->unk4)
 
 /* Bit 0 of the member's halfword at 0x4 (FLAGS4's unk16, module 140's `seen`): its troop has seen the target.
@@ -2248,7 +2274,22 @@ static void func_m003_044F4(Object *obj) {
     }
 }
 
-/* Bits of the member's word at 0x4 (04614) */
+/* Bits of the member's word at 0x4 (04614).
+   Port: bit6 and bit5 are bits of the member's group byte, which a host build declares in IDO's bit order
+   (M003Group); so a host build (PORT_HOST) declares that byte's fields here in reverse too (see M003Flags4).
+   Under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Word4 {
+    u32 pad31 : 20;
+    u32 bit11 : 1;
+    u32 bit10 : 1;
+    u32 pad9 : 2;
+    u32 rest : 5; /* the group byte from here, in IDO's bit order */
+    u32 bit5 : 1; /* (M003Group's aim1On) */
+    u32 bit6 : 1; /* (M003Group's aim0On) */
+    u32 pad7 : 1;
+} M003Word4;
+#else
 typedef struct M003Word4 {
     u32 pad31 : 20;
     u32 bit11 : 1;
@@ -2258,6 +2299,7 @@ typedef struct M003Word4 {
     u32 bit5 : 1;
     u32 rest : 5;
 } M003Word4;
+#endif
 
 /*
  * Picks one of the current body's animation entries of kind `anim` at random, by weight; -1 if there is
