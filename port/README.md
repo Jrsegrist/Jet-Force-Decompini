@@ -346,6 +346,10 @@ user's ROM: keep them out of the repository.
 - Five src fixes: the player's aim lock (2BAA0, m014, m053), m003's M003Flags4/M003Word4, M003Flags8 and
   M003Body24, and m136's way-point kind. Only M003Flags4 changes the game: scenario 10's input was made again on
   it (to retrace 44000; its references need blessing).
+- The object headers' bounce settings (section 0xD0) are typed in port/platform/assets.c: left in N64 order, a
+  bounce sound id was read byte-swapped and the spatial audio's group walk (func_8000380C) ran off the RAM.
+- Runner scenario 11 (`11_forest_ants`, inputs 07-10, then `11_forest_ants_input.txt`, to retrace 47000): in the
+  forest part, the two ants shot down, along the path to the crate by the second troop. It needs the assets fix.
 
 ## RL_CALL checker
 

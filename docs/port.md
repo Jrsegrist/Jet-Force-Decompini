@@ -303,6 +303,12 @@ read.
    see: the drones above the village door fly differently from retrace 36541 and their shots now hurt Juno, so
    scenario 10's input was made again (the same run-copy aiming autopilot). Left as they are: the allocator's
    code patch (code_patch_addiu_666, above), the runlink tables (port/platform/runlink.c reads them itself) and the
-   save records (stage 4).
+   save records (stage 4). Past the door, in the forest part: two ants come at Juno on the open ground to the west
+   (a run-copy aiming autopilot shoots them down), and the path leads west, north and east to a crate where a
+   second troop waits. On the way the port faulted reading 0x80800008 in func_8000380C (a sound point's group
+   walk): the object header's bounce settings (section 0xD0, 53C0.c BounceParams53) were left untyped by
+   port/platform/assets.c, so a falling object's bounce sound 0x47 was read as 0x4700, whose spatial sound table
+   entry, far past the table, gave group 51. The section is typed now (and the hit shape's x and z offsets).
+   Scenario 11 (`11_forest_ants`) plays that route to retrace 47000.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
