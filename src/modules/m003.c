@@ -2470,12 +2470,23 @@ static s32 troop_anim_start(s32 index, s32 anim, s32 adjust) {
     return index;
 }
 
-/* The body's word at 0x24 as bit fields */
+/* The body's word at 0x24 as bit fields.
+   Port: under IDO unk5 is bit 5 of byte 0x27, which the port keeps in N64 order (see M003BodyFlags); so a host
+   build (PORT_HOST) declares it where that bit lands in the host's little-endian word, as M003BodyFlags does.
+   Under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Body24 {
+    u32 pad0 : 29;
+    u32 unk5 : 1;
+    u32 pad30 : 2;
+} M003Body24;
+#else
 typedef struct M003Body24 {
     u32 pad6 : 26;
     u32 unk5 : 1; /* animations 0x16 to 0x1F do not follow each other (04D08) */
     u32 pad0 : 5;
 } M003Body24;
+#endif
 #define BODY24(b) ((M003Body24 *) &(b)->unk24)
 
 /*
