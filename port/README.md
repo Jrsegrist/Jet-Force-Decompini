@@ -327,6 +327,16 @@ user's ROM: keep them out of the repository.
   now ends at retrace 35400 back in the hut and 09 at 37500 by the door, before the drones attack. 06's scripted
   input is kept; the references of 06-09 need blessing again.
 
+**Stage 3k** (past the door):
+- Hits on a hit set with no spheres (the drones' cylinders) passed through on the host: func_8007A534 reads the
+  set's kind byte as the sphere's bit-field flag word, and the host's `noLineHits` bit is set for kind 2. A
+  host-only reading of IDO's bit (7A7D0.c, a src fix for the lead) lets the drones be shot down.
+- The audio fault (alLoadParam on a wave table whose loop pointer was 1): an emitter that got no point set (all
+  ten taken) keeps index 0xFF, and switching it off wrote set 255's "let go" byte past the array, onto a sound
+  bank. The ROM does the same; the host skips that write (5DA60.c, a src fix).
+- Runner scenario 10 (`10_past_the_door`, inputs 07-09, then `10_past_the_door_input.txt`, to retrace 46000):
+  the drones shot down, through the door, the next level's start. It needs both src fixes.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
