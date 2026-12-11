@@ -2,8 +2,9 @@
 # (her shots do not reach it through the branches; the member on the ground by the crate is one of the forest's
 # people and is left alone), then walks north and west through the forest to about 100,-1900 (about retrace 47400)
 # and stops. Its input past 11's was worked out with the run-copy autopilot (round 96, made again on round 97's tree
-# and on round 98's, after the explosion records' load fix, asset 0x40). It needs round 97's member-flag fix, as
-# scenario 11 does. The format: docs/runner.md.
+# and on round 98's, after the explosion records' load fix, asset 0x40, and on round 99's, after the switch to SSE
+# single-precision floats, docs/port.md stage 3p: there she reaches 100,-1900 at about retrace 47300 and has
+# turned east by the end). It needs round 97's member-flag fix, as scenario 11 does. The format: docs/runner.md.
 
 title    = Past the crate, north-west through the forest, to 47400 retraces
 retraces = 47400

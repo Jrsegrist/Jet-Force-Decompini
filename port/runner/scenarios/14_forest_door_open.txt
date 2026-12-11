@@ -2,8 +2,10 @@
 # troop of four ants there (troop id 25, its leader at 1145,-3007; walking at the nearest ant, Z tapped) until all
 # four are down. The troop's leader registered the door's group (1) at the level's start (obj_group_flag_first);
 # when the last member is gone the troop counts the door down (obj_group_countdown), the door's count reaches 0 and
-# it unlocks (about retrace 54500) and rises as Juno comes back to it (about retrace 55000); she goes through and the
-# next area loads (by retrace 55500). Some ants are also downed by the explosions of the troop member on the height
+# it unlocks (about retrace 54500; since round 99 the last ant is down and the game shows the door unlocked by
+# about 49500, and Juno waits on the open ground until about 54500) and rises as Juno comes back to it (about retrace 55000); she goes through and the
+# next area loads (by retrace 55500). Made again in round 99 after the switch to SSE single-precision floats
+# (docs/port.md stage 3p). Some ants are also downed by the explosions of the troop member on the height
 # at 1805,300,-3110. Its input past 13's was worked out with the run-copy autopilot (round 98; its fight limited to
 # troop 25) and kept as plain input. It needs round 98's explosion records' load fix (asset 0x40): without it each
 # of that member's shots leaves a zone that takes Juno's health to 0. The format: docs/runner.md.
@@ -16,7 +18,8 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 
 [checkpoints]
 49000      the fight on the open ground         compare
-52000      the fight goes on                    compare
-54500      the door unlocked                    compare
-55000      the door rising                      compare
+49500      the door unlocked (the game's view)  compare
+52000      the troop beaten, Juno waits         compare
+54750      back east to the door                compare
+55000      the door risen                       compare
 55500      past the door                        compare
