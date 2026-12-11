@@ -876,11 +876,23 @@ typedef struct ZoneState {
     /* 0x130 */ s16 damage;
 } ZoneState;
 
+/* JFG: the object's bounce state's flag byte (53C0.c Bounce53.flags; `resting` is its 2, at rest).
+   Port: IDO lays bit-fields out from the top bit, host compilers from the low bit, and 53C0.c and 7A7D0.c test and
+   clear the same byte with masks (`flags & 2`, `&= ~2`). So a host build (PORT_HOST) declares the fields in reverse,
+   which puts each at IDO's bit; under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct ZonePush {
+    /* 0x00 */ u8 flags0 : 1;
+    /* 0x00 */ u8 resting : 1;
+    /* 0x00 */ u8 flags7 : 6;
+} ZonePush;
+#else
 typedef struct ZonePush {
     /* 0x00 */ u8 flags7 : 6;
     /* 0x00 */ u8 resting : 1;
     /* 0x00 */ u8 flags0 : 1;
 } ZonePush;
+#endif
 
 typedef struct ZoneObj {
     /* 0x00 */ s16 yaw;
