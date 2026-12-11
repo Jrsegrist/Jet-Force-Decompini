@@ -450,6 +450,112 @@ typedef struct M014Held {
     /* 0x94 */ u32 unk94; /* bit 31 */
 } M014Held;
 
+#ifdef PORT_HOST
+/* The held object's flag word at 0x94 as a bit-field (2BAA0.c's AimFlags; the scope's M014Scope flags) */
+typedef struct M014HeldFlags {
+    /* 0x00 */ u8 pad0[0x94];
+    /* 0x94 */ u32 unk31 : 1;
+    /* 0x94 */ u32 rest : 31;
+} M014HeldFlags;
+
+/* Port: twin of the function below. The ROM tests bit 31 of the held object's big-endian word at 0x94 with a
+   shift, where IDO puts the bit-field that 2BAA0.c reads and writes (AimFlags.unk31, the drone flown by the
+   second controller); on the little-endian host that field is the word's bit 0, so the host build reads the
+   bit-field. */
+/*
+ * The one-player HUD: the weapon panel, the arrow, the health and a timer bar that fades in while
+ * unk592 runs (or 02CF4's screen while rl_m014_04896 is set)
+ */
+void func_m014_00B30(Object *obj, s32 updateRate) {
+    M014Player *p;
+    UNUSED s32 pad;
+    MtxF mtx;
+    s32 x;
+    s32 y;
+
+    if (rl_m014_04896 != 0) {
+        results_screen_update(updateRate);
+    } else if (obj != NULL) {
+        if (!is_game_paused()) {
+            if (D_800FF310 == 0 && D_800A321C == 0 && D_800A32B8 == NULL) {
+                p = obj->unk68;
+                if (p->unk568 == 5 || p->unk568 == 11 || p->unkFC != 0) {
+                    func_m013_00008(obj, p, updateRate);
+                }
+                func_80040D64(&D_800FF398, &D_800FF39C);
+                if (p->unk50C != NULL &&
+                    (p->unk10D == 1 || ((M014HeldFlags *) p->unk50C->unk68)->unk31)) {
+                    func_m014_00220(p->unk50C, p->unk10D & 1);
+                }
+                if (p->unk10D == 0 && p->unk1F9 == 0) {
+                    if (p->unk568 != 5) {
+                        hud_turn_arrow_blink((s16 *) obj, p, updateRate);
+                    }
+                    hud_weapon_wheel_update(updateRate);
+                    hud_weapon_panel(updateRate);
+                    if (p->unk592 > 0) {
+                        p->unk592 -= updateRate;
+                        rl_m014_04898 += updateRate * 2;
+                        if (rl_m014_04898 >= 256) {
+                            rl_m014_04898 = 255;
+                        }
+                    }
+                    if (rl_m014_04898 > 0) {
+                        if (p->unk592 <= 0) {
+                            rl_m014_04898 -= updateRate * 2;
+                            if (rl_m014_04898 < 0) {
+                                rl_m014_04898 = 0;
+                            }
+                        }
+                        func_80055B80(&D_800FF398);
+                        func_80042134(&mtx);
+                        func_800498E8(-50.0f, -80.0f, 0.0f, &mtx);
+                        func_80048D84(&mtx, D_800FF39C);
+                        {
+                            Gfx *g = D_800FF398++;
+
+                            g->words.w0 = 0x01000040;
+                            g->words.w1 = (u32) D_800FF39C + 0x80000000;
+                            D_800FF39C = (Mtx *) ((u8 *) D_800FF39C + 0x40);
+                        }
+                        func_80055C00(&D_800FF398, D_800FF3F8[26], 0, 0);
+                        gDPSetPrimColor(D_800FF398++, 0, 0, 255, 255, 255, rl_m014_04898);
+                        gDPSetEnvColor(D_800FF398++, 0, 0, 0, 255);
+                        gSPVertexJFG(D_800FF398++, rl_m014_03E70 + 0x80000340, 25, 0);
+                        gSPPolygon(D_800FF398++, rl_m014_03E70 + 0x80000430, 10, 1);
+                        func_80055C00(&D_800FF398, D_800FF3F8[27], 0, 0);
+                        gSPPolygon(D_800FF398++, rl_m014_03E70 + 0x800004D0, 12, 1);
+                        func_80055B80(&D_800FF398);
+                        func_80055C00(&D_800FF398, NULL, 4, 0);
+                        gDPSetPrimColor(D_800FF398++, 0, 0, 0, 0x28, 0x32, (rl_m014_04898 * 0x60) >> 8);
+                        gSPPolygon(D_800FF398++, rl_m014_03E70 + 0x80000590, 4, 1);
+                        gDPPipeSync(D_800FF398++);
+                        func_80055B80(&D_800FF398);
+                        hud_bar_draw(p->unk58C, 3600, -45, -86, 66, -92, rl_m014_04898);
+                        func_80040D64(&D_800FF398, &D_800FF39C);
+                        func_8006FC54(2);
+                        func_8006FC68(0, 255, 255, 255, rl_m014_04898);
+                        x = -50;
+                        y = -80;
+                        func_m006_0107C(&x, &y);
+                        x += 5;
+                        y -= 10;
+                        func_8006FCA8(&D_800FF398, x, y, gMenuText[457], 0);
+                        screen_line_add_raw(x + 128, y + 9, (s32) ((p->unk58C * 100.0f) / 3600.0f), 3,
+                                      (s32) ((p->unk58C * 100.0f) / 3600.0f) < 10);
+                    }
+                    func_80056000(0);
+                    func_m006_00000(obj, obj->interactObj->hitPoints >> 8,
+                                    char_record_lookup(p->unk0, p->unk1)->unk2, updateRate);
+                    func_80056000(1);
+                    func_m006_012D4(p, updateRate);
+                    hud_item6_slide(updateRate);
+                }
+            }
+        }
+    }
+}
+#else
 /*
  * The one-player HUD: the weapon panel, the arrow, the health and a timer bar that fades in while
  * unk592 runs (or 02CF4's screen while rl_m014_04896 is set)
@@ -543,6 +649,7 @@ void func_m014_00B30(Object *obj, s32 updateRate) {
         }
     }
 }
+#endif
 
 static void func_m014_010D8(void) {
     rl_m014_0489C = 0;
