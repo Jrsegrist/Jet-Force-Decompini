@@ -39,6 +39,19 @@ typedef struct M147Enemy {
     /* 0x64 */ Object *target;
 } M147Enemy;
 
+/* Port: func_m003_0D2C0 returns module 3's body description (M003Body). Under IDO (bit-fields from the top bit)
+   `alternate` is bit 6 of byte 0x27. The port keeps bytes 0x26 and 0x27 of these descriptions in N64 order and the
+   s16 at 0x24 in host order (port/platform/assets.c, asset type 0x3E; module 3's M003BodyFlags), so on a host build
+   (PORT_HOST) the field is declared where that bit lands in the host's little-endian word (bit 30); under IDO it is
+   the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M147Gun {
+    /* 0x00 */ u8 pad0[0x24];
+    /* 0x24 */ u32 pad24_0 : 30;
+    /* 0x27 */ u32 alternate : 1;
+    /* 0x27 */ u32 pad24_1 : 1;
+} M147Gun;
+#else
 /* What func_m003_0D2C0 returns */
 typedef struct M147Gun {
     /* 0x00 */ u8 pad0[0x24];
@@ -46,6 +59,7 @@ typedef struct M147Gun {
     /* 0x24 */ u32 alternate : 1; /* the shots alternate between the two sides */
     /* 0x24 */ u32 pad24_1 : 6;
 } M147Gun;
+#endif
 
 extern s32 func_m003_0CAA4(f32, f32, s16);
 extern s32 func_m003_04260(s32, s32, u8, u8, u8);
