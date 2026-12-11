@@ -2488,6 +2488,33 @@ typedef struct ModelEntry {
 } ModelEntry;
 
 
+#ifdef PORT_HOST
+/* Port: twin of the function below. The ROM reads the player's aim lock as the low four bits of the first
+ * halfword of the flag word at 0x540 (bits 19-16 of the big-endian word, where IDO puts RacerFlags.aimLock);
+ * on the little-endian host those bits are other flags, so the host build reads the bit-field. */
+void func_800319C0(u8 *obj, u8 *arg1, u8 *racer, s32 updateRate) {
+    s16 value = 0x300;
+    s32 i;
+    u8 **model;
+    u8 *header;
+    ModelEntry *entry;
+
+    *(s16 *) (arg1 + 0x92) += updateRate;
+    if (((RacerFlags *) (racer + 0x540))->aimLock && (*(s16 *) (arg1 + 0x92) & 0x20)) {
+        value = 0;
+    } else if (**(f32 **) (obj + 0x54) < 0.6f) {
+        value = 0x100;
+    }
+    model = **(u8 ****) (obj + 0x6C);
+    header = model[0];
+    entry = (ModelEntry *) model[0x74 / 4];
+    for (i = 0; i < header[0x2C]; i++, entry++) {
+        if ((entry->unk4 & 0xFF) == 3) {
+            entry->unk0 = value;
+        }
+    }
+}
+#else
 void func_800319C0(u8 *obj, u8 *arg1, u8 *racer, s32 updateRate) {
     s16 value = 0x300;
     s32 i;
@@ -2510,6 +2537,7 @@ void func_800319C0(u8 *obj, u8 *arg1, u8 *racer, s32 updateRate) {
         }
     }
 }
+#endif
 
 /* JFG: object line query (as 7A7D0's CollQuery, 0x54 bytes) */
 typedef struct LineQuery {
@@ -3589,6 +3617,47 @@ void *view_override_get(void);
 
 /* JFG: counts unk19C up by rate (to 40, or 64 when arg1's 0x70 is 7 in states 11/5) while the 0x540 low bits
  * are set and nothing blocks it, otherwise down by 16*rate to 0. */
+#ifdef PORT_HOST
+/* Port: the ROM reads the flag word's aim lock as the low four bits of its first halfword (IDO puts bit-fields
+ * from the top bit, so aimLock is bits 19-16 of the big-endian word). On the little-endian host that halfword's
+ * low bits are unk31, unk30 and weaponDir, so the host build reads the bit-field. */
+void player_charge_meter_update(Racer *racer, u8 *arg1, s32 rate) {
+    s32 enabled = racer->flags.aimLock;
+    s32 limit;
+
+    if (options_player_toggle_get(racer->player) != 0) {
+        enabled = 0;
+    }
+    limit = 40;
+    if ((racer->character & 3) == 3) {
+        enabled = 0;
+    }
+    if (racer->unk568 == 11 || racer->unk568 == 5) {
+        enabled = 1;
+        if (arg1 != NULL && arg1[0x70] == 7) {
+            limit = 64;
+        }
+    } else if (racer->unk568 == 8 || racer->unk568 == 6 || racer->unk568 == 7 || racer->unk568 == 4) {
+        enabled = 0;
+    } else if (camera_follow_get() != 0) {
+        enabled = 0;
+    }
+    if (racer->unk19D != 0 || racer->unk1F9 != 0 || racer->unk1FA != 0 || racer->unk198 != 0) {
+        enabled = 0;
+    }
+    if (enabled && view_override_get() == 0) {
+        racer->unk19C += rate;
+        if (limit < racer->unk19C) {
+            racer->unk19C = limit;
+        }
+    } else if (racer->unk19C != 0) {
+        racer->unk19C -= rate * 16;
+        if (racer->unk19C < 0) {
+            racer->unk19C = 0;
+        }
+    }
+}
+#else
 void player_charge_meter_update(Racer *racer, u8 *arg1, s32 rate) {
     s32 enabled = *(u16 *) &racer->flags & 0xF;
     s32 limit;
@@ -3625,6 +3694,7 @@ void player_charge_meter_update(Racer *racer, u8 *arg1, s32 rate) {
         }
     }
 }
+#endif
 
 extern s16 D_800A2DB0;
 
