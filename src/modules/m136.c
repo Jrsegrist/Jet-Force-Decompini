@@ -227,11 +227,21 @@ typedef struct M136Kind {
     u8 sort : 4;
 } M136Kind;
 
+/* Port: a troop's flags at 0x34. IDO lays bit-fields out from the top bit, host compilers from the low bit, and
+   module 3 reads `lo` as `unk34 & 3`. So a host build (PORT_HOST) declares the fields in reverse, which puts each at
+   IDO's bit; under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M136Flags34 {
+    u8 lo : 2;
+    u8 rest : 6;
+} M136Flags34;
+#else
 /* A troop's flags at 0x34 */
 typedef struct M136Flags34 {
     u8 rest : 6;
     u8 lo : 2;
 } M136Flags34;
+#endif
 
 typedef struct M136Troop {
     /* 0x00 */ u8 unk0;
