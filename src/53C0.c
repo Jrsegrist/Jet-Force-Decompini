@@ -2034,7 +2034,7 @@ typedef struct ObjStateKind53 {
 extern s16 D_80104702;
 extern s16 D_80104704;
 extern s16 D_801046FC;
-extern u8 D_8010D7A8[];
+extern u8 D_800FD7A8[]; /* the CIC answer copy (module 45); +4/+5 = DB 4F */
 extern u8 D_800A0978;
 extern s32 D_800F2EE0[16];
 void obj_unlink_dependants(Object *obj);
@@ -2101,7 +2101,7 @@ void func_80007C68(Object *obj, UNUSED s32 arg1) {
         }
     }
     chain_object_unlink_from_players(obj);
-    if (*(u8 *) ((u32) D_8010D7A8 + 5) == 0x4F) {
+    if (*(u8 *) ((u32) D_800FD7A8 + 5) == 0x4F) {
         obj_unlink_dependants(obj);
     }
     if (runlink_module_loaded(3)) {
