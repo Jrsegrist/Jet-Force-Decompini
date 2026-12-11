@@ -1,7 +1,9 @@
 # On from scenario 12's end (about 100,-1900, read 21760): Juno walks east, north through the passage at x 550-850
 # past the troop at 841,-2400, onto the open ground, and east along z -2950 to the closed door at 2324,-2979
 # (about retrace 47330), where she stands. Its input past 12's was worked out with the run-copy autopilot (round
-# 97). It needs round 97's member-flag fix, as scenarios 11 and 12 do. The format: docs/runner.md.
+# 97). It needs round 97's member-flag fix, as scenarios 11 and 12 do, and its kind-18 entry fix (m003's
+# func_m003_07E88): without it the passage troop's shots spawn a garbage object and the port faults. The format:
+# docs/runner.md.
 
 title    = North through the forest's passage and east to the door, to 47380 retraces
 retraces = 47380

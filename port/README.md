@@ -362,6 +362,20 @@ user's ROM: keep them out of the repository.
   the crate (aiming at the troop member up in the trees, whom the shots don't reach), then north-west through the
   forest to about 100,-1900. It needs the m155 fix.
 
+**Stage 3n** (the forest, round 97):
+- The crate's knockdown was a port fault. 7A7D0's PushInfo and PairInfo7D read the troop member's word 0 as bytes
+  and missed its headless bit, so touching the forest person by the crate hurt Juno. They are now whole host
+  declarations. Scenarios 11 and 12 were made again on the fix (from retrace 45556).
+- Stage 1 compiles with `-Xclang -disable-lifetime-markers`, and m003's func_m003_07E88 has a whole-body
+  `PORT_HOST` twin with every shot kind's entry at function scope (the original spawns from a block-scoped local
+  after its block; clang dropped kind 18's stores, and the garbage spawn faulted). The twin also starts `entry`
+  at NULL for the kinds no level uses.
+- The forest's edges Juno climbs are floor in the level data, not a port fault. The corner fall is left open for
+  stage 5.
+- Runner scenario 13 (`13_forest_door`, inputs 07-12, then `13_forest_door_input.txt`, to retrace 47380): east
+  and north through the passage past a troop, then east along the open ground to the closed door at 2324,-2979.
+  It needs the fixes above.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

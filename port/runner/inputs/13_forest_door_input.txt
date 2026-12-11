@@ -1,8 +1,9 @@
 # 13_forest_door: controller 1 after 07-12's inputs (which this scenario plays first), worked out with the
-# run-copy autopilot (port97, round 97) and kept as plain input: from about 100,-1900 Juno walks east to x 650,
-# north through the passage past the troop at 841,-2400, onto the open ground, and east along z -2950 to the closed
-# door at 2324,-2979.
+# run-copy autopilot (port97, round 97, on the tree with the member-flag and kind-18 entry fixes) and kept as plain
+# input: from about 100,-1900 Juno walks east to x 650, north through the passage past the troop at 841,-2400 (one
+# of its shots hits her), onto the open ground, and east along z -2950 to the closed door at 2324,-2979.
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
+21760  stick 80 -10
 21761  stick right
 21762  stick 80 10
 21763  stick 80 20
