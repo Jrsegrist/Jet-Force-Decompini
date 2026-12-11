@@ -288,5 +288,21 @@ read.
    painted backdrop. The large rainbow-coloured diamond near Juno in the fight is a drone seen from about 50 units
    (its flat wings). With both fixes, scenario 10 (a run-copy aiming autopilot, kept as plain input) shoots the
    three drones down by about retrace 37900, goes through the opened door, and the next level loads.
+   **Stage 3l** (bit-field audit): IDO lays bit-fields out from the top bit of their unit, the host compilers from
+   the low bit. Two views of the same bytes through bit-fields still agree on the host (each field stays in its
+   byte, mirrored within it), so a bit-field is only a fault where the same storage is also reached with masks or
+   shifts, where it is filled from ROM data kept in N64 order, or where another view of it was already put in
+   IDO's order for the host. port/tools/bitfields.py lists every bit-field record of the C (clang's AST, the port's
+   flags), whether a host-only declaration exists, and each function's reads and writes of its fields; `--overlaps`
+   lists plain members of other records at a bit-field unit's offset. Five faults (src fixes, host-only declarations
+   or whole-body twins): the player's aim lock (flag word 0x540) masked as `& 0xF` in 2BAA0, m014 and m053; module
+   3's M003Flags4 and M003Word4, whose fields in the member's group byte disagreed with round 93's host-ordered
+   M003Group (the fireproof test read `inactive`, the aiming tests and the animation pick read other aim bits);
+   M003Flags8, masked in 01764 and 10600; M003Body24, a bit of the ROM body description; and module 136's troop
+   init, which reads the way point's kind as `flags >> 6`. Only the M003Flags4 one changes the game the scenarios
+   see: the drones above the village door fly differently from retrace 36541 and their shots now hurt Juno, so
+   scenario 10's input was made again (the same run-copy aiming autopilot). Left as they are: the allocator's
+   code patch (code_patch_addiu_666, above), the runlink tables (port/platform/runlink.c reads them itself) and the
+   save records (stage 4).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
