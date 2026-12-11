@@ -538,16 +538,26 @@ static void obj_header_one(Walk *w, u32 lo, u32 hi) {
     /* the coronas (217C0.c ObjectHeaderCorona, 0x20 each) */
     recs(w, SEC(0x4C), SEC(0x4C) + 0x20 * ncor < hi ? SEC(0x4C) + 0x20 * ncor : hi, 0x20,
          "1 1 xxxxxx 4 4 4 1 1 1 1 2 2 2 1 1");
-    /* the hit description (object.h ObjectHeaderUnk50, m104 M104HeaderUnk50): f32 height at 4, f32 radius at 0xC,
-     * a byte at 0x10; only what lies inside the section */
+    /* the hit description (object.h ObjectHeaderUnk50, m104 M104HeaderUnk50; 53C0.c BounceShape53): f32 x, height,
+     * z and radius at 0-0xC, a byte at 0x10; only what lies inside the section */
     /* (only where it is its own section: most headers point it at the end, or at a corona or light) */
     o = SEC(0x50);
     if (w_be32(w, lo + 0x50) && !(o == SEC(0x4C) && ncor) && !(o == SEC(0x48) && nlight) &&
         !(o == SEC(0xB0) && nemit) && !(o == SEC(0x40) && npart) && !(o == SEC(0x3C) && nslot)) {
         end = next_section(offs, n, o, hi);
+        if (o + 4 <= end) f(w, o, 4);
         if (o + 8 <= end) f(w, o + 4, 4);
+        if (o + 0xC <= end) f(w, o + 8, 4);
         if (o + 0x10 <= end) f(w, o + 0xC, 4);
         if (o + 0x11 <= end) f(w, o + 0x10, 1);
+    }
+    /* the bounce settings (53C0.c BounceParams53, func_800104C0): f32 x4, s32 particle, 4 bytes not read, f32
+     * elasticity, u16 surface and bounce sounds (left in N64 order before round 95, the sounds read byte-swapped:
+     * a sound id 0x4700 for 0x47 took a table entry past the end, whose group sent func_8000380C off the RAM) */
+    o = SEC(0xD0);
+    if (w_be32(w, lo + 0xD0)) {
+        end = next_section(offs, n, o, hi);
+        recs(w, o, o + 0x20 <= end ? o + 0x20 : o, 0x20, "4 4 4 4 4 xxxx 4 2 2");
     }
     /* the model IDs (u16) and the loaded assets (words, set at load) */
     arr(w, SEC(0xA8), SEC(0xA8) + 2 * nmid < hi ? SEC(0xA8) + 2 * nmid : hi, 2);
