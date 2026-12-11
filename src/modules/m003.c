@@ -3788,6 +3788,11 @@ void func_m003_07E88(s32 joint, s32 kind, s16 lift) {
     M003Shot1C shot19; /* kind 19's entry (block-scoped in the original) */
     M003Shot1C shot17; /* kind 17's entry (block-scoped in the original) */
 
+    /* The original leaves `entry` unset for kinds 7-9, 11 and 20 up and spawns from it all the same. No level can
+       give a member one of those kinds: they come from the part rows (rl_m003_17A10[anim->parts].b), every
+       animation entry's parts is 0-38 or 0x7F (none), and rows 0-38 hold only kinds 0-6, 10 and 12-19. So the host
+       starts it at NULL and spawns nothing then, rather than read an unset pointer. */
+    entry = NULL;
     spread = sHomeData->unkF << 4;
     parts = NULL;
     obj = (Object *) sShotBy;
@@ -4244,6 +4249,9 @@ void func_m003_07E88(s32 joint, s32 kind, s16 lift) {
             func_8004944C(&obj->trans.rotation, &obj->velocity);
             return;
         }
+    }
+    if (entry == NULL) {
+        return;
     }
     obj = func_80005F14(entry, 1);
     if (obj != NULL) {
