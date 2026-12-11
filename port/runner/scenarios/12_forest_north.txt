@@ -1,8 +1,8 @@
 # Past the crate: scenario 11's input, then from 600,-900 Juno aims at the crate's troop member up in the trees
-# (her shots do not reach it through the branches; the member on the ground by the crate, which the game's tally
-# counts as one of the forest's people when it is shot, is left alone), then walks north and west through the
-# forest to about 100,-1900 (about retrace 46550) and stands. Its input past 11's was worked out with the run-copy
-# autopilot (round 96). It needs round 96's module 155 fix, as scenario 11 does. The format: docs/runner.md.
+# (her shots do not reach it through the branches; the member on the ground by the crate is one of the forest's
+# people and is left alone), then walks north and west through the forest to about 100,-1900 (about retrace 46550)
+# and stands. Its input past 11's was worked out with the run-copy autopilot (round 96, made again on round 97's
+# tree). It needs round 97's member-flag fix, as scenario 11 does. The format: docs/runner.md.
 
 title    = Past the crate, north-west through the forest, to 47500 retraces
 retraces = 47500

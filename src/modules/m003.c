@@ -3750,6 +3750,519 @@ extern u8 rl_m003_19448[4];
  * Kinds 7-9, 11 and 20 up spawn from `entry` unset, as the ROM does (NOT PORTABLE: an unset read, kept
  * faithful).
  */
+/* A host build (PORT_HOST) takes this whole-body twin: the original keeps each kind's entry (`shot`) in its
+   case block and spawns from `entry` after the switch, past the block's end, which IDO's frame allows but
+   which is a use after the object's lifetime in C (clang dropped kind 18's stores and spawned a garbage
+   entry). Here each kind's entry is declared at function scope; the code is otherwise the original's. */
+#ifdef PORT_HOST
+void func_m003_07E88(s32 joint, s32 kind, s16 lift) {
+    void *entry;
+    Object *obj;
+    s16 spread;
+    s16 yaw;
+    s16 pitch;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 dist;
+    u16 sound;
+    f32 tx;
+    f32 ty;
+    f32 tz;
+    f32 speed;
+    f32 t;
+    u8 *parts;
+    s32 i;
+    M003Shot24 shot13; /* kind 13's entry (block-scoped in the original) */
+    M003Shot1C shot18; /* kind 18's entry (block-scoped in the original) */
+    M003Shot0A shot2; /* kind 2's entry (block-scoped in the original) */
+    M003Shot10 shot4; /* kind 4's entry (block-scoped in the original) */
+    M003Shot18 shot6; /* kind 6's entry (block-scoped in the original) */
+    M003Shot28 shot10; /* kind 10's entry (block-scoped in the original) */
+    M003Shot28Homing shot12; /* kind 12's entry (block-scoped in the original) */
+    M003Shot18Step shot14; /* kind 14's entry (block-scoped in the original) */
+    M003Shot18Step shot15; /* kind 15's entry (block-scoped in the original) */
+    M003Shot1C shot19; /* kind 19's entry (block-scoped in the original) */
+    M003Shot1C shot17; /* kind 17's entry (block-scoped in the original) */
+
+    /* The original leaves `entry` unset for kinds 7-9, 11 and 20 up and spawns from it all the same. No level can
+       give a member one of those kinds: they come from the part rows (rl_m003_17A10[anim->parts].b), every
+       animation entry's parts is 0-38 or 0x7F (none), and rows 0-38 hold only kinds 0-6, 10 and 12-19. So the host
+       starts it at NULL and spawns nothing then, rather than read an unset pointer. */
+    entry = NULL;
+    spread = sHomeData->unkF << 4;
+    parts = NULL;
+    obj = (Object *) sShotBy;
+    if (obj == NULL) {
+        return;
+    }
+    if (sHomeData->kind == 0x8D && obj->behaviorId == 0x18) {
+        tx = ((f32 *) obj->unk68)[0x68 / 4];
+        ty = ((f32 *) obj->unk68)[0x6C / 4];
+        tz = ((f32 *) obj->unk68)[0x70 / 4];
+    } else {
+        tx = ((f32 *) obj->interactObj)[0x18 / 4];
+        ty = ((f32 *) obj->interactObj)[0x1C / 4];
+        tz = ((f32 *) obj->interactObj)[0x20 / 4];
+    }
+    if (sHomeData->kind == 0x67) {
+        parts = sShotPartJoints;
+    }
+    if (parts != NULL && ((1 << parts[joint]) & sMember->lostParts)) {
+        return;
+    }
+    func_m003_0609C(joint, &x, &y, &z);
+    dist = point_distance(x, y, z, tx, ty, tz);
+    switch (kind) {
+        case 0:
+            speed = 35.0f;
+            break;
+        case 13:
+            speed = 70.0f;
+            break;
+        case 1:
+            SHOT_SPEED(60.0f, 4.0f, 12.0f);
+            break;
+        case 6:
+            SHOT_SPEED(90.0f, 3.0f, 5.0f);
+            break;
+        case 12:
+            speed = 10;
+            break;
+        case 14:
+            speed = 60.0f;
+            break;
+        case 15:
+            speed = 40.0f;
+            break;
+        case 16:
+            SHOT_SPEED(60.0f, 9.0f, 12.0f);
+            break;
+        case 17:
+            SHOT_SPEED(60.0f, 9.0f, 12.0f);
+            break;
+        default:
+            speed = 0.0f;
+            break;
+    }
+    if (speed != 0.0f) {
+        /* lead the shooter by the time the shot takes */
+        t = dist / (speed * sUpdateRate);
+        tx += t * (obj = (Object *) sShotBy)->velocity.x;
+        ty += t * obj->velocity.y;
+        tz += t * obj->velocity.z;
+    }
+    dx = tx - x;
+    dy = (ty - y) + lift;
+    dz = tz - z;
+    yaw = func_80049C84(dx, dz) + 0x8000;
+    yaw += func_80048E2C(-spread, spread);
+    pitch = func_80048E2C(-spread >> 1, spread >> 1);
+    switch (kind) {
+        case 0:
+        case 13: {
+            M003Shot0C fol;
+
+            entry = &shot13;
+            shot13.objectID = 0x50;
+            shot13.size = sizeof(M003Shot24);
+            shot13.unk3 = 0;
+            shot13.yaw = yaw;
+            shot13.x = x;
+            shot13.y = y;
+            shot13.z = z;
+            shot13.pitch = func_80049C84(dy, func_80097140(dx * dx + dz * dz)) + pitch;
+            shot13.speed = speed;
+            shot13.unkA = sHomeData->unk27 + 1;
+            shot13.unkB = 60;
+            shot13.owner = sObj;
+            shot13.unk10 = 0;
+            shot13.unk11 = 0;
+            shot13.unk1C = 0;
+            shot13.unk20 = 0;
+            shot13.unk12 = 100;
+            shot13.unk13 = -1;
+            switch (sHomeData->kind) {
+                case 0x29:
+                case 0x2A:
+                case 0x83:
+                case 0x8D:
+                case 0xBE:
+                case 0xDF:
+                case 0xF2:
+                case 0x153:
+                case 0x166:
+                case 0x2CE:
+                    sound = 0xC4;
+                    i = 0;
+                    break;
+                case 0x2D:
+                case 0x12F:
+                case 0x150:
+                case 0x151:
+                case 0x152:
+                case 0x1E5:
+                    sound = 0xC5;
+                    i = 1;
+                    break;
+                case 0x99:
+                case 0x9C:
+                case 0xBD:
+                case 0xEE:
+                case 0xEF:
+                case 0xF5:
+                case 0xF6:
+                case 0x122:
+                case 0x269:
+                    sound = 0x115;
+                    i = 2;
+                    break;
+                case 0x54:
+                case 0x5F:
+                case 0x6D:
+                case 0x8C:
+                    sound = 0x1D7;
+                    i = 2;
+                    break;
+                default:
+                    sound = 0xC;
+                    i = 3;
+                    break;
+            }
+            if (!sShotSoundOn[i]) {
+                if (sShotSounds[i] != 0) {
+                    func_80003614(sShotSounds[i]);
+                }
+                func_80003410(sound, shot13.x, shot13.y, shot13.z, 4, &sShotSounds[i]);
+                sShotSoundOn[i] = 1;
+            }
+            if (sMember->follower == NULL) {
+                fol.objectID = 0xAC;
+                fol.x = 0;
+                fol.y = 0;
+                fol.z = 0;
+                fol.size = sizeof(M003Shot0C);
+                fol.unkB = 0;
+                fol.joint = joint;
+                sMember->follower = func_80005F14(&fol, 1);
+                *(Object **) sMember->follower->state = sObj;
+                sMember->follower->level_entry = NULL;
+                sMember->follower->trans.x_position = sObj->trans.x_position;
+                sMember->follower->trans.y_position = sObj->trans.y_position;
+                sMember->follower->trans.z_position = sObj->trans.z_position;
+                sMember->follower->segmentID = sObj->segmentID;
+            }
+            break;
+        }
+        case 18: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            entry = &shot18;
+            shot18.objectID = 0x72;
+            shot18.size = sizeof(M003Shot1C);
+            shot18.unk3 = 0;
+            shot18.yaw = 0;
+            shot18.pitch = 0;
+            shot18.speed = 0.0f;
+            shot18.x = x;
+            shot18.y = y;
+            shot18.z = z;
+            shot18.unkA = sHomeData->unk27 + 10;
+            shot18.unkB = 30;
+            shot18.owner = sObj;
+            shot18.unk18 = 1;
+            shot18.joint = joint;
+            break;
+        }
+        case 1: {
+            Object *held = sMember->unkA8;
+            u8 *data;
+
+            if (held == NULL) {
+                return;
+            }
+            data = held->unk68;
+            data[0xD] = 0;
+            held->velocity.x = 0.0f;
+            held->velocity.y = 0.0f;
+            held->velocity.z = -speed;
+            held->trans.rotation.y_rotation = yaw;
+            held->trans.rotation.x_rotation = func_m003_07C18(x, y, z, tx, ty, tz, speed, -0.12f, 0);
+            held->trans.rotation.z_rotation = func_80048E2C(0, 0xFFFF);
+            func_8004944C(&held->trans.rotation, &held->velocity);
+            func_80003410(0x2F, held->trans.x_position, held->trans.y_position, held->trans.z_position, 4, NULL);
+            return;
+        }
+        case 2: {
+            Object **slot;
+
+            slot = &sMember->unkA8;
+            sObj->particleEmittersEnabled |= joint + 4;
+            shot2.objectID = 0x15;
+            shot2.size = sizeof(M003Shot0A);
+            shot2.unk3 = 0;
+            shot2.x = x;
+            shot2.y = y;
+            shot2.z = z;
+            obj = func_80005F14(&shot2, 1);
+            if (obj == NULL) {
+                return;
+            }
+            obj->level_entry = NULL;
+            obj->trans.flags |= 0x400;
+            *(Object **) obj->unk68 = sObj;
+            if (*slot != NULL) {
+                func_800079B8(*slot);
+            }
+            *slot = obj;
+            obj_collision_spheres_init(obj, 4, 1, 4, 0, 0, 0, 32.0f, 32.0f, -1.0f, 1.0f, 0x11);
+            return;
+        }
+        case 3: {
+            Object **slot = &sMember->unkA8;
+
+            if (*slot != NULL) {
+                func_800079B8(*slot);
+                *slot = NULL;
+            }
+            sObj->particleEmittersEnabled &= ~(joint + 4);
+            return;
+        }
+        case 5: {
+            Object *held = sMember->unkA8;
+
+            if (*(u8 *) held == 0) {
+                return;
+            }
+        }
+            /* fallthrough */
+        case 4: {
+
+            entry = &shot4;
+            shot4.objectID = 0x38;
+            shot4.size = sizeof(M003Shot10);
+            shot4.unk3 = 0;
+            shot4.x = x;
+            shot4.y = y;
+            shot4.z = z;
+            shot4.owner = sObj;
+            func_80003410(0x20F, shot4.x, shot4.y, shot4.z, 4, NULL);
+            break;
+        }
+        case 6: {
+
+            entry = &shot6;
+            shot6.objectID = 0xE2;
+            shot6.size = sizeof(M003Shot18);
+            shot6.unk3 = 0;
+            shot6.yaw = yaw;
+            shot6.x = x;
+            shot6.y = y;
+            shot6.z = z;
+            shot6.pitch = func_m003_07C18(x, y, z, tx, ty, tz, speed, -0.06f, 0);
+            shot6.speed = speed;
+            shot6.unkA = sHomeData->unk27 + 1;
+            shot6.unkB = 30;
+            shot6.owner = sObj;
+            func_80003410(0x2F, shot6.x, shot6.y, shot6.z, 4, NULL);
+            break;
+        }
+        case 10: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            if (sMember->unkAC != NULL) {
+                return;
+            }
+            shot10.objectID = 0xF4;
+            shot10.size = sizeof(M003Shot28);
+            shot10.x = x;
+            shot10.y = y;
+            shot10.z = z;
+            shot10.tx = tx;
+            shot10.ty = ty;
+            shot10.tz = tz;
+            shot10.unk18 = sHomeData->unk27 + 1;
+            shot10.unk20 = 0;
+            shot10.unk24 = 0;
+            shot10.owner = sObj;
+            obj = func_80005F14(&shot10, 1);
+            if (obj != NULL) {
+                obj->level_entry = NULL;
+                sMember->unkAC = obj;
+            }
+            return;
+        }
+        case 12: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            entry = &shot12;
+            shot12.objectID = 0xA4;
+            shot12.size = sizeof(M003Shot28Homing);
+            shot12.unk3 = 0;
+            shot12.x = x;
+            shot12.y = y;
+            shot12.z = z;
+            shot12.unkA = sHomeData->unk27 + 1;
+            shot12.unkB = 100;
+            shot12.speed = speed;
+            shot12.owner = sObj;
+            shot12.target = (Object *) sShotBy;
+            shot12.yaw = sObj->trans.rotation.y_rotation;
+            shot12.unk20 = 0;
+            shot12.unk24 = 1;
+            shot12.unk25 = 0xFF;
+            shot12.unk26 = 1;
+            shot12.yaw = sObj->trans.rotation.y_rotation; /* stored twice, as in the ROM */
+            func_80003410(0x95, shot12.x, shot12.y, shot12.z, 4, NULL);
+            break;
+        }
+        case 14: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            entry = &shot14;
+            shot14.objectID = 0x233;
+            shot14.size = sizeof(M003Shot18Step);
+            shot14.unk3 = 0;
+            shot14.x = x;
+            shot14.y = y;
+            shot14.z = z;
+            shot14.dx = (tx - x) / 10.0f;
+            shot14.dy = (ty - y) / 10.0f;
+            shot14.dz = (tz - z) / 10.0f;
+            shot14.unkA = sHomeData->unk27 + 1;
+            shot14.unkB = 100;
+            shot14.owner = sObj;
+            func_80003410(0x95, shot14.x, shot14.y, shot14.z, 4, NULL);
+            func_m003_040FC(&shot14.dx, &shot14.dy, &shot14.dz, 60.0f);
+            break;
+        }
+        case 15: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            entry = &shot15;
+            shot15.objectID = 0x234;
+            shot15.size = sizeof(M003Shot18Step);
+            shot15.unk3 = 0;
+            shot15.x = x;
+            shot15.y = y;
+            shot15.z = z;
+            shot15.dx = (tx - x) / 10.0f;
+            shot15.dy = (ty - y) / 10.0f;
+            shot15.dz = (tz - z) / 10.0f;
+            shot15.unkA = sHomeData->unk27 + 1;
+            shot15.unkB = 100;
+            shot15.owner = sObj;
+            func_80003410(0x95, shot15.x, shot15.y, shot15.z, 4, NULL);
+            func_m003_040FC(&shot15.dx, &shot15.dy, &shot15.dz, 40.0f);
+            break;
+        }
+        case 19: {
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            entry = &shot19;
+            shot19.objectID = 0x235;
+            shot19.size = sizeof(M003Shot1C);
+            shot19.unk3 = 0;
+            shot19.yaw = 0;
+            shot19.pitch = 0;
+            shot19.speed = 0.0f;
+            shot19.x = x;
+            shot19.y = y;
+            shot19.z = z;
+            shot19.unkA = sHomeData->unk27 + 10;
+            shot19.unkB = 30;
+            shot19.owner = sObj;
+            shot19.unk18 = joint;
+            break;
+        }
+        case 16: {
+            Object *held = sMember->unkA8;
+            u8 *data;
+
+            if (held == NULL) {
+                return;
+            }
+            data = held->unk68;
+            data[0xC] = 0;
+            held->velocity.x = 0.0f;
+            held->velocity.y = 0.0f;
+            held->velocity.z = -speed;
+            held->trans.rotation.y_rotation = yaw;
+            held->trans.rotation.x_rotation = func_m003_07C18(x, y, z, tx, ty, tz, speed, -0.12f, 0);
+            held->trans.rotation.z_rotation = func_80048E2C(0, 0xFFFF);
+            func_8004944C(&held->trans.rotation, &held->velocity);
+            func_80003410(0x2F, held->trans.x_position, held->trans.y_position, held->trans.z_position, 4, NULL);
+            return;
+        }
+        case 17: {
+            u8 *data;
+
+            if (gMainPoolFreeBytes < 0xC000) {
+                return;
+            }
+            if (kind == 16) {
+                shot17.objectID = 0x235;
+            } else {
+                shot17.objectID = 0x236;
+            }
+            shot17.size = sizeof(M003Shot1C);
+            shot17.unk3 = 0;
+            shot17.x = x;
+            shot17.y = y;
+            shot17.z = z;
+            shot17.unkA = sHomeData->unk27 + 1;
+            shot17.unkB = 30;
+            shot17.yaw = yaw;
+            shot17.pitch = func_m003_07C18(x, y, z, tx, ty + 20.0f, tz, speed, -0.12f, 0);
+            shot17.speed = speed;
+            shot17.owner = sObj;
+            shot17.unk18 = joint;
+            func_80003410(0x2F, shot17.x, shot17.y, shot17.z, 4, NULL);
+            obj = func_80005F14(&shot17, 1);
+            if (obj == NULL) {
+                return;
+            }
+            obj->level_entry = NULL;
+            data = obj->unk68;
+            data[0xC] = 0;
+            obj->velocity.x = 0.0f;
+            obj->velocity.y = 0.0f;
+            obj->velocity.z = -speed;
+            obj->trans.rotation.y_rotation = yaw;
+            obj->trans.rotation.x_rotation = func_m003_07C18(x, y, z, tx, ty, tz, speed, -0.12f, 0);
+            obj->trans.rotation.z_rotation = func_80048E2C(0, 0xFFFF);
+            func_8004944C(&obj->trans.rotation, &obj->velocity);
+            return;
+        }
+    }
+    if (entry == NULL) {
+        return;
+    }
+    obj = func_80005F14(entry, 1);
+    if (obj != NULL) {
+        obj->level_entry = NULL;
+        if (obj->behaviorId == 0x9B || obj->behaviorId == 0xA1) {
+            sMember->unkA8 = obj;
+            obj_list_insert_after(obj, sObj);
+        }
+    }
+}
+#else
 void func_m003_07E88(s32 joint, s32 kind, s16 lift) {
     void *entry;
     Object *obj;
@@ -4249,6 +4762,7 @@ void func_m003_07E88(s32 joint, s32 kind, s16 lift) {
         }
     }
 }
+#endif
 
 /* The member's word at 0x4 as four 3-bit part numbers (7: none) */
 typedef struct M003Parts {

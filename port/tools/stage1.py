@@ -60,11 +60,14 @@ COMMON = [
     "-c", "--target=" + TARGET, "-std=gnu89", "-nostdinc", "-fms-extensions", "-mno-ms-bitfields",
     "-fno-builtin", "-fcommon", "-O1", "-g", "-fwrapv", "-fno-strict-aliasing",
     "-fno-optimize-sibling-calls", "-fno-inline-functions", "-fno-auto-import", "-ffp-contract=off",
-    "-w", "-ferror-limit=50",
+    "-Xclang", "-disable-lifetime-markers", "-w", "-ferror-limit=50",
     "-Iport/include", "-include", "port_prelude.h",
     "-D_LANGUAGE_C", "-D_FINALROM", "-DNDEBUG", "-DNON_MATCHING", "-DPORT_HOST",
     "-D_MIPS_SZLONG=32", "-D_MIPS_SIM=1", "-DBUILD_VERSION=VERSION_I", '-DBUILD_VERSION_STRING="2.0I"',
 ]
+# -disable-lifetime-markers: IDO gives every block's locals their own frame slots for the whole function, and the
+# C relies on it in places (func_m003_07E88 spawns from a block-scoped entry after its block). Without lifetime
+# markers clang keeps such a local's storage, and the stores to it, for the whole function too (round 97).
 # The errors the stage-0 census found in the sources (int <-> pointer
 # assignments, a bare `return;` in an int function, implicit declarations),
 # as warnings: stage 1 still links those files; the src/ fixes remove the need.

@@ -335,12 +335,46 @@ read.
    sticks in the plants, and once, east of the crate (about 876,-749 at height 58), she walked off the edge and
    fell out of the world (health 0, then the game put her back at the forest's start). Whether the real game lets
    her up there is not checked yet (stage 5).
+   **Stage 3n** (the forest, round 97): the knockdown by the crate was a port fault after all. The figure on the
+   ground is one of the forest's people: its troop kind is in obj_id_is_special, so the member is made headless
+   (M003Member word 0, IDO bit 3, the host's bit 28). 7A7D0.c reads that word as bytes in two places,
+   player_spheres_push_out (PushInfo's `flags & 1`) and func_8007D168 (PairInfo7D's `unk2 & 1` and `unk3 & 8`).
+   On the host those bytes held other bits, so touching the figure counted as touching an enemy: it set the
+   player's byte 0x190 to 0x80, and m016's hit reaction took 256 off her health. A hardware watch on that byte
+   caught the store. PushInfo and PairInfo7D are now whole host declarations in IDO's bit order (the table below).
+   Now the figure reacts to Juno and she takes no damage. Runs part on scenario 11's input at retrace 45556, so
+   scenarios 11 and 12 were made again (the same autopilot routes; their checkpoint times kept).
+   Past scenario 12's end the way on is east to x 650, north through a passage (x 550-850) past a troop at
+   841,-2400, then east along z -2950 to a closed door at 2324,-2979. On the way the port faulted in the player's
+   init (reading 0x101), because a troop member had spawned a garbage object. In func_m003_07E88 each shot kind
+   keeps its level entry in a block-scoped local and spawns from a pointer to it after the block. IDO's frame
+   allows that, but in C the local's lifetime is over, and clang's lifetime markers let it drop kind 18's stores.
+   Two fixes: stage 1 compiles with `-Xclang -disable-lifetime-markers` (on its own it changes no picture in 01-12),
+   and the function has a whole-body PORT_HOST twin with every kind's entry at function scope. The twin also
+   starts `entry` at NULL and spawns nothing then. The original leaves it unset for kinds 7-9, 11 and 20 up, but
+   no level reaches those kinds: every animation entry's parts row is 0-38 or none, and rows 0-38 hold only
+   kinds 0-6, 10 and 12-19.
+   With the real kind-18 shots the troop at the passage hurts Juno. Scenario 13 (`13_forest_door`) walks that route
+   to the door. Left open: the door did not open to the autopilot (aiming, shooting, walking into it). And Juno
+   standing at the door is killed about 250 retraces later. A troop member on a height at 1805,300,-3110 fires a
+   kind-0 shot (retrace 47556), and from retrace 47586 obj_apply_damage takes her health from 8448 to 0 in
+   about 150 retraces, in many small hits. Whether one shot should do that much is not checked yet: it may be a
+   port fault.
+   The forest's edges are not a port fault. The banks Juno climbs are floor in the level data: their normals' y is
+   0.894-0.897, against the 0.707 wall threshold, and they rise to vertical walls. A sweep log at the corner fall
+   (876,-749) showed each plane test passing the same in the port's x87, in f32-per-operation and in f64. So the
+   precision of the plane maths is not the cause there: she leaves past a triangle's edge. Whether the real game
+   does the same is left for stage 5.
+   An x87 note: stage 2 builds for i686 with x87 extended precision. An SSE2 build parts from it early (a landing z
+   of 1158 instead of 1133 at about retrace 15200). No float-mode change was made. Before any such change,
+   float-to-int rounding, the transcendental helpers and any double maths would need auditing.
 
    | verdict | records |
    | --- | --- |
    | consistent: host storage, every view a bit-field of the same layout (fine) | the player's word 0x540 (RacerFlags in 2BAA0 and m015-m017, M050-M053Flags, 53C0 MuzzleRacer, M013Player, M014Flags, M061Flags); the word at 0x620 (12D50 RacerUnk564, 2BAA0 PlayerFlags622, M095Data, M137Pack); the drone's word 0x94 (2BAA0 Flags94 and AimFlags, m014's scope flags); the collision sphere's word 0x30 (7A7D0 CollisionSphere, 2BAA0 PlayerHitSet2B, 53C0 ObjectPoint, M067Sphere, M068Joint, M143/M149ZoneFlags, 291B0 HitPart/DamageObject, the AimPart/AimTarget views); 7A7D0 SphereSet; 291B0 ZoneHitData/ZoneOwner; the troop member's word 0 and byte 6 (M003Member, the enemy views M138/M141/M146/M147/M148/M149/M151/M155Enemy, 7A7D0 CollState18, 51AD0 SpawnedState), M003Parts, M003Word10, M003Interact, M140Enemy; way points (M003Node, M154Node, 51AD0 TroopSetupPoint); the home's halfword 0x1A (M003Home, M136Kind, M143Troop, 51AD0 TroopSetupState); 44350 LevelListEntry; 4BC70 RumbleData; 51AD0 UnloadTimer; 69050 ScreenLine; 3C470 PoseData3D; 53C0 ObjectFlags53; M013Line (C data); M155Entry |
    | host-only declarations or accessors from earlier rounds | the u16 pairs (45750 CharacterData, 2BAA0 CharSave2B, M018Character, M058Player, M129Forms); m003's M003Group, M003BodyFlags, M003Anim, M003Flags4, M003Flags8, M003Word4, M003Body24; M155TroopInfo, M155Seen; M014AimLock, M053AimLock, M136AreaKind; accessors: 5DA60 GenDesc/LineDesc, M003Body's bounce, M154Kind's canOpen, MEMBER_SEEN, ENEMY_SEEN, TROOP_LEADER |
    | faults fixed in round 96 (src fixes) | 291B0 ZonePush; M155Flags (byte 3); M155Enemy (byte 7); M136Flags34 with M003Home34; M147Gun; M031Slot; m014 func_m014_00B30's `unk94 >> 31` (twin) |
+   | faults fixed in round 97 (src fixes) | 7A7D0 PushInfo and PairInfo7D (byte views of the troop member's word 0: the headless bit and its neighbours) |
    | ROM tables the port reads itself, or code it doesn't run | 51AD0 ModuleReloc, RunlinkSymbol and the jump word of runlink_reloc_apply, 55130 TrapModuleReloc (port/platform/runlink.c); 45750 code_patch_addiu_666's two instruction views |
    | save records (stage 4: an N64-format save needs IDO's layout in the saved bytes) | 59060 SettingsFlags and its 55130 view VideoFlags (the saved settings at 0x6C), M031Record, M075Record |
    | no uses | ultralib's abi.h and gbi.h bit-field structs |
