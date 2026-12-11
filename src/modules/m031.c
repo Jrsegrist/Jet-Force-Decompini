@@ -89,6 +89,24 @@ typedef struct M031Player {
     /* 0x5E8 */ s32 sound2;
 } M031Player;
 
+/* Port: `index` is the low 5 bits of the halfword at 0x1A (the slot's character record from 0x16: 45750.c's
+   CharacterData unk4_lo). IDO lays bit-fields out from the top bit, host compilers from the low bit, and a host build
+   of 45750.c declares that halfword's pair the other way round; so a host build (PORT_HOST) declares `index` as that
+   halfword's low 5 bits too. Under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M031Slot {
+    /* 0x00 */ u8 pad0[0x12];
+    /* 0x12 */ u8 unk12;
+    /* 0x13 */ u8 pad13;
+    /* 0x14 */ u8 unk14;
+    /* 0x15 */ u8 pad15[0x1A - 0x15];
+    /* 0x1A */ u16 index : 5;
+    /* 0x1A */ u16 pad1A_5 : 11;
+    /* 0x1C */ u8 pad1C[0x90 - 0x1C];
+    /* 0x90 */ s32 time;
+    /* 0x94 */ u8 pad94[0xA0 - 0x94];
+} M031Slot;
+#else
 /* A player slot of D_800FED50 (0xA0 bytes) */
 typedef struct M031Slot {
     /* 0x00 */ u8 pad0[0x12];
@@ -102,6 +120,7 @@ typedef struct M031Slot {
     /* 0x90 */ s32 time; /* the race time, in frames */
     /* 0x94 */ u8 pad94[0xA0 - 0x94];
 } M031Slot;
+#endif
 
 extern M031Slot D_800FED50[4];
 extern s16 D_800FF1B8[4];

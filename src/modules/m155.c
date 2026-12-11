@@ -18,6 +18,32 @@ typedef struct M155Buffer {
     /* 0xF */ u8 padF;
 } M155Buffer;
 
+/* Port: module 3 reads the same word as its M003Flags4 (the member's unkB0): `alerted` is its unk2. IDO lays
+   bit-fields out from the top bit, host compilers from the low bit, and a host build of module 3 declares
+   M003Flags4's last byte in IDO's bit order (it is also the member's group byte). So a host build (PORT_HOST)
+   declares this byte's fields in reverse too, which puts each at IDO's bit; under IDO it is the original
+   declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M155Flags {
+    /* 0x00 */ u32 unk0 : 8;
+    /* 0x01 */ u32 unk1 : 8;
+    /* 0x02 */ u32 unk2 : 8;
+    /* 0x03 */ u32 pad2 : 1;
+    /* 0x03 */ u32 go : 1;
+    /* 0x03 */ u32 alerted : 1;
+    /* 0x03 */ u32 pad : 5;
+    /* 0x04 */ s32 unk4;
+    /* 0x08 */ s16 unk8;
+    /* 0x0A */ s16 unkA;
+    /* 0x0C */ s16 unkC;
+    /* 0x0E */ s16 unkE;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ s16 nextX;
+    /* 0x16 */ s16 nextZ;
+    /* 0x18 */ u32 unk18;
+} M155Flags;
+#else
 /* The current enemy's flags (its orders, allocated by 01584; size 0x20) */
 typedef struct M155Flags {
     /* 0x0 */ u32 unk0 : 8;
@@ -38,7 +64,44 @@ typedef struct M155Flags {
     /* 0x16 */ s16 nextZ;
     /* 0x18 */ u32 unk18; /* the distance (squared) to its next point when last checked */
 } M155Flags;
+#endif
 
+/* Port: byte 7 is the member's group byte, which module 3 declares in IDO's bit order on a host build (its
+   M003Group: unk7 is its `fireproof`, the sign bit its `inactive`). IDO lays bit-fields out from the top bit, host
+   compilers from the low bit, so a host build (PORT_HOST) declares byte 7's two fields in reverse (the word at 0x0
+   keeps its fields: each stays in its byte); under IDO it is the original declaration (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef struct M155Enemy {
+    /* 0x00 */ u32 pad0 : 5;
+    /* 0x00 */ u32 unk0_4000000 : 1;
+    /* 0x00 */ u32 pad0b : 14;
+    /* 0x00 */ u32 unk0_800 : 1;
+    /* 0x00 */ u32 pad0c : 7;
+    /* 0x00 */ u32 leader : 1;
+    /* 0x00 */ u32 pad0d : 3;
+    /* 0x04 */ u16 unk4;
+    /* 0x06 */ u8 pad6;
+    /* 0x07 */ u32 unk7 : 1;
+    /* 0x07 */ u32 pad7 : 7;
+    /* 0x08 */ u8 pad8[0x15 - 0x8];
+    /* 0x15 */ u8 unk15;
+    /* 0x16 */ u8 pad16[0x18 - 0x16];
+    /* 0x18 */ u8 unk18;
+    /* 0x19 */ u8 pad19;
+    /* 0x1A */ u8 state;
+    /* 0x1B */ u8 pad1B[0x24 - 0x1B];
+    /* 0x24 */ Object *home;
+    /* 0x28 */ Object *next;
+    /* 0x2C */ u8 pad2C[0x38 - 0x2C];
+    /* 0x38 */ f32 goalX;
+    /* 0x3C */ f32 goalY;
+    /* 0x40 */ f32 goalZ;
+    /* 0x44 */ u8 pad44[0x64 - 0x44];
+    /* 0x64 */ Object *target;
+    /* 0x68 */ u8 pad68[0xB0 - 0x68];
+    /* 0xB0 */ M155Flags *flags;
+} M155Enemy;
+#else
 /* The current enemy's state (its object's unk68) */
 typedef struct M155Enemy {
     /* 0x00 */ u32 pad0 : 5;
@@ -70,6 +133,7 @@ typedef struct M155Enemy {
     /* 0x68 */ u8 pad68[0xB0 - 0x68];
     /* 0xB0 */ M155Flags *flags;
 } M155Enemy;
+#endif
 
 /* Bit 0 of the halfword at 0x4 (module 3's FLAGS4 unk16, module 140's `seen`): the troop has seen the target.
    Port: module 3 and module 140 set it through bit-fields, which give the same bits on the host too (host compilers

@@ -7962,11 +7962,22 @@ extern void rl_m003_1398C(void);
 extern void func_m143_02450(M003Home *home);
 extern void (*rl_m003_196E0[])(void); /* per D_800FE9EE (.data, still assembly) */
 
+/* Port: the home's byte at 0x34. IDO lays bit-fields out from the top bit, host compilers from the low bit, and
+   this module also reads the byte as `unk34 & 3` (unk0, which module 136 sets). So a host build (PORT_HOST) declares
+   the fields in reverse, which puts each at IDO's bit; under IDO it is the original declaration (the ROM is
+   unchanged). */
+#ifdef PORT_HOST
+typedef struct M003Home34 {
+    u8 unk0 : 2;
+    u8 unk2 : 6;
+} M003Home34;
+#else
 /* The home's byte at 0x34 as bit fields */
 typedef struct M003Home34 {
     u8 unk2 : 6; /* a copy of unk33 */
     u8 unk0 : 2;
 } M003Home34;
+#endif
 #define HOME34(h) ((M003Home34 *) &(h)->unk34)
 
 /* The troop home's frame: its state, its members' blame and checks, and where the home moves */

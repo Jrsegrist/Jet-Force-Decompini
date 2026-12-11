@@ -1,7 +1,8 @@
 # 11_forest_ants: controller 1 after 07-10's inputs (which this scenario plays first), worked out with a run-copy
-# autopilot (port95, round 95) and kept as plain input: from the forest part's start Juno walks to the open ground
-# west, aims at the two ants of the troop there (R held, Z tapped, the view turned to the nearest) until both are
-# down, then follows the path west, north and east to the second troop's place by the crate.
+# autopilot (port95, round 95; made again on round 96's tree, whose module 155 fix changes how the ants move) and
+# kept as plain input: from the forest part's start Juno walks to the open ground west, aims at the two ants of the
+# troop there (R held, Z tapped, the view turned to the nearest) until both are down, then follows the path west,
+# north and east to the crate, where two troops of one member each wait, and on to 600,-900 south-west of it.
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 20600  stick -20 80
 20610  stick -10 80
@@ -150,260 +151,312 @@
 20808  Z+R stick 17 38
 20814  R stick 17 38
 20820  Z+R stick 17 38
-20824  Z+R stick -55 18
-20825  Z+R stick -54 19
-20826  R stick -54 20
-20827  R stick -53 20
-20828  R stick -52 21
-20829  R stick -50 22
-20830  R stick -48 23
-20831  R stick -46 24
-20832  Z+R stick -43 25
-20833  Z+R stick -40 26
-20834  Z+R stick -37 27
-20835  Z+R stick -33 28
-20836  Z+R stick -29 30
-20837  Z+R stick -24 31
-20838  R stick -18 33
-20839  R stick -12 34
-20840  R stick -6 36
-20841  R stick 1 38
-20842  R stick 9 41
-20843  R stick 18 43
-20844  Z+R stick 29 46
-20845  Z+R stick 41 49
-20846  Z+R stick 55 52
-20847  Z+R stick 70 56
-20848  Z+R stick 70 59
-20849  Z+R stick 70 58
-20850  R stick 70 57
+20824  Z+R stick -54 20
+20825  Z+R stick -53 20
+20826  R stick -52 21
+20827  R stick -50 22
+20828  R stick -48 23
+20829  R stick -46 24
+20830  R stick -43 25
+20831  R stick -40 26
+20832  Z+R stick -37 27
+20833  Z+R stick -33 28
+20834  Z+R stick -29 30
+20835  Z+R stick -24 31
+20836  Z+R stick -19 33
+20837  Z+R stick -13 34
+20838  R stick -6 36
+20839  R stick 1 38
+20840  R stick 9 41
+20841  R stick 18 43
+20842  R stick 29 46
+20843  R stick 41 49
+20844  Z+R stick 55 52
+20845  Z+R stick 70 56
+20846  Z+R stick 70 59
+20847  Z+R stick 70 63
+20848  Z+R stick 70 65
+20849  Z+R stick 70 63
+20850  R stick 70 60
 20851  R stick 70 56
-20852  R stick 70 53
-20853  R stick 70 51
-20854  R stick 70 47
-20855  R stick 70 44
-20856  Z+R stick 68 42
-20857  Z+R stick 62 39
-20858  Z+R stick 55 37
-20859  Z+R stick 47 35
-20860  Z+R stick 40 33
-20861  Z+R stick 33 31
-20862  R stick 27 30
-20863  R stick 22 29
-20864  R stick 17 28
-20865  R stick 13 27
-20866  R stick 9 26
-20867  R stick 7 25
-20868  Z+R stick 4 24
-20869  Z+R stick 3 24
-20870  Z+R stick 1 23
-20871  Z+R stick 0 22
-20873  Z+R stick 0 21
-20874  R stick -1 21
-20876  R stick -1 20
-20877  R stick -2 20
-20879  R stick -2 19
-20880  Z+R stick -2 19
-20886  R stick -2 19
-20888  R stick 70 -47
-20892  Z+R stick 70 -47
-20898  R stick 70 -47
-20900  R stick 70 -46
-20904  Z+R stick 70 -46
-20906  Z+R stick 70 -45
-20910  R stick 70 -45
-20915  R stick 60 -45
-20916  Z+R stick 41 -45
-20917  Z+R stick 24 -45
-20918  Z+R stick 7 -45
-20919  Z+R stick -6 -45
-20920  Z+R stick -18 -45
-20921  Z+R stick -28 -45
-20922  R stick -37 -45
-20923  R stick -44 -45
-20924  R stick -49 -45
-20925  R stick -54 -45
-20926  R stick -57 -45
-20927  R stick -60 -45
-20928  Z+R stick -62 -45
-20929  Z+R stick -63 -45
-20930  Z+R stick -62 -45
-20931  Z+R stick -59 -45
-20932  Z+R stick -55 -45
-20933  Z+R stick -48 -45
-20934  R stick -41 -45
-20935  R stick -34 -45
-20936  R stick -28 -45
-20937  R stick -22 -45
-20938  R stick -18 -45
-20939  R stick -13 -45
-20940  Z+R stick -10 -45
-20941  Z+R stick -7 -45
-20942  Z+R stick -5 -45
-20943  Z+R stick -3 -45
-20944  Z+R stick -2 -45
-20945  Z+R stick -1 -45
-20946  R stick 0 -45
-20949  R stick 1 -45
-20952  Z+R stick 1 -45
-20953  Z+R stick 2 -45
-20958  R stick 2 -45
-20964  Z+R stick 2 -45
+20852  R stick 70 51
+20853  R stick 70 45
+20854  R stick 70 40
+20855  R stick 70 35
+20856  Z+R stick 70 30
+20857  Z+R stick 70 25
+20858  Z+R stick 70 22
+20859  Z+R stick 70 18
+20860  Z+R stick 68 16
+20861  Z+R stick 59 13
+20862  R stick 50 11
+20863  R stick 41 10
+20864  R stick 34 8
+20865  R stick 27 7
+20866  R stick 22 6
+20867  R stick 17 5
+20868  Z+R stick 13 3
+20869  Z+R stick 10 1
+20870  Z+R stick 7 0
+20871  Z+R stick 5 -1
+20872  Z+R stick 4 -2
+20873  Z+R stick 2 -3
+20874  R stick 1 -4
+20875  R stick 0 -6
+20876  R stick 0 -7
+20878  R stick -1 -8
+20879  R stick -1 -9
+20880  Z+R stick -1 -10
+20882  Z+R stick -1 -11
+20883  Z+R stick -2 -11
+20884  Z+R stick -2 -12
+20886  R stick -2 -12
+20887  R stick -2 -13
+20888  R stick 70 -70
+20892  Z+R stick 70 -70
+20898  R stick 70 -65
+20899  R stick 70 -53
+20900  R stick 70 -39
+20901  R stick 70 -25
+20902  R stick 70 -12
+20903  R stick 70 -1
+20904  Z+R stick 70 8
+20905  Z+R stick 70 17
+20906  Z+R stick 70 24
+20907  Z+R stick 70 29
+20908  Z+R stick 70 34
+20909  Z+R stick 64 38
+20910  R stick 46 41
+20911  R stick 29 43
+20912  R stick 12 45
+20913  R stick -2 46
+20914  R stick -15 48
+20915  R stick -25 49
+20916  Z+R stick -34 49
+20917  Z+R stick -42 50
+20918  Z+R stick -47 50
+20919  Z+R stick -52 50
+20920  Z+R stick -56 49
+20921  Z+R stick -59 49
+20922  R stick -62 48
+20923  R stick -63 47
+20924  R stick -62 46
+20925  R stick -59 46
+20926  R stick -55 45
+20927  R stick -49 44
+20928  Z+R stick -42 44
+20929  Z+R stick -35 43
+20930  Z+R stick -29 43
+20931  Z+R stick -23 42
+20932  Z+R stick -18 42
+20933  Z+R stick -14 42
+20934  R stick -11 42
+20935  R stick -8 41
+20936  R stick -6 41
+20937  R stick -4 41
+20938  R stick -3 41
+20939  R stick -2 41
+20940  Z+R stick -1 41
+20941  Z+R stick 0 41
+20946  R stick 1 41
+20952  Z+R stick 1 41
+20958  R stick 1 41
+20964  Z+R stick 1 41
 20966  stick -80 20
 20969  stick -50 60
-20970  stick -40 70
+20970  stick -50 70
 20971  stick -60 50
 20972  stick -80 20
 20973  stick left
-20974  stick -80 -10
-20975  stick -80 -20
+20974  stick -70 40
+20975  stick -60 50
 20976  stick -80 20
-20977  stick -70 -40
-20978  stick -80 10
-20979  stick -70 30
-20982  stick -60 -50
-20983  stick -80 -10
-20984  stick -80 10
-20986  stick -70 40
-20987  stick -60 50
-20988  stick -80 20
-20989  stick left
-20990  stick -80 -10
-20991  stick -80 -20
-20992  stick -80 30
-20993  stick -80 20
-20995  stick -50 60
-20996  stick -70 30
+20977  stick -70 30
+20978  stick -70 40
+20981  stick up
+20982  stick -10 80
+20983  stick -60 50
+20984  stick -10 80
+20985  stick -40 70
+20986  stick -80 20
+20987  stick -80 -10
+20988  stick -80 -20
+20989  stick -80 -30
+20990  stick -80 -20
+20991  stick -80 -10
+20992  stick -70 -40
+20993  stick -80 -10
+20994  stick -70 -40
+20995  stick -80 -20
+20996  stick left
 20997  stick -80 10
-20999  stick -80 -10
-21000  stick left
-21001  stick -50 -60
-21002  stick -80 -10
-21003  stick -80 10
-21005  stick -80 20
-21010  stick -70 40
-21011  stick -60 50
-21012  stick -70 40
-21020  stick -60 50
-21022  stick -50 60
-21024  stick -40 70
-21025  stick -30 70
-21026  stick -20 80 for 1
-21028  stick -30 70
-21029  stick -30 80
-21030  stick -20 80
-21031  stick -30 80
-21033  stick -30 70
-21034  stick -30 80
-21039  stick -20 80
-21041  stick -30 80
-21042  stick -20 80
-21048  stick -60 50
-21049  stick -40 70
-21051  stick -30 70
+20998  stick -70 40
+21007  stick -60 60
+21008  stick -50 60
+21014  stick -60 60
+21015  stick 10 80
+21016  stick -10 80
+21018  stick -20 80 for 8
+21027  stick up
+21028  stick -10 80
+21031  stick -20 80
+21034  stick -10 80
+21035  stick up
+21036  stick -20 80
+21037  stick -40 70
+21039  stick -50 60
+21041  stick -60 60
+21043  stick -10 80
+21044  stick -20 80
+21045  stick 20 80
+21046  stick up
+21047  stick -20 80
+21048  stick -40 70
+21049  stick -20 80
+21050  stick -10 80
 21052  stick -20 80
-21055  stick -50 60
-21056  stick -50 70
-21057  stick -70 40
-21058  stick -60 50
-21059  stick -50 60
-21060  stick -40 70
-21062  stick -30 70
-21064  stick -10 80
+21054  stick -50 60
+21057  stick -20 80
+21058  stick -30 80
+21059  stick -20 80
+21060  stick -10 80
+21062  stick -20 80
+21065  stick -30 80
+21066  stick -10 80
+21067  stick -20 80
 21069  stick -40 70
-21070  stick -30 80
-21071  stick -20 80
-21073  stick up
-21074  stick 10 80
-21079  stick 20 80 for 2
-21082  stick 60 50
-21085  stick 70 50
-21086  stick 60 50
+21070  stick -30 70
+21071  stick -40 70
+21072  stick -50 60
+21073  stick -30 70
+21077  stick -40 70
+21078  stick 10 80 for 1
+21080  stick 70 40
+21081  stick 70 50
+21082  stick 70 40
+21085  stick 60 50
+21086  stick 80 20
 21087  stick 70 40
-21089  stick 40 70
-21090  stick 30 80
-21091  stick 30 70
-21092  stick 40 70
-21099  stick 30 70
+21088  stick 80 20
+21089  stick 70 40
+21090  stick 70 30
+21091  stick 60 50
+21092  stick 50 60
+21095  stick 60 50
+21097  stick 60 60
+21099  stick 50 60
 21102  stick 40 70
+21103  stick 10 80
+21104  stick 20 80
 21105  stick 30 70
-21106  stick 20 80
-21107  stick 30 70
-21109  stick 40 70
-21113  stick 50 60
-21116  stick 60 60
-21117  stick 70 40
-21120  stick 60 50
-21122  stick 30 80
-21123  stick 50 70
-21124  stick 60 60 for 1
-21126  stick 20 80
-21127  stick 30 70
-21129  stick 40 70
-21130  stick 50 70
-21131  stick up
-21132  stick 10 80
-21133  stick 20 80
-21134  stick 30 70
-21135  stick 20 80
-21136  stick 30 80
-21137  stick 30 70
-21138  stick 40 70
-21139  stick 30 80
-21140  stick up
-21141  stick 10 80
-21142  stick 20 80
-21143  stick 10 80
-21145  stick 20 80
-21147  stick 70 40
-21148  stick 50 60
-21149  stick 40 70
-21150  stick 30 70
-21151  stick 20 80
-21152  stick 40 70
-21155  stick 60 50
-21157  stick 60 60
-21158  stick 50 70
-21159  stick 40 70
-21160  stick 50 70
-21162  stick 60 50
-21164  stick 70 40
-21165  stick 60 60
-21166  stick 40 70
-21167  stick 20 80
-21168  stick 60 50
-21170  stick 20 80
-21171  stick up
-21172  stick -10 80
-21173  stick -30 80
-21174  stick 10 80
-21175  stick -10 80 for 1
-21177  stick 40 70
-21178  stick 30 70
-21179  stick 40 70
-21180  stick 30 70
-21181  stick 40 70
-21182  stick 70 40
-21183  stick 80 30
-21184  stick 80 -20
-21185  stick 80 -10
-21188  stick right
-21189  stick 80 20
-21190  stick 80 10
-21192  stick 80 20
-21193  stick 80 10
-21195  stick 70 40
-21196  stick 60 60
-21197  stick 50 60
-21202  stick 20 80
-21203  stick 40 70
-21204  stick 50 60
-21205  stick 60 50
-21207  stick 50 60
-21208  stick 60 60
-21209  stick 60 50
-21217  stick 60 60
-21218  stick 50 60
-21222  stick 50 70
-21223  stick 50 60
-21225  stick 40 70 for 1
+21106  stick 40 70
+21108  stick 50 60
+21111  stick 60 60
+21112  stick 60 50
+21114  stick 80 10
+21116  stick 80 20
+21118  stick 80 -10
+21120  stick right
+21122  stick 80 -10 for 2
+21125  stick 50 60
+21136  stick 60 60
+21137  stick 60 50
+21138  stick 80 20
+21139  stick 80 10
+21140  stick 60 50
+21141  stick 50 60
+21142  stick 40 70
+21143  stick 50 60
+21145  stick 60 60
+21146  stick 60 50
+21148  stick 80 20
+21150  stick 70 30
+21152  stick 70 40
+21154  stick 60 50
+21155  stick 40 70
+21156  stick 60 50
+21157  stick 70 40
+21158  stick 70 30
+21159  stick 80 20
+21160  stick 70 40
+21161  stick 80 30
+21162  stick 70 40
+21164  stick 70 30
+21165  stick right
+21166  stick 80 -10
+21167  stick right
+21168  stick 80 20
+21170  stick 70 40
+21172  stick 60 60 for 1
+21174  stick 40 70
+21184  stick 50 60
+21187  stick 40 70
+21188  stick 50 70
+21189  stick 40 70
+21192  stick 50 60
+21194  stick 40 70
+21195  stick 50 60
+21198  stick 60 60
+21199  stick 60 50
+21200  stick 70 40
+21201  stick 60 50
+21209  stick 50 60
+21210  stick 70 30
+21211  stick 50 60
+21213  stick 60 50
+21214  stick 60 60
+21215  stick 50 60
+21216  stick 40 70
+21220  stick 50 60
+21221  stick 60 60
+21222  stick 60 50
+21224  stick 70 40
+21225  stick 80 30
+21226  stick 80 20 for 1
+21228  stick left
+21233  stick -70 -30
+21234  stick -80 20
+21235  stick -60 50
+21236  stick -80 20
+21237  stick -80 10
+21238  stick -80 -10
+21239  stick -80 -20
+21240  stick -70 -40
+21241  stick -70 -50
+21242  stick -60 -50
+21243  stick -80 -20
+21244  stick -80 -10
+21245  stick -70 30
+21246  stick -80 20
+21247  stick -70 40
+21248  stick -70 30
+21249  stick -80 20
+21250  stick -70 -40
+21251  stick -70 -30
+21254  stick -80 -20
+21255  stick -50 -60
+21257  stick -60 -50
+21259  stick -50 -60
+21260  stick -60 -60
+21261  stick -80 -10
+21262  stick -80 -20
+21263  stick -80 -10
+21264  stick left
+21265  stick -80 -20
+21267  stick -80 -10
+21268  stick -80 -20
+21272  stick -80 -10
+21273  stick -80 10
+21275  stick -70 -40
+21277  stick -80 -30
+21278  stick -80 -10
+21280  stick left
+21281  stick -60 -60
+21282  stick -10 -80
+21283  stick 40 -70
+21284  stick -10 -80
+21285  stick -50 -60
+21286  stick -60 -50
+21287  stick left for 1
+21289  Z+R stick -70 -70
+21294  R stick -70 -70 for 6

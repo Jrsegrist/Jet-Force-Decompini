@@ -351,6 +351,17 @@ user's ROM: keep them out of the repository.
 - Runner scenario 11 (`11_forest_ants`, inputs 07-10, then `11_forest_ants_input.txt`, to retrace 47000): in the
   forest part, the two ants shot down, along the path to the crate by the second troop. It needs the assets fix.
 
+**Stage 3m** (the rest of the bit-field audit, the crate's troop):
+- Every record `bitfields.py` lists has a verdict (docs/port.md, stage 3m's table). Seven more src fixes, whole
+  host declarations or a whole-body twin: 291B0's ZonePush, m155's M155Flags and M155Enemy, m136/m003's home byte
+  0x34, m147's M147Gun, m031's M031Slot, m014's func_m014_00B30. Only M155Flags changes the game: the ants by the
+  forest part's open ground move differently (from retrace 44438), so scenario 11's input was made again.
+- Juno knocked down by the crate happens with and without the fixes (the member on the ground there, as she comes
+  close); whether the real game does it is left for stage 5.
+- Runner scenario 12 (`12_forest_north`, inputs 07-11, then `12_forest_north_input.txt`, to retrace 47500): past
+  the crate (aiming at the troop member up in the trees, whom the shots don't reach), then north-west through the
+  forest to about 100,-1900. It needs the m155 fix.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
