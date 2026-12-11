@@ -2,9 +2,10 @@
 # about retrace 44900), follows the path round to the east to the crate, where two troops of one member each wait
 # (about retrace 45500), and steps back south-west of it. Its input past 10's was worked out with a waypoint and
 # aiming autopilot in a run copy (round 95) and made again on round 96's tree (module 155's order flags: the ants
-# move differently). It needs round 95's assets fix (the object headers' bounce settings): without it a falling
-# object's sound id is read byte-swapped and the spatial audio walks off the RAM (a fault at about retrace 45134).
-# The format: docs/runner.md.
+# move differently) and on round 97's (7A7D0's member-flag views: the figure on the ground by the crate is one of
+# the forest's people, and Juno coming near it no longer costs her health). It needs round 95's assets fix (the
+# object headers' bounce settings): without it a falling object's sound id is read byte-swapped and the spatial
+# audio walks off the RAM (a fault at about retrace 45134). The format: docs/runner.md.
 
 title    = The forest part: two ants shot down, along the path to the crate, to 47000 retraces
 retraces = 47000
