@@ -6104,8 +6104,9 @@ typedef struct M068BoltModel {
 #ifdef NON_MATCHING
 /*
  * A bolt: from a random point of the owner's section to section 4's joint, a zig-zag strip of two crossed
- * ribbons. Same length; the ROM keeps the saved-corner pointer in s3 (count s4, angle s5) and has its
- * two loop temporaries 16 bytes higher.
+ * ribbons. Same length and frame; left: the ROM's two loop temporaries (j * 360, &s->phase[j]) sit
+ * right under `size` with four unused temp words below them (ours: under the pads), s and j * 360
+ * reloaded into a2/a3 (ours a1/a2), and q's start recomputed from sp rather than copied from fp.
  */
 void func_m068_0E668(Object *obj, s32 updateRate) {
     f32 dx;
@@ -6135,8 +6136,10 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     s32 j;
     s32 n;
     Triangle *t;
+    UNUSED s16 pad16;
     s16 dzStep;
-    UNUSED s32 pad[4];
+    f32 size;
+    UNUSED s32 pad[2];
 
     s = obj->unk68;
     model = *(M068BoltModel **) s->owner->modelInstances;
@@ -6162,13 +6165,12 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     scale = 1.0f;
     for (j = 0; j < 2; j++) {
         angle = s->phase[j];
-        s->phase[j] = angle + updateRate * s->speed[j];
+        s->phase[j] += updateRate * s->speed[j];
         a = 0;
         z = 0;
         v = &s->verts[s->buffer][j * 36];
         w = v + 18;
-        q = saved;
-        for (width = rl_m068_12650; width < &rl_m068_12650[9]; width++) {
+        for (q = saved, width = rl_m068_12650; width < &rl_m068_12650[9]; width++) {
             r = func_80049C34(a) * 70.0f * scale;
             a += 0x1000;
             pos[0] = func_80049C34(angle) * r;
@@ -6180,11 +6182,10 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
                 pos[0] = 0.0f;
                 pos[1] = 0.0f;
             }
-            sx = *width * scale;
-            hw = 18.0f * sx;
-            sx = q[0];
-            sy = q[1];
-            q += 2;
+            size = *width * scale;
+            sx = *q++;
+            sy = *q++;
+            hw = 18.0f * size;
             v[0].x = pos[0] - hw + sx;
             v[0].y = pos[1] + sy;
             v[0].z = z;
@@ -6199,8 +6200,8 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
             w[1].z = z;
             v += 2;
             w += 2;
-            z += dzStep;
             angle += s->step[j];
+            z += dzStep;
         }
     }
     t = s->tris;
