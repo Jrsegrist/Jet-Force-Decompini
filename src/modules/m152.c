@@ -103,7 +103,6 @@ static Object *sPlayer;
 #define sReachBlendSpeed B.reachBlendSpeed
 
 /*
- * NON_MATCHING: func_m152_00B8C is not matched yet (see the note at it).
  * The module has no .data of its own: the ROM's 0x10 bytes after .text are func_m152_004AC's .rodata
  * floats, so there is no data INCLUDE_ASM.
  */
@@ -326,35 +325,33 @@ void func_m152_004AC(Object *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Differs only in the render loop: the original keeps the chain array's address in s6 (set before
-   the loop, then base + chain * 0x90 + point * 0x10) and the hoisted arguments in s3-s5 in a
-   different order; IDO rebuilds the address in the loop here. `if (arg4) {}` at the top takes it
-   from 74 to 31 diffs. */
+/*
+ * Renders the chains' points back to front: every point of each chain whose chainMask bit is clear (set,
+ * when `inverted`) goes into the depth list, the list is bubble-sorted far to near, then each point is
+ * drawn as a billboard. (The first loop indexes sChains[i] itself: IDO
+ * strength-reduces that into a stack temporary and keeps the chain array's address in a register for the
+ * render loop, as the original did.)
+ */
 void func_m152_00B8C(Object *obj, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, u8 arg6, s32 inverted) {
     M152Hydra *hydra;
     s32 count;
     M152DepthEntry *e;
     s32 i;
     s32 j;
-    s32 n;
     s32 swapped;
-    s32 unused[4]; /* never used, but takes stack space */
     M152Chain *chains;
-    M152Chain *chain;
     f32 *p;
     f32 depth;
     u8 b;
 
-    if (arg4) {}
     hydra = obj->unk68;
     count = 0;
     e = sDepthList;
     chains = hydra->chains;
     if (chains != NULL) {
-        for (i = 0, chain = sChains, n = 8; i < 5; i++, chain++) {
-            p = chain->points[0];
-            for (j = 0; j < n; j++, p += 4) {
+        for (i = 0; i < 5; i++) {
+            p = sChains[i].points[0];
+            for (j = 0; j < 8; j++, p += 4) {
                 if ((hydra->chainMask & (1 << i)) ? inverted : !inverted) {
                     e->depth = -get_distance_to_camera(p[0], p[1], p[2]);
                     e->chain = i;
@@ -395,9 +392,6 @@ void func_m152_00B8C(Object *obj, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m152", func_m152_00B8C);
-#endif
 
 f32 func_m152_00E34(s16 from, s16 to, u16 t) {
     s16 diff;

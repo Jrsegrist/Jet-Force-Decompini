@@ -6104,9 +6104,9 @@ typedef struct M068BoltModel {
 #ifdef NON_MATCHING
 /*
  * A bolt: from a random point of the owner's section to section 4's joint, a zig-zag strip of two crossed
- * ribbons. Same length and frame; left: the ROM's two loop temporaries (j * 360, &s->phase[j]) sit
- * right under `size` with four unused temp words below them (ours: under the pads), s and j * 360
- * reloaded into a2/a3 (ours a1/a2), and q's start recomputed from sp rather than copied from fp.
+ * ribbons. Same length, frame and registers; left: the ROM's two loop temporaries (j * 360, &s->phase[j])
+ * sit one word higher (ours have one more temporary word above them) and q's start is recomputed from sp
+ * rather than copied from fp (the widths read by index: uopt strength-reduces it, as the ROM's s6).
  */
 void func_m068_0E668(Object *obj, s32 updateRate) {
     f32 dx;
@@ -6124,7 +6124,7 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     f32 len;
     f32 sy;
     f32 scale;
-    f32 *width;
+    UNUSED f32 *pad0;
     f32 pos[3];
     f32 *q;
     s32 angle;
@@ -6139,7 +6139,6 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
     UNUSED s16 pad16;
     s16 dzStep;
     f32 size;
-    UNUSED s32 pad[2];
 
     s = obj->unk68;
     model = *(M068BoltModel **) s->owner->modelInstances;
@@ -6170,7 +6169,7 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
         z = 0;
         v = &s->verts[s->buffer][j * 36];
         w = v + 18;
-        for (q = saved, width = rl_m068_12650; width < &rl_m068_12650[9]; width++) {
+        for (q = saved, i = 0; i < 9; i++) {
             r = func_80049C34(a) * 70.0f * scale;
             a += 0x1000;
             pos[0] = func_80049C34(angle) * r;
@@ -6182,7 +6181,7 @@ void func_m068_0E668(Object *obj, s32 updateRate) {
                 pos[0] = 0.0f;
                 pos[1] = 0.0f;
             }
-            size = *width * scale;
+            size = rl_m068_12650[i] * scale;
             sx = *q++;
             sy = *q++;
             hw = 18.0f * size;
