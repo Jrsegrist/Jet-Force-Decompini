@@ -1898,9 +1898,9 @@ void func_8004A2FC(MtxF *mtx, f32 *in, f32 *out);                               
 void func_80048B60(MtxF *mtx, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz); // a point by the matrix
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (57 aligned rows, 303/307 words, frame right): pointMtx from the full load expression stays in s7
- * as in the target; the target also strength-reduces the batch index into its own *16 stack counter (mine
- * recomputes i << 4; an explicit * 16 gives the counter but 321 words). */
+/* NON_MATCHING (15 aligned rows, 306/307 words, frame right): the target loads the first face into v0, copies it
+ * to j in the guard's delay slot and only then computes faceOff = j * 14; mine computes faceOff before the guard
+ * (an explicit guard or a strength-reduced j * 14 gives 320-321 words). */
 /*
  * JFG: collect the faces of the object's model that face up (normal y times the scale above 0.5) and overlap the
  * box (x1, z1)-(x2, z2): their three corners go to `out` as shorts (10 per face) and their planes, scaled, to
@@ -1912,7 +1912,7 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     HitModel *model;
     HitNormalSet *normalSet;
     ShadowVertex *v;
-    HitBatch *batch;
+    UNUSED s32 pad4;
     f32 *planesOut;
     MtxF *pointMtx;
     f32 (*normals)[4];
@@ -1924,11 +1924,12 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     f32 plane[4];
     s16 *dst;
     s32 i;
-    UNUSED s32 pad;
+    f32 vx;
     s32 faceEnd;
-    UNUSED s32 pad2[2];
+    f32 vy, vz;
     s32 count;
     UNUSED s32 pad3;
+    s32 faceOff;
 
     inst = obj->instances[obj->data->instanceIndex];
     model = inst->model;
@@ -1937,24 +1938,26 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     } else {
         normalSet = model->normals;
     }
+    mtx = (MtxF *) ((u8 *) obj->data + (obj->data->matrixIndex << 6));
     normals = normalSet->normals;
     planesOut = planes;
     dst = out;
     count = 0;
-    mtx = (MtxF *) ((u8 *) obj->data + (obj->data->matrixIndex << 6));
     pointMtx = (MtxF *) ((u8 *) obj->data + (obj->data->matrixIndex << 6)) + 2;
     for (i = 0; i < model->numberOfBatches; i++) {
-        batch = &model->batches[i];
-        if (!(batch->flags & 0x1C80)) {
-            j = batch->facesOffset;
-            faceEnd = batch[1].facesOffset;
-            vertOffset = batch->verticesOffset;
-            for (; j < faceEnd; j++) {
-                func_8004A2FC(mtx, normals[*(u16 *) (normalSet->faces + j * 14)], plane);
+        if (!(model->batches[i].flags & 0x1C80)) {
+            j = model->batches[i].facesOffset;
+            faceEnd = model->batches[i + 1].facesOffset;
+            vertOffset = model->batches[i].verticesOffset;
+            for (faceOff = j * 14; j < faceEnd; j++, faceOff += 14) {
+                func_8004A2FC(mtx, (f32 *) ((u8 *) normals + (*(u16 *) (normalSet->faces + faceOff) << 4)), plane);
                 if (plane[1] * obj->scale > 0.5f) {
                     for (k = 0; k < 3; k++) {
                         v = &inst->vertices[model->triangles[j].verticesArray[k + 1] + vertOffset];
-                        func_80048B60(pointMtx, v->x, v->y, v->z, &points[k].x, &points[k].y, &points[k].z);
+                        vx = v->x;
+                        vy = v->y;
+                        vz = v->z;
+                        func_80048B60(pointMtx, vx, vy, vz, &points[k].x, &points[k].y, &points[k].z);
                     }
                     if (func_80020890(x1, z1, x2, z2, 3, points)) {
                         dst[0] = points[0].x;
