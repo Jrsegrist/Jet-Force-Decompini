@@ -497,5 +497,42 @@ read.
      health rises (to retrace 57500). No port fault was found on the way.
    - main's m018 change (func_m018_05C0C, a pause-menu screen of the character's items and keys, not the HUD)
      only renames: the same results.
+   **Stage 3r** (round 101): the next level.
+   - This level has no troops. Its object map (asset 0x1D, list 1, 4380 bytes, dumped entry by entry at
+     load) has no troop-member ids and no troop leaders (behaviour 0x17), and func_80051EA4 finds an empty
+     troop buffer. The only spawns refused are ids 5 (path points) and 0x69, which spawn_object always
+     refuses. So the missing troop-leader lines in round 100's 8000 retraces come from the game data, not
+     from a port fault.
+   - Group 2 is a target switch (m125, behaviour 111, at 3260,404,-2755), not a troop. Its init registers the
+     group with obj_group_flag_first(group, 0x40), the flag on the door at 3324,310,-2897 (flags 0x48,
+     count 1). Shooting its 12 hit points away calls obj_group_countdown(2, 0x10) and unlocks the door. The
+     switch refills after its time (124 frames) unless it is destroyed first. With 0 pistol ammo,
+     weapon_fire_current (2BAA0.c) fires strength-0 shots. m109 gives those a hit size of 0x40, so each hit
+     takes 64 of the switch's 3072. A run that held the aim on the switch logged each hit at 64, with the
+     refill every 124 frames, so the door stays shut. That is the game's rule: the pistol ammo ran out on
+     scenario 14's route (stage 3q).
+   - Key 1 (the door at 1823,708,-1725 tests item 1) is given by the talking character (m032, behaviour 90, at
+     1863,318,-4345, speaker flag 4: active while the character lacks item 1). No key object (id 601) and no
+     m082 opener exists in this level. Walked there with A taps, the talk runs. The door-key report
+     (character_has_item) reads 0 at retrace 60001 and 1 from 60501.
+   - The fog changers' near, far and switch time were read in ROM order (port/README.md stage 3r,
+     `ENTRY_LOOP_VIEWS`). After the first fog changer, the fog thickened for minutes until Juno was hidden.
+     The trigger zone (52) had the same fault in its u16 and s16 fields.
+   - The walls that stopped round 100's autopilot are level walls. At -2093,57,-1322 Juno touched a 235-unit
+     vertical triangle (segment 2, batch 18, plane -0.853,0.076,0.516) about her radius away. At -993,56,-1165
+     she touched a quad rising from 62 to 356 (segment 4, batch 5, triangles 38-39). Both batches collide
+     (no 0x880 flag). A route that goes south around them reaches the corridor at x -270, the steps
+     (-199,-2644 to 293,-2856) and the plateau at y 318.
+   - The ramp to the key door winds up from the plateau. It goes east past x 2150, back west along
+     z -2110 to x 1420, then north onto the upper floor at y 690. With key 1 the door at 1823,-1725 opens
+     (flags 6), and the exit behind it (1854,-1701, level 237, no flag conditions) loads level 237, Juno at
+     -1,-41,-3529. Level 237's own exit (2,50,-3464, radius 127) leads back to entrance 3 of this level. An
+     autopilot that kept walking went back and forth through the two exits. On its second visit a type-24 object
+     (a 10-sphere set, hp 3584, from map entry id 79 at 2,-66,-4387) hit Juno once with a type-160 shot (m130).
+     That shot took her last 2014 health (of about 8700), and she died. Nothing shows a port fault there; not
+     looked into further.
+   - Scenario 16 (`16_key_door`, 07-15's inputs, then `16_key_door_input.txt`, to retrace 63000) plays the
+     route: the walls, the corridor, the steps and the plateau, the talking character's key (A taps while
+     walking), the ramp, the key door, and level 237, where Juno waits.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

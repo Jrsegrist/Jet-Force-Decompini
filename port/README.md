@@ -390,6 +390,17 @@ user's ROM: keep them out of the repository.
   55500): Juno fights troop 25's four ants on the open ground. The troop counts the door's group down, the door
   at 2324,-2979 unlocks and rises, and Juno goes through it.
 
+**Stage 3r** (the next level's fog, round 101):
+- **Level entry views read by main's object loops** (`stage2.py` `ENTRY_LOOP_VIEWS`: behaviour, struct, file).
+  The fog changer's init (m136) reads only its distance byte. Main's `obj_loop_fogchanger` (12D50.c) reads s16
+  near, far and switch time at 0xE-0x13, and those stayed in ROM order. They came out as -13821, -4093 and 30720
+  instead of 970, 1008 and 120. After the level's first fog changer, the fog thickened for minutes until Juno
+  was hidden 200 units in front of the camera. The trigger zone (52, 25A70.c `obj_loop_zone_trigger`, with no
+  init case) gets its u16 radii and s16 sounds in the same way. Scenarios 01-15 all still pass at 0.0.
+- Runner scenario 16 (`16_key_door`, inputs 07-15, then `16_key_door_input.txt`, to retrace 63000): Juno climbs
+  to the plateau, gets key 1 from the talking character, goes up the ramp and through the key door, and enters
+  level 237.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

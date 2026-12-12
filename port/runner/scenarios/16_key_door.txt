@@ -1,0 +1,22 @@
+# Key 1 and the key door: scenario 15's input, then (from read 27000) Juno goes round the level walls south of the
+# start (to z -1890), east to the corridor at x -270 and north up it, climbs the steps (-199,-2644 to 293,-2856) to
+# the plateau at y 318 (the fog there is clear since round 101: docs/port.md stage 3r), goes north to the talking
+# character at 1863,-4345 (about retrace 59700; A taps advance the talk, and it gives key 1 between 60001 and 60501),
+# comes back south, climbs the ramp to the upper floor (y 690), goes through the key door at 1823,-1725 and the exit
+# behind it into level 237 (about retrace 62450), and waits there. Its input was worked out with the run-copy
+# autopilot (round 101) and kept as plain input. The format: docs/runner.md.
+
+title    = Key 1 and the key door: the plateau, the talking character's key, the ramp, into level 237
+retraces = 63000
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt
+
+[checkpoints]
+58000      the corridor at x -270               compare
+59000      the plateau                          compare
+60500      the talking character                compare
+61500      back south                           compare
+62200      the ramp                             compare
+62400      the key door                         compare
+63000      level 237                            compare

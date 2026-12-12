@@ -107,6 +107,19 @@ ENTRY_VIEWS = [
     (22, "M080Entry"),
 ]
 
+# Level entry views read by main's object loop functions (run_object_loop_func) from a struct in another file:
+# (behaviour, struct, the file that declares it).  They add to the init function's view, or stand alone when the
+# behaviour has no init case.
+ENTRY_LOOP_VIEWS = [
+    # the fog changer (9, 12D50.c obj_loop_fogchanger): its init (m136) reads only the distance byte at 0xA; the
+    # loop reads s16 near, far and switch time at 0xE-0x13.  Left in ROM order they were -13821, -4093 and 30720
+    # in place of 970, 1008 and 120, and the fog thickened over minutes until it hid Juno
+    (9, "LevelObjectEntry_FogChanger", "src/12D50.c"),
+    # the trigger zone (52, 25A70.c obj_loop_zone_trigger; no init case): u16 radii at 0xA and 0xC, s16 at 0x12
+    # (its sound to start with the animation path) and 0x14 (a sound)
+    (52, "LevelObjectEntry_ZoneTrigger", "src/25A70.c"),
+]
+
 # ROM ranges outside the build's symbols that the game reads as words after a PI DMA: the boot-code words the
 # copy-protection modules compare (m071 reads 0xF80 and m098 0xDC0 with func_8004D640, then compares the first
 # two words).  Left in ROM order, m071's check failed, and m024 then swapped every level texture for the texture
@@ -1015,6 +1028,14 @@ def entry_layouts(lines, fns):
                     struct_widths(structs, t, 0, acc)
             out[b] = (fn, acc)
             break
+    for b, t, path in ENTRY_LOOP_VIEWS:
+        structs = dict(common)
+        structs.update(c_structs(texts[path]))
+        fn, acc = out.get(b, ("(loop view %s)" % t, {}))
+        if t not in structs:
+            raise SystemExit("ENTRY_LOOP_VIEWS: no struct %s in %s" % (t, path))
+        struct_widths(structs, t, 0, acc)
+        out[b] = (fn, acc)
     return out
 
 
