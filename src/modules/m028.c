@@ -218,7 +218,8 @@ extern void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *o
 extern void func_8005F5AC(Object *obj, s32 updateRate);
 extern f32 func_80097140(f32 x); /* sqrtf */
 
-/* 436 -> 204 diffs with the empty ifs on j, v2 and a */
+/* 436 -> 204 diffs with the empty ifs on j, v2 and a; 205 -> 177 rows with the updateRate loops counted in
+   level and c (both set afresh before their own use), not i (R105) */
 /* The beam object's control: grows or fades its strength, flickers, and rebuilds its model out to what it hits */
 void func_m028_0031C(Object *obj, s32 updateRate) {
     s32 i;
@@ -261,7 +262,7 @@ void func_m028_0031C(Object *obj, s32 updateRate) {
             }
             st->unkA81 = 0xFF;
         }
-        for (i = 0; i < updateRate; i++) {
+        for (level = 0; level < updateRate; level++) {
             st->unkA58 *= 1.1f;
             st->strength += (st->strength2 - st->strength) / 4;
         }
@@ -273,7 +274,7 @@ void func_m028_0031C(Object *obj, s32 updateRate) {
         min = 0.1f;
     } else if (st->unkA82 != 1 && (st->strength > 0 || 0.1f < st->unkA58)) {
         min = 0.1f;
-        for (i = 0; i < updateRate; i++) {
+        for (level = 0; level < updateRate; level++) {
             st->strength = st->strength * 9 / 10;
             st->unkA58 *= 0.95f;
         }
@@ -341,7 +342,7 @@ void func_m028_0031C(Object *obj, s32 updateRate) {
             obj->particleEmittersEnabled = 2;
             func_8005F5AC(obj, 8);
         }
-        for (i = 0; i < updateRate; i++) {
+        for (c = 0; c < updateRate; c++) {
             glow->level = glow->level * 9 / 10;
         }
         if (glow->level < 10) {
