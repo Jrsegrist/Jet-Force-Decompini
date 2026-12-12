@@ -5962,16 +5962,17 @@ extern void func_80041CA0(Gfx **dl, s32 arg1, Object *obj, f32 scale, f32 arg4);
 extern void func_80055C00(Gfx **dl, void *model, s32 flags, s32 arg3);
 extern void func_80041DC0(Gfx **dl);
 
-#ifdef NON_MATCHING
 /*
  * Draws the boss's electric effect: a core model, the arcs in two colours and a glow sprite.
- * Length and frame match. A second pointer to the state (arcs) for the arcs and the glow gives the
- * ROM's s-registers; left: the colour table pointer is a3 in the ROM, t0 here (5 diffs, as in 0ED10).
+ * A second pointer to the state (arcs) for the arcs and the glow gives the ROM's s-registers; the
+ * arcs' triangle count in a local (n, with n + 3 vertices) gives the colour table pointer the ROM's a3
+ * (as in 0ED10).
  */
 void func_m068_0E148(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
     M068Electro *e = obj->unk68;
     M068Electro *arcs;
     Vertex *v;
+    s32 n;
     s32 i;
     M068Sprite *sprite;
 
@@ -5985,18 +5986,19 @@ void func_m068_0E148(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
         func_80041DC0(dl);
         obj->trans.scale = 1.0f;
         arcs = e;
+        n = 16;
         func_80041CA0(dl, arg1, obj, 1.0f, 0.0f);
         v = arcs->verts[arcs->buffer];
         func_80055C00(dl, *((M068Header *) obj->header)->models, 0x206, 0);
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, 190);
         for (i = 0; i < 2; i++) {
             gDPSetColor((*dl)++, G_SETENVCOLOR, rl_m068_12720[i]);
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
         }
@@ -6010,9 +6012,6 @@ void func_m068_0E148(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
         func_80055B80(dl);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_0E148);
-#endif
 
 /* As 0D65C (the other kind of strip) */
 void func_m068_0E520(Object *obj, M068StripSetup2 *setup) {
@@ -6224,34 +6223,35 @@ typedef struct M068Death {
     /* 0x6BB */ u8 buffer;
 } M068Death;
 
-#ifdef NON_MATCHING
 /*
  * Draws the boss's death effect: the same triangles over four runs of
  * vertices, in two colours. A second pointer to the state (arcs, the triangles'
- * and vertices' base) gives the ROM's s-registers and frame; left: the colour
- * table pointer is a3 in the ROM, t0 here (5 diffs, as in 0E148).
+ * and vertices' base) gives the ROM's s-registers and frame; the triangle count
+ * in a local (n, with n + 3 vertices) gives the colour table pointer the ROM's a3.
  */
 void func_m068_0ED10(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
     M068Death *d = obj->unk68;
     M068Death *arcs;
     Vertex *v;
+    s32 n;
     s32 i;
 
     if (d->visible) {
         obj->trans.scale = 1.0f;
         arcs = d;
+        n = 16;
         func_80041CA0(dl, arg1, obj, 1.0f, 0.0f);
         v = arcs->verts[arcs->buffer];
         func_80055C00(dl, *((M068Header *) obj->header)->models, 0x206, 0);
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, 190);
         for (i = 0; i < 2; i++) {
             gDPSetColor((*dl)++, G_SETENVCOLOR, rl_m068_12720[i]);
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
         }
@@ -6261,9 +6261,6 @@ void func_m068_0ED10(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
         func_80055B80(dl);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_0ED10);
-#endif
 
 /* A shock ring spreading from the boss's landing (obj->unk68) */
 typedef struct M068Ring {
