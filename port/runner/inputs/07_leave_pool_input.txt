@@ -7,6 +7,8 @@
 # their s16 zone size and time were read byte-swapped) changed the game from about retrace 9000.
 # Made again in round 99 (port99) along the same route, after game code moved to SSE single-precision
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 300    START for 6
 360    START for 6
@@ -38,37 +40,37 @@
 5250   A for 6
 5400   A for 6
 5550   A for 6
-6200   stick up for 200
-6450   A for 6
-6700   A for 6
-6790   A for 6
-6880   A for 6
-7050   stick down for 200
-7300   stick left
-7400   stick down for 150
-7600   A for 6
-7700   stick down
-7720   A stick down
-7726   stick down for 74
-7850   Z for 6
-7870   Z for 6
-7890   Z for 6
-7910   Z for 6
-7930   Z for 6
-8000   R
-8020   R stick 60 0
-8050   R
-8060   Z+R for 6
-8090   Z+R for 6
-8150   stick right
-8250   stick down for 250
+6200   stick up for 150
+6350   A for 6
+6600   A for 6
+6690   A for 6
+6780   A for 6
+6950   stick down for 200
+7200   stick left
+7300   stick down for 150
+7500   A for 6
+7600   stick down
+7620   A stick down
+7626   stick down for 74
+7750   Z for 6
+7770   Z for 6
+7790   Z for 6
+7810   Z for 6
+7830   Z for 6
+7900   R
+7920   R stick 60 0
+7950   R
+7960   Z+R for 6
+7990   Z+R for 6
+8050   stick right
+8150   stick down for 250
 10769  stick up for 32
 10802  A stick -30 -70
 10803  stick -30 -70
 10805  stick -30 -80
-10807  stick -20 -80
-10820  stick -30 -80
-10822  stick -30 -70
+10808  stick -20 -80
+10819  stick -30 -80
+10821  stick -30 -70
 10824  A stick -30 -70
 10826  A stick -40 -70
 10827  stick -40 -70
@@ -80,52 +82,51 @@
 10838  stick 20 -80
 10839  stick 30 -80 for 1
 10841  stick -10 -80
-10843  stick -20 -80
-10847  stick -30 -80
+10842  stick -20 -80
+10846  stick -30 -80
+10847  stick -30 -70
 10848  A stick -30 -70
-10850  A stick -40 -70
+10849  A stick -40 -70
 10851  stick -40 -70
-10854  stick -50 -60
-10857  stick -60 -50
-10859  stick -70 -40
-10861  stick -80 -30
-10862  stick -80 -20
-10863  stick -80 -10
+10853  stick -50 -60
+10856  stick -60 -50
+10858  stick -70 -40
+10860  stick -70 -30
+10861  stick -80 -20
+10862  stick -80 -10
+10863  stick left
 10864  stick -80 10
 10865  stick -80 20
 10866  stick -70 30
 10867  stick -70 40
 10868  stick -60 50
-10869  stick -50 60
-10870  stick -40 70
-10871  stick -30 70
+10869  stick -60 60
+10870  stick -50 70
+10871  stick -40 70
 10872  A stick -20 80
 10873  A stick -10 80 for 1
 10875  stick 60 50
-10876  stick 70 40
-10878  stick 70 30
-10882  stick 80 30
-10888  stick 70 30
-10894  stick 70 40
-10918  stick 60 50
-10938  stick 70 50
-10939  stick 60 50
-10945  stick 70 50
-10947  stick 70 40
-10953  stick 70 30
-10966  stick 70 40
-10973  stick 60 50 for 1
-10975  stick 10 80
-10976  stick up
-10978  stick -10 80
-10980  stick -20 80
-10983  stick -30 70
-10985  stick -40 70
-10987  stick -50 60
-10989  stick -60 60
-10990  stick -60 50 for 1
-10992  stick -20 80
-11006  stick -30 80
-11008  stick -40 70
-11031  stick -50 70
-11033  stick -50 60 for 2
+10876  stick 70 50
+10877  stick 70 40
+10879  stick 70 30
+10884  stick 80 30
+10885  stick 70 30
+10893  stick 70 40
+10899  stick 70 50
+10900  stick 60 50
+10905  stick 60 60 for 1
+10907  stick 20 80
+10908  stick 10 80
+10909  stick up
+10912  stick -10 80
+10914  stick -20 80
+10916  stick -30 70
+10918  stick -40 70
+10919  stick -50 70
+10920  stick -50 60 for 1
+10922  stick -20 80
+10934  stick -30 80
+10937  stick -30 70
+10943  stick -40 70
+10971  stick -50 70
+10973  stick -50 60 for 2

@@ -15,18 +15,23 @@
 # waits at 900,-3320 (on the open ground nearer the door the height member's explosions killed her) to read 25900,
 # then goes east through the door (at it by 55480; the next area by about 55520), and keeps the 100 rounds for
 # level 237 (scenario 16). The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w). The fight leaves Juno with 941 health (2482 before) and
+# she waits at 880,-3312 (was 902,-3299); going straight for the door from there she caught on
+# the rock face at 1246,-3106, so one waypoint (1300,-3060) is added after the wait. She is at the
+# door by about 55270 and leaves at read 26135 (was 26240), with the 100 rounds.
 
 title    = The forest door opened: troop 25's ants beaten, their ammo picked up, through the door, to 55550 retraces
-retraces = 55550
+retraces = 55340
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt
 
 [checkpoints]
-49250      the fight on the open ground         compare
-49650      ammo picked up                       compare
-50200      the last ammo picked up              compare
-52000      the troop beaten, Juno waits         compare
-55000      back east to the door                compare
-55450      at the door                          compare
-55550      past the door                        compare
+49134      the fight on the open ground         compare
+49714      ammo picked up                       compare
+50356      the last ammo picked up              compare
+52070      the troop beaten, Juno waits         compare
+54980      back east to the door                compare
+55280      at the door                          compare
+55340      past the door                        compare

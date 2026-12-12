@@ -8,6 +8,8 @@
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # Made again in round 104 (port104) along the same route, after the object-model batch fix (asset 0x27:
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 11881  stick 50 70
 11888  stick 40 70
@@ -35,38 +37,40 @@
 12042  stick -50 70
 12043  stick -40 70
 12048  A stick -40 70
+12050  A stick -30 70
 12051  stick -30 70
 12057  stick -30 80
 12060  stick -20 80
-12072  A stick -10 80
+12072  A stick -20 80
+12073  A stick -10 80
 12075  stick -10 80
 12096  A stick -10 80
 12099  stick -10 80
 12108  stick up
-12116  stick 10 80
+12115  stick 10 80
 12120  A stick 10 80
-12122  A stick 20 80
-12123  stick 20 80 for 13
+12121  A stick 20 80
+12123  stick 20 80
+12134  stick 30 80 for 2
 12137  stick 20 80
 12144  A stick 20 80
+12145  A stick 10 80
 12147  stick 10 80
-12163  stick 20 80
+12164  stick 20 80
 12168  A stick 20 80 for 2
 12171  stick -10 80
 12173  stick -20 80
-12178  stick -30 80
-12179  stick -30 70
-12181  stick -40 70 for 3
-12185  stick -50 -60
-12188  stick -60 -60
-12190  stick -60 -50
-12193  stick 50 70
-12196  stick 50 60
-12201  stick 50 70
-12204  stick 40 70 for 14
-12219  stick 30 70
-12221  stick 30 80
-12223  stick 20 80 for 2
+12179  stick -30 80
+12181  stick -30 70 for 5
+12187  stick -60 -60
+12192  stick -60 -50
+12207  stick 50 70
+12210  stick 50 60
+12215  stick 50 70
+12218  stick 40 70 for 14
+12233  stick 30 70
+12235  stick 30 80
+12237  stick 20 80 for 2
 12240  A for 4
 12280  A for 4
 12320  A for 4
@@ -93,24 +97,18 @@
 13160  A for 4
 13200  A for 4
 15601  stick 10 80
-15652  stick -30 70
-15663  stick -30 80
-15668  stick -30 70
-15686  stick -40 70
-15749  stick -50 70
-15753  stick -50 60
-15769  stick -50 70
-15770  stick -40 70
-15779  stick -30 70 for 4
-15784  stick 50 60
-15785  stick 60 60
-15786  stick 60 50
-15787  stick 70 40
-15788  stick 70 30
-15789  stick 80 20
-15791  stick 80 10
-15792  stick right
-15793  stick 80 -10
-15794  stick 80 -30
-15795  stick 70 -40
-15796  stick 60 -50 for 1
+15622  stick -30 70
+15633  stick -30 80
+15638  stick -30 70
+15666  stick -40 70
+15702  stick -30 70
+15710  stick -30 80
+15713  stick -20 80 for 5
+15719  stick 50 60
+15721  stick 60 50
+15723  stick 70 40
+15724  stick 70 30
+15725  stick 80 20
+15727  stick right
+15728  stick 80 -10
+15729  stick 80 -20 for 1

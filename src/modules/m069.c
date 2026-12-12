@@ -273,7 +273,19 @@ void func_m069_000A8(s32 count, s32 updateRate) {
     }
 }
 
-/* What func_80018808 fills in, as 00A84 reads it */
+/* What func_80018808 fills in, as 00A84 reads it (it writes 0x2C bytes, the surface type at 0x28: a host build
+   gives the record that word, see 2BAA0.c's TrackHit2BAA0) */
+#ifdef PORT_HOST
+typedef struct M069Hit {
+    /* 0x00 */ Object *obj;
+    /* 0x04 */ Vec3f pos;
+    /* 0x10 */ Vec3f normal;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ f32 along; /* how far along the sweep it hit */
+    /* 0x24 */ s32 flags;
+    /* 0x28 */ s32 surface;
+} M069Hit;
+#else
 typedef struct M069Hit {
     /* 0x00 */ Object *obj;
     /* 0x04 */ Vec3f pos;
@@ -282,6 +294,7 @@ typedef struct M069Hit {
     /* 0x20 */ f32 along; /* how far along the sweep it hit */
     /* 0x24 */ s32 flags;
 } M069Hit;
+#endif
 
 /* A shot's spawn entry (size 0x24) */
 typedef struct M069Shot {

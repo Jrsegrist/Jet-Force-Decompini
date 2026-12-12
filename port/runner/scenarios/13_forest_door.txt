@@ -6,16 +6,19 @@
 # batch fix, stage 3u). It needs round 97's member-flag fix, as scenarios 11
 # and 12 do, and its kind-18 entry fix (m003's func_m003_07E88): without it the passage troop's shots spawn a
 # garbage object and the port faults. The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): everything about 6 retraces earlier (Juno at the door by
+# about 48750, read 22871).
 
 title    = North through the forest's passage and east to the door, to 48800 retraces
-retraces = 48800
+retraces = 48794
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt
 
 [checkpoints]
-48150      north through the passage            compare
-48350      the open ground                      compare
-48550      east along the open ground           compare
-48760      Juno at the door                     compare
-48800      by the door                          compare
+48144      north through the passage            compare
+48344      the open ground                      compare
+48544      east along the open ground           compare
+48764      Juno at the door                     compare
+48794      by the door                          compare

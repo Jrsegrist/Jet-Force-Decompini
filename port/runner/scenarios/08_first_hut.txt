@@ -11,6 +11,9 @@
 # input changes from read 15696 on (Juno leaving the hut). Checks the HUD's data
 # widths (round 91: the weapon panel's frame, no spike from the message panel inside the hut).
 # The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): the King Bear's talk and story come about 60 retraces earlier
+# (the hut entered about 30 later).
 
 title    = The first hut and the King Bear's story, to 35400 retraces
 retraces = 35400
@@ -20,9 +23,9 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
 
 [checkpoints]
 26500      the village, to the hut         compare
-27100      inside the hut                  compare
-27500      the King Bear's talk            compare
-28250      the ships (his story)           compare
-30500      the ants (his story)            compare
-33000      the village burning             compare
-35000      back in the hut                 compare
+27128      inside the hut                  compare
+27438      the King Bear's talk            compare
+28188      the ships (his story)           compare
+30438      the ants (his story)            compare
+32938      the village burning             compare
+34906      back in the hut                 compare

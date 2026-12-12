@@ -6,299 +6,319 @@
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # Made again in round 104 (port104) along the same route, after the object-model batch fix (asset 0x27:
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-22874  stick -10 -80
-22879  stick -20 -80
-22880  stick -30 -70
-22881  stick -50 -70
-22882  stick -60 -50
-22883  stick -70 -40
-22884  stick -80 -20
-22885  stick -80 -10
-22886  stick -80 10
-22887  stick -80 20
-22888  stick -70 40
-22889  stick -60 50
-22890  stick -50 60
-22891  stick -40 70
-22892  stick -30 70
-22893  stick -30 80
-22894  stick -20 80
-22895  stick -10 80
-22898  stick up
-22938  stick 10 80
-22944  stick up
-22967  stick 10 80
-22977  stick up
-22982  stick 10 80 for 1
-22984  Z stick 10 80
-22986  stick 10 80
+22871  stick down
+22876  stick 10 -80
+22877  stick 20 -80
+22878  stick 30 -70
+22879  stick 40 -70
+22880  stick 60 -60
+22881  stick 70 -40
+22882  stick 70 -30
+22883  stick 80 -10
+22884  stick right
+22885  stick 80 20
+22886  stick 70 30
+22887  stick 70 40
+22888  stick 60 50
+22889  stick 50 60
+22890  stick 50 70
+22891  stick 40 70
+22892  stick 30 70
+22893  stick 20 80
+22895  stick 10 80
+22897  stick up
+22902  stick -10 80
+22910  stick up
+22946  stick -10 80
+22953  stick up
+22967  stick -10 80 for 8
+22976  stick 20 80
+22980  Z stick 20 80
+22986  stick 20 80
+22989  stick 10 80
 22992  Z stick 10 80
-22998  stick 10 80
-23004  Z stick 10 80
-23010  stick 10 80
-23016  Z stick 10 80
-23018  Z stick up
-23019  Z stick 0 50
-23022  stick 0 50
-23028  Z stick 0 50
-23034  stick 0 50
-23035  stick 10 50
-23039  stick 20 50
-23040  Z stick 40 30
-23041  Z stick 40 -30
-23042  Z stick 20 -50
-23043  Z stick 10 -50
-23044  Z stick 0 -50
-23046  stick 0 -50
-23050  stick 10 -50
-23052  Z stick 20 -50
-23053  Z stick 20 -40
+22998  stick up
+23004  Z stick up
+23010  stick up
+23011  stick 0 50
+23016  Z stick 0 50
+23022  stick 10 50
+23028  Z stick 10 50
+23031  Z stick 20 40
+23032  Z stick 40 20
+23033  Z stick 30 -40
+23034  stick 10 -50
+23036  stick 0 -50
+23040  Z stick 0 -50
+23042  Z stick 10 -50
+23044  Z stick 20 -50
+23045  Z stick 20 -40
+23046  stick 30 -40
+23048  stick 40 -30
+23052  Z stick 40 -30
+23053  Z stick 40 -40
 23054  Z stick 30 -40
-23056  Z stick 40 -30
-23058  stick 40 -30
-23062  stick 30 -40
-23064  Z stick 20 -40
-23065  Z stick 20 -50
-23067  Z stick 10 -50
-23070  stick 10 -50
-23072  stick 20 -50
-23073  stick 10 80
-23074  stick -10 80
-23075  stick -30 70
-23076  Z stick -50 60
-23077  Z stick -60 50
-23078  Z stick -70 40
-23079  Z stick -70 30
-23080  Z stick -80 30
-23081  Z stick -80 20
-23082  stick -80 20
-23085  stick -80 30
-23086  stick -70 30
-23087  stick -70 40
-23088  Z stick -70 40
-23089  Z stick -60 50
-23090  Z stick -60 60
-23091  Z stick -50 60
-23092  Z stick -40 70
-23094  stick -30 70
-23095  stick -20 80
-23097  stick -10 80
-23099  stick up
-23100  Z stick up
-23103  Z stick 10 80
-23106  stick 10 80
-23112  Z stick 10 80
-23118  stick 10 80
-23124  Z stick 10 80
-23129  Z stick 10 50
+23056  Z stick 20 -50
+23058  stick 10 -50
+23064  Z stick 20 -50
+23067  Z stick 20 -40
+23069  Z stick 30 -40
+23070  stick 30 -40
+23074  stick 20 -40
+23076  Z stick 20 -40
+23077  Z stick 20 -50
+23082  stick 20 -40
+23088  Z stick 20 -40
+23094  stick 20 -40
+23095  stick 40 70
+23096  stick 20 80
+23097  stick up
+23098  stick -20 80
+23099  stick -30 70
+23100  Z stick -50 70
+23101  Z stick -50 60
+23102  Z stick -60 60
+23106  stick -60 60
+23107  stick -50 60
+23109  stick -50 70
+23110  stick -40 70
+23112  Z stick -30 70
+23114  Z stick -30 80
+23115  Z stick -20 80
+23118  stick -10 80
+23122  stick up
+23124  Z stick up
+23128  Z stick 0 50
 23130  stick 0 50
 23136  Z stick 0 50
-23138  Z stick 10 50
-23142  stick 10 50
-23148  Z stick 10 50
-23150  Z stick 20 50
-23151  Z stick 30 40
-23152  Z stick 50 -10
-23153  Z stick 20 -50
+23142  stick 0 50
+23148  Z stick 0 50
+23150  Z stick -10 -50
+23151  Z stick 0 -50
 23154  stick 10 -50
-23155  stick 0 -50
-23160  Z stick 0 -50
-23161  Z stick 10 -50
-23163  Z stick 20 -50
-23165  Z stick 30 -40
-23166  stick 30 -40
-23167  stick 40 -40
-23168  stick 40 -30
-23172  Z stick 40 -30
-23173  Z stick 30 -40
-23176  Z stick 20 -50
-23178  stick 20 -50
-23179  stick 10 -50
-23183  stick 20 -50
-23184  Z stick 20 -50
-23187  Z stick 20 -40
-23190  stick 30 -40
-23194  stick 20 -40
-23196  Z stick 20 -40
-23198  Z stick 20 -50
-23201  Z stick 20 -40
-23202  stick 20 -40
-23203  stick -30 -70
-23204  stick -10 -80
-23205  stick 10 -80
-23206  stick 30 -70
-23207  stick 50 -70
-23208  Z stick 60 -50
-23209  Z stick 70 -30
-23210  Z stick 80 20
-23211  Z stick 70 40
-23212  Z stick 50 60
-23213  Z stick 40 70
-23214  stick 20 80
-23215  stick 10 80
-23216  stick up
-23217  stick -10 80
-23218  stick -20 80
-23220  Z stick -20 80
-23221  Z stick -30 80
-23222  Z stick -20 80
-23226  stick -20 80
-23228  stick -10 80
-23230  stick 40 70
-23232  Z stick 50 70
-23233  Z stick 50 60
-23238  stick 50 70
-23239  stick 40 70
-23241  stick 30 70
-23243  stick 20 80
-23244  Z stick 20 80
-23246  Z stick 10 80
-23248  Z stick up
+23157  stick 0 -50
+23160  Z stick -10 -50
+23161  Z stick -20 -50
+23162  Z stick -20 -40
+23163  Z stick -30 -40
+23165  Z stick -40 -30
+23166  stick -40 -30
+23170  stick -40 -40
+23171  stick -20 -40
+23172  Z stick -10 -50
+23174  Z stick 0 -50
+23178  stick -10 -50
+23181  stick -20 -50
+23182  stick -20 -40
+23183  stick -30 -40
+23184  Z stick -30 -40
+23187  Z stick -40 -30
+23189  Z stick -40 -40
+23190  stick -30 -40
+23193  stick -20 -40
+23194  stick -20 -50
+23196  Z stick -20 -50
+23202  stick -20 -50
+23204  stick -20 -40
+23208  Z stick -30 -40
+23214  stick -20 -40
+23215  stick -40 70
+23216  stick -20 80
+23217  stick up
+23218  stick 20 80
+23219  stick 30 70
+23220  Z stick 40 70
+23221  Z stick 50 60
+23226  stick 50 60
+23229  stick 40 70
+23232  Z stick 30 70
+23234  Z stick 20 80
+23237  Z stick 10 80
+23238  stick 10 80
+23243  stick up
+23244  Z stick up
 23250  stick up
-23255  stick 10 80
-23256  Z stick 10 80
-23262  stick up
-23268  Z stick up
-23274  stick up
-23277  stick -10 80
-23280  Z stick -10 80
-23286  stick -10 80
-23292  Z stick -10 80
-23297  Z stick up
-23298  stick up
-23304  Z stick up
-23307  Z stick 0 50
-23310  stick 0 50
-23316  Z stick 0 50
-23321  Z stick -10 50
-23322  stick -10 50
-23328  Z stick -20 50
-23329  Z stick -40 30
-23330  Z stick -40 -30
-23331  Z stick -20 -50
-23332  Z stick -10 -50
-23333  Z stick 0 -50
-23334  stick 0 -50
-23339  stick -10 -50
-23340  Z stick -10 -50
-23341  Z stick -20 -50
-23342  Z stick -20 -40
-23343  Z stick -30 -40
-23345  Z stick -40 -30
-23346  stick 20 80
-23347  stick 40 70
-23348  stick 60 60
-23349  stick 70 50
-23350  stick 70 40
-23351  stick 70 30
-23352  Z stick 70 30
-23354  Z stick 70 40
-23356  Z stick 70 50
-23357  Z stick 60 50
-23358  stick 60 60
-23359  stick 50 60
-23360  stick 50 70
-23361  stick 40 70
-23362  stick 30 70
-23364  Z stick 20 80
-23367  Z stick 10 80
+23253  stick 0 50
+23256  Z stick 0 50
+23262  stick 0 50
+23268  Z stick 0 50
+23270  Z stick 10 50
+23271  Z stick 0 50
+23274  stick 0 50
+23280  Z stick 0 50
+23286  stick 0 50
+23292  Z stick 0 50
+23296  Z stick 10 50
+23297  Z stick 30 -40
+23298  stick 10 -50
+23299  stick 0 -50
+23301  stick -10 -50
+23304  Z stick -10 -50
+23305  Z stick 0 -50
+23307  Z stick 10 -50
+23309  Z stick 20 -50
+23310  stick 20 -50
+23311  stick 30 -40
+23316  Z stick 30 -40
+23320  Z stick 20 -50
+23322  stick 20 -50
+23323  stick 10 -50
+23328  Z stick 10 -50
+23329  Z stick 20 -50
+23333  Z stick 20 -40
+23334  stick 20 -40
+23340  Z stick 20 -40
+23346  stick 20 -40
+23347  stick 20 80
+23348  stick -10 80
+23349  stick -30 70
+23350  stick -50 60
+23351  stick -60 50
+23352  Z stick -70 40
+23353  Z stick -70 30
+23358  stick -70 30
+23359  stick -70 40
+23360  stick -70 50
+23361  stick -60 50
+23362  stick -50 60
+23363  stick -40 70
+23364  Z stick -30 70
+23365  Z stick -30 80
+23366  Z stick -20 80
+23367  Z stick -10 80
 23370  stick up
 23376  Z stick up
-23382  stick up
+23377  Z stick 10 80
+23382  stick 10 80
+23384  stick up
 23388  Z stick up
 23394  stick up
 23395  stick 0 50
 23400  Z stick 0 50
-23406  stick 0 50
-23409  stick -10 50
-23412  Z stick -10 50
-23414  Z stick -20 50
-23415  Z stick -30 40
-23416  Z stick -50 -10
-23417  Z stick -20 -50
-23418  stick -10 -50
+23406  stick 10 50
+23412  Z stick 10 50
+23414  Z stick 20 50
+23415  Z stick 20 40
+23416  Z stick 50 20
+23417  Z stick 30 -40
+23418  stick 10 -50
 23419  stick 0 -50
-23424  Z stick 0 -50
-23426  Z stick -10 -50
-23428  Z stick -20 -50
-23429  Z stick -20 -40
-23430  stick -30 -40
-23436  Z stick -30 -40
-23438  Z stick -20 -50
-23442  stick -20 -50
-23448  Z stick -20 -50
-23452  Z stick -10 -50
-23453  Z for 1
-23460  Z for 6
+23421  stick -10 -50
+23422  stick -20 -50
+23423  stick -20 -40
+23424  Z stick -30 -40
+23426  Z stick -40 -40
+23427  Z stick -40 -30
+23429  Z stick -40 -20
+23430  stick -50 -20
+23431  stick -50 -10
+23432  stick -50 0
+23434  stick -50 10
+23435  stick -50 20
+23436  Z stick -40 30
+23438  Z stick -30 40
+23439  Z stick -20 50
+23440  Z stick -10 50
+23441  Z stick 0 50
+23442  stick 10 50
+23443  stick 20 40
+23444  stick 30 40
+23445  stick 40 30
+23446  stick 50 20
+23447  stick 50 10
+23448  Z stick 50 0
+23449  Z stick 50 -10
+23450  Z stick 50 -20
+23451  Z stick 40 -30
+23453  Z stick 30 -40
+23454  stick 20 -40
+23455  stick 20 -50
+23456  stick 10 -50
+23457  stick 0 -50
+23458  stick -10 -50
+23460  Z stick -20 -50
+23461  Z stick -30 -40
+23463  Z stick -40 -30
+23464  Z stick -40 -20
+23465  Z stick -50 -20
+23466  stick -50 -10
+23467  stick -50 0 for 1
 23472  Z for 6
 23484  Z for 6
 23496  Z for 6
 23508  Z for 6
 23520  Z for 6
-23532  Z for 6
-23544  stick -70 50
-23545  stick -70 40
-23551  stick -70 50
-23552  stick -60 50
-23555  stick -60 60
-23556  stick -50 60
-23558  stick -40 70
-23561  stick -30 70 for 2
-23564  stick -40 -70
-23568  stick -50 -60
-23570  stick -60 -50
-23571  stick -70 -40
-23572  stick -70 -30
-23573  stick -80 -10
-23574  stick left
-23575  stick -80 20
-23576  stick -70 30
-23577  stick -70 40
-23578  stick -60 50
-23579  stick -50 60
-23580  stick -40 70
-23582  stick -30 70
-23583  stick -20 80
-23585  stick -10 80
-23587  stick up
-23589  stick 10 80 for 2
-25901  stick -40 -70
-25905  stick -50 -70
-25906  stick -50 -60
-25907  stick -60 -60
-25908  stick -60 -50
-25909  stick -70 -40
-25910  stick -70 -30
-25911  stick -80 -20
-25912  stick -80 -10
-25913  stick -80 10
-25914  stick -80 20
-25915  stick -70 30
-25916  stick -70 40
-25917  stick -60 50
-25918  stick -50 60
-25919  stick -40 70
-25920  stick -30 70
-25921  stick -20 80
-25922  stick -10 80
-25924  stick up
-25969  stick -10 80
-26008  stick up
-26042  stick -10 80
-26051  stick up
-26059  stick -10 80
-26062  stick up
-26068  stick -10 80
-26075  stick up
-26098  stick 10 80
-26103  stick up
-26173  stick 10 80
-26178  stick up
-26200  stick 10 80
-26208  stick up
-26220  stick 10 80 for 4
-26225  stick -10 80
-26232  stick -20 80
-26236  stick 80 -10
-26239  stick up for 1
+23532  Z
+23536  stick 60 -60
+23545  stick 60 -50
+23549  stick 70 -50
+23550  stick 70 -40
+23552  stick 70 -30
+23553  stick 80 -30
+23554  stick 80 -20
+23555  stick 80 -10
+23556  stick right
+23557  stick 80 10
+23558  stick 80 20
+23559  stick 80 30
+23560  stick 70 30
+23561  stick 70 40
+23562  stick 60 50
+23563  stick 60 60
+23564  stick 50 60
+23566  stick 40 70
+23568  stick 30 70
+23570  stick 20 80
+23573  stick 10 80
+23579  stick up
+23625  stick -10 80
+23636  stick up for 5
+23642  stick -80 20
+23649  stick -80 30
+23650  stick -70 30
+23651  stick -70 40
+23653  stick -60 50
+23654  stick -60 60
+23655  stick -50 60
+23657  stick -40 70
+23659  stick -30 70
+23660  stick -30 80
+23661  stick -20 80
+23663  stick -10 80 for 3
+25901  stick -60 -50
+25910  stick -70 -50
+25915  stick -70 -40
+25920  stick -70 -30
+25922  stick -80 -30
+25923  stick -80 -20
+25925  stick -80 -10
+25928  stick left
+25930  stick -80 10
+25932  stick -80 20
+25934  stick -80 30
+25935  stick -70 30
+25937  stick -70 40
+25939  stick -70 50
+25940  stick -60 50
+25943  stick -60 60
+25944  stick -50 60
+25948  stick -40 70
+25969  stick -30 70
+25976  stick -30 80
+25979  stick -30 70
+25982  stick -40 70
+25985  stick -50 60 for 3
+25989  stick -40 70
+26000  stick -30 70
+26006  stick -30 80
+26008  stick -20 80
+26020  stick -10 80
+26059  stick up
+26085  stick -10 80
+26095  stick up
+26105  stick -10 80 for 14
+26120  stick up
+26131  stick 80 -20 for 4

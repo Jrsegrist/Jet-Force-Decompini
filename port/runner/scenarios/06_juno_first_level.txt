@@ -5,6 +5,10 @@
 # Round 93's src fixes (module 41's prototype, run_object_init_func's twin) change the game from the character room
 # on, and from about retrace 18000 Juno's path into the pool differs; the scripted input is kept, as it still walks,
 # jumps, fires and aims in the same places (its pictures change: references to be blessed again).
+# Round 106: after the screen transitions' widths fix (docs/port.md stage 3w) the level-start fade runs and the
+# landing ends about 200 retraces earlier, so the talk opened one A press early and Juno was left standing; the talk
+# presses and everything after them are now 100 reads earlier, and the run from the talk on is the old one 200
+# retraces earlier (positions within a few units). The pool checkpoint moved from 18600 to 18400.
 # The format: docs/runner.md.
 
 title    = Juno's first level, to 22000 retraces
@@ -16,5 +20,5 @@ picture  = n64          # the game's own picture: the same on every run
 [checkpoints]
 15150      Juno on the bridge           compare
 15600      the first talk               compare
-18600      aiming in the pool           compare
+18400      aiming in the pool           compare
 21900      still running near the end

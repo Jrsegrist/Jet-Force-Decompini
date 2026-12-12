@@ -7,15 +7,17 @@
 # turned east by the end; and on round 104's, after the object-model batch fix, docs/port.md stage 3u: she reaches
 # 100,-1900 at about retrace 47970). It needs round 97's member-flag fix, as scenario 11 does. The format:
 # docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): everything about 6 retraces earlier (to read 22477).
 
 title    = Past the crate, north-west through the forest, to 48000 retraces
-retraces = 48000
+retraces = 47994
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt
 
 [checkpoints]
-47350      aiming up from 600,-900              compare
-47750      past the crate, going north          compare
-47900      north-west through the forest        compare
-48000      Juno at about 100,-1900              compare
+47354      aiming up from 600,-900              compare
+47744      past the crate, going north          compare
+47894      north-west through the forest        compare
+47994      Juno at about 100,-1900              compare

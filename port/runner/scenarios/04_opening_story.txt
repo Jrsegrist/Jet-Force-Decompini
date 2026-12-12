@@ -7,11 +7,13 @@ retraces = 11000
 window   = fast
 input    = to_name_entry.txt, story_walk.txt
 picture  = n64          # the game's own picture: the same on every run, also while the camera moves
+# Round 106: the screen transitions' widths fix (docs/port.md stage 3w) starts level_goto's fade again, so the
+# story runs 18 retraces later than before; the checkpoints moved with it (same pictures).
 
 [checkpoints]
-2400       the story begins in space    compare
-3900       the ship's interior          compare
-6600       Goldwood                     compare
-7500       the ship in space            compare
-9000       the corridors                compare
-10500      the space flight             compare
+2418       the story begins in space    compare
+3918       the ship's interior          compare
+6618       Goldwood                     compare
+7518       the ship in space            compare
+9018       the corridors                compare
+10518      the space flight             compare

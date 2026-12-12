@@ -9,70 +9,61 @@
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # Made again in round 104 (port104) along the same route, after the object-model batch fix (asset 0x27:
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-17542  R stick -31 -70
-17543  R stick -38 -70
-17544  Z+R stick -41 -70
-17545  Z+R stick -43 -70
-17546  Z+R stick -42 -70
-17547  Z+R stick -38 -70
-17548  Z+R stick -35 -70
-17549  Z+R stick -31 -70
-17550  R stick -28 -70
-17551  R stick -25 -70
-17552  R stick -43 35
-17553  R stick -40 37
-17554  R stick -37 37
-17555  R stick -33 37
-17556  Z+R stick -30 37
-17557  Z+R stick -26 37
-17558  Z+R stick -22 37
-17559  Z+R stick -18 37
-17560  Z+R stick -14 37
-17561  Z+R stick -9 38
-17562  R stick -4 40
-17563  R stick -2 41
-17564  R stick -3 43
-17565  R stick -17 -70
-17566  R stick -12 -70
-17567  R stick -8 -70
-17568  Z+R stick -3 -70
-17569  Z+R stick 1 -70
-17570  Z+R stick 3 -70
-17571  Z+R stick 2 -70
-17572  Z+R stick -15 -70
-17573  Z+R stick -10 -70
-17574  R stick -5 -70
-17575  R stick 0 -70
-17576  R stick 6 -70
-17577  R stick 9 -70
-17578  R stick 6 -70
-17579  R stick 1 -70
-17580  Z+R stick -5 -70
-17581  Z+R stick -42 6
-17582  Z+R stick -42 -16
-17583  Z+R stick -43 -38
+17553  R stick -24 -70
+17554  R stick -26 -70
+17555  R stick -29 -70
+17556  Z+R stick -41 19
+17557  Z+R stick -40 21
+17558  Z+R stick -36 24
+17559  Z+R stick -33 26
+17560  Z+R stick -34 -70
+17561  Z+R stick -39 -70
+17562  R stick -36 -70
+17563  R stick -32 -70
+17564  R stick -29 -70
+17565  R stick -25 -70
+17566  R stick -21 -70
+17567  R stick -17 -70
+17568  Z+R stick -13 -70
+17569  Z+R stick -9 -70
+17570  Z+R stick -5 -70
+17571  Z+R stick -2 -70
+17573  Z+R stick -13 -70
+17574  R stick -9 -70
+17575  R stick -5 -70
+17576  R stick 0 -70
+17577  R stick 4 -70
+17578  R stick 8 -70
+17579  R stick 7 -70
+17580  Z+R stick 4 -70
+17581  Z+R stick 0 -70
+17582  Z+R stick -10 -70
+17583  Z+R stick -35 -70
 17584  Z+R stick -70 -70
 17586  R stick -70 -70
 17592  Z+R stick -70 -70
 17598  R stick -70 -70
-17601  R stick -70 -68
-17602  R stick -70 -65
-17603  R stick -70 -61
-17604  Z+R stick -70 -57
-17605  Z+R stick -70 -54
-17606  Z+R stick -70 -51
-17607  Z+R stick -70 -47
-17608  Z+R stick -70 -44
-17609  Z+R stick -70 -41
-17610  R stick -70 -38
-17611  R stick -70 -35
-17612  R stick -70 -32
-17613  R stick -70 -30
-17614  R stick -70 -28
-17615  R stick -70 -27
-17616  Z+R stick -70 -26
-17618  Z+R stick -70 -25
+17602  R stick -70 -69
+17603  R stick -70 -66
+17604  Z+R stick -70 -62
+17605  Z+R stick -70 -59
+17606  Z+R stick -70 -57
+17607  Z+R stick -70 -54
+17608  Z+R stick -70 -52
+17609  Z+R stick -70 -49
+17610  R stick -70 -46
+17611  R stick -70 -44
+17612  R stick -70 -42
+17613  R stick -70 -40
+17614  R stick -70 -38
+17615  R stick -70 -36
+17616  Z+R stick -70 -34
+17617  Z+R stick -70 -33
+17618  Z+R stick -70 -31
+17619  Z+R stick -70 -30
 17620  Z+R
 17622  R
 17628  Z+R
@@ -119,12 +110,17 @@
 17874  R
 17880  Z+R
 17886  R
-17892  stick -80 -30
-17897  stick -70 -30
-17899  stick -70 -40
-17902  stick -60 -50
-17905  stick -50 -60 for 2
-17920  A for 4
+17892  Z+R
+17898  R
+17903  stick -70 -40
+17909  stick -70 -50
+17910  stick -60 -50
+17912  stick -60 -60
+17914  stick -50 -60
+17916  stick -40 -70
+17918  stick -30 -70
+17919  stick -20 -80 for 1
+17921  A for 3
 17960  A for 4
 18000  A for 4
 18040  A for 4
@@ -139,35 +135,34 @@
 18400  A for 4
 18440  A for 4
 18480  A for 4
-18508  stick -20 -80
-18520  stick -30 -80
+18520  A
 18521  stick -30 -70
-18523  stick -40 -70
-18525  stick -50 -70
-18526  stick -50 -60
-18527  stick -60 -60
-18528  stick -60 -50
-18529  stick -70 -40
-18530  stick -70 -30
-18531  stick -80 -30
-18532  stick -80 -20
-18534  stick -80 -10
-18542  stick left
-18808  stick down
-18814  stick -10 -80
-18827  stick -20 -80
-18830  stick -30 -80 for 1
-18832  stick -70 -40
-18833  stick -70 -30
-18834  stick -80 -30
-18835  stick -80 -20
-18836  stick -80 -10
-18837  stick -80 10 for 1
-18839  stick -50 60
-18841  stick -40 70
-18843  stick -30 70
-18844  stick -20 80
-18845  stick -10 80
-18848  stick up
-18863  stick 10 80 for 3
-18867  stick -20 80 for 802
+18530  stick -40 -70
+18534  stick -50 -70
+18535  stick -50 -60
+18537  stick -60 -60
+18538  stick -60 -50
+18539  stick -70 -40
+18541  stick -70 -30
+18542  stick -80 -20
+18544  stick -80 -10
+18553  stick left
+18821  stick down
+18832  stick -10 -80
+18841  stick -20 -80 for 3
+18845  stick -70 -40
+18847  stick -70 -30
+18848  stick -80 -20
+18849  stick -80 -10
+18850  stick left for 1
+18852  stick -60 60
+18853  stick -50 60
+18854  stick -50 70
+18855  stick -40 70
+18856  stick -30 70
+18857  stick -30 80
+18858  stick -20 80
+18859  stick -10 80
+18866  stick up
+18877  stick 10 80 for 2
+18880  stick -20 80 for 802
