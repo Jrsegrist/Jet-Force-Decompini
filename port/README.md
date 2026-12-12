@@ -411,6 +411,15 @@ user's ROM: keep them out of the repository.
 - Juno's death in level 237 is the game's damage rule: a strength-1 shot (512) on a 150% part (768), its
   burst's zone (about 1016 over five steps), and m016's death below 0x100 health (docs/port.md stage 3s).
 
+**Stage 3t** (asset byte-order audit, round 103):
+- **The misc colour cycles are typed** (`misc_colour_cycle` in assets.c: s32 count, s32 total, then
+  {u8 colour[4]; s32 time}). As word arrays, their colour bytes were read reversed (80 80 80 FF as
+  FF 80 80 80). No run changes; scenarios 01-16 all pass.
+- The audit's other findings (docs/port.md stage 3t): the object-model batch's u8 texture offset at 0x0B is
+  proved wrong (255 for 0) but its fix is held, because it moves the recorded runs from retrace 33956. Three
+  untyped fields are latent (level header f32 0x28 and s16 0x10E/0x110, object header f32 0xCC): their readers
+  or non-default values are not reached in the scenarios.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
