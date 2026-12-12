@@ -471,5 +471,31 @@ read.
      and Juno goes back through the door at 2324,-2979 as before (55500 shows the next area). Checkpoint times were
      rewritten where the events moved (08, 09, 10, 13, 14). The references in JFGPortBuild\runner\refs are the
      user's to bless: two of 04's, two of 05's, three of 06's and all of 07-14's checkpoints differ from them.
+   **Stage 3q** (round 100): checks, and past the door.
+   - Scenario 14's ammo counter (the weapon panel's number: m014 hud_weapon_panel draws the player's ammo of the
+     weapon in hand, char record + 0x14) now reads 000 at its end where round 98's run read 096. That is the
+     route, not the port: a run copy logged every change of that ammo. On round 99's input the pistol starts with 50
+     at retrace 46000 and 50 shots take it to 0 by 49671; the ammo that killed troopers drop (model pieces of kind 3,
+     25A70.c model_piece_update: +100 when the player comes within 40 units) all fade with Juno no nearer than 54
+     units. On round 98's tree and input she passes two of them (retraces 49086 and 54218, +100 each) and 140 shots
+     leave 96. Both ledgers balance.
+   - Unsigned 32-bit int to float (the item left as is in 3p): no site can see a value >= 2^31, so nothing to fix.
+     The host's sites come from clang's AST of everything the host compiles (64), main's from the ROM's IDO
+     fix-ups (91; every wide one is one of the 64). They are u8/u16 or shifted operands, framebuffer and scissor
+     sizes, the audio rate, a sequence clock, play-time counters (save time, shots and hits: months of play), and
+     three audio ones: the effect's delay length (one effect, from a fixed table: 6512), the sequences' division
+     (all 90 sequences read from the cartridge: 384) and the effect-parameter change (reached only from a
+     sequence player event 25, which no code posts).
+   - Past the door: the corridor behind scenario 14's door has three exits and no troops or doors; its far exit
+     (1302,2054) ends the level (2BAA0.c's exit handling calls level_goto) and m014's end-of-level screen waits for
+     A. The next level loads at retrace 56261 (Juno at -3187,-9). From each exit's setup entry (the bytes
+     2BAA0.c reads): 4897,-400 leads to level 27, -3181,397 back to level 26 (entrance 1), 2291,-4312 to level 159
+     and 1854,-1701 to level 237; none has flag conditions. Of its doors, 1823,708,-1725 is locked until the player
+     has key 1, 3324,310,-2897 waits for group 2's count, and 2279,289,-4320 (group 10) asks its module. The level
+     is drawn with the game's motion blur (its header's blur setting). Scenario 15 (`15_next_level`) plays 14's
+     input, the walk to the far exit, one A press and the walk south to the objects at -2550,-1300, where Juno's
+     health rises (to retrace 57500). No port fault was found on the way.
+   - main's m018 change (func_m018_05C0C, a pause-menu screen of the character's items and keys, not the HUD)
+     only renames: the same results.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

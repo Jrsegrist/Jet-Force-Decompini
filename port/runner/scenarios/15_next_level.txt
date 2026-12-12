@@ -1,0 +1,20 @@
+# Past the forest door: scenario 14's input, then Juno walks north through the corridor behind the door to its far
+# exit (1302,2054). That exit ends the level (2BAA0.c: an exit object with health >= 0x100 calls level_goto) and
+# m014's end-of-level screen comes up (about retrace 55500). One A press leaves it and the next level loads (retrace
+# 56261, Juno at -3187,-9). She walks south past the barrels to the three objects at -2550,-1300 and her health
+# rises (1502 to 2014, about retrace 56900). This level is drawn with the game's motion blur (its header's blur
+# setting). Its input was worked out with the run-copy autopilot (round 100) and kept as plain input
+# (docs/port.md stage 3q). The format: docs/runner.md.
+
+title    = The next level: through the corridor's far exit, the end-of-level screen, into the next level
+retraces = 57500
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt
+
+[checkpoints]
+55400      the corridor's far exit              compare
+56000      the end-of-level screen              compare
+56500      the next level                       compare
+57000      south past the barrels               compare
+57500      Juno waits                           compare

@@ -1,0 +1,35 @@
+# 15_next_level: controller 1 after 07-14's inputs (which this scenario plays first), worked out with the
+# run-copy autopilot (port100, round 100) and kept as plain input: from the corridor behind the forest door Juno
+# walks north to its far exit (1302,2054), which ends the level; one A press leaves the end-of-level screen; in the
+# next level she walks south past the barrels to the objects at -2550,-1300.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+26000  stick 80 -20
+26006  stick 80 -10
+26008  stick right
+26010  stick 80 10
+26015  stick up
+26068  stick -10 80 for 4
+26073  stick up for 86
+26160  stick up for 37
+26198  stick up for 301
+26600  A for 4
+26640  A for 4
+26680  A for 4
+26720  stick up
+26780  stick -10 80 for 2
+26783  stick up for 56
+26840  stick 60 50
+26842  stick 70 50
+26844  stick 60 50
+26852  stick 60 60
+26855  stick 50 60
+26860  stick 50 70
+26861  stick 40 70
+26869  stick 30 70
+26875  stick 30 80
+26878  stick 20 80
+26891  stick 10 80
+26912  stick 20 80 for 3
+26916  stick 30 80
+26925  stick 20 80
+26935  stick 30 80 for 1
