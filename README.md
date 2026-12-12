@@ -22,11 +22,11 @@ prints how much of it is built from C:
 
 | Part | Functions in C | Bytes in C |
 | --- | --- | --- |
-| main segment, game code | 1,173 / 1,320 | 385,984 / 539,820 |
+| main segment, game code | 1,174 / 1,320 | 386,592 / 539,820 |
 | main segment, libraries (libultra, n_audio, libc) | 306 / 340 | 101,280 / 104,204 |
 | runlink modules (157) | 1,208 / 1,275 (115 modules all C, 38 partly) | 727,528 / 850,816 |
 
-Of the game code's 1,173 C functions, 1,019 have a real name (DKR's, the SDK's or one of our own, see [Naming](#naming));
+Of the game code's 1,174 C functions, 1,020 have a real name (DKR's, the SDK's or one of our own, see [Naming](#naming));
 the other 154 keep their address names until the code shows what they do (`make progress`, the `names` line).
 
 What that covers:
