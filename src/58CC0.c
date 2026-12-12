@@ -211,40 +211,42 @@ extern Gfx D_800A4F78[]; // JFG: the six commands loading a 320x6 slice
  * Renders a 320x240 RGBA16 screen asset.
  * JFG: centred at its own size on a larger screen, or scaled to fill it when scale is set.
  * Official Name: screenDraw
- * NON_MATCHING: same instructions in outline, but IDO keeps stepY in a sixth saved register where the
- * target has five (and $ra as a temporary); every stack slot and register after that differs.
+ * NON_MATCHING: one word long; IDO keeps stepY in a sixth saved register where the target has five (and
+ * $ra as a temporary), so the loop's stepY/y_pos/posY/dtdy registers are rotated. Frame and the
+ * width/height slots are the target's.
  */
 void screenimage_draw(Gfx **dList, u8 *screenAddress, s32 scale) {
-    u32 width;
-    u32 height;
     s32 y_pos;
     s32 posY;
     s32 nextY;
     s32 stepY;
     s32 ulx;
-    s32 lrx;
     s32 dsdx;
     s32 dtdy;
+    u32 width;
+    u32 height;
+    s32 lrx;
 
+    dtdy = 0; /* never read (both arms set it): moves dtdy up in IDO's colouring order (130 -> 40 rows) */
     screenAddress += 16;
     fb_size((s32 *) &width, (s32 *) &height);
     y_pos = 0;
     if ((width == SCREEN_WIDTH && height == SCREEN_HEIGHT) || !scale) {
-        gSPDisplayList((*dList)++, D_800A4F20);
         posY = (height - SCREEN_HEIGHT) << 15;
         ulx = (width - SCREEN_WIDTH) << 1;
         lrx = ulx + (SCREEN_WIDTH << 2);
         dsdx = 1 << 10;
         dtdy = 1 << 10;
         stepY = 6 << 16;
+        gSPDisplayList((*dList)++, D_800A4F20);
     } else {
         stepY = (height << 16) / (SCREEN_HEIGHT / 6);
         lrx = width << 2;
         posY = 0;
         ulx = 0;
-        gSPDisplayList((*dList)++, D_800A4F48);
         dsdx = (SCREEN_WIDTH << 10) / width;
         dtdy = (SCREEN_HEIGHT << 10) / height;
+        gSPDisplayList((*dList)++, D_800A4F48);
     }
     while (y_pos != SCREEN_HEIGHT) {
         nextY = posY + stepY;
