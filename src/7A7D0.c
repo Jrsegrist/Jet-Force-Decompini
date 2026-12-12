@@ -1646,10 +1646,17 @@ typedef struct LinePoint {
     /* 0x14 */ u8 pad14[0x30 - 0x14];
 } LinePoint;
 
-/* JFG: what the level line test reports (0x28 bytes) */
+/* JFG: what the level line test reports (0x28 bytes read here; func_80018808 writes 0x2C, so a host build gives
+   it the whole record: see 2BAA0.c's TrackHit2BAA0) */
+#ifdef PORT_HOST
+typedef struct LineHit {
+    /* 0x00 */ u8 pad0[0x2C];
+} LineHit;
+#else
 typedef struct LineHit {
     /* 0x00 */ u8 pad0[0x28];
 } LineHit;
+#endif
 
 s32 func_80018808(s32 arg0, LinePoint *from, Vec3f *to, LineHit *hit, s32 flags, s32 arg5);
 CollObj **objGetObjList(s32 *first, s32 *last);

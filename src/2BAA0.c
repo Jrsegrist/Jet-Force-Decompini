@@ -695,7 +695,22 @@ void player_camera_follow_target(UNUSED u8 *obj, u8 *racer, UNUSED f32 updateRat
 void func_8002C110(void) {
 }
 
-/* JFG: what func_80018808 writes back here (the object hit, then the point) */
+/* JFG: what func_80018808 writes back here (the object hit, then the point). It writes 0x2C bytes (12D50.c
+   TrackLineHit, the surface type at 0x28); the ROM's frames have room after this record, so a host build (PORT_HOST)
+   gives it the whole 0x2C, or the last word lands on the next stack slot (in func_8002CC70: its caller's saved
+   register, func_8002CF6C's zone-track pointer, and the camera blend went to 0x800FF3F8's menu images). */
+#ifdef PORT_HOST
+typedef struct TrackHit2BAA0 {
+    /* 0x00 */ struct {
+        u8 pad0[0x48];
+        s16 behaviorId;
+    } *obj;
+    /* 0x04 */ f32 pos[3];
+    /* 0x10 */ u8 pad10[0x20 - 0x10];
+    /* 0x20 */ f32 dist; /* how far along the line (func_80031090 reads it) */
+    /* 0x24 */ u8 pad24[0x2C - 0x24];
+} TrackHit2BAA0;
+#else
 typedef struct TrackHit2BAA0 {
     /* 0x00 */ struct {
         u8 pad0[0x48];
@@ -706,6 +721,7 @@ typedef struct TrackHit2BAA0 {
     /* 0x20 */ f32 dist; /* how far along the line (func_80031090 reads it) */
     /* 0x24 */ u8 pad24[0x28 - 0x24];
 } TrackHit2BAA0;
+#endif
 
 s32 func_80018808(s32 arg0, f32 *from, f32 *to, TrackHit2BAA0 *result, s32 flags, s32 arg5);
 void func_8002F450(s32 index, f32 scale);
