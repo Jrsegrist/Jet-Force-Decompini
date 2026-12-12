@@ -401,6 +401,16 @@ user's ROM: keep them out of the repository.
   to the plateau, gets key 1 from the talking character, goes up the ramp and through the key door, and enters
   level 237.
 
+**Stage 3s** (level 237, round 102):
+- **Every level entry read outside an init function now has a view.** Three behaviours had none, and their
+  fields were read in ROM order: the weather area (11, m134's control reads s16 and bytes at 0xC-0x15,
+  `M134Weather`), the corona (65, `corona_from_level_entry` in 217C0.c takes only the object, so the init gave
+  no view; its u16 light size at 0xE, 848 in level 237, was read as 20483), and the marker point (97, no init
+  case; the player set-up reads its s16 angle at 0xA, the boss modules its u16 radius at 0xC: `M068MarkSetup`).
+  All three are in `ENTRY_LOOP_VIEWS`.
+- Juno's death in level 237 is the game's damage rule: a strength-1 shot (512) on a 150% part (768), its
+  burst's zone (about 1016 over five steps), and m016's death below 0x100 health (docs/port.md stage 3s).
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target

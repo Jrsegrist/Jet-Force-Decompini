@@ -118,6 +118,16 @@ ENTRY_LOOP_VIEWS = [
     # the trigger zone (52, 25A70.c obj_loop_zone_trigger; no init case): u16 radii at 0xA and 0xC, s16 at 0x12
     # (its sound to start with the animation path) and 0x14 (a sound)
     (52, "LevelObjectEntry_ZoneTrigger", "src/25A70.c"),
+    # the weather area (11, m134): its init reads only the s16 at 0xA; its control (func_m134_00020) reads the
+    # entry again as M134Weather: s16 at 0xC, 0xE, 0x10 and 0x14, bytes at 0x12 and 0x13
+    (11, "M134Weather", "src/modules/m134.c"),
+    # the corona (65): its init case calls corona_from_level_entry(obj) (217C0.c), whose one parameter gives no
+    # init view; it reads bytes at 0xA-0xD, 0x10 and 0x13 and the u16 at 0xE (the light's size: level 237's
+    # corona has 848, read in ROM order as 20483)
+    (65, "CoronaEntry", "src/217C0.c"),
+    # the marker point (97, no init case): the player set-up reads the s16 angle at 0xA (53C0.c SetupPointEntry),
+    # the boss modules m050-m052 the u16 radius at 0xC (their arena entry), and m068 both as M068MarkSetup
+    (97, "M068MarkSetup", "src/modules/m068.c"),
 ]
 
 # ROM ranges outside the build's symbols that the game reads as words after a PI DMA: the boot-code words the

@@ -534,5 +534,38 @@ read.
    - Scenario 16 (`16_key_door`, 07-15's inputs, then `16_key_door_input.txt`, to retrace 63000) plays the
      route: the walls, the corridor, the steps and the plateau, the talking character's key (A taps while
      walking), the ramp, the key door, and level 237, where Juno waits.
+   **Stage 3s** (round 102): level 237.
+   - The death in level 237 is the game's own damage, not a port fault. A logged replay of round 101's run
+     shows each step. The type-24 enemy is the one member of troop leader map id 79 (behaviour 23). Its shots are
+     built by m003 (func_m003_07E88 kind 15) as objectID 0x234 (behaviour 160, m130), with strength =
+     leader entry byte 0x27 + 1 = 1. So m130 gives the shot (1 + 1) << 8 = 512 hit points. The hit took Juno's
+     sphere 9, whose byte 0x2F (its percent, from the model point's u16 at 6) is 0x96 = 150, so it did
+     512 * 1.5 = 768 (2014 to 1246). The shot then burst (m130: spawn_object_from_list(2, ...)), and the
+     burst's zone took 252, 229, 202, 180 and 153 in five steps (obj_apply_damage shares each step over
+     Juno's ten parts at their own percents), leaving 230. m016 sets the health to 0 when it falls below
+     0x100: dead. The earlier type-162 hits match the same rule (256 * 150% = 384 on sphere 9, 256 on sphere 8,
+     percent 100). Every field involved is a byte (the strength, the percent) except the model point's u16,
+     which is typed (assets.c).
+   - Entry views, all of them. Each behaviour whose loop or other non-init code reads its level entry was
+     checked against its view. Three had none, and their fields stayed in ROM order:
+     - 11, the weather area (m134): the control reads s16 at 0xC, 0xE, 0x10 and 0x14 and bytes at 0x12 and 0x13
+       (M134Weather); the init reads only 0xA.
+     - 65, the corona: corona_from_level_entry (217C0.c) takes only the object, so no init view was made. It
+       reads the u16 at 0xE (the light's size; level 237's corona has 848, read as 20483).
+     - 97, the marker point (no init case): the player set-up reads its s16 angle at 0xA (a level with one
+       places the player there), the boss modules m050-m052 its u16 radius at 0xC, m068 both.
+     All three are now in `ENTRY_LOOP_VIEWS`. The rest share their init's struct, read only bytes, or are
+     unreachable (the range trigger's loop is not in run_object_loop_func). Behaviour 27's loop calls its own
+     init again (func_m136_01CA4, checked with rl_calls.py); m022 calls the init functions of 96, 78, 102 and 103.
+   - The run-copy autopilot now holds 1024 waypoints and says when a route is cut or finished.
+   - Level 237 is a narrow tunnel south from the start (-1,-3529) with breakable crates (m087, behaviour 91) at
+     -64,-3691, 42,-3848 and 29,-4042. The type-24 enemy stands at the far end (2,-66,-4387), and an m082
+     opener (kind 2, a weapon or item) is behind it at 3,-64,-4702. The only exit (2,50,-3464) leads back.
+     Juno arrives from scenario 16 with 2014 health and no pistol ammo. At the start she is safe: the enemy's
+     shots burst on the crates. Any hit kills her: a 512 shot at 100% plus its burst leaves 360 (below
+     0x100), as a logged run going south showed at retrace 63029. The tunnel is about 160 wide (a route west
+     to x -300 stopped at x -82), so there is no way round. Firing from the start with the aim held did not
+     reach the enemy. So scenario 16's end is not playable further; a route that keeps more health earlier
+     is needed. No scenario 17 this round.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
