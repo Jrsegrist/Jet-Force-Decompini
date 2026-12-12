@@ -695,7 +695,7 @@ read.
      - The other differences the audit lists are placeholder `u8[]` declarations.
    - The screen transitions (69050.c FadeTransition: u8 type, red, green, blue; u16 duration, endTimer) are handed
      to transition_begin by address, so main's (45750.c `D_800A32EC/F4/FC`, `D_800A3304`, 5B700.c's
-     `D_800A5D54`) were loaded as words: the type read the blue byte, and duration and endTimer swapped.
+     `gThunderTransition`) were loaded as words: the type read the blue byte, and duration and endTimer swapped.
      - A hook on transition_begin (05, 06 and 17's inputs) read the level start's `D_800A32EC` (ROM 0x83, 20
        frames, end 0) as type 0, duration 0, end 20. So no transition ran, and check_fadeout_transition stayed true
        after every level load (the end timer never counts down).
