@@ -599,10 +599,18 @@ typedef struct Vertex10 {
 } Vertex10;
 
 #ifdef NON_MATCHING
-/* NON_MATCHING: same code and frame; the target's temporaries are numbered one higher from the first command
-   on (and the colour bytes load in another order) */
+/* NON_MATCHING: same length and frame; the colour words' `or` chains are built in another order (the ROM goes
+   r, g, b, a; IDO puts a first here) and the temporaries after them differ. The ROM multiplies the buffer index
+   by 20 and then by 10, hence `* 20 * sizeof(Vertex10)`. */
 /* JFG: draw the object (its 0x68 block): face the camera when 0x2 is set, colours from the block, the model at
  * 0x190, then its two 20-vertex buffers (the current one at 0x1DA) with the textures at D_F2D58/D_F2E58. */
+/* A colour command (gDPSetEnvColor/gDPSetPrimColor with m = l = 0) without _SHIFTL's masks */
+#define COLOUR_CMD(pkt, cmd, r, g, b, a)                                         \
+    {                                                                            \
+        Gfx *_g = (Gfx *) (pkt);                                                 \
+        _g->words.w0 = (cmd);                                                    \
+        _g->words.w1 = ((r) << 24) | ((g) << 16) | ((b) << 8) | ((a) & 0xFF);    \
+    }
 void func_80029688(Gfx **dList, Mtx **mtx, u8 *obj) {
     Gfx *gfx;
     Mtx *mats;
@@ -618,18 +626,18 @@ void func_80029688(Gfx **dList, Mtx **mtx, u8 *obj) {
     }
     state = *(u8 **) (obj + 0x68);
     if (*(s16 *) (*(u8 **) (state + 0x190) + 6) & 0x40) {
-        gDPSetEnvColor(gfx++, state[0x1B4], state[0x1B5], state[0x1B6], *(s32 *) (state + 0x1D0));
+        COLOUR_CMD(gfx++, 0xFB000000, state[0x1B4], state[0x1B5], state[0x1B6], *(s32 *) (state + 0x1D0));
     } else {
-        gDPSetEnvColor(gfx++, state[0x1B4], state[0x1B5], state[0x1B6], 255);
+        COLOUR_CMD(gfx++, 0xFB000000, state[0x1B4], state[0x1B5], state[0x1B6], 255);
     }
-    gDPSetPrimColor(gfx++, 0, 0, state[0x1C4], state[0x1C5], state[0x1C6], *(u16 *) (state + 0x1D4) >> 8);
+    COLOUR_CMD(gfx++, 0xFA000000, state[0x1C4], state[0x1C5], state[0x1C6], *(u16 *) (state + 0x1D4) >> 8);
     mtx_cam_push(&gfx, &mats, obj, 1.0f, 0.0f);
     func_80055C00(&gfx, *(void **) (state + 0x190), 0x20E, *(s32 *) (state + 0x1D0) << 8);
     {
         Gfx *_g = gfx++;
         _g->words.w0 =
-            ((((OS_K0_TO_PHYSICAL(&((Vertex10(*)[20]) state)[state[0x1DA]]) & 6) | 0xA0) & 0xFF) << 16) | 0x040000D0;
-        _g->words.w1 = OS_K0_TO_PHYSICAL(&((Vertex10(*)[20]) state)[state[0x1DA]]);
+            ((((OS_K0_TO_PHYSICAL(state + state[0x1DA] * 20 * sizeof(Vertex10)) & 6) | 0xA0) & 0xFF) << 16) | 0x040000D0;
+        _g->words.w1 = OS_K0_TO_PHYSICAL(state + state[0x1DA] * 20 * sizeof(Vertex10));
     }
     {
         Gfx *_g = gfx++;
@@ -647,6 +655,7 @@ void func_80029688(Gfx **dList, Mtx **mtx, u8 *obj) {
     *dList = gfx;
     *mtx = mats;
 }
+#undef COLOUR_CMD
 #else
 INCLUDE_ASM("asm/nonmatchings/291B0", func_80029688);
 #endif

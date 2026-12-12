@@ -147,31 +147,33 @@ void camera_follow_update(Attachment *target, ObjectTransform *cam, s32 updateRa
 #ifdef NON_MATCHING
 /*
  * JFG: like camera_follow_update, but the camera stays within sideLimit to the side of the follow
- * point and within angleRange of its angle. Logic is believed right; the frame is 8 bytes too big
- * and sinA/cosA land in f22 instead of being spilled.
+ * point and within angleRange of its angle. Logic is believed right; the frame matches (two unused words after
+ * yaw, as in the ROM's slots), but the ROM keeps side/limit/sinA/cosA in memory and saves only f20.
  */
 f32 func_80049C34(s16 angle);
 f32 func_80049C30(s16 angle);
 void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32 smooth) {
     s32 yaw;
-    f32 posFactor;
+    UNUSED s32 pad;
+    UNUSED s32 pad2;
     f32 angleFactor;
+    f32 posFactor;
     f32 tx;
     f32 tz;
     f32 x;
     f32 y;
     f32 z;
+    f32 dx;
     f32 dy;
     f32 dz;
+    f32 side;
     f32 nx;
     f32 ny;
     f32 nz;
     f32 sinA;
     f32 cosA;
     f32 dist;
-    f32 side;
     f32 limit;
-    f32 dx;
 
     if (((CameraFollow *) D_800FB080)->angleRange < 0x100) {
         camera_follow_update(target, cam, updateRate, smooth);

@@ -937,9 +937,8 @@ static void map_place_pick(s32 index) {
  */
 #ifdef NON_MATCHING
 /*
- * ROM length and frame, other registers: the ROM keeps updateRate in its home slot (reloaded at both uses)
- * and gives a1 to the triangle pointer, so it needs one saved register fewer (`if (&updateRate) {}` gives
- * that, 573 -> 242 aligned, but is not kept)
+ * Matches (staged): IDO drops a static that only asm calls, so this stays asm until its caller
+ * func_m009_00690 is C. Each loop has its own triangle pointer, the first set before the scroll steps.
  */
 static void func_m009_02978(M009Model *model, s32 updateRate) {
     s32 i;
@@ -949,14 +948,15 @@ static void func_m009_02978(M009Model *model, s32 updateRate) {
     s32 du1, dv1, du2, dv2;
     M009Icon *icon;
     Triangle *tri;
+    Triangle *tri2;
 
     icon = model->icon;
     if (model->glowTex != NULL) {
+        tri = model->glowTris;
         du = icon->glowScrollU * updateRate;
         dv = icon->glowScrollV * updateRate;
         maskU = (model->glowTex[0] << 5) - 1;
         maskV = (model->glowTex[1] << 5) - 1;
-        tri = model->glowTris;
         for (i = 0; i < 23; i++) {
             u = tri->uv[0][0];
             v = tri->uv[0][1];
@@ -982,23 +982,23 @@ static void func_m009_02978(M009Model *model, s32 updateRate) {
         maskV = (model->tex[1] << 5) - 1;
         du = icon->scrollU;
         dv = icon->scrollV;
-        tri = model->tris;
+        tri2 = model->tris;
         for (i = 0; i < 23; i++) {
-            u = tri->uv[0][0];
-            v = tri->uv[0][1];
-            du1 = tri->uv[1][0] - u;
-            dv1 = tri->uv[1][1] - v;
-            du2 = tri->uv[2][0] - u;
-            dv2 = tri->uv[2][1] - v;
+            u = tri2->uv[0][0];
+            v = tri2->uv[0][1];
+            du1 = tri2->uv[1][0] - u;
+            dv1 = tri2->uv[1][1] - v;
+            du2 = tri2->uv[2][0] - u;
+            dv2 = tri2->uv[2][1] - v;
             u = (u + du) & maskU;
             v = (v + dv) & maskV;
-            tri->uv[0][0] = u;
-            tri->uv[0][1] = v;
-            tri->uv[1][0] = du1 + u;
-            tri->uv[1][1] = dv1 + v;
-            tri->uv[2][0] = du2 + u;
-            tri->uv[2][1] = dv2 + v;
-            tri++;
+            tri2->uv[0][0] = u;
+            tri2->uv[0][1] = v;
+            tri2->uv[1][0] = du1 + u;
+            tri2->uv[1][1] = dv1 + v;
+            tri2->uv[2][0] = du2 + u;
+            tri2->uv[2][1] = dv2 + v;
+            tri2++;
         }
     }
 }
