@@ -212,6 +212,31 @@ WIDTH_OVERRIDES = {
     "D_800A5FA8": "1111 222222",
     "D_800A6128": "2",
     "D_800A6138": "1111 222222",
+    # the screen transitions (69050.c FadeTransition: u8 type, red, green, blue; u16 duration, endTimer), handed to
+    # transition_begin by address, so they were loaded as words: the type read the blue byte and duration and
+    # endTimer swapped. A run copy read the level start's (45750.c D_800A32EC, ROM type 0x83, 20 frames) as type 0,
+    # duration 0, endTimer 20: no transition ran, and check_fadeout_transition stayed true after every level load
+    # (the end timer never counted down), so level_goto never started its fade (D_800A32FC/D_800A3304) and waited
+    # 10 retraces instead of 30. D_800A3304 holds two (the second, at 0x800A330C, a 15-frame fade); 5B700.c's
+    # thunder flash (gThunderTransition) is one, then words.
+    "D_800A32EC": "1111 22",
+    "D_800A32F4": "1111 22",
+    "D_800A32FC": "1111 22",
+    "D_800A3304": "1111 22",
+    "gThunderTransition": "1111 22 444444",
+    # the shape transitions' tables (transition_init_shape: s16 (x, y) coordinates, u8 vertex positions, alphas and
+    # triangle indices; types 1-5), read only through those pointers
+    "D_800A6810": "2",
+    "D_800A6848": "2",
+    "D_800A68BC": "2",
+    "D_800A6880": "1",
+    "D_800A688C": "1",
+    "D_800A6898": "1",
+    "D_800A68B0": "1",
+    "D_800A68EC": "1",
+    "D_800A68F8": "1",
+    "D_800A6904": "1",
+    "D_800A6918": "1",
 }
 
 # module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
@@ -324,6 +349,9 @@ MODULE_WIDTH_OVERRIDES = {
 #   s32, s16, u16, f32 x3, s16 points, s16 minimum damage), reached only by address, so they were words: the
 #   default entry's points (0x400) and minimum damage (1) came out swapped, and every shot under 1024 did nothing.
 #   1224-1384 and 1390-14B0 (the Vec3f at 1384 stays words).
+# m022, m032, m068, m126: the transition each hands to transition_begin (FadeTransition, as main's above). m126's
+#   (a white flash, ROM 40 FF FF FF, 1 frame, end 5) was words: a run copy read type 0xFF, duration 5, end 1. m032's
+#   was halfwords (type and red swapped).
 # m047: the effect's rotation per kind of object (s16 [6][4]: y, x, z, pad; func_m047_01BAC picks a row by object
 #   ID), reached only by address, so it was words: y and x came out swapped and z read the pad (a run copy read
 #   1792 -5376 0 for the ROM's -5376 1792 12288).
@@ -331,6 +359,10 @@ MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
     "m087": [(0x1224, 0x1384, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20), (0x1390, 0x14B0, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20)],
+    "m022": [(0x33FC, 0x3404, "1111 22", 8)],
+    "m032": [(0x31C4, 0x31CC, "1111 22", 8)],
+    "m068": [(0x12500, 0x12508, "1111 22", 8)],
+    "m126": [(0x1254, 0x125C, "1111 22", 8)],
     "m047": [(0x25A0, 0x25D0, "2", 2)],
 }
 
