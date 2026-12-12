@@ -215,10 +215,10 @@ void func_m081_00464(M081Effect *effect, s32 updateRate) {
 }
 
 /*
- * NON_MATCHING: the same length and the same instructions in most places, but
- * the locals sit 8 bytes lower than in the original (it has fewer words above
- * ox), the matrix zeroes share the f24 zero and the env colour multiplies by
- * 255 with multu rather than shifts.
+ * NON_MATCHING: frame and stack slots match; one word long. The env colour
+ * multiplies by 255 with multu (the original expands it into shifts), uopt
+ * folds `scale * zero` (the original multiplies once) and most t-registers
+ * after the projection matrix are rotated.
  */
 #ifdef NON_MATCHING
 void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *pos, MtxF *mtx) {
@@ -226,10 +226,9 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
     M081Spark *spark;
     Vertex *v;
     s32 i;
-    s32 ratio;
-    s32 x;
-    s32 y;
-    s32 z;
+    s16 x;
+    s16 y;
+    s16 z;
     f32 zero;
     f32 scale;
     f32 ox;
@@ -238,9 +237,11 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
     MtxF m;
     MtxF m2;
     MtxF m1;
+    s32 ratio;
     ObjectTransform trans;
-    f32 *src;
-    f32 *dst;
+    Mtx *proj;
+    UNUSED f32 *src;
+    UNUSED f32 *dst;
 
     if (effect->liveCount != 0) {
         camera = get_camera_matrix();
@@ -252,21 +253,20 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
         trans.x_position = zero;
         trans.y_position = zero;
         trans.z_position = zero;
-        i = 0;
-        src = (f32 *) mtx;
-        for (dst = (f32 *) m; dst < (f32 *) m[4]; dst++) {
-            *dst = *src++;
+        for (i = 0; i < 16; i++) {
+            ((f32 *) m)[i] = ((f32 *) mtx)[i];
         }
-        m[3][0] = 0.0f;
-        m[3][1] = 0.0f;
-        m[3][2] = 0.0f;
+        m[3][0] = 0;
+        m[3][1] = 0;
+        m[3][2] = 0;
         func_80048F90(&m2, &trans);
         func_80048C7C(&m2, &m, &m1);
         m1[3][0] = pos->x;
         m1[3][1] = pos->y;
         m1[3][2] = pos->z;
         func_80048C7C(&m1, camera, &m2);
-        gSPMatrix((*dl)++, OS_K0_TO_PHYSICAL(get_projection_matrix_s16()), G_MTX_PROJECTION);
+        proj = get_projection_matrix_s16();
+        gSPMatrix((*dl)++, OS_K0_TO_PHYSICAL(proj), G_MTX_PROJECTION);
         func_80055C00(dl, sTexture, 0x216, 0);
         ratio = (effect->liveCount << 16) / effect->count;
         gDPSetEnvColor((*dl)++, ((-ratio * 255) >> 16) + 255, (ratio * 255) >> 16, 0, 255);
