@@ -55,8 +55,10 @@ void func_m010_00000(f32 accel) {
 
 #ifdef NON_MATCHING
 /*
- * registers only (16 rows, ROM length): the original computes w << 5 and h << 5 in t8/t9 and keeps the
- * texture in a0 and the reread alpha/timer in a1/a2; mine gives the shifts a0/a2. h is an s16 (37 rows as an
+ * registers only (14 rows, ROM length): the original computes w << 5 and h << 5 in t8/t9 and keeps the
+ * texture in a0 and the reread alpha/timer in a1/a2; mine gives the shifts a1/a2 and alpha/timer v0/v1.
+ * The copy p2 of params, set before the colour stores and used for them, fixes the texture reload
+ * register (16 rows without it; placed at the colour1 line it does nothing). h is an s16 (37 rows as an
  * s32): it is a texture height minus one, so the s16 uv stores get the same values.
  */
 void *func_m010_0000C(SparkParams *params) {
@@ -64,6 +66,7 @@ void *func_m010_0000C(SparkParams *params) {
     s32 max;
     s32 w;
     s16 h;
+    SparkParams *p2;
 
     if (D_800A4FC4) {
         max = 40;
@@ -75,6 +78,7 @@ void *func_m010_0000C(SparkParams *params) {
         if (spark != NULL) {
             spark->texture = func_80055694(params->textureID);
             if (spark->texture != NULL) {
+                p2 = params;
                 w = spark->texture[0];
                 h = spark->texture[1];
                 w--;
@@ -99,8 +103,8 @@ void *func_m010_0000C(SparkParams *params) {
                 spark->vi12 = 3;
                 spark->uv1[2][0] = 0;
                 spark->uv1[2][1] = h << 5;
-                spark->colour1.word = params->colour1;
-                spark->colour2.word = params->colour2;
+                spark->colour1.word = p2->colour1;
+                spark->colour2.word = p2->colour2;
                 spark->alpha = params->alpha;
                 spark->timer = (u8) params->lifeSteps * 6;
                 spark->colour1.c[3] = spark->alpha;
