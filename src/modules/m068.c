@@ -6224,34 +6224,35 @@ typedef struct M068Death {
     /* 0x6BB */ u8 buffer;
 } M068Death;
 
-#ifdef NON_MATCHING
 /*
  * Draws the boss's death effect: the same triangles over four runs of
  * vertices, in two colours. A second pointer to the state (arcs, the triangles'
- * and vertices' base) gives the ROM's s-registers and frame; left: the colour
- * table pointer is a3 in the ROM, t0 here (5 diffs, as in 0E148).
+ * and vertices' base) gives the ROM's s-registers and frame; the triangle count
+ * in a local (n, with n + 3 vertices) gives the colour table pointer the ROM's a3.
  */
 void func_m068_0ED10(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
     M068Death *d = obj->unk68;
     M068Death *arcs;
     Vertex *v;
+    s32 n;
     s32 i;
 
     if (d->visible) {
         obj->trans.scale = 1.0f;
         arcs = d;
+        n = 16;
         func_80041CA0(dl, arg1, obj, 1.0f, 0.0f);
         v = arcs->verts[arcs->buffer];
         func_80055C00(dl, *((M068Header *) obj->header)->models, 0x206, 0);
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, 190);
         for (i = 0; i < 2; i++) {
             gDPSetColor((*dl)++, G_SETENVCOLOR, rl_m068_12720[i]);
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
-            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, 19, 0);
-            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, 16, 1);
+            gSPVertexJFG((*dl)++, (u32) v + 0x80000000, n + 3, 0);
+            gSPPolygon((*dl)++, (u32) arcs + 0x80000000, n, 1);
             gDPPipeSync((*dl)++);
             v += 18;
         }
@@ -6261,9 +6262,6 @@ void func_m068_0ED10(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
         func_80055B80(dl);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068", func_m068_0ED10);
-#endif
 
 /* A shock ring spreading from the boss's landing (obj->unk68) */
 typedef struct M068Ring {
