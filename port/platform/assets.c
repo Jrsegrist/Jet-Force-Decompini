@@ -429,11 +429,11 @@ static const struct {
     u16 off;
     u8 w, n;
 } kLevelHeader[] = {
-    {0x00, 1, 0x20}, {0x20, 1, 1}, {0x23, 1, 1}, {0x54, 2, 6}, {0x60, 1, 4}, {0x68, 1, 2}, {0x6C, 1, 1},
+    {0x00, 1, 0x20}, {0x20, 1, 1}, {0x23, 1, 1}, {0x28, 4, 1}, {0x54, 2, 6}, {0x60, 1, 4}, {0x68, 1, 2}, {0x6C, 1, 1},
     {0x72, 1, 1}, {0x74, 2, 1}, {0x88, 2, 1}, {0x92, 2, 7}, {0xA0, 2, 1}, {0xA2, 1, 4}, {0xA6, 2, 3},
     {0xAC, 1, 4}, {0xB4, 4, 1}, {0xB8, 2, 2}, {0xBC, 4, 1}, {0xC2, 1, 2}, {0xC8, 1, 2}, {0xCA, 2, 1},
     {0xD4, 2, 2}, {0xDE, 1, 1}, {0xE0, 1, 1}, {0xE2, 1, 2}, {0xE4, 4, 1}, {0xE8, 2, 5}, {0xF2, 1, 1},
-    {0xF7, 1, 1}, {0x101, 1, 7}, {0x108, 2, 3},
+    {0xF7, 1, 1}, {0x101, 1, 7}, {0x108, 2, 5},
 };
 static void level_header_one(Walk *w, u32 lo, u32 hi) {
     u32 i, k;
@@ -515,8 +515,7 @@ static void s_level_model(Walk *w) {
 /* 0x42 (offsets in 0x41): sequence tables (76C20.c sequence_start, sequence_paths_create): per table, words
  * {id << 24 | offset} up to id 0xFF; each sequence: a word (path count in its top byte), the count's words
  * {slot << 24 | offset}; each path (AnimPathData): u8 nodes, u8, s16, s16, u8, u8, then its nodes as a
- * bitstream (bytes, read by bitstream_read_bits) up to the next path.  The sequence's commands (read by
- * func_80077ABC) are not typed yet. */
+ * bitstream (bytes, read by bitstream_read_bits) up to the next path.  The sequence's commands: below. */
 /* a sequence's commands (76C20.c command_list_length, func_80077ABC): u16 words {time; op << 8 | arg; args},
  * each command as long as the game's own length table says (D_800A74F0, s8 bytes per op, main data: already
  * loaded at its N64 address in this build), up to the end command 0x7F */
@@ -566,14 +565,16 @@ static void s_sequences(Walk *w) {
  * views).  The 0xE0-byte header: f32 scale, the name (bytes), u16 flags, s16 draw distance, s16, two bytes,
  * s16 behaviour, the kind and counts (bytes), the section offsets (words, made pointers at load), shadow and
  * ripple fields, shading (f32 x2, s16 x3), texture scrolling bytes, the model-ID count, the emitter count, the
- * collision set-up (s16 x3, u8 x2, f32 x4).  Bytes no view reads yet are left untyped (listed). */
+ * collision set-up (s16 x3, u8 x2, f32 x4), the f32 far distance at 0xCC (53C0.c ObjectHeader farDistance, m137
+ * lodDistance: untyped until round 104, but no header the scenarios draw has one).  Bytes no view reads yet are
+ * left untyped (listed). */
 static void obj_header_one(Walk *w, u32 lo, u32 hi) {
     static const u16 kSec[] = {0x30, 0x34, 0x38, 0x3C, 0x40, 0x48, 0x4C, 0x50, 0xA8, 0xAC, 0xB0, 0xD0};
     u32 offs[12], i, n = 0, end, natt, nchild, nslot, npart, nlight, ncor, nmid, nemit, o;
     if (lo + 0xE0 > hi) return;
     leaves(w, lo,
            "4 1111111111111111 2 2 2 1 1 2 1 1 1 1 1 xx 1 1 xxxxxxx 1 1 4 4 4 4 4 xxxx 4 4 4 4 4 4 1111 2 2 2 2 2 2 x"
-           "1 1 1 xxxx 4 2 2 4 4 4 2 2 4 4 xxxx 2 2 2 1111 11 4 4 4 2 2 2 1 1 4 4 4 4 xxxx 4 4 2");
+           "1 1 1 xxxx 4 2 2 4 4 4 2 2 4 4 xxxx 2 2 2 1111 11 4 4 4 2 2 2 1 1 4 4 4 4 4 4 4 2");
     for (i = 0; i < 12; i++) {
         o = w_be32(w, lo + kSec[i]);
         if (o != 0 && lo + o < hi) offs[n++] = lo + o;
@@ -639,7 +640,9 @@ static void s_obj_headers(Walk *w) {
  * bytes), the texture count, a flag, s16 vertex, triangle and batch counts, the section offsets (words, made
  * pointers at load), the point counts (bytes), u16 x6, s16 references, two bytes, more offsets, a byte, the
  * buffer count.  Sections: textures {u32 texture (set at load); s16; s16 id}, vertices (Vertex: s16 x3, u8 x4),
- * triangles (Triangle: u8 flags, three u8 indices, s16 uv x6), batches (TriangleBatchInfo, the count + 1),
+ * triangles (Triangle: u8 flags, three u8 indices, s16 uv x6), batches (3C470.c DrawBatch3C, the count + 1:
+ * u8 texture, five bytes, s16 vertex and face offsets, then two bytes: the texture offset is the u8 at 0x0B,
+ * read by the three batch builders and m121; typed as a u16 before, every textured batch read 255 for 0),
  * the points (PosePoint3D: u16 vertex, u16 bone), the second points (PosePoint3D12: u16 vertex, s8 bone), the
  * third (53C0.c ModelPoint: u16, s8, u8, u16, u16, f32), the bones (PoseBone3D: two s8 frames at 2, three f32
  * at 4, func_80073E80) and the buffer ends (bytes).  Sections no C reads yet (the ones at 0x68 and 0x6C, and
@@ -653,7 +656,7 @@ static void s_object_model(Walk *w) {
     recs(w, SEC(0x18), SEC(0x18) + 8 * w->be[0x10], 8, "4 2 2");
     recs(w, SEC(0x1C), SEC(0x1C) + 10 * w_be16(w, 0x12), 10, "222 1111");
     recs(w, SEC(0x20), SEC(0x20) + 16 * w_be16(w, 0x14), 16, "1111 222222");
-    recs(w, SEC(0x24), SEC(0x24) + 16 * (w_be16(w, 0x16) + 1), 16, "1 11111 2 2 2 4");
+    recs(w, SEC(0x24), SEC(0x24) + 16 * (w_be16(w, 0x16) + 1), 16, "1 11111 2 2 1 1 4");
     recs(w, SEC(0x30), SEC(0x30) + 4 * w->be[0x2D], 4, "2 2");
     recs(w, SEC(0x34), SEC(0x34) + 12 * w->be[0x2E], 12, "2 1");
     recs(w, SEC(0x38), SEC(0x38) + 12 * w->be[0x2F], 12, "2 1 1 2 2 4");

@@ -5,15 +5,17 @@
 # single-precision floats (docs/port.md stage 3p). Since round 93's troop fixes the three drones above the door
 # come down and attack once Juno is at the door. In round 99's run the villager no longer stops Juno on the way:
 # she is at the door by about retrace 36900, and the scenario ends where scenario 10's aiming starts (read 17182).
-# The format: docs/runner.md.
+# Made again in round 104 along the same route after the object-model batch fix (docs/port.md stage 3u): the run
+# parts from retrace 33956, and Juno now leaves the hut later; she is at the door by about retrace 37600, where
+# scenario 10's aiming starts (read 17542). The format: docs/runner.md.
 
-title    = The village north of the first hut, to a closed door, to 37000 retraces
-retraces = 37000
+title    = The village north of the first hut, to a closed door, to 37600 retraces
+retraces = 37600
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt
 
 [checkpoints]
-36250      north through the village           compare
-36750      a villager, the drones by the door   compare
-36950      by the closed door                   compare
+36500      north through the village           compare
+37000      a villager, the drones by the door   compare
+37500      by the closed door                   compare

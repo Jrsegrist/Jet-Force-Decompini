@@ -6,18 +6,19 @@
 # the forest's people, and Juno coming near it no longer costs her health) and on round 98's (the explosion
 # records' load fix, asset 0x40; Juno aims at the ants from -450,-30, nearer than before) and on round 99's (the
 # switch to SSE single-precision floats, docs/port.md stage 3p; same route, and at the end Juno is already aiming
-# up at the crate's troop member, scenario 12's first step). It needs round 95's
+# up at the crate's troop member, scenario 12's first step) and on round 104's (the object-model batch fix,
+# docs/port.md stage 3u; same route, everything about 650 retraces later). It needs round 95's
 # assets fix (the object headers' bounce settings): without it a falling object's sound id is read byte-swapped and
 # the spatial audio walks off the RAM. The format: docs/runner.md.
 
-title    = The forest part: two ants shot down, along the path to the crate, to 46450 retraces
-retraces = 46450
+title    = The forest part: two ants shot down, along the path to the crate, to 47100 retraces
+retraces = 47100
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt
 
 [checkpoints]
-45250      the ants                             compare
-45750      the path west after them             compare
-46250      by the crate                         compare
-46450      Juno south-west of the crate         compare
+46000      the ants                             compare
+46650      the path west after them             compare
+46950      by the crate                         compare
+47100      Juno south-west of the crate         compare
