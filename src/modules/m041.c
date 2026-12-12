@@ -313,7 +313,7 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
             diff = -diff;
         }
         if ((sHubPlayer->flags & 2) && diff < 1.0f && target == 100.0f) {
-            for (i = 0; i < updateRate; i++) {
+            for (first = 0; first < updateRate; first++) {
                 if (item->unk0 < 0) {
                     item->unk0 += 0x8000;
                 }
@@ -334,7 +334,7 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
             item->unk0 += updateRate * 352;
             speed = 0.05f;
         }
-        for (i = 0; i < updateRate; i++) {
+        for (first = 0; first < updateRate; first++) {
             item->unkC += (target - item->unkC) * 0.076f;
         }
         if (item->unkC > 230.0f) {
