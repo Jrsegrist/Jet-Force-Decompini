@@ -879,15 +879,15 @@ typedef struct GlyphHeader {
 extern GlyphCacheEntry *D_801040FC;
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 
-#ifdef NON_MATCHING
 /* JFG: find the cached glyph of the current font, or load it into free cache blocks (keeping the 16
    bytes the glyph's header overwrites in front of its block).
-   NON_MATCHING (ROM length and frame, 5 aligned rows): the ROM emits `j = 0` before `dst = saved`; any
-   order that does so colours src/dst the other way round (src $v0, dst $a0). The ROM's add of the image
-   base and (offset - 16) ($t5/$t6) comes only from spellings that form a pointer before the buffer or cast
-   the pointer to u32, so it is left. Levers: the multiply as `ch * (u32) glyphSize` (the conversion copy
-   in $t1 frees ch from $s0), the found path's next count in `i`, the 4-word save as a
-   `while (TRUE) ... continue; break;` loop (IDO unrolls the other forms), and the three inits on one line. */
+   Levers: the multiply as `ch * (u32) glyphSize` (the conversion copy in $t1 frees ch from $s0), the found
+   path's next count in `i`, the 4-word save as a `while (TRUE) ... continue; break;` loop (IDO unrolls the
+   other forms), the three inits on one line in the order j, dst, src, and an unread `dst = NULL;` at the top
+   of the claim block (an initialiser in an earlier block makes uopt colour dst first: $v0, as the ROM). */
+#ifdef NON_MATCHING
+/* Portable twin of the matching body below: the same statements, with the glyph address formed as
+   D_801040F8 + (offset - 16) (the same address, no pointer cast). */
 GlyphCacheEntry *glyph_cache_get(u8 ch) {
     GlyphCacheEntry *entry;
     FontData *font;
@@ -945,6 +945,7 @@ GlyphCacheEntry *glyph_cache_get(u8 ch) {
         } while (i < 256 && run != blocks);
     }
     if (run == blocks) {
+        dst = NULL; /* unread: sets uopt's colouring order (see above) */
         entry = found;
         for (i = blocks - 1; i >= 0; i--) {
             blocks = entry->next;
@@ -962,7 +963,7 @@ GlyphCacheEntry *glyph_cache_get(u8 ch) {
         }
         glyph = (GlyphHeader *) (D_801040F8 + (found->offset - 16)); // the 16 bytes in front of the block
         offset = font->dataOffset + ch * (u32) font->glyphSize;
-        dst = saved; j = 0; src = (u32 *) glyph;
+        j = 0; dst = saved; src = (u32 *) glyph;
         while (TRUE) {
             *dst++ = *src++;
             j++;
@@ -989,7 +990,109 @@ GlyphCacheEntry *glyph_cache_get(u8 ch) {
     return found;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/707F0", func_80071388);
+/* NOT PORTABLE: the glyph address is formed through (u32) D_801040F8 (a pointer truncated to u32), which
+   gives the ROM's add order ($t5/$t6); the portable twin is above. */
+GlyphCacheEntry *glyph_cache_get(u8 ch) {
+    GlyphCacheEntry *entry;
+    FontData *font;
+    s32 i;
+    s32 blocks;
+    s32 run;
+    u32 *src;
+    u32 *dst;
+    u32 j;
+    u32 saved[4];
+    GlyphHeader *glyph;
+    s32 fontID;
+    s32 offset;
+    UNUSED s32 pad0;
+    GlyphCacheEntry *found;
+    UNUSED s32 pad[2];
+
+    fontID = fontInUse;
+    found = NULL;
+    i = 0;
+    font = &gFonts[fontID];
+    entry = D_801040FC;
+    do {
+        i++;
+        if (fontID == entry->font && entry->ch == ch) {
+            found = entry;
+        }
+        entry++;
+    } while (i < 256 && found == NULL);
+    if (found != NULL) {
+        entry = found;
+        do {
+            i = entry->next;
+            entry->state = 2;
+            entry++;
+        } while (i);
+        return found;
+    }
+    entry = D_801040FC;
+    i = 0;
+    blocks = (u32) (font->glyphSize + 0x6F) >> 7;
+    run = 0;
+    if (blocks) {
+        do {
+            i++;
+            if (entry->state == 0) {
+                if (run == 0) {
+                    found = entry;
+                }
+                run++;
+            } else {
+                run = 0;
+            }
+            entry++;
+        } while (i < 256 && run != blocks);
+    }
+    if (run == blocks) {
+        dst = NULL; /* unread: sets uopt's colouring order (see above) */
+        entry = found;
+        for (i = blocks - 1; i >= 0; i--) {
+            blocks = entry->next;
+            entry->next = i;
+            entry->font = fontID;
+            entry->ch = ch;
+            entry->state = 2;
+            entry++;
+        }
+        while (blocks) {
+            blocks = entry->next;
+            entry->font = 0xFF;
+            entry->next = 0;
+            entry++;
+        }
+        glyph = (GlyphHeader *) ((u32) D_801040F8 - 16 + found->offset); // the 16 bytes in front of the block
+        offset = font->dataOffset + ch * (u32) font->glyphSize;
+        j = 0; dst = saved; src = (u32 *) glyph;
+        while (TRUE) {
+            *dst++ = *src++;
+            j++;
+            if (j < 4) {
+                continue;
+            }
+            break;
+        }
+        asset_load(0x3B, (u32) glyph, offset, font->glyphSize);
+        found->image = found->offset + glyph->width - 16;
+        found->image2 = found->offset + glyph->height - 16;
+        found->s = glyph->unk4;
+        found->t = glyph->unk5;
+        found->s2 = glyph->unk6;
+        found->t2 = glyph->unk7;
+        found->spacing = glyph->unk8;
+        ((u32 *) glyph)[0] = saved[0];
+        ((u32 *) glyph)[1] = saved[1];
+        ((u32 *) glyph)[2] = saved[2];
+        ((u32 *) glyph)[3] = saved[3];
+    } else {
+        found = NULL;
+    }
+    return found;
+}
 #endif
 
 void *mempool_alloc_safe(s32 size, u32 colourTag);
