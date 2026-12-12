@@ -176,8 +176,8 @@ void func_m066_00120(Object *obj, s32 updateRate) {
 }
 
 #ifdef NON_MATCHING
-/* Frame and spill slots match; the float register allocation of the rotation (ROM keeps tx/ty/z in
-   caller-saved registers spilled to the stack, IDO here gives them f20-f30) and the loop differ. */
+/* One word short, same frame; the float register allocation of the rotation (ROM keeps the first z and
+   tx/ty in memory, IDO here gives them f20-f30) and the loop's dz / dz*dz roles differ (`kind`: 166 -> 127 rows). */
 void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32 level) {
     f32 cosA;
     f32 sinA;
@@ -205,6 +205,7 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
     Vertex *src;
     Vertex *dst;
     s32 n;
+    s16 kind;
 
     data = obj->unk68;
     inst = obj->modelInstances[obj->modelIndex];
@@ -248,7 +249,8 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
                 dx = src->x * scale - x;
                 dy = src->y * scale - y;
                 distSq = dx * dx + dy * dy + dz * dz;
-                if (src->z == 0) {
+                kind = src->z;
+                if (kind == 0) {
                     if (distSq < inner * inner) {
                         dst->a = level;
                     } else if (distSq < outer * outer) {

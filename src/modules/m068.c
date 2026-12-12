@@ -3890,9 +3890,9 @@ extern u8 rl_m068_125D0; /* (.data) the ground kinds it stands on */
  * Moves the boss: its vertical speed (to +-15) and its speed along its heading (to unk34), then its five feet
  * against the ground (sDropPoints keeps where they were).
  * Same length and frame (the vertical-speed and step values reuse dx, newLen and dz, which the ROM's slots
- * show); left: register choice (the vertical acceleration in f0, not f12; the s-registers after the feet loop),
- * the flags store reloads its value, and the loop ends on the radii pointer where the ROM tests the flags one.
- * The last copy loop walks sDropPoints in pt and the points in off (105 -> 77 rows, R84).
+ * show); left: the vertical acceleration in f0, not f12 (20 rows), and the feet loop's set-up order and
+ * pointer increments (6 rows). u16 flags, radii indexed, the call result carried apart from the
+ * touched-loop copy (105 -> 77 rows R84, 77 -> 26 R104).
  */
 static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance *inst, s32 updateRate, f32 rate) {
     f32 unk248[4];
@@ -3916,11 +3916,11 @@ static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance
     f32 len;
     Vec3f *pt;
     Vec3f *off;
-    f32 *r;
-    s16 *fl;
+    u32 hit;
+    u16 *fl;
     Vec3s rot1;
     Vec3s rot2;
-    s16 flags[5];
+    u16 flags[5];
     s32 i;
     u16 mask;
     u16 bit;
@@ -3993,10 +3993,8 @@ static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance
     mask = s->unk60;
     pt = points;
     off = offsets;
-    r = radii;
-    fl = flags;
-    for (i = 0; r < &radii[5]; i++) {
-        *r =((M068FootModel *) model)->feet[i].radius * obj->trans.scale;
+    for (i = 0, fl = flags; fl < &flags[5]; fl++, i++, off++, pt++) {
+        radii[i] = ((M068FootModel *) model)->feet[i].radius * obj->trans.scale;
         *fl = ((M068FootModel *) model)->feet[i].flags;
         if (mask & 1) {
             *fl |= 0x40;
@@ -4013,13 +4011,9 @@ static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance
         off->y = pt->y - pos.y;
         off->z = pt->z - pos.z;
         mask >>= 1;
-        pt++;
-        off++;
-        r++;
-        fl++;
     }
     func_8001CE10(5, sDropPoints, points, radii, 0, 0, 0);
-    touched = func_800163FC(obj, &pos, sDropPoints, points, radii, offsets, flags, hits, 5, unk248, &unkDC);
+    hit = func_800163FC(obj, &pos, sDropPoints, points, radii, offsets, (s16 *) flags, hits, 5, unk248, &unkDC);
     dx = pos.x - obj->trans.x_position;
     dy = pos.y - obj->trans.y_position;
     dz = pos.z - obj->trans.z_position;
@@ -4027,12 +4021,12 @@ static void func_m068_088DC(Object *obj, M068State *s, void *model, M068Instance
     obj->velocity.y = dy / rate;
     s->unkB8 = 0;
     s->unk62 = 0;
-    for (i = 0, bit = 1; i < 5; i++) {
+    for (bit = 1, touched = hit, i = 0; i < 5; i++) {
         if ((touched & 1) && (hits[i].kind & 0x12)) {
             s->unk62 |= bit;
         }
-        touched >>= 1;
         bit <<= 1;
+        touched >>= 1;
     }
     if (s->unk62 & rl_m068_125D0) {
         s->unkB8 = 1;

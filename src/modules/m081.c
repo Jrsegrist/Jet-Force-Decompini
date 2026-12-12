@@ -215,10 +215,12 @@ void func_m081_00464(M081Effect *effect, s32 updateRate) {
 }
 
 /*
- * NON_MATCHING: frame and stack slots match; one word long. The env colour
- * multiplies by 255 with multu (the original expands it into shifts), uopt
- * folds `scale * zero` (the original multiplies once) and most t-registers
- * after the projection matrix are rotated.
+ * NON_MATCHING: frame and stack slots match; one word long. The prim colour's
+ * shared value lives in a t-register (the original keeps it in v0 and shifts
+ * the red copy unmasked), and most t-registers after the projection matrix are
+ * rotated. The env colour's second value is blue (green is 0), as in the ROM;
+ * `scale * 0` keeps the ROM's real multiply (`scale * zero` with zero = 0.0f
+ * is folded away).
  */
 #ifdef NON_MATCHING
 void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *pos, MtxF *mtx) {
@@ -245,7 +247,7 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
 
     if (effect->liveCount != 0) {
         camera = get_camera_matrix();
-        zero = 0.0f;
+        zero = 0;
         trans.rotation.y_rotation = rot->y_rotation;
         trans.rotation.x_rotation = rot->x_rotation;
         trans.rotation.z_rotation = rot->z_rotation;
@@ -256,9 +258,9 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
         for (i = 0; i < 16; i++) {
             ((f32 *) m)[i] = ((f32 *) mtx)[i];
         }
-        m[3][0] = 0;
-        m[3][1] = 0;
-        m[3][2] = 0;
+        m[3][0] = 0.0f;
+        m[3][1] = 0.0f;
+        m[3][2] = 0.0f;
         func_80048F90(&m2, &trans);
         func_80048C7C(&m2, &m, &m1);
         m1[3][0] = pos->x;
@@ -269,7 +271,7 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
         gSPMatrix((*dl)++, OS_K0_TO_PHYSICAL(proj), G_MTX_PROJECTION);
         func_80055C00(dl, sTexture, 0x216, 0);
         ratio = (effect->liveCount << 16) / effect->count;
-        gDPSetEnvColor((*dl)++, ((-ratio * 255) >> 16) + 255, (ratio * 255) >> 16, 0, 255);
+        gDPSetEnvColor((*dl)++, ((ratio * -255) >> 16) + 255, 0, (ratio * 255) >> 16, 255);
         effect->buffer = 1 - effect->buffer;
         v = effect->verts[effect->buffer];
         spark = effect->sparks;
@@ -282,7 +284,7 @@ void func_m081_006F8(Gfx **dl, s32 arg1, M081Effect *effect, Vec3s *rot, Vec3f *
                 x = ox;
                 y = oy;
                 z = oz;
-                gDPSetPrimColor((*dl)++, 0, 0, (s32) (scale * zero) + 255, (s32) (scale * zero) + 255,
+                gDPSetPrimColor((*dl)++, 0, 0, (s32) (scale * 0) + 255, (s32) (scale * 0) + 255,
                                 (s32) (scale * -170.0f) + 255, 255);
                 gSPVertexJFG((*dl)++, OS_K0_TO_PHYSICAL(v), 5, 0);
                 gSPPolygon((*dl)++, OS_K0_TO_PHYSICAL(sQuadTris), 2, 1);
