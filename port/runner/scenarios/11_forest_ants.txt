@@ -10,15 +10,18 @@
 # docs/port.md stage 3u; same route, everything about 650 retraces later). It needs round 95's
 # assets fix (the object headers' bounce settings): without it a falling object's sound id is read byte-swapped and
 # the spatial audio walks off the RAM. The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): the same timing (the ants are shot down about 90 retraces later);
+# the scenario ends at read 22027 (was 22030).
 
 title    = The forest part: two ants shot down, along the path to the crate, to 47100 retraces
-retraces = 47100
+retraces = 47094
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt
 
 [checkpoints]
-46000      the ants                             compare
+46090      the ants                             compare
 46650      the path west after them             compare
 46950      by the crate                         compare
-47100      Juno south-west of the crate         compare
+47094      Juno south-west of the crate         compare

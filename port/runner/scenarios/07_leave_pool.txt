@@ -5,6 +5,9 @@
 # to the edge of the village, where Juno waits. Made again in round 98 (port98) along the same route, after the
 # explosion records' load fix (asset 0x40) changed the game from about retrace 9000, and in round 99 (port99)
 # after the switch to SSE single-precision floats (docs/port.md stage 3p).
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): 06's part is 100 reads earlier from the talk; from read 10769
+# the run matches the old one (Juno waits at 127,1700 to read 11880 as before), so the marks stay.
 title    = 07_leave_pool (recorded; re-made after the split in round 93)
 retraces = 26314
 window   = fast

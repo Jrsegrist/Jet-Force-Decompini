@@ -6,17 +6,21 @@
 # retrace 64050). Then she walks back north through the level's exit (2,50,-3464) and is back at the key door of
 # scenario 16's level (1824,710,-1861) by about retrace 64480, with her 1714 health. Its input was worked out with
 # the run-copy autopilot (round 104) and kept as plain input. The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): everything about 244 retraces earlier; the enemy is down, weapon 2
+# with 100 rounds at about retrace 63810, back at the key door by about 64230 with 1709 health
+# (to read 30608).
 
 title    = Level 237: the enemy shot down, the chest's weapon, back out through the exit
-retraces = 64800
+retraces = 64556
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt
 
 [checkpoints]
-63250      firing at the enemy                  compare
-63500      south past the crates                compare
-63750      the chest                            compare
-64100      the chest opened                     compare
-64250      back north                           compare
-64750      back at the key door                 compare
+63046      firing at the enemy                  compare
+63256      south past the crates                compare
+63506      the chest                            compare
+63856      the chest opened                     compare
+64006      back north                           compare
+64506      back at the key door                 compare

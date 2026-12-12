@@ -13,6 +13,9 @@
 # south from 127,-1965 Juno caught on the tree east of the door. Now the aiming starts at about retrace 37640, the
 # door rises by 37950 and the talk follows; the next part's opening views are from about 40300 and Juno stands at
 # its start by about 45350. The format: docs/runner.md.
+# Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
+# (fix105d) and screen-transition fixes (docs/port.md stage 3w): the door and the talk about 20 retraces later, the next part's
+# views about 45 later; scenario 11 still starts at read 21240.
 
 title    = Past the village's door: the drones shot down, through the door to the next part, to 45500 retraces
 retraces = 45500
@@ -21,10 +24,10 @@ picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt
 
 [checkpoints]
-37750      aiming at the drones                 compare
-38000      the troop beaten, the villager's talk compare
-38500      round the tree east of the door      compare
-40500      the next part's opening views        compare
-41000      the next part's opening views        compare
-43500      its story pictures                   compare
-45400      Juno at the next part's start        compare
+37762      aiming at the drones                 compare
+38022      the troop beaten, the villager's talk compare
+38426      round the tree east of the door      compare
+40546      the next part's opening views        compare
+41046      the next part's opening views        compare
+43546      its story pictures                   compare
+45446      Juno at the next part's start        compare

@@ -8,60 +8,63 @@
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # Made again in round 104 (port104) along the same route, after the object-model batch fix (asset 0x27:
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-22480  stick 60 60
-22481  stick 50 60
-22482  stick 40 70
-22483  stick 30 70
-22484  stick 30 80
-22485  stick 20 80
-22487  stick 10 80
-22489  stick up
-22497  stick -10 80
-22505  stick up
-22526  stick -10 80 for 14
-22541  stick -80 10
-22545  stick -80 20
-22547  stick -70 30
-22548  stick -70 40
-22550  stick -60 50
-22551  stick -60 60
-22552  stick -50 60
-22553  stick -40 70
-22555  stick -30 70
-22556  stick -20 80
-22558  stick -10 80
-22561  stick up
-22583  stick 10 80
-22595  stick up for 3
-22599  stick -10 80
-22610  stick up
-22633  stick -10 80 for 10
-22644  stick 80 20
-22646  stick 80 10
-22648  stick 80 20
-22650  stick 80 30
-22651  stick 70 30
-22652  stick 70 40
-22653  stick 60 50
-22655  stick 50 60
-22656  stick 50 70
-22657  stick 40 70
-22658  stick 30 70
-22659  stick 30 80
-22660  stick 20 80
-22662  stick 10 80
-22665  stick up
-22675  stick -10 80
-22683  stick up
-22693  stick -10 80 for 5
-22699  stick 20 80
-22709  stick 10 80
-22719  stick up
-22759  stick 10 80 for 14
-22774  stick -10 80
-22791  stick up
-22825  stick -10 80
-22833  stick up
-22844  stick -10 80 for 4
-22849  stick up for 15
+22477  stick 60 60
+22478  stick 50 60
+22479  stick 40 70
+22480  stick 30 70
+22481  stick 30 80
+22482  stick 20 80
+22484  stick 10 80
+22486  stick up
+22493  stick -10 80
+22501  stick up
+22521  stick -10 80
+22534  stick up for 3
+22538  stick -80 10
+22542  stick -80 20
+22544  stick -80 30
+22545  stick -70 30
+22546  stick -70 40
+22547  stick -60 50
+22548  stick -60 60
+22549  stick -50 60
+22550  stick -40 70
+22552  stick -30 70
+22553  stick -20 80
+22555  stick -10 80
+22558  stick up
+22582  stick 10 80 for 13
+22596  stick -10 80
+22608  stick up
+22628  stick -10 80 for 12
+22641  stick 80 20
+22643  stick 80 10
+22645  stick 80 20
+22647  stick 80 30
+22648  stick 70 30
+22649  stick 70 40
+22650  stick 70 50
+22651  stick 60 50
+22652  stick 50 60
+22654  stick 40 70
+22655  stick 30 70
+22656  stick 30 80
+22657  stick 20 80
+22659  stick 10 80
+22662  stick up
+22670  stick -10 80
+22678  stick up
+22690  stick -10 80 for 5
+22696  stick 20 80
+22706  stick 10 80
+22715  stick up
+22756  stick 10 80 for 14
+22771  stick -10 80
+22788  stick up
+22824  stick -10 80
+22831  stick up
+22840  stick -10 80 for 5
+22846  stick up for 15

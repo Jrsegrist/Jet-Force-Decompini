@@ -3,75 +3,77 @@
 # end from the start and fires (the aim autopilot reads her aim from m016's aim state), walks south down the middle
 # of the tunnel past the crates to the chest at 3,-64,-4702, taps A there, and walks back north through the exit
 # at 2,50,-3464.
+# Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
+# (docs/port.md stage 3w).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-30040  Z+R
+29918  Z+R
+29922  R
+29928  Z+R
+29931  Z+R stick 14 2
+29932  Z+R stick 0 3
+29934  R stick 0 2
+29935  R stick 0 1
+29940  Z+R stick 0 1
+29946  R stick 0 1
+29952  Z+R stick 0 1
+29958  R stick 0 1
+29964  Z+R stick 0 1
+29970  R stick 0 1
+29976  Z+R stick 0 1
+29982  R stick 0 1
+29988  Z+R stick 0 1
+29994  R stick 0 1
+30000  Z+R stick 0 1
+30006  R stick 0 1
+30012  Z+R stick 0 1
+30018  R stick 0 1
+30020  R
+30024  Z+R
+30030  R
+30036  Z+R
 30042  R
-30044  R stick 0 3
-30046  R stick 0 2
-30047  R stick 0 1
-30048  Z+R stick 0 1
-30054  R stick 0 1
-30060  Z+R stick 0 1
-30066  R stick 0 1
-30072  Z+R stick 0 1
-30078  R stick 0 1
-30084  Z+R stick 0 1
-30090  R stick 0 1
-30096  Z+R stick 0 1
-30102  R stick 0 1
-30108  Z+R stick 0 1
-30114  R stick 0 1
-30120  Z+R stick 0 1
-30126  R stick 0 1
-30128  R
-30132  Z+R
-30138  R
-30144  Z+R
-30150  R
-30156  Z+R
-30162  R
-30168  Z+R
-30174  R
-30180  Z+R
-30186  R
-30190  stick up for 23
-30214  stick up for 32
-30247  stick up for 30
-30278  stick up for 31
-30310  stick up
-30337  stick 10 80 for 4
-30342  stick 10 80 for 3
+30048  Z+R
+30054  R
+30060  Z+R
+30066  R
+30068  stick up for 23
+30092  stick up for 32
+30125  stick up for 30
+30156  stick up for 31
+30188  stick up
+30215  stick 10 80 for 4
+30220  stick 10 80 for 3
+30240  A for 4
+30280  A for 4
+30320  A for 4
 30360  A for 4
 30400  A for 4
-30440  A for 4
-30480  A for 4
-30520  A for 4
-30546  stick -60 -50
-30552  stick -70 -40
-30561  stick -70 -30
-30567  stick -80 -30
-30570  stick -80 -20
-30576  stick -80 -10
-30580  stick left
-30583  stick -80 10
-30586  stick -80 20
-30588  stick -80 30
-30589  stick -70 30
-30591  stick -70 40
-30595  stick -60 50
-30598  stick -60 60
-30600  stick -50 60
-30603  stick -50 70
-30604  stick -40 70
-30607  stick -30 70
-30609  stick -30 80
-30610  stick -20 80 for 2
-30613  stick -40 70
-30615  stick -30 70
-30624  stick -30 80
-30627  stick -20 80
-30643  stick -10 80 for 7
-30651  stick -10 80 for 37
-30689  stick up for 24
-30714  stick up for 4
-30719  stick up for 3
+30424  stick -60 -50
+30430  stick -70 -40
+30439  stick -70 -30
+30445  stick -80 -30
+30448  stick -80 -20
+30454  stick -80 -10
+30458  stick left
+30461  stick -80 10
+30464  stick -80 20
+30466  stick -80 30
+30467  stick -70 30
+30469  stick -70 40
+30473  stick -60 50
+30476  stick -60 60
+30478  stick -50 60
+30481  stick -50 70
+30482  stick -40 70
+30485  stick -30 70
+30487  stick -30 80
+30488  stick -20 80 for 2
+30491  stick -40 70
+30493  stick -30 70
+30502  stick -30 80
+30505  stick -20 80
+30521  stick -10 80 for 7
+30529  stick -10 80 for 37
+30567  stick up for 24
+30592  stick up for 4
+30597  stick up for 3
