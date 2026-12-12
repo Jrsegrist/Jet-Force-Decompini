@@ -379,10 +379,25 @@ static void s_sprites(Walk *w) {
 }
 
 /* 0x18: the misc assets (offsets in 0x19, in words): word arrays (DKR's misc assets: s32 and f32 tables),
- * except item 5, the magic codes, which m034's decrypt_magic_codes decodes bytewise in place */
+ * except item 5, the magic codes, which m034's decrypt_magic_codes decodes bytewise in place, and the colour
+ * cycles (560B0.c ColourCycleData, read by colour_cycle_reset and update_colour_cycle: s32 count, s32 total
+ * time, then count entries {u8 colour[4]; s32 time}).  Their ids come from level headers, object-header lights,
+ * entries and fixed ids in several modules, so a cycle is known by its shape: 8 + 8 * count bytes exactly, a
+ * count of 1-63 and a total that is the sum of the entries' times (typed as words before round 103, the colour
+ * bytes were read reversed: 80 80 80 FF as FF 80 80 80) */
+static int misc_colour_cycle(Walk *w, u32 lo, u32 hi) {
+    u32 n = w_be32(w, lo), total = w_be32(w, lo + 4), sum = 0, k;
+    if (hi < lo || n == 0 || n >= 64 || hi - lo != 8 + 8 * n) return 0;
+    for (k = 0; k < n; k++) sum += w_be32(w, lo + 12 + 8 * k);
+    return sum == total;
+}
 static void misc_one(Walk *w, u32 lo, u32 hi) {
     if (lo == 4 * asset_be32(0x19, 5 * 4)) arr(w, lo, hi, 1);
-    else arr(w, lo, hi, 4);
+    else if (misc_colour_cycle(w, lo, hi)) {
+        u32 p;
+        leaves(w, lo, "4 4");
+        for (p = lo + 8; p + 8 <= hi; p += 8) leaves(w, p, "1111 4");
+    } else arr(w, lo, hi, 4);
 }
 static void s_misc(Walk *w) {
     u32 i, n = asset_len(0x19) / 4;

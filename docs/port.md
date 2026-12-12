@@ -567,5 +567,44 @@ read.
      to x -300 stopped at x -82), so there is no way round. Firing from the start with the aim held did not
      reach the enemy. So scenario 16's end is not playable further; a route that keeps more health earlier
      is needed. No scenario 17 this round.
+   **Stage 3t** (round 103): the asset byte-order audit, and level 237 again.
+   - The audit went through every asset the game loads and every multi-byte field its C reads, and checked each
+     one against assets.c's schemas. A field the schema leaves untyped, or types at another width, keeps the
+     wrong byte order on the host. Each candidate was logged where the game reads it, in a run of scenario 16's
+     whole input, and checked against the ROM's own values:
+
+     | Asset | Record and field | Read by | Verdict |
+     |---|---|---|---|
+     | 0x18 misc | colour cycles: s32 count, s32 total, then {u8 colour[4]; s32 time} | 560B0.c colour_cycle_reset, update_colour_cycle (ids from level headers, lights, entries, m026, m061, m014, m037, m107, m126) | **fixed**: typed as words, the colour bytes were reversed (ROM 80 80 80 FF read as FF 80 80 80) |
+     | 0x27 object models | batch: u8 padA at 0x0A, u8 texOffset at 0x0B | 3C470.c's three batch builders, m121 | **proved, held**: typed as one u16, every textured batch read 255 for 0; the fix moves the recorded runs (below) |
+     | 0x1F level headers | f32 at 0x28 | m054 (craft vertical speed) | latent: untyped, so 230 reads as 3.7e-41, but m054 never runs in the scenarios |
+     | 0x1F level headers | s16 at 0x10E, 0x110 | 2BAA0.c player camera (segments it does not record) | latent: -1 (the same either way) in all levels but two (20 and 8), which the scenarios do not reach |
+     | 0x2F object headers | f32 farDistance at 0xCC | 53C0.c (draw the next attachment past it), m137 | latent: untyped; 8 headers have one (325, 800), none drawn in the scenarios |
+     | 0x2F object headers | corona records: s16 rotation x3 at +2 | 245D0.c corona_add | bytes only in effect: all 17 records hold 0 |
+     | 0x18 misc | pulse data (u16 x4, s32, u16 pairs) | 560B0.c init/update_pulsating_light_data | unreachable: every level header has -1 at 0xBC |
+     | 0x1F, 0x2F, 0x27, 0x25, 0x3E, 0x40, 0x15, 0x36, 0x38, 0x3A, 0x3B, 0x2B, 0x44, 0x45, 0x13 | all other fields read | their views | covered |
+     | 0x17, 0x20, 0x21, 0x31, 0x32, 0x39, 0x3D | | no code loads them | unreachable |
+
+     The colour cycles are found by their shape (exactly 8 + 8 * count bytes, a count of 1-63, a total equal to
+     the sum of the entries' times), since their ids come from many places. In the ROM that picks 48 items, all
+     colour cycles; the rest stay word arrays. The fix changes no run: with and without it, scenario 16's input
+     gives the same positions and trace counts to retrace 63300.
+   - The batch fix (held for a decision, not committed): with texOffset read right, scenario 16's input still
+     agrees to retrace 33856, but by 33956 Juno is at 159,0,106 instead of 150,0,106 (camera yaw -25070 against
+     -25451), and the trace's DMA count parts at 33960. On the runner, 04 and 05 fail their 10500 picture
+     (14.0, a texture) and 08-16 fail. Why a texture offset moves the camera is not known (the bad offset goes
+     into the texture animation entries as s16 -16384; not proved). Landing it means re-recording 08-16.
+   - The aim-mode pitch of round 102 was the autopilot's fault. In aim mode the stick does not move the camera:
+     within +-40 it sets the aim offset (range 0xE38), and past +-45 it turns the body (yaw) or the turned pitch
+     (0x1E2). The old autopilot read the camera, which stays put, so it never saw its aim. A new mode reads the
+     aim from m016's aim state (racer 0x1C6/0x1C8) and steers it to the target; it settles within 33 and 4
+     units.
+   - Level 237 with 0 ammo and 2014 health is still not playable. Pistol shots without ammo do 64 and fly about
+     490 units, and the enemy has 3584 health (56 hits). The crates shield both sides: from behind the second
+     crate (44,-3785), 200 shots all stopped on it at z -3824. Walking south past it, Juno was killed by
+     z -3862. The level's two full health pickups (-510,-4482 and -524,-4613) are beyond the tunnel wall. Ammo
+     only comes from what killed troops drop, and the three small health pickups are in scenario 15's level.
+     So the way on is to re-record from 14 (pick up ammo) and 15 (health). That was not done this round,
+     because landing the batch fix would mean re-recording 08-16 anyway. No scenario 17.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
