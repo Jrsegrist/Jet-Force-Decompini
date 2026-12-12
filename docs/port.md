@@ -689,7 +689,7 @@ read.
      - m126's transition (`rl_m126_01254`) read type 0xFF, duration 5, end 1 for 0x40, 1, 5 (06, retrace 12864).
        See the transitions below.
      - m135's selector frames (`rl_m135_029D0`, u8 model and frame in 8-byte records) are words but never reached
-       in a scenario. Not fixed.
+       in a scenario. Not fixed this round; fixed in round 106 (stage 3w).
      - m006's two doubles are read only at 50 Hz (`D_800FECC0 == 50`), so never on the US build.
      - m003's tables end where the regions do: the words after 19350 and 19610 are function and data pointers.
      - The other differences the audit lists are placeholder `u8[]` declarations.
@@ -705,8 +705,67 @@ read.
      - The modules' transitions are wrong the same way: m126's (words), m032's (halfwords), m022's and m068's.
      - The shape transitions' tables (`D_800A6810` etc., s16 coordinates and u8 indices) were words too.
      - The fix (widths for all of them) re-times every level change from the boot on, so every scenario would have
-       to be made again. It is prepared (a patch in port105's scratchpad, with the stage2.py diff) and **not** in this round's commit.
+       to be made again. It was held this round (a patch in port105's scratchpad, with the stage2.py diff), with
+       the hit-record fix above. Both landed in round 106, and every scenario was made again (stage 3w).
    - Past the key door: with the pistol (88 rounds; weapon 2 can't be selected until the fix above), the e1 routes
      from 17's end went down the ramp to the plateau but did not reach the target switch's door; no scenario 18.
+
+   **Stage 3w** (round 106): both fixes in, every scenario made again, weapon 2 fired.
+   - The hit-record twins (stage 3v) are in: 2BAA0.c TrackHit2BAA0, 7A7D0.c LineHit and m069.c M069Hit each have a
+     whole-struct `PORT_HOST` twin of 0x2C bytes (the IDO build is unchanged).
+   - The transition widths are in (stage2.py; the thunder flash is keyed by its C name `gThunderTransition`,
+     since tools/rename.py scans port/).
+     - A run copy logged every override's fields as the C reads them, and all equal the ROM's bytes: the five
+       main records, the thunder flash, the twelve shape tables, and m022's, m032's, m068's and m126's records.
+     - Every level start now runs the ROM's transition (type 0x83, 20 frames).
+     - level_goto starts its fade and waits 30 frames, so the boot and menu loads land 20 retraces later.
+     - During the story it still waits 10, because 76C20.c's sequence fade is running (its end timer, 39321,
+       comes from the sequence data).
+   - That exposed a port fault. With check_fadeout_transition no longer stuck on, m058 reaches m041's
+     func_m041_008B4 in the character room.
+     - That function rotates m041's string literals in place. On the host they were in read-only `.rdata`, so the
+       write faulted at retrace 12202.
+     - On the N64 a module's `.rodata` is RAM, loaded again at each install. So stage 2 now renames each module
+       object's `.rdata` into the module's writable C data range (`.data$jfgmNNNbr`), which is restored at each
+       install like the rest.
+     - With that, the old 06 and 17 inputs run to their ends.
+   - m135's selector frames (`rl_m135_029D0`, 19 records of 8 bytes) are typed "1111 4".
+     - func_m135_021F8 reads the u8 model at 2 and the u8 frame at 3. Bytes 4-7 hold 0 or one set bit, so they
+       stay a word.
+     - With the bytes typed, a run copy read all 19 models and frames as the ROM has them.
+     - Module 135 is never installed in a scenario, so no run changes.
+   - Every scenario was made again (the lead re-blesses the references):
+     - 01-03 do not change.
+     - 04-05: every checkpoint is 18 retraces later, because the story starts later. Against the old pictures,
+       6618, 9018 and 11418 are exact and the rest are within 7.1.
+     - 06: the landing now ends about 200 retraces earlier. So the talk opened one A press early, and Juno was left
+       standing. The talk presses and everything after them are now 100 reads earlier. From the talk on, the run
+       is the old one 200 retraces earlier, with positions within a few units. The pool checkpoint moved from
+       18600 to 18400; the bridge and talk checkpoints stay.
+     - 07-17: made again with round 104's autopilot routes, chained from read 10769 as before. The waits on
+       absolute reads (11880, 15600, 16470, 21240, 25900) keep 07-13 within a few retraces of the old timing.
+       07's marks stay; 08's story is about 60 retraces earlier; 10's views are 20-45 later; 11-13 are about 6
+       earlier.
+     - 14: the fight left Juno with 941 health instead of 2482, and she waited at 880,-3312. Going straight for
+       the door from there, she caught on the rock face at 1246,-3106. So one waypoint (1300,-3060) is added after
+       the wait.
+     - 15-17 are 190-245 retraces earlier. Level 237 starts at read 29918 instead of 30040, and 17 ends at 30608
+       instead of 30730. Juno is back at the key door with weapon 2, 100 rounds and 1709 health (1714 before).
+     - Each checkpoint moved to the frame nearest its old picture, within 100 retraces of the time predicted
+       from the autopilot's waypoint events. The scenario files say what moved.
+     - The whole set ran twice with identical pictures (79 of 79).
+   - Weapon 2: the switch (C-up after 17's end) no longer faults (a run to retrace 65800).
+     - It fires object 0x50 (behaviour type 162, as the pistol) through weapon_fire_standard.
+     - The shot's damage is 256 and its sound is 8 (the pistol's, with rounds, is 3). Each shot takes one of
+       the 100 rounds.
+     - A run copy logged what the C reads, and all of it equals the ROM: the record's bytes 0-7 and its f32 at
+       0x10, the hit particles (5, 12, 384) and the hit sounds (21, 17, 17).
+     - A hit on the target switch took 256 from its health.
+   - Past the key door with weapon 2: round 105's routes from 17's end, down the ramp and east to the target
+     switch (m125 at 3260,404,-2755), with the mode-12 aim held on it.
+     - Along the group-3 path points, 12 of 393 shots hit the switch. Its health climbs back to 3072 between hits,
+       and its level reached only 1 before the 100 rounds ran out.
+     - Along z -2950, Juno stopped at 2003,-2936, and picked up 50 more weapon 2 rounds at 3034,-2266.
+     - No port fault was met to retrace 73000. The door was not reached, so there is no scenario 18.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
