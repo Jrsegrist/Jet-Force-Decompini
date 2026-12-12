@@ -1,0 +1,22 @@
+# Level 237: scenario 16's input, then (from read 30040) Juno stays at the start (-1,-3529) and fires at the type-24
+# enemy at the tunnel's far end (2,-66,-4387, 3584 health): with the 100 pistol rounds picked up in scenario 14 each
+# shot is a 256 one, and seven hits (each took 512 from its health) bring it to 0 by about retrace 63280, before it hurts
+# her. She walks south down the middle of the tunnel past the crates (m087; breakable since round 104's m087 data
+# fix, docs/port.md stage 3u) to the chest (m082) at 3,-64,-4702, taps A, and gets weapon 2 with 100 rounds (about
+# retrace 64050). Then she walks back north through the level's exit (2,50,-3464) and is back at the key door of
+# scenario 16's level (1824,710,-1861) by about retrace 64480, with her 1714 health. Its input was worked out with
+# the run-copy autopilot (round 104) and kept as plain input. The format: docs/runner.md.
+
+title    = Level 237: the enemy shot down, the chest's weapon, back out through the exit
+retraces = 64800
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt
+
+[checkpoints]
+63250      firing at the enemy                  compare
+63500      south past the crates                compare
+63750      the chest                            compare
+64100      the chest opened                     compare
+64250      back north                           compare
+64750      back at the key door                 compare

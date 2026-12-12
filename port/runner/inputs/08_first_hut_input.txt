@@ -6,6 +6,8 @@
 # their s16 zone size and time were read byte-swapped) changed the game from about retrace 9000.
 # Made again in round 99 (port99) along the same route, after game code moved to SSE single-precision
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
+# Made again in round 104 (port104) along the same route, after the object-model batch fix (asset 0x27:
+# the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 11881  stick 50 70
 11888  stick 40 70
@@ -94,16 +96,21 @@
 15652  stick -30 70
 15663  stick -30 80
 15668  stick -30 70
-15696  stick -40 70
-15732  stick -30 70
-15740  stick -30 80
-15743  stick -20 80 for 5
-15749  stick 50 60
-15751  stick 60 50
-15753  stick 70 40
-15754  stick 70 30
-15755  stick 80 20
-15756  stick 80 10
-15757  stick right
-15758  stick 80 -10
-15759  stick 80 -20 for 1
+15686  stick -40 70
+15749  stick -50 70
+15753  stick -50 60
+15769  stick -50 70
+15770  stick -40 70
+15779  stick -30 70 for 4
+15784  stick 50 60
+15785  stick 60 60
+15786  stick 60 50
+15787  stick 70 40
+15788  stick 70 30
+15789  stick 80 20
+15791  stick 80 10
+15792  stick right
+15793  stick 80 -10
+15794  stick 80 -30
+15795  stick 70 -40
+15796  stick 60 -50 for 1

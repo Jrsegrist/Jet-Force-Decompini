@@ -4,17 +4,21 @@
 # 56261, Juno at -3187,-9). She walks south past the barrels to the three objects at -2550,-1300 and her health
 # rises (1502 to 2014, about retrace 56900). This level is drawn with the game's motion blur (its header's blur
 # setting). Its input was worked out with the run-copy autopilot (round 100) and kept as plain input
-# (docs/port.md stage 3q). The format: docs/runner.md.
+# (docs/port.md stage 3q). Made again in round 104 after the object-model batch fix (docs/port.md stage 3u), in one
+# autopilot run with 14 and 16: the corridor from about retrace 55520, the exit by 55880 (A taps from 1302,2040 leave
+# the screen), the next level by about 55950, and Juno now takes all three small health pickups (at -2503,-1280,
+# -2551,-1301 and -2597,-1321; 256 each, 946 to 1714) by about 57570. The format: docs/runner.md.
 
-title    = The next level: through the corridor's far exit, the end-of-level screen, into the next level
-retraces = 57500
+title    = The next level: through the corridor's far exit, the end-of-level screen, the next level's health pickups
+retraces = 57600
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt
 
 [checkpoints]
-55400      the corridor's far exit              compare
-56000      the end-of-level screen              compare
-56500      the next level                       compare
-57000      south past the barrels               compare
-57500      Juno waits                           compare
+55700      the corridor north                   compare
+55900      the corridor's far exit              compare
+56300      the next level                       compare
+56900      south past the barrels               compare
+57300      the health pickups                   compare
+57600      Juno after the pickups               compare

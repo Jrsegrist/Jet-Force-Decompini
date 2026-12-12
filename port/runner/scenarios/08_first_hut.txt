@@ -6,7 +6,9 @@
 # in round 98 after the explosion records' load fix (asset 0x40): his talk now starts later (about retrace 28200),
 # so A is tapped for 1000 reads instead of 465, and the story runs about 400-1700 retraces later than before. Made
 # again in round 99 after the switch to SSE single-precision floats (docs/port.md stage 3p): his talk is on by
-# about retrace 27500 and the story runs about 700-1700 retraces earlier than in round 98. Checks the HUD's data
+# about retrace 27500 and the story runs about 700-1700 retraces earlier than in round 98. Made again in round 104
+# after the object-model batch fix (docs/port.md stage 3u): the run parts from retrace 33956, after the story; the
+# input changes from read 15696 on (Juno leaving the hut). Checks the HUD's data
 # widths (round 91: the weapon panel's frame, no spike from the message panel inside the hut).
 # The format: docs/runner.md.
 

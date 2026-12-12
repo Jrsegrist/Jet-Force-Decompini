@@ -315,9 +315,14 @@ MODULE_WIDTH_OVERRIDES = {
 #   19430  a u8 countdown (the members see nothing while it runs), 19448 u8[4] - were words
 #   19460  the per-body sounds (M003SlotSound: u16, u16, u8, u8, u16) - were halfwords
 #   197F0  kind 0x67's joints' body parts (u8[8]) - were halfwords
+# m087 (breakable objects: the crates): the settings entries (M087Entry, 0x20 bytes: u8 x4, s16 object ID, s8, u8,
+#   s32, s16, u16, f32 x3, s16 points, s16 minimum damage), reached only by address, so they were words: the
+#   default entry's points (0x400) and minimum damage (1) came out swapped, and every shot under 1024 did nothing.
+#   1224-1384 and 1390-14B0 (the Vec3f at 1384 stays words).
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
+    "m087": [(0x1224, 0x1384, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20), (0x1390, 0x14B0, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):

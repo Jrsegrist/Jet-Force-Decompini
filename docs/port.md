@@ -606,5 +606,54 @@ read.
      only comes from what killed troops drop, and the three small health pickups are in scenario 15's level.
      So the way on is to re-record from 14 (pick up ammo) and 15 (health). That was not done this round,
      because landing the batch fix would mean re-recording 08-16 anyway. No scenario 17.
+   **Stage 3u** (round 104): the batch fix landed, the asset audit finished, scenarios 08-16 made again.
+   - Why a texture offset moved Juno: through the shared random generator. With the batch's texture offset read
+     as 255, each textured batch's texture animation entry got offset 255 << 14, which as its s16 is -16384.
+     `tex_animate_texture` (560B0.c) draws `rand_range(0, 1000)` for an animation in its random-wait mode
+     (flag 0x20000 without 0x40000, mode byte 0) once its frame is back in range; with -16384 the animation
+     crawls up from a large negative frame for a long time and draws nothing. `rand_range` has one state for the
+     whole game. In scenario 16's input both builds make the same draws to retrace 31390, where the fixed build
+     makes one more (its animation is back in range: 33 draws against 32 in that retrace). From then on every
+     later draw differs: the particles (5DA60.c) and, after the area load at 33856, the game's own random choices,
+     which move Juno by 33956. Proof (run copies, a hook on `rand_range` logging each caller): with the texture
+     animation's draws taken from a private generator in both builds, the runs with and without the fix are the
+     same to retrace 63300 (0 of 485 position lines and 0 of 1055 trace lines differ). So the fix touches the game
+     only through the random generator, the ROM byte is 0, and the fix is right and complete. It is in.
+   - The asset audit's remaining items:
+
+     | Asset | Record and field | Read by | Verdict |
+     |---|---|---|---|
+     | 0x27 object models | batch: u8 texOffset at 0x0B | 3C470.c batch builders, m121 | **fixed** (above) |
+     | 0x1F level headers | f32 at 0x28; s16 at 0x10E, 0x110 | m054; 2BAA0.c player camera | **typed**; no run changes (scenario 16's input to 63300, with and without) |
+     | 0x2F object headers | f32 farDistance at 0xCC | 53C0.c, m137 | **typed**; no run changes |
+     | 0x2F object headers | hit description at 0x50 shared with the next section or past the end | m003 (24), m104 (61), m122 (153), m149 (135, 154), m150 (157), m068 (171, 151), 53C0.c's bounce (0xD0) | unreachable: 688 headers have their own, 15 share one with their coronas and 111 point at the end; none of those has a behaviour whose code reads it, and every header with bounce settings has its own |
+     | 0x34 audio | bank files, instruments, sounds, waves, envelopes, key maps, loops, books; the sequence file; music and sound data | libaudio, audio.c | covered: the schemas match libaudio.h's structs and audio.h's |
+     | 0x42 sequences | commands, paths, node bitstreams | 76C20.c (func_80077ABC reads u16 words only) | covered |
+     | hints (m007) | choices, pages, text kinds | m007 | covered: M007Choice and M007PageRec match; no page count runs past its text |
+     | m087 module data | settings entries (0x20 bytes: u8 x4, s16 object ID, s8, u8, s32, s16, u16, f32 x3, s16 points, s16 minimum damage) at 0x1224-0x1384 and 0x1390-0x14B0 | m087 (breakable objects: crates, barrels) | **fixed** in stage2.py (`MODULE_REGION_WIDTHS`): reached only by address, so loaded as words; the default entry read points 1 and minimum damage 1024 for the ROM's 1024 and 1, so no shot under 1024 broke a crate |
+
+   - After the m087 fix the next level's barrels (scenario 15) and level 237's crates break as the ROM's data
+     says (a run copy logged each entry as read: before, `points 1 min 1024`, object id 2817; after, `points 1024
+     min 1`, object id 569).
+   - Main's mt104 merge (9bc1fc5: m066, m068, m081 bodies) changes no play: scenario 14's re-made input to
+     retrace 56000 gives the same positions and trace counts before and after it.
+   - Scenarios 08-16 were made again along their old routes with the run-copy autopilot, in one chain from read
+     10769 (the autopilot reproduces the old committed input exactly on the old tree, so the chain is the same
+     tool). 07's input does not change; 08's changes from read 15696 (Juno leaving the hut). Changes of route:
+     - 10: two waypoints after the villager's talk (60,-1990; 40,-2010): going straight south from 127,-1965 Juno
+       caught on the tree east of the door.
+     - 11: the autopilot starts at read 21240, when Juno stands at the forest part's start.
+     - 14: the killed ants drop ammo (a kind-3 piece within 40 units of the player adds 100, 25A70.c
+       model_piece_update). The fight is cut to 560 reads, Juno picks up three (100 rounds), and waits for the
+       door at 900,-3320: nearer the door the height member's explosions killed her. She leaves with 100 rounds.
+     - 15: A taps from 1302,2040 for the end-of-level screen, and all three small health pickups (946 to 1714).
+     - 16: the same route; Juno enters level 237 at about retrace 63300 with 1714 health and 100 rounds.
+     Every scenario's goal is kept; most checkpoints are 500-1500 retraces later than before.
+   - Level 237 is played through (new scenario 17). From the start the aim autopilot (mode 12) fires the 100
+     rounds' 256 shots at the enemy; seven hits (512 each) bring its 3584 to 0 by retrace 63280, before it shoots
+     Juno. She walks down the middle of the tunnel past the crates to the chest (m082, kind 2) at 3,-64,-4702, and
+     A there gives weapon 2 with 100 rounds (retrace 64050). Then she goes back north through the exit
+     (2,50,-3464) to the key door of the level before (retrace 64480), health still 1714. No port fault was met on
+     the way. Frames: the run copy's h_b run.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

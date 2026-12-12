@@ -1,0 +1,77 @@
+# 17_level_237: controller 1 after 07-16's inputs (which this scenario plays first), worked out with the run-copy
+# autopilot (port104, round 104) and kept as plain input: in level 237 Juno aims at the enemy at the tunnel's far
+# end from the start and fires (the aim autopilot reads her aim from m016's aim state), walks south down the middle
+# of the tunnel past the crates to the chest at 3,-64,-4702, taps A there, and walks back north through the exit
+# at 2,50,-3464.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+30040  Z+R
+30042  R
+30044  R stick 0 3
+30046  R stick 0 2
+30047  R stick 0 1
+30048  Z+R stick 0 1
+30054  R stick 0 1
+30060  Z+R stick 0 1
+30066  R stick 0 1
+30072  Z+R stick 0 1
+30078  R stick 0 1
+30084  Z+R stick 0 1
+30090  R stick 0 1
+30096  Z+R stick 0 1
+30102  R stick 0 1
+30108  Z+R stick 0 1
+30114  R stick 0 1
+30120  Z+R stick 0 1
+30126  R stick 0 1
+30128  R
+30132  Z+R
+30138  R
+30144  Z+R
+30150  R
+30156  Z+R
+30162  R
+30168  Z+R
+30174  R
+30180  Z+R
+30186  R
+30190  stick up for 23
+30214  stick up for 32
+30247  stick up for 30
+30278  stick up for 31
+30310  stick up
+30337  stick 10 80 for 4
+30342  stick 10 80 for 3
+30360  A for 4
+30400  A for 4
+30440  A for 4
+30480  A for 4
+30520  A for 4
+30546  stick -60 -50
+30552  stick -70 -40
+30561  stick -70 -30
+30567  stick -80 -30
+30570  stick -80 -20
+30576  stick -80 -10
+30580  stick left
+30583  stick -80 10
+30586  stick -80 20
+30588  stick -80 30
+30589  stick -70 30
+30591  stick -70 40
+30595  stick -60 50
+30598  stick -60 60
+30600  stick -50 60
+30603  stick -50 70
+30604  stick -40 70
+30607  stick -30 70
+30609  stick -30 80
+30610  stick -20 80 for 2
+30613  stick -40 70
+30615  stick -30 70
+30624  stick -30 80
+30627  stick -20 80
+30643  stick -10 80 for 7
+30651  stick -10 80 for 37
+30689  stick up for 24
+30714  stick up for 4
+30719  stick up for 3

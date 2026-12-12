@@ -420,6 +420,16 @@ user's ROM: keep them out of the repository.
   untyped fields are latent (level header f32 0x28 and s16 0x10E/0x110, object header f32 0xCC): their readers
   or non-default values are not reached in the scenarios.
 
+**Stage 3u** (batch fix, audit end, level 237, round 104):
+- **The object-model batch's u8 texture offset (0x0B) is typed** (assets.c). It reached the game only through the
+  shared random generator (`rand_range`): with -16384 as the offset, a texture animation skipped its random draws,
+  so every later draw shifted. Scenarios 08-16 were made again (docs/port.md stage 3u).
+- **m087's settings table is typed** (stage2.py `MODULE_REGION_WIDTHS`): loaded as words, a crate's points and
+  minimum damage were swapped (1 and 1024 for 1024 and 1), so no shot broke one.
+- Level header f32 0x28 and s16 0x10E/0x110 and object header f32 0xCC are typed; no run changes.
+- Runner scenario 17 (`17_level_237`, inputs 07-16, then `17_level_237_input.txt`, to retrace 64800): with the
+  ammo picked up in 14 and the health in 15, Juno shoots the level's enemy, opens the chest and leaves level 237.
+
 ## RL_CALL checker
 
     port/tools/rl_calls.py src/45750.c        # each module call site in the file, with its target
