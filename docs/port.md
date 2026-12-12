@@ -655,5 +655,58 @@ read.
      A there gives weapon 2 with 100 rounds (retrace 64050). Then she goes back north through the exit
      (2,50,-3464) to the key door of the level before (retrace 64480), health still 1714. No port fault was met on
      the way. Frames: the run copy's h_b run.
+
+   **Stage 3v** (round 105): weapon 2's switch, the weapon tables, the module data audit, the transitions.
+   - Switching to weapon 2 after scenario 17's end (C-up, read 30740) faulted at retrace 64505 in func_80056070
+     (`sprite->numberOfFrames`, sprite 0x73000000), drawing the weapon wheel's image 12 (m014 func_m014_01328):
+     `D_800FF3F8[12]` held garbage, so menu_item_load never ran for it. The worktree's own exe faults the same.
+     The cause is a stack overrun. func_80018808 (12D50.c) writes a 0x2C-byte TrackLineHit (s32 surface at 0x28),
+     but 2BAA0.c's TrackHit2BAA0 is 0x28 bytes. In func_8002CC70 the last word lands on its caller's saved
+     register, func_8002CF6C's zone-track pointer (index 0xFF from then on). So from retrace 16810 the camera blend
+     values `unk10[2]`, `[3]` and `[5]` were read and written at `D_800FF3F8 + 0x27..0x37`, over the menu image
+     pointers 9-13. How it was found (run copies): a per-retrace poll of the image table; a hardware write watch
+     (the store of `track->unk10[5]`); checks after each call in func_8002CF6C. A sweep of all 29 call sites found
+     two more short records: 7A7D0.c LineHit and m069.c M069Hit. The fix gives each a whole-struct `PORT_HOST` twin
+     of 0x2C bytes. It is a src fix, sent to the lead as a diff. It changes play: scenario 17's input with it
+     matches the old run to retrace 24320 and differs from 24420 (scenario 07) on, so 07-17 must be made again on
+     the fixed tree.
+   - Weapon 2's record (gWeaponInfo + 0x60): object 0x50 (m109's shot) through weapon_fire_standard, strength 1
+     (as the pistol), spread 0x300/0x180, sound 8. Its hit sounds are `D_800A1850[weapon]` (u16 x3, one per
+     surface kind; m109 plays `hitSounds[surface]` and passes the ID to enemy_module_notify). The table is read
+     only through that pointer, so it was loaded as words and each pair of IDs came out swapped. A run copy read
+     the pistol's list as 15 19 20 (the third ID from weapon 1's record). With `"D_800A1850": "2"` it reads 19 15
+     159, the ROM's 0x13 0x0F 0x9F. Play does not change: 17's whole input gives the same positions with the fix.
+     The hit particles (D_800A1790, s32 x3) are words and right. Weapon 2 was not fired in a run, because the
+     wheel fault above stops the switch.
+   - m081's sparks: no shipped scenario draws one. A run-copy hook in func_m081_006F8 logs every draw with live
+     sparks, and it logged nothing over 06's input or 17's whole input (01-05 never install m081). So mt104's colour
+     change (83f5af1) can change no scenario's picture.
+   - Module data audit: each loaded module's still-assembly data, comparing the C's declarations with stage 2's
+     widths:
+     - m047's effect rotations (`rl_m047_025A0`, s16 [6][4]) are reached only by address. A run copy read
+       1792 -5376 0 for the ROM's -5376 1792 12288 (y and x swapped, z from the pad). **Fixed**
+       (`MODULE_REGION_WIDTHS`). Pictures change (05 draws it at 8777); play does not (17's positions are the same).
+     - m126's transition (`rl_m126_01254`) read type 0xFF, duration 5, end 1 for 0x40, 1, 5 (06, retrace 12864).
+       See the transitions below.
+     - m135's selector frames (`rl_m135_029D0`, u8 model and frame in 8-byte records) are words but never reached
+       in a scenario. Not fixed.
+     - m006's two doubles are read only at 50 Hz (`D_800FECC0 == 50`), so never on the US build.
+     - m003's tables end where the regions do: the words after 19350 and 19610 are function and data pointers.
+     - The other differences the audit lists are placeholder `u8[]` declarations.
+   - The screen transitions (69050.c FadeTransition: u8 type, red, green, blue; u16 duration, endTimer) are handed
+     to transition_begin by address, so main's (45750.c `D_800A32EC/F4/FC`, `D_800A3304`, 5B700.c's
+     `D_800A5D54`) were loaded as words: the type read the blue byte, and duration and endTimer swapped.
+     - A hook on transition_begin (05, 06 and 17's inputs) read the level start's `D_800A32EC` (ROM 0x83, 20
+       frames, end 0) as type 0, duration 0, end 20. So no transition ran, and check_fadeout_transition stayed true
+       after every level load (the end timer never counts down).
+     - Because of that, level_goto never started its fade (`D_800A32FC`/`D_800A3304` are never called after the
+       boot) and waited 10 frames instead of 30. The other gates on check_fadeout_transition (module 2's call,
+       the frame post-process, the rain) stayed shut too.
+     - The modules' transitions are wrong the same way: m126's (words), m032's (halfwords), m022's and m068's.
+     - The shape transitions' tables (`D_800A6810` etc., s16 coordinates and u8 indices) were words too.
+     - The fix (widths for all of them) re-times every level change from the boot on, so every scenario would have
+       to be made again. It is prepared (a patch in port105's scratchpad, with the stage2.py diff) and **not** in this round's commit.
+   - Past the key door: with the pistol (88 rounds; weapon 2 can't be selected until the fix above), the e1 routes
+     from 17's end went down the ramp to the plateau but did not reach the target switch's door; no scenario 18.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

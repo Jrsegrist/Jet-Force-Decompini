@@ -178,6 +178,11 @@ WIDTH_OVERRIDES = {
     "D_800A1492": "111111 22 444444 222222 11",
     "D_800A1496": "11 22 444444 222222 111111",
     "D_800A1553": "11111 22 444444 222222 111",
+    # each weapon's hit sounds, one per surface kind (u16 x3, 6-byte records: 2BAA0.c weapon_fire_standard hands
+    # D_800A1850[weapon] to the shot, m109 plays hitSounds[surface] when it hits). Read only through that pointer,
+    # so it was loaded as words: each pair of IDs came out swapped (weapon 0's surface 2 sound read 0x14 for
+    # 0x9F). Its neighbour D_800A1790 (the hit particles, s32 x3) is words.
+    "D_800A1850": "2",
     # the characters' voice sound sets (2BAA0.c SoundSet, 8 bytes: u8 count, flags, 2 bytes, a pointer to s16 sound
     # IDs; player_voice_play picks one that differs from the last). The table is split at a byte name (D_800A26C5,
     # one byte in: the pattern starts there). Their ID lists are s16. As words, a set's count came out 0 and the
@@ -319,10 +324,14 @@ MODULE_WIDTH_OVERRIDES = {
 #   s32, s16, u16, f32 x3, s16 points, s16 minimum damage), reached only by address, so they were words: the
 #   default entry's points (0x400) and minimum damage (1) came out swapped, and every shot under 1024 did nothing.
 #   1224-1384 and 1390-14B0 (the Vec3f at 1384 stays words).
+# m047: the effect's rotation per kind of object (s16 [6][4]: y, x, z, pad; func_m047_01BAC picks a row by object
+#   ID), reached only by address, so it was words: y and x came out swapped and z read the pad (a run copy read
+#   1792 -5376 0 for the ROM's -5376 1792 12288).
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
     "m087": [(0x1224, 0x1384, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20), (0x1390, 0x14B0, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20)],
+    "m047": [(0x25A0, 0x25D0, "2", 2)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
