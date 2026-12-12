@@ -2517,11 +2517,10 @@ extern Triangle rl_m018_06A30[];
 /*
  * The screen of the player's character's things, two pages (the stick turns the page): its items
  * (from the table at rl_m018_06938) and counts, or its keys and the game's flags.
- * NON_MATCHING: ROM length and frame (663 words), 40 aligned diffs: character, the table pointer and the
- * constant 1 take s4/s5/s6 where the ROM has s6/s4/s5, id and width swap s2/s3, and the item-count call results
- * go two temp words lower. The page-1 loop counts in `character` (dead by then; a permuter lead): with its own
- * counter i (as the ROM, which keeps it in s2 apart from character in s6) it is 667 words, 47 diffs, i in v0
- * saved around the call. `pad` keeps the frame. (`if (settings) {}` keeps settings on the stack, as in the ROM.)
+ * NON_MATCHING: ROM length, frame and stack slots (663 words), 21 aligned diffs, all saved-register choices:
+ * character s3 (ROM s6), width s6 (ROM s3), the page-1 loop's table/counter s2/s3 swapped, and the flag
+ * section's width/first flag in s6/s0 (ROM s0/s1). The page-1 loop counts in `character` (dead by then) and
+ * indexes settings directly; the flags' `any` is carried in width; `pad` keeps the frame.
  */
 void func_m018_05C0C(s32 updateRate) {
     s8 *state;
@@ -2532,13 +2531,11 @@ void func_m018_05C0C(s32 updateRate) {
     UNUSED s32 pad;
     char buf[100];
     M018Character *record;
-    u8 *p;
     s32 width;
     s32 item;
-    u8 *settings;
     s32 n;
+    u8 *settings;
     s16 id;
-    s32 any;
 
     state = func_8000E4D0(0)->unk68;
     character = fe_player_character(state);
@@ -2649,20 +2646,18 @@ void func_m018_05C0C(s32 updateRate) {
                 D_800FF780[50].unk8 = 0.135f;
                 D_800FF780[50].unkC = -100.0f;
                 D_800FF780[50].unk10 = -6.0f;
-                p = settings;
                 for (character = 0; character < 5; character++) {
-                    if (p[0x28]) {
-                        obj->modelIndex = rl_m018_069D0[p[0x28]];
+                    if (settings[character + 0x28]) {
+                        obj->modelIndex = rl_m018_069D0[settings[character + 0x28]];
                         func_8005A0D0(0x32);
                     }
-                    p++;
                     D_800FF780[50].unkC += 48.0f;
                 }
                 D_800FF780[50].unk8 = 0.6f;
                 D_800FF780[50].unkC = 0.0f;
                 D_800FF780[50].unk10 = -83.0f;
-                any = settings[9] & 0x10;
-                any |= game_flag_get(0x2D) | (game_flag_get(0x2E) | game_flag_get(0x2C));
+                width = settings[9] & 0x10;
+                width |= game_flag_get(0x2D) | (game_flag_get(0x2E) | game_flag_get(0x2C));
                 if (game_flag_get(0x2D)) {
                     obj->modelIndex = 2;
                     func_8005A0D0(0x32);
@@ -2671,7 +2666,7 @@ void func_m018_05C0C(s32 updateRate) {
                     obj->modelIndex = 3;
                     func_8005A0D0(0x32);
                 }
-                if (any) {
+                if (width) {
                     obj->modelIndex = 1;
                     func_8005A0D0(0x32);
                 }
@@ -2684,7 +2679,6 @@ void func_m018_05C0C(s32 updateRate) {
     } else if (rl_m018_06C7C < 3) {
         rl_m018_06C7C++;
     }
-    if (settings) {}
     switch (rl_m018_06C64) {
         case 1:
             rl_m018_06C68 += updateRate * 16;
