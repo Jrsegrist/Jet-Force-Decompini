@@ -176,8 +176,9 @@ void func_m066_00120(Object *obj, s32 updateRate) {
 }
 
 #ifdef NON_MATCHING
-/* One word short, same frame; the float register allocation of the rotation (ROM keeps the first z and
-   tx/ty in memory, IDO here gives them f20-f30) and the loop's dz / dz*dz roles differ (`kind`: 166 -> 127 rows). */
+/* ROM length and frame; the float register allocation of the rotation (ROM keeps the first z and tx/ty in
+   memory, IDO here gives them f20-f30) differs (`kind`: 166 -> 127 rows; R105 from permuter hints: a `zero`
+   variable for the 0.0f constants, `tz` reused for inner in the loop, src->y * scale through `sy`: 107). */
 void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32 level) {
     f32 cosA;
     f32 sinA;
@@ -194,11 +195,9 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
     f32 f;
     f32 nearFactor;
     f32 midFactor;
-    f32 unused1;
-    f32 unused2;
+    f32 zero;
+    f32 sy;
     f32 fadeFactor;
-    f32 unused3;
-    f32 unused4;
     M066ModelInstance *inst;
     M066Model *model;
     M066Data *data;
@@ -218,6 +217,7 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
             cosA = func_80049C30(-obj->trans.rotation.y_rotation);
             sinA = func_80049C34(-obj->trans.rotation.y_rotation);
             tx = x * cosA + z * sinA;
+            zero = 0.0f;
             tz = z * cosA - x * sinA;
             cosA = func_80049C30(-obj->trans.rotation.x_rotation);
             sinA = func_80049C34(-obj->trans.rotation.x_rotation);
@@ -236,18 +236,20 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
                 fadeFactor = level / d;
             } else {
                 fadeFactor = 0.0f;
-                midFactor = 0.0f;
+                midFactor = zero;
             }
             data->buffer ^= 1;
             dst = data->vertices[data->buffer];
             n = model->numVertices;
             src = model->vertices;
+            tz = inner;
             inst->vertices = dst;
             obj->curVertData = dst;
             while (n--) {
-                dz = 0.0f - z;
+                dz = zero - z;
                 dx = src->x * scale - x;
-                dy = src->y * scale - y;
+                sy = src->y * scale;
+                dy = sy - y;
                 distSq = dx * dx + dy * dy + dz * dz;
                 kind = src->z;
                 if (kind == 0) {
@@ -261,8 +263,8 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
                 } else if (distSq < outer * outer) {
                     dist = func_80097140(distSq);
                     f = dist;
-                    if (dist > 0.0f) {
-                        if (dist < inner) {
+                    if (dist > zero) {
+                        if (dist < tz) {
                             f = nearFactor / dist;
                         } else {
                             f = (outer - dist) * midFactor / dist;
