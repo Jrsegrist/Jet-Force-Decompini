@@ -518,15 +518,21 @@ def module_guards(out, objs, objs2, mod_num, defined, jobs):
 
 
 def module_data_c(o, path):
-    """a module object with its .data and .bss renamed .data$jfgmNNNb/c (cached), and whether it has any: the
-    linker sorts .data$* sections by name, so the module's C data lands between mod_data.c's markers a and d"""
+    """a module object with its .data, .rdata and .bss renamed .data$jfgmNNNb/br/c (cached), and whether it has any:
+    the linker sorts .data$* sections by name, so the module's C data lands between mod_data.c's markers a and d.
+    .rdata goes there too (writable, and reset at each install like the rest): on the N64 a module's .rodata is RAM,
+    loaded again at each install, and module code may write it. m041 rotates its string literals in place (the
+    character room's scrolling digits, func_m041_008B4); in the host's read-only .rdata that faulted (clang also puts
+    never-written statics such as m041's sStrings there)."""
     num = os.path.basename(path)[1:-2]
     ro = o[:-2] + ".mdat.o"
-    if not os.path.exists(ro) or os.path.getmtime(ro) < os.path.getmtime(o):
+    if not os.path.exists(ro) or os.path.getmtime(ro) < os.path.getmtime(o) or \
+            os.path.getmtime(ro) < os.path.getmtime(__file__):
         subprocess.run([GNU_OBJCOPY, "--rename-section", ".data=.data$jfgm%sb" % num,
+                        "--rename-section", ".rdata=.data$jfgm%sbr,alloc,load,contents,data" % num,
                         "--rename-section", ".bss=.data$jfgm%sc" % num, o, ro], check=True)
     sizes = subprocess.run([OBJDUMP, "-h", o], capture_output=True, text=True).stdout
-    has = any(len(p) >= 3 and p[1] in (".data", ".bss") and int(p[2], 16) > 0
+    has = any(len(p) >= 3 and p[1] in (".data", ".rdata", ".bss") and int(p[2], 16) > 0
               for p in (line.split() for line in sizes.splitlines()))
     return ro, has
 
