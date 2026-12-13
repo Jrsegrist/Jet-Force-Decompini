@@ -4305,17 +4305,21 @@ void object_undo_player_tumble(Object *obj);
  *   textures are animated. Types 0x99, 0x8A and 0xA6 push their matrix in a module.
  * - The model is one display list (the transparent one below full opacity) or parts 0 to lastPart, each with
  *   its fog set (obj_flash_fog_set). Then the held item (types 1 and 0x33) and the fog are restored.
- * NON_MATCHING: a first body written from the ROM (not measured against it yet).
+ * NON_MATCHING: a first body written from the ROM; R110: 641 rows (981/972 words), ROM frame with four pads.
  */
 void func_8000CC64(Object *obj) {
+    UNUSED s32 padT0;
+    UNUSED s32 padT1;
     DrawPlayer53 *racer;
     ObjectAttachment *inst;
     ObjectAttachment *inst2;
     ObjectModel53 *model;
     ObjectModel53 *model2;
     Gfx *dl;
+    UNUSED s32 padM;
     s32 i;
     s32 cam;
+    UNUSED s32 padC;
     s32 far;
     s32 texFlag;
     s32 mode;
@@ -4352,8 +4356,8 @@ void func_8000CC64(Object *obj) {
     if (inst == NULL) {
         return;
     }
-    texFlag = FALSE;
     model = inst->model;
+    texFlag = FALSE;
     mode = obj->markMode[cam];
     if (mode == 6) {
         colour = (u8 *) obj->racer;
