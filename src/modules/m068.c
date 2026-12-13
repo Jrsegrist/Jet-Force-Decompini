@@ -5748,11 +5748,11 @@ typedef struct M068LightHandle {
 extern f32 rl_m068_12650[9]; /* the strips' widths along them (.data) */
 extern void func_800492DC(Object *obj, Vec3f *vec);
 
-#ifdef NON_MATCHING
 /*
  * An electric strip: grows from its source towards a point, holds, shrinks; sparks when it starts.
- * Draft: two pads give the ROM's frame; the float registers differ (the ROM keeps dx*dx in f28).
- * NON_MATCHING: 155 rows (581/584 words; R108). The ROM keeps the spark loop's counter in a2, spilled at 0xA4.
+ * As its sibling 0E668: the ribbon loop counts in i (widths by index, saved pairs through c), so i is
+ * live across it and gets no saved register (the ROM spills it around the spark calls); the spark
+ * angle is its own variable (b); the saved offsets go through ox/oy, the width product through sx.
  */
 void func_m068_0D828(Object *obj, s32 updateRate) {
     f32 dx;
@@ -5767,22 +5767,21 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
     f32 hw;
     f32 sx;
     f32 radius;
-    UNUSED s32 pad1;
-    f32 sy;
-    f32 *width;
+    f32 ox;
+    UNUSED s32 pad;
+    s16 b;
     f32 pos[3];
-    UNUSED s32 pad0;
-    f32 *q;
+    f32 oy;
+    s32 c;
     s32 angle;
-    Vertex *v;
+    s32 i;
     s16 a;
     Vertex *w;
     s16 z;
-    s32 i;
+    Vertex *v;
     s32 j;
     s32 n;
     Triangle *t;
-    UNUSED s32 pad2;
     f32 k;
 
     s = obj->unk68;
@@ -5812,14 +5811,14 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
         spark.colour1 = -1;
         spark.colour2 = 0xFF64FF;
         spark.x_rotation = obj->trans.rotation.x_rotation;
-        a = obj->trans.rotation.y_rotation - 0x4000;
+        b = obj->trans.rotation.y_rotation - 0x4000;
         r = 0.1f;
         for (i = 0; i < 6; i++) {
-            spark.y_rotation = a;
+            spark.y_rotation = b;
             spark.speed = func_80048E2C(80, 100) * r;
             spark.sparkSize = func_80048E2C(80, 100) * r;
             func_m010_0000C(&spark);
-            a += 0x1554;
+            b += 0x1554;
         }
     }
     s->time += updateRate / 60.0f;
@@ -5840,13 +5839,12 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
     n = 0;
     for (j = 0; j < 2; j++) {
         angle = s->phase[j];
-        s->phase[j] = angle + updateRate * s->speed[j];
+        s->phase[j] += updateRate * s->speed[j];
         a = 0;
         z = 0;
         v = &s->verts[s->buffer][j * 36];
         w = v + 18;
-        q = saved;
-        for (width = rl_m068_12650; width < &rl_m068_12650[9]; width++) {
+        for (c = 0, i = 0; i < 9; i++) {
             r = func_80049C34(a) * 20.0f * k;
             a += 0x1000;
             pos[0] = func_80049C34(angle) * r;
@@ -5858,26 +5856,25 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
                 pos[0] = 0.0f;
                 pos[1] = 0.0f;
             }
-            sx = *width * k;
+            sx = rl_m068_12650[i] * k;
             hw = 18.0f * sx;
-            sx = q[0];
-            sy = q[1];
-            q += 2;
-            v[0].x = pos[0] - hw + sx;
-            v[0].y = pos[1] + sy;
+            ox = saved[c++];
+            oy = saved[c++];
+            v[0].x = pos[0] - hw + ox;
+            v[0].y = pos[1] + oy;
             v[0].z = z;
-            v[1].x = pos[0] + hw + sx;
-            v[1].y = pos[1] + sy;
+            v[1].x = pos[0] + hw + ox;
+            v[1].y = pos[1] + oy;
             v[1].z = z;
-            w[0].x = pos[0] + sx;
-            w[0].y = pos[1] - hw + sy;
+            w[0].x = pos[0] + ox;
+            w[0].y = pos[1] - hw + oy;
             w[0].z = z;
-            w[1].x = pos[0] + sx;
-            w[1].y = pos[1] + hw + sy;
+            w[1].x = pos[0] + ox;
+            w[1].y = pos[1] + hw + oy;
             w[1].z = z;
-            if (width == &rl_m068_12650[8]) {
-                s->tip.x = pos[0] + sx;
-                s->tip.y = pos[1] + sy;
+            if (i == 8) {
+                s->tip.x = pos[0] + ox;
+                s->tip.y = pos[1] + oy;
                 s->tip.z = z;
             }
             v += 2;
@@ -5907,9 +5904,12 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
         sLightColour[1] = light->g;
         sLightColour[2] = light->b;
     }
-    s->target.x = obj->trans.x_position + (sStripEnd.x - obj->trans.x_position) * s->t;
-    s->target.y = obj->trans.y_position + (sStripEnd.y - obj->trans.y_position) * s->t;
-    s->target.z = obj->trans.z_position + (sStripEnd.z - obj->trans.z_position) * s->t;
+    dx = sStripEnd.x - obj->trans.x_position;
+    dy = sStripEnd.y - obj->trans.y_position;
+    dz = sStripEnd.z - obj->trans.z_position;
+    s->target.x = obj->trans.x_position + dx * s->t;
+    s->target.y = obj->trans.y_position + dy * s->t;
+    s->target.z = obj->trans.z_position + dz * s->t;
     if (s->t == 1.0f) {
         dx = obj->trans.x_position;
         dy = obj->trans.y_position;
@@ -5932,9 +5932,6 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
         func_800079B8(obj);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m068/ro", func_m068_0D828);
-#endif
 
 /* The boss's electric effect (obj->unk68) */
 typedef struct M068Electro {
