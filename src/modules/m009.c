@@ -392,8 +392,9 @@ void func_m009_02FB0(s16 x1, s16 y1, s16 x2, s16 y2);
 void func_m009_0343C(s32 updateRate);
 void func_m009_039F0(void);
 
-/* The assembly's sllv uses the low five bits of the shift. */
-#define M009_BIT(n) (1U << ((n) & 31))
+/* A world's bit in a record's worlds (the assembly's plain sllv; the worlds in the place table are below 16,
+   so the shift stays in range) */
+#define M009_BIT(n) (1 << (n))
 
 /* Display-list addresses are 32-bit words; a host build converts through an integer of pointer size. */
 #ifdef PORT_HOST
@@ -425,7 +426,7 @@ void func_m009_00690(s32 updateRate) {
     M009Icon *icon;
     M009MenuItem *item;
     Gfx *gfx;
-    Vertex *v;
+    UNUSED Vertex *v; /* (unused now; keeps its frame word) */
     s16 *dot;
     s16 *entry;
     M009Sprite sprite;
@@ -825,15 +826,15 @@ void func_m009_00690(s32 updateRate) {
                     ((((M009_ADDR(D_800FF3A0) + 0x80000000) & 6) | 0x20) & 0xFF) << 16 | 0x04000000 | 0x30;
                 gfx->words.w1 = M009_ADDR(D_800FF3A0) + 0x80000000;
                 for (k = 0; k < 4; k++) {
-                    v = D_800FF3A0;
-                    v->x = x - rl_m009_043C0[k * 2];
-                    v->y = rl_m009_043C0[k * 2 + 1] * d + y;
-                    v->z = 0;
-                    v->r = 0;
-                    v->g = 0xA0;
-                    v->b = 0;
-                    v->a = 0xFF;
-                    D_800FF3A0 = v + 1;
+                    /* each field through the global, as the ROM reloads it */
+                    ((Vertex *) D_800FF3A0)->x = x - rl_m009_043C0[k * 2];
+                    ((Vertex *) D_800FF3A0)->y = rl_m009_043C0[k * 2 + 1] * d + y;
+                    ((Vertex *) D_800FF3A0)->z = 0;
+                    ((Vertex *) D_800FF3A0)->r = 0;
+                    ((Vertex *) D_800FF3A0)->g = 0xA0;
+                    ((Vertex *) D_800FF3A0)->b = 0;
+                    ((Vertex *) D_800FF3A0)->a = 0xFF;
+                    D_800FF3A0 = (Vertex *) D_800FF3A0 + 1;
                 }
                 gfx = D_800FF398++;
                 gfx->words.w0 = 0x05110020;

@@ -1056,7 +1056,7 @@ s32 func_8001FA24(ShadowBuild *shadow, struct ShadowParams *params, struct Shado
  * shadow's size, a lift that grows with the camera distance (non-players), a stretch away from a low light, the
  * four corners turned to the light's yaw, then the level segments and solid object models under it, the heights,
  * and the heap entry (meshStart/meshEnd per shadow; numShadows counts the ones built).
- * NON_MATCHING: a first body written from the ROM: 461/463 words, frame 0x170 (ROM 0x168): the corner rotation
+ * NON_MATCHING: a first body written from the ROM: 461/463 words, the ROM's frame (R107: two pads fewer): the corner rotation
  * spills differently (the ROM keeps -(width * cos) and -(length * cos) in stack temps), FP registers in the lift
  * and the ratio, and scheduling at the start.
  */
@@ -1073,8 +1073,6 @@ void func_8001E17C(ShadowGenObj *obj, ShadowLight *light, ShadowCaster *shadow) 
     s32 i;
     f32 c;
     f32 ratio;
-    UNUSED s32 pad3;
-    UNUSED s32 pad4;
     f32 s;
     UNUSED s32 pad5;
     ShadowBuild build;

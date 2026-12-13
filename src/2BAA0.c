@@ -6852,7 +6852,8 @@ void player_items_unlink(Racer *racer);
  * lockYawRange/lockPitchRange (degrees) of the player's facing; otherwise (or if one is better: nearer, with
  * behaviour 0x9B first) the best object within range and yawRange/pitchRange becomes the target. The aim
  * angles (0x1C6/0x1C8) point at the target and 0x1CA/0x1CC at one of its hit parts picked at random by weight.
- * Nearing a target sets the aim lock (0x541), whose start plays a sound. */
+ * Nearing a target sets the aim lock (0x541), whose start plays a sound.
+ * NON_MATCHING: 2 rows (the kept target's total = 0 is emitted after its branch, the ROM's before it). */
 void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pitchRange, f32 lockYawRange,
                    f32 lockPitchRange, UNUSED s32 updateRate) {
     s32 a; // the object list's first index; a target's part count
@@ -7019,11 +7020,12 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
             pitchLimit = pitchRange * 182.0444f;
         }
     }
-    if (best != NULL && (racer->unk1A4 == 0 || (racer->unk1A4 != 0 && curScore < bestScore))) {
-        hit = best->hit;
+    /* best read once through o (the ROM keeps that load for both the hit read and the store) */
+    if ((o = best) != NULL && (racer->unk1A4 == 0 || (racer->unk1A4 != 0 && curScore < bestScore))) {
+        hit = o->hit;
         total = 0;
         a = hit->numParts;
-        racer->unk1A4 = (s32) best; // NOT PORTABLE: the target is kept in an s32
+        racer->unk1A4 = (s32) o; // NOT PORTABLE: the target is kept in an s32
         racer->unk1C8 = bestPitch;
         racer->unk1C6 = bestYaw;
         if (a == 0) {

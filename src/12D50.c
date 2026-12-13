@@ -1380,7 +1380,9 @@ extern char D_800AB540[], D_800AB550[], D_800AB560[], D_800AB570[], D_800AB580[]
    draw (in visible segments, or behaviours 0x24 and 0x8E), then draw them in passes (solid, shadows, the rest,
    flag 8, translucent) between the segments' other batch groups and the modules' effects; 11 module calls.
    Written from the ROM's assembly; the matching build keeps the assembly (its .rodata holds a game string
-   that stays out of C). (DKR's render_level_geometry_and_objects plays the same part.) */
+   that stays out of C). (DKR's render_level_geometry_and_objects plays the same part.)
+   NON_MATCHING: 113 rows (652/652 words; frame 0x110, the ROM's 0x100: the ROM keeps j's spill above segmentIds).
+   The loops step their index where they read the list, as the ROM increments at the loop top. */
 void func_8001448C(s32 arg0, s32 arg1) {
     s32 objCount;
     s32 numberOfSegments;
@@ -1460,16 +1462,16 @@ void func_8001448C(s32 arg0, s32 arg1) {
         }
     }
     debug_trace_add(D_800F2F70, D_800AB560, 0x683);
-    for (i = 0; i < count; i++) {
-        obj = list[i];
+    for (i = 0; i < count;) {
+        obj = list[i++];
         if (obj->unk5C != NULL && !(obj->trans.flags & 0xC) && obj->opacity == 0xFF) {
             render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
         }
     }
     debug_trace_add(D_800F2F70, D_800AB570, 0x68F);
     last = count - 1;
-    for (i = last; i >= 0; i--) {
-        obj = list[i];
+    for (i = last; i >= 0;) {
+        obj = list[i--];
         shadow = obj->shadow;
         if (shadow != NULL && obj->unk92 == 0) {
             if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
@@ -1479,15 +1481,15 @@ void func_8001448C(s32 arg0, s32 arg1) {
         }
     }
     debug_trace_add(D_800F2F70, D_800AB580, 0x6A3);
-    for (i = 0; i < count; i++) {
-        obj = list[i];
+    for (i = 0; i < count;) {
+        obj = list[i++];
         if (!(obj->trans.flags & 0xC) && obj->opacity == 0xFF && obj->unk5C == NULL) {
             render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
         }
     }
     debug_trace_add(D_800F2F70, D_800AB590, 0x6AF);
-    for (i = last; i >= 0; i--) {
-        obj = list[i];
+    for (i = last; i >= 0;) {
+        obj = list[i--];
         if (obj->trans.flags & 8) {
             render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
         }
@@ -1497,19 +1499,19 @@ void func_8001448C(s32 arg0, s32 arg1) {
     }
     debug_trace_add(D_800F2F70, D_800AB5A0, 0x6BF);
     if (D_800A0CD0) {
-        for (i = numberOfSegments - 1; i >= 0; i--) {
-            render_level_segment(segmentIds[i], 4);
+        for (i = numberOfSegments - 1; i >= 0;) {
+            render_level_segment(segmentIds[i--], 4);
         }
     }
     if (D_800A0D64->unkF2) {
         debug_trace_add(D_800F2F70, D_800AB5B0, 0x6CD);
         func_80054530(&D_800F2F70, &D_800F2F74, &D_800F2F78);
         if (D_800A0CD0) {
-            for (i = numberOfSegments - 1; i >= 0; i--) {
-                render_level_segment(segmentIds[i], 0x20000000);
+            for (i = numberOfSegments - 1; i >= 0;) {
+                render_level_segment(segmentIds[i--], 0x20000000);
             }
-            for (i = last; i >= 0; i--) {
-                obj = list[i];
+            for (i = last; i >= 0;) {
+                obj = list[i--];
                 shadow = obj->shadow;
                 if (shadow != NULL && obj->unk92 != 0) {
                     if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
@@ -1522,8 +1524,8 @@ void func_8001448C(s32 arg0, s32 arg1) {
     }
     debug_trace_add(D_800F2F70, D_800AB5C0, 0x6E8);
     debug_trace_add(D_800F2F70, D_800AB5D0, 0x6F0);
-    for (i = last; i >= 0; i--) {
-        obj = list[i];
+    for (i = last; i >= 0;) {
+        obj = list[i--];
         if (obj->unk58 != NULL) {
             ripple_quad_draw(obj->unk58, &D_800F2F70);
         }
@@ -1536,8 +1538,8 @@ void func_8001448C(s32 arg0, s32 arg1) {
     }
     func_80068B54(&D_800F2F70, &D_800F2F74, &D_800F2F78, &D_800F2F7C);
     debug_trace_add(D_800F2F70, D_800AB5E0, 0x707);
-    for (i = last; i >= 0; i--) {
-        obj = list[i];
+    for (i = last; i >= 0;) {
+        obj = list[i--];
         flags = obj->trans.flags;
         if ((flags & 4) || obj->opacity < 0xFF) {
             render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
@@ -1546,7 +1548,9 @@ void func_8001448C(s32 arg0, s32 arg1) {
         if (!(flags & 0x200)) {
             continue;
         }
-        if (obj->behaviorId < 2) {
+        if (obj->behaviorId >= 2) {
+            /* the switch below (this order puts the behaviour-1 call after the jump table check, as the ROM) */
+        } else {
             if (obj->behaviorId == 1) {
                 /* NOT PORTABLE: the matrix pointer's address passed in an s32 (the i686 build) */
                 func_8000C6E0(&D_800F2F70, (s32) &D_800F2F74, obj);
