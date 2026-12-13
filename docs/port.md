@@ -836,5 +836,42 @@ read.
    - No port fault was met anywhere in level 27, to retrace 90000.
    - New scenario 19 (from 18's end, to retrace 76400), ending at the foot of the east channel (2520,-2650) with
      557 health and 56 rounds.
+
+   **Stage 3z** (round 109): level 27's exit basin, and whether the damage there is the game's.
+   - Level 27's pickups (a run copy logged each pickup's setup): three medium health pickups (m104 size 1, +1280
+     each, never respawn) at 1062,0,-2667, 2111,0,-3392 and 2258,0,-2622; ammunition at 471,-2,-375 and
+     643,0,-3293, and a capacity upgrade at 673,64,-1145. Scenarios 07-19 take none of them.
+   - The troops by the east channel and the exit:
+     - The ledge troop (2598,309,-2088) has one member with 256 health. One pistol hit kills it from range, for
+       example from the 2258,-2622 pickup. From close below, the ledge's lip stops the shots.
+     - The exit troop (1877,-1443) has one member with 3584 health. It fires a type-160 shot about every 140-150
+       retraces. The shot hits for 512, and the burst after it adds a damage zone (value 120, 20 frames). Juno is
+       held in hit-stun inside the zone, so it takes about 1300 more. One shot kills her from 1837.
+     - The troop at 2142,59,-1542 has members of 768 that hit for 256 each. A door at 1891,-1375 (group 1) stands
+       between the exit troop and the exit. Its count starts at 3 and was 2 after the exit troop died. What
+       opens it has not been read yet.
+   - The best route found so far plays from 19's end. Juno takes the 2258,-2622 pickup (557 -> 1837) and shoots
+     the ledge troop from there. She takes the 1062,-2667 pickup by the west route (2861 after one hit), comes
+     back up the east channel, and holds the aim on the exit troop from 2400,-2000. Its shot takes her to 691,
+     and the pistol kills its member. She then reaches the door (1894,-1418) with 366 health, but the door is
+     shut (count 2). The 2142,-1542 troop's members kill her there.
+     - Aiming at that troop first instead (one of its members died, the other took two hits) takes too long. A
+       member that followed her up from the south then hits her from behind (about 2503,-2705) and she dies.
+     - 2111,-3392 was not reached. The ways tried from 2050,-2950 and from 1880,-3140 are blocked.
+     - The pistol is down to about 29 rounds by then. Weapon 2 has none.
+   - Is the damage the game's? A run copy compared the bytes the C reads with the ROM's big-endian bytes from the
+     asset walker:
+     - The burst's light-object entry (explosions asset, record at offset 372) as obj_init_light_object reads it:
+       zoneSize 120, zoneValue 120, zoneTime 20. These are the same bytes as the record's 0x4A-0x4F.
+     - Juno's intake path, once: zone_add got size 120, value 120, 1/3 s. Each 2-retrace step called
+       obj_apply_damage with strengths 240 216 192 168 144 120 at distance 0, as the zone's value fell by 12 a
+       step. Her health went 1325 1073 844 642 462 309 183, then 0.
+     - The exit troop's level entry: the walker types 0x0A-0x35 as single bytes and 0x36 and 0x3A as halfwords.
+       The home data the C builds from it has the ROM's values: spread 50 (in 16s), sight 30 (in 64s), view 90
+       half-degrees, kind 190, flags 0x0289, member health 0x0E00 = 3584.
+     - The shot's 512 matches round 98's damage diagnostic and round 102's verified level-237 death (512, then
+       252 229 202 180 153).
+     - Nothing differs, so the deaths are the game's difficulty and not a port fault. No port fault was found,
+       no source changed, and scenarios 01-19 are as before. No scenario 20 yet.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
