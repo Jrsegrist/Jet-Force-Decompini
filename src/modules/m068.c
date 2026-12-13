@@ -5752,6 +5752,7 @@ extern void func_800492DC(Object *obj, Vec3f *vec);
 /*
  * An electric strip: grows from its source towards a point, holds, shrinks; sparks when it starts.
  * Draft: two pads give the ROM's frame; the float registers differ (the ROM keeps dx*dx in f28).
+ * NON_MATCHING: 155 rows (581/584 words; R108). The ROM keeps the spark loop's counter in a2, spilled at 0xA4.
  */
 void func_m068_0D828(Object *obj, s32 updateRate) {
     f32 dx;
@@ -5781,7 +5782,7 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
     s32 j;
     s32 n;
     Triangle *t;
-    s16 dzStep;
+    UNUSED s32 pad2;
     f32 k;
 
     s = obj->unk68;
@@ -5834,10 +5835,9 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
     } else if (s->t < 0.0f) {
         s->t = 0.0f;
     }
+    radius = func_80097140(dx * dx + dy * dy + dz * dz) * s->t; /* s->t read after the call, as the ROM */
     k = s->t;
-    radius = func_80097140(dx * dx + dy * dy + dz * dz) * k;
     n = 0;
-    dzStep = -(radius / (f32) 8);
     for (j = 0; j < 2; j++) {
         angle = s->phase[j];
         s->phase[j] = angle + updateRate * s->speed[j];
@@ -5882,8 +5882,8 @@ void func_m068_0D828(Object *obj, s32 updateRate) {
             }
             v += 2;
             w += 2;
-            z += dzStep;
             angle += s->step[j];
+            z += (s16) -(radius / (f32) 8); /* the z step written at its use (no dzStep word in the ROM) */
         }
     }
     t = s->tris;
