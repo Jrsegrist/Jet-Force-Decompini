@@ -802,5 +802,39 @@ read.
      type-24 enemy hits her at about 73880. No port fault was met to retrace 76000.
    - New scenario 18 (from 17's end, to retrace 71800). Scenarios 01-17 do not change: nothing in port/ changed
      the game this round.
+
+   **Stage 3y** (round 108): level 27's module widths, m006's time formats, scenario 19.
+   - The modules level 27 installs (to retrace 77000) were all installed in 01-17 already. Their data still in
+     assembly was checked for words the C reads as bytes or halfwords (as in round 105):
+     - m003, m004 and m014: the C's `u8[]` names lie over regions already typed. m047 and m155 agree.
+     - m142 0x14A0: a table of part names that only an unread pointer table points at.
+     - m004 0x1730: source file names for debug_trace_add, never printed.
+     - m006 0x1AC0, a fault: the 13 four-byte sprintf formats of func_m006_015EC and func_m006_017AC (pairs of
+       "0%d" and "%d"), reached only by address. Loaded as words, each string came out reversed with its NUL
+       first, so every time printed empty. They are now typed "1" (MODULE_REGION_WIDTHS). A run copy logged the
+       bytes as loaded and what sprintf made of each format, with 7 and 42. Before the fix the bytes were
+       `00 64 25 30 ...` and every result was empty. After it they are the ROM's (`30 25 64 00 ...`), giving "07",
+       "042", "7" and "42".
+     - The f32 after the formats stays a word. The two f64 after it are read only at 50 Hz. The module loader has
+       no 8-byte width, so they stay words.
+     - The callers (the pause screen's m018 and m040) are installed in no scenario, so no run changes. The whole
+       set ran twice with identical pictures, and every checkpoint of 01-18 is as before.
+   - Level 27 (exits: 617,67,-177 back to level 157; 1900,49,-1268 on to level 236). A run copy dumped the
+     level's triangles and mapped the floor heights:
+     - The west basin (x 300-1530) and the exit's basin (x 1640-2300) have no floor between them. Juno stops at
+       x 1530.0, and jumps there reach y 161 without passing.
+     - They join only across the southern ground (z -2360 to -3700): down a channel at x 450-850 from z -2000,
+       east along z about -2880, then north up a channel at x 2440-2640 into the exit's basin.
+   - The fights on the way in: the troops' shots take 256 a hit. A kill drops weapon 2 rounds (48 -> 98).
+     - Fighting from far off, the shots do not reach. Juno dies by about retrace 73400.
+     - When her health is under 0x100, m016's player state 10 plays song 0x38 and animation 0x17, then waits for a
+       button press to restart. That is the game's own behaviour, not a port fault.
+   - In the east channel, with 557 health left, every try so far has died:
+     - A troop on the ledge at 2598,309,-2088 hits from above.
+     - A troop by the exit (1877,-1443) fires a type-160 shot that hits for 512.
+     - Going in without the opening fights loses more health in the west basin.
+   - No port fault was met anywhere in level 27, to retrace 90000.
+   - New scenario 19 (from 18's end, to retrace 76400), ending at the foot of the east channel (2520,-2650) with
+     557 health and 56 rounds.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

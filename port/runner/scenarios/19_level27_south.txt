@@ -1,0 +1,20 @@
+# Level 27: scenario 18's input, then (from read 34400, Juno just in from the exit with 1709 health) south to the
+# first troop with the aim held and Z held, on past two more (their kills drop weapon 2 rounds; three hits take
+# her to 813 health), then south-west down the west basin's channel (x 450-850). The level's west and east basins
+# are joined only across the southern ground, so she goes east along z about -2880 (one more hit: 557 health) and
+# up to 2520,-2650, the foot of the channel north into the exit's basin, with 56 rounds (docs/port.md stage 3y).
+# The troops on that channel's ledge and by the exit (1877,-1443) are still to be dealt with. Its input was worked
+# out with the run-copy autopilot (round 108) and kept as plain input. The format: docs/runner.md.
+
+title    = Level 27: south through the west basin and east across the southern ground
+retraces = 76400
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt
+
+[checkpoints]
+72400      the first troop                      compare
+73600      past the second                      compare
+74800      aiming at the third                  compare
+76000      the southern ground                  compare
+76400      the foot of the east channel         compare
