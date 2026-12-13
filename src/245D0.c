@@ -463,8 +463,8 @@ void rendermode_reset(Gfx **dList);
  * view of their direction), fades with distance and facing, adds its colour to the screen tint, draws its sprite
  * and (flags 4/2) a flare along the reflected view; then the brightest colours tint the screen. As in the ROM, a
  * screen-space corona tests the distance left from the previous corona.
- * NON_MATCHING: a first body written from the ROM (rounds 44-47), 511/524 words at the ROM's frame (0x1F8, with
- * the pad), 324 aligned diffs: the ROM keeps dist in f18 (caller-saved, spilled at each call) and dx/dy in f28/f30,
+ * NON_MATCHING: a first body written from the ROM (rounds 44-47); R108: 220 rows, 508/527 words at the ROM's
+ * frame (0x1F8, with the pad): the ROM keeps dist in f18 (caller-saved, spilled at each call) and dx/dy in f28/f30,
  * dirX/dirY in memory, count/i in s3/s4 the other way round.
  */
 void func_80024634(Gfx **dList, Mtx **mtx, void **verts) {
@@ -603,9 +603,10 @@ void func_80024634(Gfx **dList, Mtx **mtx, void **verts) {
                         b = (viewX * dirX + viewY * dirY + viewZ * dirZ) * 2.0f * viewY - dirY;
                         c = (viewX * dirX + viewY * dirY + viewZ * dirZ) * 2.0f * viewZ - dirZ;
                         corona_flare_draw(flare, trans.x, trans.y, trans.z, a, b, c, facing, t * t * fade * dist);
-                        dx = (a * dirX + b * dirY + c * dirZ) * 2.0f * dirX - a;
-                        dy = (a * dirX + b * dirY + c * dirZ) * 2.0f * dirY - b;
-                        dz = (a * dirX + b * dirY + c * dirZ) * 2.0f * dirZ - c;
+                        /* `* 2` (int): the ROM multiplies by a loaded 2.0f here (IDO turns `* 2.0f` into an add) */
+                        dx = (a * dirX + b * dirY + c * dirZ) * 2 * dirX - a;
+                        dy = (a * dirX + b * dirY + c * dirZ) * 2 * dirY - b;
+                        dz = (a * dirX + b * dirY + c * dirZ) * 2 * dirZ - c;
                         corona_flare_draw(flare, trans.x, trans.y, trans.z, dx, dy, dz, facing, t * t * fade * dist);
                     }
                 }
