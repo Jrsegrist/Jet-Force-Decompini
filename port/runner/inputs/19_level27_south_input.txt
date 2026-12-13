@@ -1,0 +1,260 @@
+# 19_level27_south: controller 1 after 07-18's inputs (which this scenario plays first), worked out with the
+# run-copy autopilot (port108, round 108) and kept as plain input: in level 27, south to the first troop with
+# the aim held (Z held), on past two more, then south-west down the west basin's channel, east across the
+# southern ground (z about -2880) and up to 2520,-2650, the foot of the east channel.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+34400  stick 40 70
+34412  stick 30 70
+34415  stick 30 80
+34416  stick 20 80
+34420  stick 10 80 for 7
+34428  stick -10 80
+34429  stick -20 80
+34439  stick -10 80 for 12
+34452  stick -40 70
+34455  stick -50 70
+34458  stick -40 70
+34463  stick -30 70
+34465  stick -30 80
+34466  stick -20 80
+34469  stick -10 80
+34474  stick up
+34488  stick 10 80
+34495  stick 20 80
+34502  stick 10 80 for 11
+34514  Z+R
+34517  Z+R stick -65 1
+34519  Z+R stick -65 0
+34530  Z+R stick 62 -9
+34531  Z+R stick 64 -9
+34532  Z+R stick 65 -10
+34533  Z+R stick 65 -13
+34534  Z+R stick 65 -16
+34535  Z+R stick 65 -20
+34536  Z+R stick 65 -24
+34537  Z+R stick 65 -28
+34538  Z+R stick 65 -29
+34539  Z+R stick 65 -28
+34540  Z+R stick 65 -32
+34541  Z+R stick 65 -36
+34542  Z+R stick 65 -37
+34544  Z+R stick 65 -36
+34545  Z+R stick 65 -34
+34546  Z+R stick 65 -29
+34547  Z+R stick 65 -32
+34548  Z+R stick 65 -33
+34549  Z+R stick 65 -32
+34550  Z+R stick 65 -26
+34551  Z+R stick 65 -23
+34552  Z+R stick 65 -19
+34554  Z+R stick 65 -6
+34572  Z+R stick 65 -5
+34573  Z+R stick 64 -4
+34574  Z+R stick 64 -2
+34575  Z+R stick 63 0
+34576  Z+R stick 62 2
+34577  Z+R stick 61 0
+34579  Z+R stick 60 0
+34581  Z+R stick 59 0
+34582  Z+R stick 58 0
+34583  Z+R stick 57 0
+34584  Z+R stick 56 0
+34585  Z+R stick 55 0
+34586  Z+R stick 54 0
+34588  Z+R stick 53 0
+34590  Z+R stick 52 0
+34593  Z+R stick 38 0
+34594  Z+R stick -65 0
+34627  Z+R stick -64 0
+34628  Z+R stick -63 0
+34629  Z+R stick -61 0
+34630  Z+R stick -60 0
+34631  Z+R stick -59 0
+34632  Z+R stick -58 0
+34633  Z+R stick -57 0
+34634  Z+R stick -56 0
+34635  Z+R stick -55 0
+34636  Z+R stick -54 0
+34638  Z+R stick -53 0
+34640  Z+R stick -52 0
+34642  Z+R stick -51 0
+34643  Z+R stick -37 0
+34644  Z+R stick -35 0
+34645  Z+R stick -34 0
+34646  Z+R stick -33 0
+34647  Z+R stick -32 0
+34648  Z+R stick 56 0
+34660  Z+R stick 55 0
+34663  Z+R stick 54 0
+34666  Z+R stick 53 0
+34669  Z+R stick 52 0
+34673  Z+R stick 38 0
+34674  Z+R stick 36 0
+34675  Z+R stick 35 0
+34676  Z+R stick 34 0
+34677  Z+R stick 33 0
+34680  Z+R stick 32 0
+34691  Z+R stick 31 0
+34694  Z+R stick 30 0
+34696  Z+R stick 29 -1
+34697  Z+R stick 29 -2
+34698  Z+R stick 29 -3
+34699  Z+R stick 28 -4
+34700  Z+R stick 28 -5
+34701  Z+R stick 27 -6
+34702  Z+R stick 26 -7
+34703  Z+R stick 26 -8
+34704  Z+R stick 25 -9
+34705  Z+R stick 24 -11
+34706  Z+R stick 23 -12
+34707  Z+R stick 23 -14
+34708  Z+R stick 22 -16
+34709  Z+R stick 21 -18
+34710  Z+R stick 20 -20
+34711  Z+R stick 20 -21
+34713  Z+R stick 36 2
+34994  stick -40 70
+35006  stick -30 70
+35010  stick -30 80
+35012  stick -20 80
+35021  stick -10 80 for 33
+35055  stick 70 40
+35056  stick 70 30
+35057  stick 80 20
+35059  stick 80 10
+35060  stick right
+35068  stick 80 -10 for 1
+35070  Z+R
+35073  Z+R stick 0 3
+35077  Z+R stick 0 4
+35550  stick -10 80
+35573  stick up
+35602  stick -10 80 for 15
+35618  Z+R
+35621  Z+R stick 63 29
+35622  Z+R stick 64 30
+35623  Z+R stick 64 31
+35624  Z+R stick 64 32
+35625  Z+R stick 65 33
+35626  Z+R stick 65 34
+35627  Z+R stick 65 35
+35628  Z+R stick 65 36
+35631  Z+R stick 65 37
+35632  Z+R stick 64 37
+35633  Z+R stick 64 38
+35634  Z+R stick 63 38
+35635  Z+R stick 62 38
+35636  Z+R stick 61 51
+35637  Z+R stick 60 52
+35638  Z+R stick 59 52
+35639  Z+R stick 58 51
+35640  Z+R stick 57 51
+35641  Z+R stick 56 38
+35642  Z+R stick 56 37
+35643  Z+R stick 55 37
+35645  Z+R stick 54 37
+35647  Z+R stick 53 37
+35649  Z+R stick 52 37
+35653  Z+R stick 37 37
+35654  Z+R stick 36 37
+35655  Z+R stick 35 37
+35656  Z+R stick -63 -8
+35667  Z+R stick -62 -8
+35669  Z+R stick -61 -8
+35670  Z+R stick -60 -8
+35671  Z+R stick -59 -8
+35672  Z+R stick -58 -8
+35673  Z+R stick -57 -8
+35674  Z+R stick -56 -8
+35675  Z+R stick -55 -8
+35677  Z+R stick -54 -8
+35679  Z+R stick -53 -8
+35681  Z+R stick -52 -8
+35684  Z+R stick -38 -8
+35685  Z+R stick -36 -8
+35686  Z+R stick -35 -8
+35687  Z+R stick -34 -8
+35688  Z+R stick -33 -8
+35690  Z+R stick -32 -8
+36098  stick -80 -10
+36108  stick left
+36109  stick -80 10
+36110  stick -80 20
+36111  stick -70 30
+36112  stick -70 40
+36113  stick -60 50
+36114  stick -50 60
+36115  stick -40 70
+36117  stick -30 80
+36118  stick -20 80
+36119  stick -10 80
+36120  stick up
+36122  stick 10 80
+36125  stick 20 80 for 32
+36158  stick -70 40
+36165  stick -70 50
+36166  stick -60 50
+36167  stick -60 60
+36168  stick -50 60
+36169  stick -50 70
+36170  stick -40 70
+36172  stick -30 70
+36173  stick -20 80
+36176  stick -10 80
+36179  stick up
+36185  stick 10 80
+36193  stick 20 80
+36197  stick 10 80
+36210  stick up
+36221  stick 10 80 for 4
+36226  stick -40 70
+36233  stick -30 70
+36235  stick -30 80
+36236  stick -20 80
+36240  stick -10 80
+36246  stick up
+36276  stick -10 80 for 6
+36283  stick 50 60
+36291  stick 40 70
+36293  stick 30 70
+36295  stick 20 80
+36297  stick 10 80
+36300  stick up
+36317  stick -10 80 for 1
+36319  stick 30 70
+36328  stick 30 80
+36330  stick 20 80
+36335  stick 10 80 for 10
+36346  stick 40 70
+36351  stick 30 70
+36355  stick 30 80
+36356  stick 20 80
+36360  stick 10 80
+36365  stick up
+36388  stick 10 80 for 3
+36392  stick 10 80
+36414  stick up
+36423  stick 10 80 for 3
+36427  stick 60 60
+36431  stick 50 60
+36434  stick 50 70
+36435  stick 40 70
+36437  stick 30 70
+36439  stick 20 80
+36442  stick 10 80
+36447  stick up
+36499  stick 10 80 for 3
+36503  stick up
+36528  stick -10 80
+36533  stick up
+36562  stick -10 80
+36568  stick up
+36581  stick -10 80 for 8
+36590  stick 50 60
+36599  stick 40 70
+36602  stick 30 70
+36604  stick 30 80
+36605  stick 20 80
+36612  stick 10 80 for 15
+36628  stick 60 60
+36636  stick 50 60 for 4

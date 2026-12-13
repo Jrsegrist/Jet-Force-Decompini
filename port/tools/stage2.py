@@ -359,6 +359,10 @@ MODULE_WIDTH_OVERRIDES = {
 #   and the u8 frame at 3 of record sel->unk14; nothing reads the other bytes). Reached only by address, so it was
 #   words: the model read byte 1 and the frame byte 0 of each record. 0x29D0-0x2A68 is 19 records, up to the s16
 #   table at 0x2A68. Bytes 0-3 as bytes; 4-7 hold 0 or one set bit (1 to 0x40000), a mask, so a word.
+# m006: the time formats func_m006_015EC/017AC hand to sprintf (13 strings of 4 bytes at 0x1AC0, its .rodata, still
+#   assembly), reached only by address, so they were words: each string came out reversed, its NUL first, and every
+#   time printed empty. The f32 at 0x1AF4 stays a word. (The two f64 after it are read only at 50 Hz; the module
+#   loader has no 8-byte width, so they stay words.)
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
@@ -369,6 +373,7 @@ MODULE_REGION_WIDTHS = {
     "m126": [(0x1254, 0x125C, "1111 22", 8)],
     "m047": [(0x25A0, 0x25D0, "2", 2)],
     "m135": [(0x29D0, 0x2A68, "1111 4", 8)],
+    "m006": [(0x1AC0, 0x1AF4, "1", 1)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
