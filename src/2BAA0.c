@@ -6847,13 +6847,12 @@ s32 character_has_item(s32 player, s32 character, s32 item);
 s32 character_module_handler_call(u8 *obj, u8 *racer);
 void player_items_unlink(Racer *racer);
 
-#ifdef NON_MATCHING
 /* JFG: the auto aim. The target kept from the last frame stays while it is alive, within range and within
  * lockYawRange/lockPitchRange (degrees) of the player's facing; otherwise (or if one is better: nearer, with
  * behaviour 0x9B first) the best object within range and yawRange/pitchRange becomes the target. The aim
  * angles (0x1C6/0x1C8) point at the target and 0x1CA/0x1CC at one of its hit parts picked at random by weight.
  * Nearing a target sets the aim lock (0x541), whose start plays a sound.
- * NON_MATCHING: 2 rows (the kept target's total = 0 is emitted after its branch, the ROM's before it). */
+ * NOT PORTABLE: the target pointer is kept in the s32 field 0x1A4 (the port's game code is 32-bit). */
 void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pitchRange, f32 lockYawRange,
                    f32 lockPitchRange, UNUSED s32 updateRate) {
     s32 a; // the object list's first index; a target's part count
@@ -6936,11 +6935,13 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
                         if (o->behaviourID == 0x9B) {
                             curScore += 32768.0f;
                         }
-                        total = 0;
+                        /* total = 0 in both arms (one written before the if puts its move after a's reload) */
                         if (a == 0) {
+                            total = 0;
                             racer->unk1CC = racer->unk1C8;
                             racer->unk1CA = racer->unk1C6;
                         } else {
+                            total = 0;
                             parts = hit->parts;
                             for (b = 0; b < a; b++) {
                                 if (!parts[b].disabled) {
@@ -7077,9 +7078,6 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
     }
     player_items_unlink(racer);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80039FCC);
-#endif
 
 extern u8 *D_800A18B0;
 extern f32 D_800A2E60[20];
