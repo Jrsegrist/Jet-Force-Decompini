@@ -85,12 +85,11 @@ void func_m096_00000(Object *obj, M096Setup *setup) {
     f->unk0 = setup->unk14;
 }
 
-#ifdef NON_MATCHING
 /*
- * Equivalent; frame and every stack slot match, one word long (11 aligned rows, R83). The stuck branch
- * tests f->stuck before copying it into o, and the behaviour id goes through an s16 local. The empty if
- * on o (set there) keeps f in t0 as in the ROM, but also makes uopt reload f after the matrix call; the
- * ROM reloads it only after func_80009A04. Without it f and updateRate swap t0/v1 (65 rows).
+ * The flare's update. The stuck branch tests f->stuck before copying it into o, and the behaviour id goes
+ * through an s16 local. The six empty ifs on obj (always set) add the uopt blocks that put f in t0 and
+ * updateRate in v1 as in the ROM: five or fewer swap the two, and one empty if between the matrix call and
+ * func_80009A04 instead made uopt reload f between the calls (R109).
  */
 void func_m096_00088(Object *obj, s32 updateRate) {
     M096Hit hit;
@@ -106,6 +105,7 @@ void func_m096_00088(Object *obj, s32 updateRate) {
     s16 id;
 
     runlink_unload_timer_set(D_m096_00620, 2, 2);
+    if (obj) {} if (obj) {} if (obj) {} if (obj) {} if (obj) {} if (obj) {}
     if (f->timer == 0) {
         if (f->unk0 != 0) {
             player_drop_held_object(f->unk0);
@@ -196,7 +196,6 @@ void func_m096_00088(Object *obj, s32 updateRate) {
                 obj->trans.rotation.y_rotation += o->trans.rotation.y_rotation - m->y_rotation;
                 obj->trans.rotation.x_rotation += o->trans.rotation.x_rotation - m->x_rotation;
                 obj->trans.rotation.z_rotation += o->trans.rotation.z_rotation - m->z_rotation;
-                if (o) {}
                 func_80009A04(obj, dx - obj->trans.x_position, dy - obj->trans.y_position,
                               dz - obj->trans.z_position);
             }
@@ -206,9 +205,6 @@ void func_m096_00088(Object *obj, s32 updateRate) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m096/ro", func_m096_00088);
-#endif
 
 /* Sets the flare off with the given direction and speed */
 void func_m096_005D8(Object *obj, s16 y_rotation, s16 x_rotation, f32 speed) {
@@ -220,7 +216,3 @@ void func_m096_005D8(Object *obj, s16 y_rotation, s16 x_rotation, f32 speed) {
     obj->trans.rotation.y_rotation = y_rotation;
     func_8004944C(&obj->trans.rotation, &obj->velocity);
 }
-
-#ifndef NON_MATCHING
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif
