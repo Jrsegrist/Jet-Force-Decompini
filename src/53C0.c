@@ -6963,6 +6963,8 @@ static u8 bounce_volume(f32 v) {
 
 /**
  * NON_MATCHING: a first body written from the ROM (hand-written for the port; simulated against the ROM).
+ * 765/777 words, frame 0x100/0xF0. notify is set in both arms of the sound test (the ROM sets it again after the
+ * volume call) and the clamps store an int 1 (the ROM loads 1.0f again for the store).
  * JFG: an object that falls and bounces (obj->unk7C). At rest on another object it moves with that object. Else it
  * falls under its gravity (another below the surface, none while sliding), sweeps its collision sphere along the
  * move (func_8001CE10, func_80016208) and moves. Entering the surface plays a sound at a volume by its speed, emits
@@ -6972,8 +6974,6 @@ static u8 bounce_volume(f32 v) {
  * the bounce sound.
  */
 void func_800104C0(Object *objArg, s32 updateRate) {
-    BounceObject53 *obj;
-    Bounce53 *state;
     BounceParams53 *params;
     BounceShape53 *shape;
     BounceObject53 *other;
@@ -7009,6 +7009,8 @@ void func_800104C0(Object *objArg, s32 updateRate) {
     s16 roll;
     u16 collFlags;
     u8 flags;
+    BounceObject53 *obj;
+    Bounce53 *state;
 
     obj = (BounceObject53 *) objArg;
     state = obj->bounce;
@@ -7071,13 +7073,14 @@ void func_800104C0(Object *objArg, s32 updateRate) {
             notify = 0;
             if (params->surfaceSound != 0 && state->sound == NULL) {
                 func_80003410(params->surfaceSound, obj->x, obj->y, obj->z, 4, &state->sound);
-                notify = 1;
                 if (state->sound != NULL) {
                     ratio = state->speed / params->speedLimit;
                     if (ratio > 1.0f) {
-                        ratio = 1.0f;
+                        ratio = 1;
                     }
                     audspat_point_set_volume(state->sound, BOUNCE_VOLUME(127.0f * ratio));
+                    notify = 1;
+                } else {
                     notify = 1;
                 }
             }
@@ -7182,13 +7185,14 @@ void func_800104C0(Object *objArg, s32 updateRate) {
     notify = 0;
     if (params->bounceSound != 0 && !(state->flags & 1) && state->sound == NULL) {
         func_80003410(params->bounceSound, obj->x, obj->y, obj->z, 4, &state->sound);
-        notify = 1;
         if (state->sound != NULL) {
             ratio = state->speed / params->speedLimit;
             if (ratio > 1.0f) {
-                ratio = 1.0f;
+                ratio = 1;
             }
             audspat_point_set_volume(state->sound, BOUNCE_VOLUME(127.0f * ratio));
+            notify = 1;
+        } else {
             notify = 1;
         }
     }
