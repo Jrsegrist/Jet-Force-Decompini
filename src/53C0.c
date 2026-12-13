@@ -3192,12 +3192,11 @@ void func_80055C00(Gfx **dList, void *tex, s32 flags, s32 texOffset); // DKR: ma
 void func_8000A300(Gfx **dList, Vertex **vtxList, void *tex, Triangle *tris, Vec3f *p1, Vec3f *p2, f32 width,
                    s32 primColour, s32 envColour, s32 flags);
 
-#ifdef NON_MATCHING
 /**
  * JFG: draw a textured band (two triangles) from p2 to p1 in view space, its width on screen given:
  * the end behind the near plane (z > -10) is clipped to it, nothing is drawn when both are.
- * NON_MATCHING: the right frame and stack slots; the flags argument is loaded into a2 (target: t6, then
- * `ori a2` in the material call's delay slot), and the vertex stores are scheduled earlier (6 words shorter).
+ * Each vertex is written x, y, z, then its colour; the material flags get 2 and 4 as two terms (DKR's
+ * RENDER_Z_COMPARE | RENDER_SEMI_TRANSPARENT), which gives the ROM's registers.
  */
 void func_8000A300(Gfx **dList, Vertex **vtxList, void *tex, Triangle *tris, Vec3f *p1, Vec3f *p2, f32 width,
                    s32 primColour, s32 envColour, s32 flags) {
@@ -3242,7 +3241,7 @@ void func_8000A300(Gfx **dList, Vertex **vtxList, void *tex, Triangle *tris, Vec
             dy *= lenSq;
         }
         gSPMatrix(dl++, (u8 *) func_80041E24() + 0x80000000, G_MTX_PROJECTION);
-        func_80055C00(&dl, tex, flags | 6, 0);
+        func_80055C00(&dl, tex, flags | 2 | 4, 0);
         fast3d_cmd(dl++, 0xFA000000, primColour);
         fast3d_cmd(dl++, 0xFB000000, envColour);
         gSPVertexLast(dl++, (u32) v + 0x80000000, 4, 0);
@@ -3256,38 +3255,36 @@ void func_8000A300(Gfx **dList, Vertex **vtxList, void *tex, Triangle *tris, Vec
         v += 4;
         v[-4].x = x1 + dy;
         v[-4].y = y1 + dx;
+        v[-4].z = z1;
         v[-4].r = 255;
         v[-4].g = 255;
-        v[-4].a = v[-4].b = 255;
-        v[-4].z = z1;
+        v[-4].b = 255;
+        v[-4].a = 255;
         v[-3].x = x1 - dy;
         v[-3].y = y1 - dx;
+        v[-3].z = z1;
         v[-3].r = 255;
         v[-3].g = 255;
         v[-3].b = 255;
         v[-3].a = 255;
-        v[-3].z = z1;
         v[-2].x = x2 + dy;
         v[-2].y = y2 + dx;
+        v[-2].z = z2;
         v[-2].r = 255;
         v[-2].g = 255;
         v[-2].b = 255;
         v[-2].a = 255;
-        v[-2].z = z2;
         v[-1].x = x2 - dy;
         v[-1].y = y2 - dx;
+        v[-1].z = z2;
         v[-1].r = 255;
         v[-1].g = 255;
         v[-1].b = 255;
         v[-1].a = 255;
-        v[-1].z = z2;
     }
     *dList = dl;
     *vtxList = v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/53C0", func_8000A300);
-#endif
 
 void screen_line_add_3d(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2, u8 colour); // JFG: draw a 3D line
 
