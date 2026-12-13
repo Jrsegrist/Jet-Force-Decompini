@@ -767,5 +767,40 @@ read.
        and its level reached only 1 before the 100 rounds ran out.
      - Along z -2950, Juno stopped at 2003,-2936, and picked up 50 more weapon 2 rounds at 3034,-2266.
      - No port fault was met to retrace 73000. The door was not reached, so there is no scenario 18.
+
+   **Stage 3x** (round 107): the target switch's rule, the switch shot down, scenario 18.
+   - The healing switch (m125) follows the game's own rule. The port runs func_m125_00120's NON_MATCHING body;
+     its heal step is the ROM's instruction for instruction:
+     - At init, `time` = normalise_time(the entry's u8 at 0x11) (unchanged at 60 Hz), the timer = `time`, and the
+       maximum health = the u8 at 0x12 << 8.
+     - Each update while 0 < health < maximum: if the update rate is below the timer, the timer counts down by it.
+       Otherwise the timer goes back to `time` and the health back to the maximum (sound 0x194).
+     - A hit does not reset the timer. So from the first hit the switch must be brought to 0 within `time`
+       retraces. The level (0-4, the model's blend) is 4 - (health >> 8) / step, one less with a remainder
+       (step = maximum >> 10). At level 4 it is done: its flag is set, sound 15, and group 2 is counted down.
+   - The proof, from a run copy (hooks in m125, never committed):
+     - The entry's bytes in memory are the ROM's (rom 0xC89A66, object id 72), each s16 swapped and the u8s in
+       place: time 124, health 12 (3072), flag 101, group 2. The fields read the same.
+     - The timer runs 124, 122, 120 ... by the update rate (2) once per update from the first hit. Later hits do not
+       reset it, and at 2 it heals to 3072 and the timer is 124 again.
+     - The shot's 256 and weapon 2's record were checked against the ROM in round 106. So no width, byte order,
+       timer type or frame delta is wrong.
+   - What opening it takes: 12 hits of 256 within 124 retraces. Weapon 2's refire time (record byte 5, 4 retraces;
+     the pistol's is 12) allows 31 shots in that time with Z held.
+     - The autopilot's Z taps (6 reads of 12) gave about 15, so R106's hits never added up.
+     - The switch is a disc whose face, with its hit sphere (radius 10, 8 units west of its centre), looks west
+       (yaw 14674). From the south the shots met its rim: the switch's own collision model (func_800809F4 in
+       func_80018808's object pass) stops them 34 units short of the sphere. That model hit only adds to the
+       object's damage counter (unk5C + 0x130), which m125 never reads (neither does its ROM code).
+     - From the west, with the aim on the sphere and Z held, twelve hits in a row took it from 3072 to 0 in 52
+       retraces.
+   - The run-copy aim autopilot (mode 12) needs its yaw sign at -1 with the half-turn offset: with +1 its yaw is
+     mirrored, which straight ahead is only a small error.
+   - Past the switch: south past its door (group 2 at 3324,310,-2897: flags 0x50, count 0, its open state), down
+     to the lower ground, north-east along the path points to the exit at 4897,-400 (reached round its west side,
+     by 4850,-550), and into level 27 by about retrace 71300. Juno keeps 1709 health and 67 rounds. In level 27 a
+     type-24 enemy hits her at about 73880. No port fault was met to retrace 76000.
+   - New scenario 18 (from 17's end, to retrace 71800). Scenarios 01-17 do not change: nothing in port/ changed
+     the game this round.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

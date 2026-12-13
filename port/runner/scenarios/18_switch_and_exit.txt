@@ -1,0 +1,25 @@
+# Past the key door: scenario 17's input, then (from read 30618) C-up for weapon 2 (100 rounds), down the ramp and
+# east to 3150,-2600, west of the target switch (m125 at 3260,404,-2755). The switch is a disc whose face, with
+# its hit sphere, looks west; from the south only its rim shows, and the rim stops the shots. It has 3072 health
+# (12 hits of 256) and heals in full 124 retraces after the first hit, so it needs 12 hits in that time: with Z
+# held weapon 2 fires every 4 retraces, and aimed at the sphere from the west it is down by about retrace 67970
+# (docs/port.md stage 3x). Juno goes south past the switch's door (group 2, 3324,310,-2897), down to the lower
+# ground, north-east along the path to the exit at 4897,-400, and is in level 27 by about retrace 71300 with
+# 1709 health and 67 rounds. Its input was worked out with the run-copy autopilot (round 107) and kept as plain
+# input. The format: docs/runner.md.
+
+title    = Past the key door: the target switch shot down, its door, the exit to level 27
+retraces = 71800
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt
+
+[checkpoints]
+67500      west of the target switch            compare
+67950      firing at the switch                 compare
+68100      under the switch, shot down          compare
+68250      south past its door                  compare
+70600      the lower ground                     compare
+71000      the path north-east                  compare
+71400      level 27                             compare
+71800      level 27, on                         compare
