@@ -101,12 +101,10 @@ extern s32 func_80005064(s32);
 
 s32 D_m151_00FE0 = 151; /* the module's number */
 
-#ifdef NON_MATCHING
 static M151Drop sDrops[16];
 static u8 sDropTimer;
 static u8 sNextDrop;
 static u8 sFlip; /* which buffer holds the current frame */
-#endif
 
 void func_m151_00000(Object *obj) {
     M151Enemy *e = obj->unk68;
@@ -291,8 +289,7 @@ void func_m151_007F0(Object *obj, s32 updateRate) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Starts a drop at (x, y) in a random direction (matches; kept with its caller) */
+/* Starts a drop at (x, y) in a random direction */
 static void add_drop(s32 x, s32 y) {
     M151Drop *d = &sDrops[sNextDrop++];
     s16 angle;
@@ -321,11 +318,11 @@ static void add_drop(s32 x, s32 y) {
 #endif
 
 /*
- * Advances texture `index` one frame (restarting it if reset). Equivalent;
- * the original sign-extends the texel value more often in the IA16
- * conversion (the 4x unrolled loops come out 0xC0 bytes longer), and some
- * registers differ. Empty ifs on o, rowOut and j (all set there) take it from
- * 288 to 185 diffs.
+ * Advances texture `index` one frame (restarting it if reset): the drops are drawn into the current buffer,
+ * which is blurred into the other one (that becomes the current one), and that is converted to IA16 texels,
+ * every other row shifted by two pixels. Written as module 143's heat texture (func_m143_02520), its sibling:
+ * the countdown loops' dead copies go through `off`, one variable for the current buffer with the previous one
+ * copied out before the flip, the texel in a block-scoped s16.
  */
 void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
     s32 w;
@@ -333,27 +330,27 @@ void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
     s32 j;
     s32 off;
     s32 h;
-    u8 *dst;
+    u8 *old;
     u8 *s;
     u8 *o;
     u16 *out;
     u16 *rowOut;
     M151Drop *d;
+    u8 *buf;
     s16 c;
-    u8 *src;
     s16 a;
 
     w = tex->width;
     h = tex->height;
     if (sFlip) {
-        src = D_80102D60[index];
+        buf = D_80102D60[index];
     } else {
-        src = D_80102D78[index];
+        buf = D_80102D78[index];
     }
     if (reset) {
         sNextDrop = 0;
         i = 8;
-        while (i--) {
+        while (off = i, i--, off) {
             add_drop(w, h);
         }
         sDropTimer = 0;
@@ -365,52 +362,55 @@ void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
     }
     d = sDrops;
     i = 16;
-    while (i--) {
+    while (off = i, i--, off) {
         if (d->life != 0) {
-            src[(d->y >> 8) * w + (d->x >> 8)] = d->life * 8;
+            buf[(d->y >> 8) * w + (d->x >> 8)] = d->life * 8;
             d->x += d->vx;
             d->y += d->vy;
             d->life--;
         }
         d++;
     }
+    old = buf;
     sFlip ^= 1;
     if (sFlip) {
-        dst = D_80102D60[index];
+        buf = D_80102D60[index];
     } else {
-        dst = D_80102D78[index];
+        buf = D_80102D78[index];
     }
-    s = src + w + 1;
-    o = dst + w + 1;
+    s = old + w + 1;
+    o = buf + w + 1;
     i = h - 2;
-    if (o) {}
-    while (i--) {
+    while (off = i, i--, off) {
         j = w - 2;
-        while (j--) {
-            *o++ = (s[w] + s[0] * 4 + s[-1] + s[1] + s[-w]) >> 3;
+        while (off = j, j--, off) {
+            *o++ = (s[-w] + (s[1] + (s[-1] + (s[0] * 4 + s[w])))) >> 3;
             s++;
         }
         o += 2;
         s += 2;
     }
-    s = dst;
+    s = buf;
     out = tex->texels;
     i = h;
-    while (i--) {
+    while (off = i, i--, off) {
+        s16 v;
+
         rowOut = out;
         if (i & 1) {
             j = w;
-            while (j--) {
-                if (rowOut) {}
-                c = *s++;
-                a = c;
-                if ((s16) (c >> 4) != 0) {
-                    a = c * (s16) (c >> 4);
+            while (off = j, j--, off) {
+                v = *s;
+                a = v;
+                c = v >> 4;
+                if (c) {
+                    a = v * c;
                 }
-                if (a >= 0x100) {
-                    a = 0xFF;
+                if (a >= 256) {
+                    a = 255;
                 }
-                *out++ = M151_TEXEL(a | (c << 8));
+                *out++ = M151_TEXEL(a | (v << 8));
+                s++;
             }
         } else {
             for (j = 0; j < w; j++) {
@@ -419,26 +419,20 @@ void func_m151_009BC(s32 index, M151Texture *tex, s32 reset) {
                 } else {
                     off = 2;
                 }
-                c = *s++;
-                a = c;
-                if ((s16) (c >> 4) != 0) {
-                    if (j) {}
-                    if (j) {}
-                    a = c * (s16) (c >> 4);
+                out = off + rowOut + j;
+                v = *s;
+                a = v;
+                c = v >> 4;
+                if (c) {
+                    a = v * c;
                 }
-                if (a >= 0x100) {
-                    a = 0xFF;
+                if (a >= 256) {
+                    a = 255;
                 }
-                rowOut[off + j] = M151_TEXEL(a | (c << 8));
+                *out = M151_TEXEL(a | (v << 8));
+                s++;
             }
             out = rowOut + w;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m151", func_m151_0084C);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m151", func_m151_009BC);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m151", bss);
-#endif
