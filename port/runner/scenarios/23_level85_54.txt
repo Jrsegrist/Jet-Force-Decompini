@@ -1,0 +1,24 @@
+# Levels 85 and 54: scenario 22's input, then (from read 48850, Juno at level 85's start, 17,951, with 7424 health
+# and 50 pistol rounds) troop 50's one member (2304 health, at -105,421; nine pistol hits, down at about retrace
+# 100975) shot from 17,700, the rounds piece it drops (-88,99: full again), shots at the crate at -131,-83, and south
+# to the far exit (23,-1380) into level 54 (loads at about 103220). There troop 51's 16 flying members (256 health
+# each) swoop at Juno from the start (17,877): she shoots back from there and from 17,300 (health 3200 from about
+# retrace 103431, no more hits), then goes round the pit by its east rim to -14,-1100, through the door at
+# -14,-1258 (open once all 16 are down) and out at -40,-1300 (about retrace 108501). One A press on the screen the
+# game then shows loads level 97 (about 108665), where Juno waits. Its input was worked out with the run-copy
+# autopilot (round 114, docs/port.md stage 3ze) and kept as plain input. The format: docs/runner.md.
+
+title    = Levels 85 and 54, out into level 97
+retraces = 109400
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt
+
+[checkpoints]
+101000     level 85, troop 50 down              compare
+101400     by the crate                         compare
+103300     level 54, the flyers come            compare
+105800     level 54, still at the start         compare
+107800     past the rim, near the door          compare
+108600     the end screen                       compare
+109400     level 97, the end                    compare
