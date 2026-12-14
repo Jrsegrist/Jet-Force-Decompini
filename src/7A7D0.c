@@ -4414,9 +4414,9 @@ INCLUDE_ASM("asm/nonmatchings/7A7D0", func_80081658);
 #ifdef NON_MATCHING
 /* JFG: find the object edge (flag bits 3-5 of its triangle) that continues the line: one ending at
    the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1.
-   NON_MATCHING: the right length and stack; 21 aligned rows (from 65 with obj->data in its own local,
-   both index tables read before the pointers, and the unsigned shift): the batch index sits in v0 (target
-   a2, with the edge byte in v0), and the target loads start[0] before vb->x in the first compare. */
+   NON_MATCHING: the right length and stack; 8 aligned rows (from 65 with obj->data in its own local,
+   both index tables read before the pointers, the unsigned shift, and per-edge scalar copies of the ends
+   as in track_edge_find_next): tri, the batch index and the edge byte sit in v0/a0/a2 (target a0/a2/v0). */
 s32 func_80081CB8(f32 *line, f32 *out) {
     s32 found;
     s32 i;
@@ -4435,6 +4435,12 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     Vertex7E *vb;
     u8 flags;
     Obj7EData *data;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    s32 ex;
+    s32 ey;
+    s32 ez;
 
     start[0] = line[0];
     start[1] = line[1];
@@ -4468,9 +4474,15 @@ s32 func_80081CB8(f32 *line, f32 *out) {
                             k = 0;
                         }
                         va = &verts[triangle->vi[j]];
+                        sx = start[0];
+                        sy = start[1];
+                        sz = start[2];
+                        ex = end[0];
+                        ey = end[1];
+                        ez = end[2];
                         vb = &verts[triangle->vi[k]];
                         if (line[6] < 0.5f) {
-                            if (start[0] == vb->x && start[1] == vb->y && start[2] == vb->z) {
+                            if (sx == vb->x && sy == vb->y && sz == vb->z) {
                                 found = 1;
                                 out[0] = va->x;
                                 out[1] = va->y;
@@ -4479,7 +4491,7 @@ s32 func_80081CB8(f32 *line, f32 *out) {
                                 out[4] = vb->y;
                                 out[5] = vb->z;
                             }
-                        } else if (end[0] == va->x && end[1] == va->y && end[2] == va->z) {
+                        } else if (ex == va->x && ey == va->y && ez == va->z) {
                             found = 1;
                             out[0] = va->x;
                             out[1] = va->y;
