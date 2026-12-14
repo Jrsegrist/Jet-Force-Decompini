@@ -873,5 +873,59 @@ read.
        252 229 202 180 153).
      - Nothing differs, so the deaths are the game's difficulty and not a port fault. No port fault was found,
        no source changed, and scenarios 01-19 are as before. No scenario 20 yet.
+
+   **Stage 3za** (round 110): what opens level 27's exit door, the way through it, and scenario 20.
+   - The door at 1891,-1375 is a group door (behaviour 7):
+     - Its init (m136 `func_m136_001FC`) sets the count to 0 and copies its group from entry byte 0x14 and its item
+       from byte 0x12. It is locked when the item is not 0.
+     - The count rises only by `obj_group_flag_first`. Troop leaders with a group (entry byte 0x31, at the level
+       start) and m125 switches call it.
+     - The count falls by `obj_group_countdown` when such a troop is done (m003 `func_m003_09840`). At 0 the door
+       unlocks.
+   - Level 27's door is group 1. Three troop leaders register it at the level start (count 3), and there is no
+     switch:
+     - the troop at 851,0,-2971 (4 members of 1280);
+     - the exit troop at 1877,-1443 (1 member of 3584);
+     - the troop at 2142,59,-1542 (2 members of 768).
+   - These byte values were checked three ways: the asset walker's big-endian bytes (each field typed as a byte),
+     what the C reads at init, and every group-1 entry in the level. Nothing else in level 27 has group 1.
+   - Earlier routes had killed only the exit troop, which is why R109 found the count at 2.
+   - The exit troop's fire rate:
+     - Its attack animations (m003 entries 188/189: speeds 110 and 105 in 1/10000 per retrace, no repeat) are
+       the bytes in m003's data, and one lasts 91-95 retraces.
+     - When it ends, the member waits a random 15-40 updates, 30-80 retraces (`func_80048E2C` over the troop
+       entry's bytes 0x2A and 0x2B, 0x0F and 0x28 in the ROM). Turning towards the target can add more.
+     - R109's 140-150 retraces between shots falls inside that range of 121-175.
+   - The way through (from 19's end):
+     - Take the 2258,-2622 health and shoot the ledge troop.
+     - Go back west along the southern ground and shoot the troop at 851,-2971 from 1300,-2850. Juno ends at
+       1325 health with 13 pistol rounds.
+     - A troop of one on the rise at 1191,236,-3635 (256 health, 512 a hit) kills her in the south-west unless
+       it is shot first. From 1126,-3154 one pistol hit does it.
+     - The ammunition at 643,-3293 is weapon 2's (0 -> 100).
+     - The health at 1062,-2667 (813 -> 2093) can be reached only from the east (by 1700,-2930 and 1300,-2850).
+       From 1126,-3154 or 1150,-2850 the ground stops her.
+     - The ammunition at 471,-375, by the level start, is the pistol's (1 -> 100). She gets there north by 19's
+       route and comes back the same way.
+     - The capacity upgrade (673,64,-1145) was not reached. 2111,-3392 was not tried again.
+     - She waits at 2400,-2000 with C-up (weapon 2), aimed at the exit troop and then the troop at 2142,-1542.
+       That troop dies at 86809 (count 1) and the exit troop at 86977 (count 0: the door opens).
+     - Juno goes out by the exit (1900,-1268) at 88655 with 1837 health. Level 236 loads at 88691.
+   - There is no way east from 1357,-1500 to the exit troop. Weapon 2 used without a pause runs out of rounds
+     before both troops die. With the troop at 2142,-1542 shot first, the exit troop's shot and burst kill Juno.
+   - A port fault was found and is held back:
+     - Pressing C-right in level 27 faulted the run copy: a read of 0xFFFFB440 in `anim_sound_events_play`
+       (2BAA0.c).
+     - The characters' animation sound lists (`D_800A2BC0` -> 0xC-byte records: s8 anim, an event pointer, u8
+       count, ended by -1) and their events (f32, u8, u8) are main data read only through pointers. So the scan
+       loaded them as words.
+     - On the host every record's anim and count read 0 and the -1 was never seen, so each call walked off the end
+       of its list. No animation sound event has ever played on the host.
+     - The fix gives them their record widths in `port/tools/stage2.py`; the ROM's code reads lb +0, lw +4, lbu +8
+       and lwc1/lbu/lbu.
+     - It changes the game from retrace 14980 (one more random draw) and Juno's path from about 24420. So it waits
+       for a re-make of 07-20 and is not in this round's tree.
+   - New scenario 20 (from 19's end, to retrace 88760): out of level 27 into level 236. Scenarios 01-19 are as
+     before.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

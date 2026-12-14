@@ -1,0 +1,24 @@
+# Level 27 to its exit: scenario 19's input, then (from read 36640, Juno at the foot of the east channel with 557
+# health) the 2258,-2622 health and one hit on the ledge troop, back west along the southern ground to shoot the
+# troop at 851,-2971 (one of the three that hold the door at 1891,-1375 shut), the sniper on the rise at
+# 1191,-3635 (one pistol hit), weapon 2 rounds at 643,-3293, the health at 1062,-2667 (2093), north by 19's route
+# to the pistol rounds at 471,-375, back south and east to 2400,-2000, then weapon 2 (C-up) on the troop at
+# 2142,-1542 and the exit troop: the door's count reaches 0 and opens, and Juno goes out by the exit (1900,-1268)
+# into the next level (236) with 1837 health (docs/port.md stage 3za). Its input was worked out with the run-copy
+# autopilot (round 110) and kept as plain input. The format: docs/runner.md.
+
+title    = Level 27: the three troops that hold the exit door, and out into level 236
+retraces = 88760
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt
+
+[checkpoints]
+79800      the troop at 851,-2971 down          compare
+80700      weapon 2 rounds                      compare
+81400      the health at 1062,-2667             compare
+85400      the pistol rounds by the start       compare
+86400      weapon 2 on the troops by the exit   compare
+87000      the exit troop down, the door open   compare
+88600      at the exit                          compare
+88760      level 236                            compare
