@@ -10,136 +10,89 @@
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-22027  R stick 70 -70
-22032  Z+R stick 70 -70
-22034  Z+R stick 70 -51
-22035  Z+R stick 70 -31
-22036  Z+R stick 70 -15
-22037  Z+R stick 70 -3
-22038  R stick 70 5
-22039  R stick 70 13
-22040  R stick 70 19
-22041  R stick 70 23
-22042  R stick 70 27
-22043  R stick 70 30
-22044  Z+R stick 70 33
-22045  Z+R stick 70 35
-22046  Z+R stick 70 37
-22047  Z+R stick 70 38
-22048  Z+R stick 70 40
-22049  Z+R stick 70 41
-22050  R stick 70 42
-22051  R stick 70 43
-22053  R stick 70 44
-22054  R stick 70 45
-22056  Z+R stick 70 46
-22059  Z+R stick 62 47
-22060  Z+R stick 45 47
-22061  Z+R stick 29 47
-22062  R stick 13 47
-22063  R stick 0 47
-22064  R stick -11 47
-22065  R stick -21 47
-22066  R stick -29 46
-22067  R stick -36 46
-22068  Z+R stick -41 46
-22069  Z+R stick -45 46
-22070  Z+R stick -49 46
-22071  Z+R stick -52 46
-22072  Z+R stick -54 45
-22073  Z+R stick -55 45
-22074  R stick -56 45
-22076  R stick -55 45
-22077  R stick -54 45
-22078  R stick -51 45
-22079  R stick -48 45
-22080  Z+R stick -45 45
-22081  Z+R stick -43 45
-22082  Z+R stick -40 45
-22083  Z+R stick -38 45
-22084  Z+R stick -36 45
-22085  Z+R stick -34 45
-22086  R stick -33 45
-22087  R stick -31 45
-22089  R stick -30 45
-22090  R stick -29 45
-22092  Z+R stick -28 45
-22098  R stick -27 45
-22104  Z+R stick -27 45
-22110  R stick -27 45
-22116  Z+R stick -27 45
-22122  R stick -27 45
-22128  Z+R stick -27 45
-22134  R stick -27 45
-22140  Z+R stick -27 45
-22146  R stick -27 45
-22152  Z+R stick -27 45
-22158  R stick -27 45
-22164  Z+R stick -27 45
-22170  R stick -27 45
-22176  Z+R stick -27 45
-22182  R stick -27 45
-22188  Z+R stick -27 45
-22194  R stick -27 45
-22200  Z+R stick -27 45
-22206  R stick -27 45
-22212  Z+R stick -27 45
-22218  R stick -27 45
-22224  Z+R stick -27 45
-22230  R stick -27 45
-22236  Z+R stick -27 45
-22242  R stick -27 45
-22248  Z+R stick -27 45
-22254  R stick -27 45
-22260  Z+R stick -27 45
-22266  R stick -27 45
-22272  Z+R stick -27 45
-22278  R stick -27 45
-22284  Z+R stick -27 45
-22290  R stick -27 45
-22296  Z+R stick -27 45
-22302  R stick -27 45
-22308  Z+R stick -27 45
-22311  stick -50 -60
-22320  stick -60 -60
-22321  stick -60 -50
-22322  stick -70 -50
-22323  stick -70 -40
-22324  stick -70 -30
-22325  stick -80 -30
-22326  stick -80 -20 for 1
-22328  stick -80 20
-22329  stick -70 40
-22330  stick -60 50
-22331  stick -60 60
-22332  stick -50 60
-22333  stick -40 70
-22334  stick -30 70
-22335  stick -30 80
-22336  stick -20 80
-22337  stick -10 80
-22339  stick up
-22345  stick 10 80
-22355  stick up
-22374  stick 10 80 for 10
-22385  stick -30 80
-22387  stick -30 70
-22392  stick -30 80
+22040  R
+22044  Z+R
+22050  R
+22056  Z+R
+22062  R
+22068  Z+R
+22074  R
+22080  Z+R
+22086  R
+22092  Z+R
+22098  R
+22104  Z+R
+22110  R
+22116  Z+R
+22122  R
+22128  Z+R
+22134  R
+22140  Z+R
+22146  R
+22152  Z+R
+22158  R
+22164  Z+R
+22170  R
+22176  Z+R
+22182  R
+22188  Z+R
+22194  R
+22200  Z+R
+22206  R
+22212  Z+R
+22218  R
+22224  Z+R
+22230  R
+22236  Z+R
+22242  R
+22248  Z+R
+22254  R
+22260  Z+R
+22266  R
+22272  Z+R
+22278  R
+22284  Z+R
+22290  R
+22296  Z+R
+22302  R
+22308  Z+R
+22314  R
+22320  Z+R
+22324  stick 60 50
+22331  stick 70 50 for 5
+22337  stick -40 70
+22338  stick -50 60
+22340  stick -60 50
+22345  stick -60 60
+22346  stick -50 60
+22348  stick -40 70
+22351  stick -30 70
+22352  stick -30 80
+22353  stick -20 80
+22355  stick -10 80
+22359  stick up
+22392  stick 10 80 for 1
 22394  stick -20 80
-22399  stick -10 80
-22407  stick up for 5
-22413  stick 50 60
-22421  stick 40 70
-22424  stick 30 70
-22426  stick 30 80
-22427  stick 20 80
-22430  stick 10 80
-22434  stick up
-22462  stick -10 80 for 3
-22466  stick right
-22471  stick 80 10
-22472  stick 80 20
-22474  stick 70 30
-22475  stick 70 40
-22476  stick 60 50 for 1
+22398  stick -30 80
+22400  stick -20 80
+22409  stick -10 80 for 12
+22422  stick 50 60
+22425  stick 60 60
+22426  stick 50 60
+22430  stick 50 70
+22431  stick 40 70
+22433  stick 30 70
+22435  stick 30 80
+22436  stick 20 80
+22439  stick 10 80
+22443  stick up for 30
+22474  stick right
+22478  stick 80 10
+22480  stick 80 20
+22481  stick 80 30
+22482  stick 70 30
+22483  stick 70 40
+22484  stick 60 50 for 1

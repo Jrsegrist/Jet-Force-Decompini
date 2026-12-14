@@ -11,17 +11,20 @@
 # Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
 # (fix105d) and screen-transition fixes (docs/port.md stage 3w): everything about 192 retraces earlier; Juno takes the three health
 # pickups (941 to 1709) and the scenario ends at read 27184 (was 27280).
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): everything about 4530 retraces earlier (scenario 14 is
+# shorter); Juno takes the three health pickups (2059 to 2827) and the scenario ends at read 24918.
 
 title    = The next level: through the corridor's far exit, the end-of-level screen, the next level's health pickups
-retraces = 57408
+retraces = 52876
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt
 
 [checkpoints]
-55508      the corridor north                   compare
-55708      the corridor's far exit              compare
-56108      the next level                       compare
-56708      south past the barrels               compare
-57108      the health pickups                   compare
-57408      Juno after the pickups               compare
+50976      the corridor north                   compare
+51176      the corridor's far exit              compare
+51576      the next level                       compare
+52176      south past the barrels               compare
+52576      the health pickups                   compare
+52876      Juno after the pickups               compare

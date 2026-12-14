@@ -6,349 +6,352 @@
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-26135  stick 80 -20
-26136  stick 80 -10
-26140  stick right
-26143  stick up
-26195  stick -10 80 for 5
-26201  stick up for 86
-26288  stick up for 37
-26326  stick up for 4
-26360  A for 4
-26400  A for 4
-26440  A for 4
-26480  A for 4
-26520  A for 4
-26560  A for 4
-26600  A for 4
-26631  stick up
-26691  stick -10 80 for 2
-26694  stick up for 56
-26751  stick 60 50
-26753  stick 70 50
-26755  stick 60 50
-26763  stick 60 60
-26766  stick 50 60
-26771  stick 50 70
-26772  stick 40 70
-26780  stick 30 70
-26786  stick 30 80
-26789  stick 20 80
-26802  stick 10 80
-26823  stick 20 80 for 3
-26827  stick 40 70
-26840  stick 30 70 for 12
-26853  stick -60 -50
-26854  stick -50 -60
-26856  stick -40 -70
-26858  stick -30 -70
-26860  stick -20 -80
-26861  stick -10 -80
-26863  stick down
-26864  stick 10 -80
-26865  stick 20 -80
-26866  stick 30 -80
-26867  stick 40 -70
-26869  stick 50 -60
-26870  stick 60 -50
-26871  stick 70 -50
-26872  stick 70 -30
-26873  stick 80 -20
-26874  stick 80 -10
-26875  stick 80 10
-26876  stick 70 30
-26877  stick 60 50
-26878  stick 50 60
-26879  stick 30 70
-26880  stick 10 80
-26881  stick -10 80
-26882  stick -30 80
-26883  stick -40 70
-26884  stick -60 50
-26885  stick -70 40
-26886  stick -80 20
-26887  stick -80 10
-26888  stick -80 -10
-26889  stick -80 -20
-26890  stick -70 -40
-26891  stick -60 -50
-26892  stick -60 -60
-26893  stick -50 -70
-26894  stick -40 -70
-26895  stick -20 -80
-26896  stick -10 -80
-26897  stick down
-26898  stick 10 -80
-26899  stick 20 -80
-26900  stick 30 -70
-26901  stick 50 -70
-26902  stick 60 -60
-26903  stick 60 -50
-26904  stick 70 -40
-26905  stick 80 -20
-26906  stick 80 -10
-26907  stick right
-26908  stick 80 20
-26909  stick 70 30
-26910  stick 60 50
-26911  stick 50 60
-26912  stick 40 70
-26913  stick 20 80
-26914  stick up
-26915  stick -10 80
-26916  stick -30 70
-26917  stick -50 60
-26918  stick -60 50
-26919  stick -70 40
-26920  stick -80 20
-26921  stick -80 10
-26922  stick -80 -10
-26923  stick -80 -20
-26924  stick -70 -40
-26925  stick -60 -50
-26926  stick -50 -60
-26927  stick -40 -70
-26928  stick -30 -70
-26929  stick -20 -80
-26930  stick -10 -80
-26931  stick down
-26932  stick 20 -80
-26933  stick 30 -70
-26934  stick 40 -70
-26935  stick 50 -60
-26936  stick 60 -50
-26937  stick 70 -40
-26938  stick 70 -30
-26939  stick 80 -20
-26940  stick right
-26941  stick 80 10
-26942  stick 70 30
-26943  stick 70 40
-26944  stick 60 60
-26945  stick 40 70
-26946  stick 30 70
-26947  stick 10 80
-26948  stick -10 80
-26949  stick -20 80
-26950  stick -40 70
-26951  stick -50 60
-26952  stick -70 50
-26953  stick -70 30
-26954  stick -80 10
-26955  stick left
-26956  stick -80 -20
-26957  stick -70 -30
-26958  stick -70 -40
-26959  stick -60 -50
-26960  stick -50 -60
-26961  stick -40 -70
-26962  stick -30 -70
-26963  stick -20 -80
-26964  stick down
-26965  stick 10 -80
-26966  stick 20 -80
-26967  stick 30 -70
-26968  stick 40 -70
-26969  stick 50 -60
-26970  stick 60 -50
-26971  stick 70 -40
-26972  stick 80 -30
-26973  stick 80 -10
-26974  stick right
-26975  stick 80 20
-26976  stick 70 30
-26977  stick 70 40
-26978  stick 60 60
-26979  stick 40 70
-26980  stick 30 80
-26981  stick 10 80
-26982  stick -10 80
-26983  stick -30 80
-26984  stick -40 70
-26985  stick -60 60
-26986  stick -70 40
-26987  stick -70 30
-26988  stick -80 10
-26989  stick left
-26990  stick -80 -20
-26991  stick -70 -30
-26992  stick -70 -40
-26993  stick -60 -50
-26994  stick -50 -60
-26995  stick -40 -70
-26996  stick -30 -80
-26997  stick -10 -80
-26998  stick down
-26999  stick 10 -80
-27000  stick 20 -80
-27001  stick 40 -70
-27002  stick 50 -70
-27003  stick 60 -60
-27004  stick 60 -50
-27005  stick 70 -40
-27006  stick 80 -20
-27007  stick 80 -10
-27008  stick right
-27009  stick 80 20
-27010  stick 70 30
-27011  stick 70 50
-27012  stick 50 60
-27013  stick 40 70
-27014  stick 20 80
-27015  stick 10 80
-27016  stick -10 80
-27017  stick -30 70
-27018  stick -50 70
-27019  stick -60 50
-27020  stick -70 40
-27021  stick -80 20
-27022  stick -80 10
-27023  stick -80 -10
-27024  stick -80 -20
-27025  stick -70 -40
-27026  stick -60 -50
-27027  stick -60 -60
-27028  stick -40 -70
-27029  stick -30 -70
-27030  stick -20 -80
-27031  stick -10 -80
-27032  stick down
-27033  stick 20 -80
-27034  stick 30 -70
-27035  stick 40 -70
-27036  stick 50 -60
-27037  stick 60 -50
-27038  stick 70 -40
-27039  stick 70 -30
-27040  stick 80 -20
-27041  stick right
-27042  stick 80 10
-27043  stick 70 30
-27044  stick 70 40
-27045  stick 60 60
-27046  stick 40 70
-27047  stick 30 70
-27048  stick 10 80
-27049  stick -10 80
-27050  stick -20 80
-27051  stick -40 70
-27052  stick -50 60
-27053  stick -70 50
-27054  stick -70 30
-27055  stick -80 20
-27056  stick left
-27057  stick -80 -20
-27058  stick -70 -30
-27059  stick -70 -40
-27060  stick -60 -50
-27061  stick -50 -60
-27062  stick -40 -70
-27063  stick -30 -70
-27064  stick -20 -80
-27065  stick down
-27066  stick 10 -80
-27067  stick 20 -80
-27068  stick 30 -70
-27069  stick 40 -70
-27070  stick 50 -60
-27071  stick 60 -50
-27072  stick 70 -40
-27073  stick 80 -30
-27074  stick 80 -10
-27075  stick right
-27076  stick 80 20
-27077  stick 70 30
-27078  stick 70 40
-27079  stick 60 60
-27080  stick 40 70
-27081  stick 30 70
-27082  stick 10 80
-27083  stick -10 80
-27084  stick -30 80
-27085  stick -40 70
-27086  stick -60 60
-27087  stick -70 40
-27088  stick -70 30
-27089  stick -80 10
-27090  stick left
-27091  stick -80 -20
-27092  stick -70 -30
-27093  stick -70 -40
-27094  stick -60 -60
-27095  stick -50 -60
-27096  stick -40 -70
-27097  stick -20 -80
-27098  stick -10 -80
-27099  stick down
-27100  stick 10 -80
-27101  stick 20 -80
-27102  stick 40 -70
-27103  stick 50 -70
-27104  stick 60 -60
-27105  stick 60 -50
-27106  stick 70 -40
-27107  stick 80 -20
-27108  stick 80 -10
-27109  stick 80 10
-27110  stick 80 20
-27111  stick 70 30
-27112  stick 60 50
-27113  stick 50 60
-27114  stick 40 70
-27115  stick 20 80
-27116  stick 10 80
-27117  stick -10 80
-27118  stick -30 70
-27119  stick -50 60
-27120  stick -60 50
-27121  stick -70 40
-27122  stick -80 20
-27123  stick -80 10
-27124  stick -80 -10
-27125  stick -80 -20
-27126  stick -70 -40
-27127  stick -60 -50
-27128  stick -50 -60
-27129  stick -40 -70
-27130  stick -30 -70
-27131  stick -20 -80
-27132  stick -10 -80
-27133  stick down
-27134  stick 20 -80
-27135  stick 30 -70
-27136  stick 40 -70
-27137  stick 50 -60
-27138  stick 60 -50
-27139  stick 70 -40
-27140  stick 70 -30
-27141  stick 80 -10
-27142  stick right
-27143  stick 80 10
-27144  stick 70 30
-27145  stick 70 40
-27146  stick 60 60
-27147  stick 40 70
-27148  stick 30 80
-27149  stick 10 80
-27150  stick -10 80
-27151  stick -30 80
-27152  stick -40 70
-27153  stick -60 60
-27154  stick -80 -10
-27155  stick -80 -20
-27156  stick -80 -30
-27157  stick -70 -40
-27159  stick -60 -50
-27161  stick -50 -60
-27163  stick -50 -70
-27164  stick -40 -70
-27166  stick -30 -70
-27167  stick -30 -80
-27168  stick -20 -80
-27170  stick -10 -80
-27171  stick down
-27173  stick 10 -80
-27174  stick 30 -80
-27175  stick 40 -70 for 1
-27177  stick 70 30 for 7
+23868  stick 80 -20
+23870  stick 80 -10
+23873  stick right
+23877  stick up
+23929  stick -10 80 for 5
+23935  stick up for 86
+24022  stick up for 37
+24060  stick up for 4
+24080  A for 4
+24120  A for 4
+24160  A for 4
+24200  A for 4
+24240  A for 4
+24280  A for 4
+24320  A for 4
+24360  A for 4
+24365  stick up
+24425  stick -10 80 for 2
+24428  stick up for 56
+24485  stick 60 50
+24487  stick 70 50
+24489  stick 60 50
+24497  stick 60 60
+24500  stick 50 60
+24505  stick 50 70
+24506  stick 40 70
+24514  stick 30 70
+24520  stick 30 80
+24523  stick 20 80
+24536  stick 10 80
+24557  stick 20 80 for 3
+24561  stick 40 70
+24574  stick 30 70 for 12
+24587  stick -60 -50
+24588  stick -50 -60
+24590  stick -40 -70
+24592  stick -30 -70
+24594  stick -20 -80
+24595  stick -10 -80
+24597  stick down
+24598  stick 10 -80
+24599  stick 20 -80
+24600  stick 30 -80
+24601  stick 40 -70
+24603  stick 50 -60
+24604  stick 60 -50
+24605  stick 70 -50
+24606  stick 70 -30
+24607  stick 80 -20
+24608  stick 80 -10
+24609  stick 80 10
+24610  stick 70 30
+24611  stick 60 50
+24612  stick 50 60
+24613  stick 30 70
+24614  stick 10 80
+24615  stick -10 80
+24616  stick -30 80
+24617  stick -40 70
+24618  stick -60 50
+24619  stick -70 40
+24620  stick -80 20
+24621  stick -80 10
+24622  stick -80 -10
+24623  stick -80 -20
+24624  stick -70 -40
+24625  stick -60 -50
+24626  stick -60 -60
+24627  stick -50 -70
+24628  stick -40 -70
+24629  stick -20 -80
+24630  stick -10 -80
+24631  stick down
+24632  stick 10 -80
+24633  stick 20 -80
+24634  stick 30 -70
+24635  stick 50 -70
+24636  stick 60 -60
+24637  stick 60 -50
+24638  stick 70 -40
+24639  stick 80 -20
+24640  stick 80 -10
+24641  stick right
+24642  stick 80 20
+24643  stick 70 30
+24644  stick 60 50
+24645  stick 50 60
+24646  stick 40 70
+24647  stick 20 80
+24648  stick up
+24649  stick -10 80
+24650  stick -30 70
+24651  stick -50 60
+24652  stick -60 50
+24653  stick -70 40
+24654  stick -80 20
+24655  stick -80 10
+24656  stick -80 -10
+24657  stick -80 -20
+24658  stick -70 -40
+24659  stick -60 -50
+24660  stick -50 -60
+24661  stick -40 -70
+24662  stick -30 -70
+24663  stick -20 -80
+24664  stick -10 -80
+24665  stick down
+24666  stick 20 -80
+24667  stick 30 -70
+24668  stick 40 -70
+24669  stick 50 -60
+24670  stick 60 -50
+24671  stick 70 -40
+24672  stick 70 -30
+24673  stick 80 -20
+24674  stick right
+24675  stick 80 10
+24676  stick 70 30
+24677  stick 70 40
+24678  stick 60 60
+24679  stick 40 70
+24680  stick 30 70
+24681  stick 10 80
+24682  stick -10 80
+24683  stick -20 80
+24684  stick -40 70
+24685  stick -50 60
+24686  stick -70 50
+24687  stick -70 30
+24688  stick -80 10
+24689  stick left
+24690  stick -80 -20
+24691  stick -70 -30
+24692  stick -70 -40
+24693  stick -60 -50
+24694  stick -50 -60
+24695  stick -40 -70
+24696  stick -30 -70
+24697  stick -20 -80
+24698  stick down
+24699  stick 10 -80
+24700  stick 20 -80
+24701  stick 30 -70
+24702  stick 40 -70
+24703  stick 50 -60
+24704  stick 60 -50
+24705  stick 70 -40
+24706  stick 80 -30
+24707  stick 80 -10
+24708  stick right
+24709  stick 80 20
+24710  stick 70 30
+24711  stick 70 40
+24712  stick 60 60
+24713  stick 40 70
+24714  stick 30 80
+24715  stick 10 80
+24716  stick -10 80
+24717  stick -30 80
+24718  stick -40 70
+24719  stick -60 60
+24720  stick -70 40
+24721  stick -70 30
+24722  stick -80 10
+24723  stick left
+24724  stick -80 -20
+24725  stick -70 -30
+24726  stick -70 -40
+24727  stick -60 -50
+24728  stick -50 -60
+24729  stick -40 -70
+24730  stick -30 -80
+24731  stick -10 -80
+24732  stick down
+24733  stick 10 -80
+24734  stick 20 -80
+24735  stick 40 -70
+24736  stick 50 -70
+24737  stick 60 -60
+24738  stick 60 -50
+24739  stick 70 -40
+24740  stick 80 -20
+24741  stick 80 -10
+24742  stick right
+24743  stick 80 20
+24744  stick 70 30
+24745  stick 70 50
+24746  stick 50 60
+24747  stick 40 70
+24748  stick 20 80
+24749  stick 10 80
+24750  stick -10 80
+24751  stick -30 70
+24752  stick -50 70
+24753  stick -60 50
+24754  stick -70 40
+24755  stick -80 20
+24756  stick -80 10
+24757  stick -80 -10
+24758  stick -80 -20
+24759  stick -70 -40
+24760  stick -60 -50
+24761  stick -60 -60
+24762  stick -40 -70
+24763  stick -30 -70
+24764  stick -20 -80
+24765  stick -10 -80
+24766  stick down
+24767  stick 20 -80
+24768  stick 30 -70
+24769  stick 40 -70
+24770  stick 50 -60
+24771  stick 60 -50
+24772  stick 70 -40
+24773  stick 70 -30
+24774  stick 80 -20
+24775  stick right
+24776  stick 80 10
+24777  stick 70 30
+24778  stick 70 40
+24779  stick 60 60
+24780  stick 40 70
+24781  stick 30 70
+24782  stick 10 80
+24783  stick -10 80
+24784  stick -20 80
+24785  stick -40 70
+24786  stick -50 60
+24787  stick -70 50
+24788  stick -70 30
+24789  stick -80 20
+24790  stick left
+24791  stick -80 -20
+24792  stick -70 -30
+24793  stick -70 -40
+24794  stick -60 -50
+24795  stick -50 -60
+24796  stick -40 -70
+24797  stick -30 -70
+24798  stick -20 -80
+24799  stick down
+24800  stick 10 -80
+24801  stick 20 -80
+24802  stick 30 -70
+24803  stick 40 -70
+24804  stick 50 -60
+24805  stick 60 -50
+24806  stick 70 -40
+24807  stick 80 -30
+24808  stick 80 -10
+24809  stick right
+24810  stick 80 20
+24811  stick 70 30
+24812  stick 70 40
+24813  stick 60 60
+24814  stick 40 70
+24815  stick 30 70
+24816  stick 10 80
+24817  stick -10 80
+24818  stick -30 80
+24819  stick -40 70
+24820  stick -60 60
+24821  stick -70 40
+24822  stick -70 30
+24823  stick -80 10
+24824  stick left
+24825  stick -80 -20
+24826  stick -70 -30
+24827  stick -70 -40
+24828  stick -60 -60
+24829  stick -50 -60
+24830  stick -40 -70
+24831  stick -20 -80
+24832  stick -10 -80
+24833  stick down
+24834  stick 10 -80
+24835  stick 20 -80
+24836  stick 40 -70
+24837  stick 50 -70
+24838  stick 60 -60
+24839  stick 60 -50
+24840  stick 70 -40
+24841  stick 80 -20
+24842  stick 80 -10
+24843  stick 80 10
+24844  stick 80 20
+24845  stick 70 30
+24846  stick 60 50
+24847  stick 50 60
+24848  stick 40 70
+24849  stick 20 80
+24850  stick 10 80
+24851  stick -10 80
+24852  stick -30 70
+24853  stick -50 60
+24854  stick -60 50
+24855  stick -70 40
+24856  stick -80 20
+24857  stick -80 10
+24858  stick -80 -10
+24859  stick -80 -20
+24860  stick -70 -40
+24861  stick -60 -50
+24862  stick -50 -60
+24863  stick -40 -70
+24864  stick -30 -70
+24865  stick -20 -80
+24866  stick -10 -80
+24867  stick down
+24868  stick 20 -80
+24869  stick 30 -70
+24870  stick 40 -70
+24871  stick 50 -60
+24872  stick 60 -50
+24873  stick 70 -40
+24874  stick 70 -30
+24875  stick 80 -10
+24876  stick right
+24877  stick 80 10
+24878  stick 70 30
+24879  stick 70 40
+24880  stick 60 60
+24881  stick 40 70
+24882  stick 30 80
+24883  stick 10 80
+24884  stick -10 80
+24885  stick -30 80
+24886  stick -40 70
+24887  stick -60 60
+24888  stick -80 -10
+24889  stick -80 -20
+24890  stick -80 -30
+24891  stick -70 -40
+24893  stick -60 -50
+24895  stick -50 -60
+24897  stick -50 -70
+24898  stick -40 -70
+24900  stick -30 -70
+24901  stick -30 -80
+24902  stick -20 -80
+24904  stick -10 -80
+24905  stick down
+24907  stick 10 -80
+24908  stick 30 -80
+24909  stick 40 -70 for 1
+24911  stick 70 30 for 7

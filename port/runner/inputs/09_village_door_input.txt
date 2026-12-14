@@ -10,203 +10,231 @@
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 16471  stick 30 -70
-16479  stick 40 -70
-16480  stick 30 -70
-16483  stick 30 -80
-16485  stick 20 -80
-16489  stick 30 -80
-16492  stick 30 -70
-16496  stick 40 -70
-16500  stick 50 -60
-16503  stick 60 -60
-16504  stick 60 -50
-16506  stick 70 -50
-16507  stick 70 -40
-16509  stick 70 -30
-16510  stick 80 -30
+16482  stick 30 -80
+16483  stick 20 -80
+16491  stick 30 -80
+16493  stick 30 -70
+16497  stick 40 -70
+16501  stick 50 -60
+16504  stick 60 -60
+16505  stick 60 -50
+16507  stick 70 -50
+16508  stick 70 -40
+16510  stick 70 -30
 16511  stick 80 -20
-16512  stick 80 -10
-16513  stick right
-16514  stick 80 10
-16515  stick 80 20
-16517  stick 80 10
-16527  stick 80 20
-16530  stick 80 10
-16537  stick 80 20
-16542  stick 80 30
-16544  stick 70 30
-16558  stick 70 40
-16579  stick 70 50
-16580  stick 60 50
-16586  stick 60 60
-16588  stick 50 60
-16592  stick 50 70
-16593  stick 40 70
-16595  stick 30 70
-16597  stick 30 80
-16598  stick 20 80
-16600  stick 10 80
-16602  stick up for 1
-16604  stick 80 10
-16617  stick 80 20
-16622  stick 80 30
-16623  stick 70 30
-16626  stick 70 40
-16630  stick 70 50
-16631  stick 60 50 for 1
-16633  stick up
-16634  stick -10 80
-16635  stick -20 80
-16637  stick -30 70
-16639  stick -40 70
-16641  stick -50 60
-16644  stick -60 50
-16646  stick -70 50
-16649  stick -60 50
-16650  stick -70 50
-16651  stick -70 40 for 1
-16653  stick -20 80
-16656  stick -10 80
-16673  stick left
-16679  stick -80 10
-16684  stick -80 20
-16688  stick -80 30
-16689  stick -70 30
-16692  stick -70 40
-16694  stick -60 50
-16695  stick -50 60
-16697  stick -40 70 for 1
-16699  stick -50 60
-16704  A stick -50 70
-16705  A stick -40 70
-16707  stick -40 70
-16713  stick -30 70
-16718  stick -30 80
-16721  stick -20 80
-16728  A stick -20 80 for 3
-16732  stick 50 60
-16734  stick 60 60
-16735  stick 60 50
-16738  stick 70 40
-16741  stick 70 30
-16742  stick 80 30
-16743  stick 80 20
-16745  stick 80 10 for 1
-16747  stick 40 70
-16748  stick 30 70
-16749  stick 20 80
-16751  stick up
-16752  A stick up
-16753  A stick -10 80 for 1
-16755  stick -70 40
-16756  stick -70 30
-16757  stick -80 30
-16758  stick -80 20
-16759  stick -80 10
-16761  stick left
-16763  stick -80 -10
-16764  stick -80 -20
-16765  stick -80 -30
-16766  stick -70 -40
-16768  stick -60 -50
-16769  stick -50 -60 for 1
-16771  stick -70 50
-16772  stick -60 50
-16774  stick -50 60
-16776  A stick -40 70
-16778  A stick -30 70
-16779  stick -30 80
-16780  stick -20 80
-16781  stick -10 80
-16782  stick up
-16783  stick 10 80
-16784  stick 20 80 for 1
-16786  stick 60 -50
-16800  A stick 70 -50
-16801  A stick 70 -40
-16803  stick 70 -40
-16806  stick 70 -30
-16808  stick 80 -30
-16809  stick 80 -20
-16812  stick 80 -10
-16815  stick right
-16818  stick 80 10
-16821  stick 80 20
-16824  A stick 70 30
-16826  A stick 70 40
-16827  stick 70 40
-16830  stick 60 50
-16833  stick 60 60
-16834  stick 50 60
-16837  stick 50 70
-16838  stick 40 70
-16841  stick 30 70
-16842  stick 30 80 for 1
-16844  stick 40 70
-16845  stick 30 70
-16848  A stick 30 70
-16851  stick 30 80
-16854  stick 20 80
-16866  stick 10 80
-16872  A stick 10 80
-16875  stick 10 80
-16888  stick 20 80 for 3
-16892  stick up
-16895  stick -10 80
-16896  A stick -10 80
-16899  stick -10 80
-16920  A stick -10 80
-16923  stick -10 80
-16929  stick up
-16936  stick -10 80 for 5
-16942  stick 20 80
+16513  stick 80 -10
+16514  stick right for 1
+16516  stick 80 -10
+16517  stick right
+16519  stick 80 10
+16520  stick 80 20
+16522  stick 80 30
+16523  stick 70 30
+16524  stick 70 40
+16527  stick 60 50
+16530  stick 60 60
+16531  stick 50 60
+16533  stick 50 70
+16534  stick 40 70
+16537  stick 30 70
+16539  stick 30 80
+16540  stick 20 80
+16542  stick 10 80 for 1
+16544  stick -20 80
+16546  stick -30 70
+16549  stick -40 70
+16552  stick -50 70
+16553  stick -50 60
+16555  stick -60 60
+16556  stick -60 50
+16558  stick -70 40 for 1
+16560  stick -30 70
+16561  stick -30 80
+16562  stick -20 80
+16569  stick -10 80 for 8
+16578  stick -40 -70
+16579  stick -80 20
+16585  stick -80 30
+16587  stick -70 30
+16594  stick -70 40
+16601  stick -70 50
+16602  stick -60 50 for 3
+16606  stick -60 60
+16608  A stick -50 60
+16611  stick -50 60
+16613  stick -50 70
+16614  stick -40 70
+16621  stick -30 70
+16627  stick -30 80
+16629  stick -20 80
+16632  A stick -20 80
+16635  stick -20 80 for 3
+16639  stick 50 60
+16641  stick 60 60
+16642  stick 60 50
+16644  stick 70 50
+16645  stick 70 40
+16647  stick 70 30
+16649  stick 80 20
+16651  stick 80 10
+16652  stick right for 1
+16654  stick 40 70
+16655  stick 30 70
+16656  A stick 20 80
+16658  A stick 10 80
+16659  stick up for 1
+16661  stick -70 40
+16662  stick -70 30
+16663  stick -80 20
+16664  stick -80 10
+16666  stick left
+16667  stick -80 -10
+16668  stick -80 -20
+16670  stick -70 -30
+16671  stick -70 -40
+16672  stick -60 -50
+16673  stick -60 -60
+16674  stick -50 -60
+16675  stick -40 -70
+16676  stick -30 -80
+16677  stick -10 -80
+16678  stick down
+16679  stick 20 -80
+16680  A stick 40 -70
+16681  A stick 50 -60
+16682  A stick 60 -50
+16683  stick 70 -30
+16684  stick 80 -20
+16685  stick right
+16686  stick 80 10
+16687  stick 80 30
+16688  stick 70 40
+16689  stick 60 50
+16690  stick 50 60
+16691  stick 40 70
+16692  stick 20 80
+16693  stick 10 80
+16694  stick -10 80
+16695  stick -30 70
+16696  stick -40 70
+16697  stick -60 60
+16698  stick -70 40
+16699  stick -80 30
+16700  stick -80 10
+16701  stick left
+16702  stick -80 -10
+16703  stick -80 -20
+16704  A stick -80 -30
+16705  A stick -70 -30
+16706  A stick -70 -40
+16707  stick -70 -40
+16708  stick -70 -50
+16709  stick -60 -50
+16711  stick -50 -60
+16713  stick -40 -70 for 1
+16715  stick -60 50
+16717  stick -50 60
+16719  stick -40 70
+16721  stick -30 70
+16722  stick -30 80
+16723  stick -20 80
+16724  stick -10 80
+16725  stick up
+16727  stick 10 80
+16728  A stick 20 80
+16729  A stick 30 70
+16730  A stick 40 70
+16731  stick 50 60 for 1
+16733  stick 60 -50
+16747  stick 70 -50
+16748  stick 70 -40
+16752  A stick 70 -30
+16755  stick 70 -30
+16756  stick 80 -30
+16758  stick 80 -20
+16762  stick 80 -10
+16765  stick right
+16769  stick 80 10
+16772  stick 80 20
+16775  stick 70 30
+16776  A stick 70 30
+16778  A stick 70 40
+16779  stick 70 40
+16781  stick 60 50
+16785  stick 60 60
+16786  stick 50 60
+16789  stick 50 70
+16790  stick 40 70
+16793  stick 30 70
+16795  stick 20 80 for 2
+16798  stick 40 70
+16799  stick 30 70
+16800  A stick 30 70
+16803  stick 30 70
+16807  stick 30 80
+16810  stick 20 80
+16824  A stick 10 80
+16827  stick 10 80
+16843  stick 20 80 for 2
+16846  stick up
+16848  A stick -10 80
+16851  stick -10 80
+16872  A stick -10 80
+16875  stick -10 80
+16880  stick up
+16888  stick -10 80 for 7
+16896  A stick 20 80
+16899  stick 20 80
+16912  stick 10 80
+16920  A stick 10 80
+16923  stick 10 80
+16936  stick 20 80 for 7
 16944  A stick 20 80
-16947  stick 20 80
-16958  stick 10 80
-16968  A stick 10 80
-16971  stick 10 80
-16981  stick 20 80 for 9
-16991  stick 10 80
-16992  A stick 10 80
-16995  stick 10 80
-17004  stick 20 80 for 4
-17009  stick -10 80
-17016  A stick -10 80
-17019  stick -10 80
-17027  stick -20 80
-17037  stick -10 80
-17040  A stick -10 80
-17043  stick -10 80
-17046  stick up
-17050  stick 10 80
-17054  stick 20 80
-17059  stick 30 80
-17062  stick 30 70
+16945  A stick 10 80
+16947  stick 10 80
+16955  stick 20 80 for 7
+16963  stick -10 80
+16968  A stick -10 80
+16971  stick -10 80
+16974  stick -20 80
+16983  stick -10 80
+16992  A stick -10 80
+16995  stick -10 80
+16998  stick up
+17003  stick 10 80
+17008  stick 20 80
+17015  stick 30 80
+17016  A stick 30 80
+17019  stick 30 70
+17040  A stick 30 70
+17043  stick 30 70
 17064  A stick 30 70
 17067  stick 30 70
-17072  stick 40 70
-17088  A stick 40 70
-17091  stick 40 70
-17112  A stick 40 70
-17115  stick 40 70
-17136  A stick 40 70
-17139  stick 40 70
-17160  A stick 40 70
-17163  stick 40 70
-17184  A stick 40 70
-17187  stick 40 70
-17195  stick 30 70
+17088  A stick 30 70
+17091  stick 30 70
+17112  A stick 30 70
+17115  stick 30 70
+17136  A stick 30 70
+17139  stick 30 70
+17160  A stick 30 70
+17163  stick 30 70
+17184  A stick 30 70
+17187  stick 30 70
 17208  A stick 30 70
 17211  stick 30 70
+17215  stick 40 70
+17219  stick 30 70
 17232  A stick 30 70
 17235  stick 30 70
-17256  A stick 30 70
-17259  stick 30 70
-17280  A stick 30 70
-17283  stick 30 70
-17284  stick 40 70
+17248  stick 40 70
+17256  A stick 40 70
+17259  stick 40 70
+17280  A stick 40 70
+17283  stick 40 70
 17304  A stick 40 70
 17307  stick 40 70
 17328  A stick 40 70
@@ -217,19 +245,15 @@
 17379  stick 40 70
 17400  A stick 40 70
 17403  stick 40 70
-17424  A stick 40 70
-17427  stick 40 70
-17448  A stick 40 70
-17451  stick 40 70
-17472  A stick 40 70
-17475  stick 40 70
-17478  stick 50 70
-17479  stick 50 60 for 1
-17481  stick 50 60
-17487  stick 50 70
-17488  stick 40 70
-17493  stick 30 70
-17504  stick 30 80
-17523  stick 20 80
-17535  stick 10 80
-17550  stick 20 80 for 2
+17406  stick 50 70
+17409  stick 50 60
+17411  stick 50 70 for 1
+17413  stick 50 60
+17417  stick 50 70
+17418  stick 40 70
+17433  stick 30 70
+17466  stick 40 70
+17474  stick 30 70
+17482  stick 30 80
+17485  stick 20 80
+17502  stick 10 80 for 4

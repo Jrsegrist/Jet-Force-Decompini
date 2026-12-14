@@ -6,19 +6,32 @@
 # 2142,-1542 and the exit troop: the door's count reaches 0 and opens, and Juno goes out by the exit (1900,-1268)
 # into the next level (236) with 1837 health (docs/port.md stage 3za). Its input was worked out with the run-copy
 # autopilot (round 110) and kept as plain input. The format: docs/runner.md.
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width fix
+# (docs/port.md stage 3zb), from read 34187 (Juno with about 780 health), with two changes of route:
+# - The troop at 851,-2971 (4 members of 1280) has followed Juno east during scenario 19: its members stand about
+#   2356,-2941 and 2520,-2565, out of reach of the aim from 1300,-2850, and killed her in every try along the old
+#   route. After the 2258,-2622 health (1803) and the ledge troop (down at about retrace 72025) she goes by
+#   2520,-2650 to 2300,-2850 and walks at the nearest member (Z tapped, 300 reads): the troop is down at about
+#   73530 (door count 2) and a member's pistol rounds are picked up. The aim from 1300,-2850 follows as before.
+# - The rest is the old route (the sniper down at about 74500, weapon 2 rounds, the health at 1062,-2667: 2315,
+#   the pistol rounds at 471,-375, back to the east channel), with a wait at 2520,-2400 to read 38820: arriving at
+#   2400,-2000 earlier, the exit troop's shot and burst (about 1900) left her to a member of the troop at
+#   2142,-1542. Now its shot takes her from 2315 to 401, the exit troop is down at about 81350 and the troop at
+#   2142,-1542 at 81375 (door count 0), and she goes out by the exit at about 83160; level 236 loads at 83197.
+#   In level 236 she is killed soon after (by about 83500), past this scenario's end.
 
 title    = Level 27: the three troops that hold the exit door, and out into level 236
-retraces = 88760
+retraces = 83270
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt
 
 [checkpoints]
-79800      the troop at 851,-2971 down          compare
-80700      weapon 2 rounds                      compare
-81400      the health at 1062,-2667             compare
-85400      the pistol rounds by the start       compare
-86400      weapon 2 on the troops by the exit   compare
-87000      the exit troop down, the door open   compare
-88600      at the exit                          compare
-88760      level 236                            compare
+73600      the troop at 851,-2971 down          compare
+74850      weapon 2 rounds                      compare
+75600      the health at 1062,-2667             compare
+78800      the pistol rounds by the start       compare
+80900      weapon 2 on the troops by the exit   compare
+81400      the exit troop down, the door open   compare
+83160      at the exit                          compare
+83270      level 236                            compare

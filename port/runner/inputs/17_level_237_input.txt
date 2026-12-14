@@ -5,75 +5,78 @@
 # at 2,50,-3464.
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-29918  Z+R
-29922  R
-29928  Z+R
-29931  Z+R stick 14 2
-29932  Z+R stick 0 3
-29934  R stick 0 2
-29935  R stick 0 1
-29940  Z+R stick 0 1
-29946  R stick 0 1
-29952  Z+R stick 0 1
-29958  R stick 0 1
-29964  Z+R stick 0 1
-29970  R stick 0 1
-29976  Z+R stick 0 1
-29982  R stick 0 1
-29988  Z+R stick 0 1
-29994  R stick 0 1
-30000  Z+R stick 0 1
-30006  R stick 0 1
-30012  Z+R stick 0 1
-30018  R stick 0 1
-30020  R
-30024  Z+R
-30030  R
-30036  Z+R
-30042  R
-30048  Z+R
-30054  R
-30060  Z+R
-30066  R
-30068  stick up for 23
-30092  stick up for 32
-30125  stick up for 30
-30156  stick up for 31
-30188  stick up
-30215  stick 10 80 for 4
-30220  stick 10 80 for 3
-30240  A for 4
-30280  A for 4
-30320  A for 4
-30360  A for 4
-30400  A for 4
-30424  stick -60 -50
-30430  stick -70 -40
-30439  stick -70 -30
-30445  stick -80 -30
-30448  stick -80 -20
-30454  stick -80 -10
-30458  stick left
-30461  stick -80 10
-30464  stick -80 20
-30466  stick -80 30
-30467  stick -70 30
-30469  stick -70 40
-30473  stick -60 50
-30476  stick -60 60
-30478  stick -50 60
-30481  stick -50 70
-30482  stick -40 70
-30485  stick -30 70
-30487  stick -30 80
-30488  stick -20 80 for 2
-30491  stick -40 70
-30493  stick -30 70
-30502  stick -30 80
-30505  stick -20 80
-30521  stick -10 80 for 7
-30529  stick -10 80 for 37
-30567  stick up for 24
-30592  stick up for 4
-30597  stick up for 3
+27658  R
+27660  Z+R
+27666  R
+27671  R stick 12 2
+27672  Z+R stick 0 3
+27674  Z+R stick 0 2
+27675  Z+R stick 0 1
+27678  R stick 0 1
+27684  Z+R stick 0 1
+27690  R stick 0 1
+27696  Z+R stick 0 1
+27702  R stick 0 1
+27708  Z+R stick 0 1
+27714  R stick 0 1
+27720  Z+R stick 0 1
+27726  R stick 0 1
+27732  Z+R stick 0 1
+27738  R stick 0 1
+27744  Z+R stick 0 1
+27750  R stick 0 1
+27756  Z+R stick 0 1
+27762  R stick 0 1
+27764  R
+27768  Z+R
+27774  R
+27780  Z+R
+27786  R
+27792  Z+R
+27798  R
+27804  Z+R
+27808  stick up for 23
+27832  stick up for 32
+27865  stick up for 30
+27896  stick up for 31
+27928  stick up
+27955  stick 10 80 for 4
+27960  stick 10 80 for 3
+28000  A for 4
+28040  A for 4
+28080  A for 4
+28120  A for 4
+28160  A
+28164  stick -60 -50
+28170  stick -70 -40
+28179  stick -70 -30
+28186  stick -80 -30
+28188  stick -80 -20
+28194  stick -80 -10
+28198  stick left
+28201  stick -80 10
+28204  stick -80 20
+28207  stick -70 30
+28209  stick -70 40
+28213  stick -60 50
+28216  stick -60 60
+28218  stick -50 60
+28221  stick -50 70
+28222  stick -40 70
+28225  stick -30 70
+28227  stick -30 80
+28228  stick -20 80 for 2
+28231  stick -40 70
+28233  stick -30 70
+28242  stick -30 80
+28246  stick -20 80
+28260  stick -10 80 for 8
+28269  stick -10 80 for 37
+28307  stick up
+28330  stick -10 80 for 1
+28332  stick up
+28335  stick -10 80 for 1
+28337  stick up for 3

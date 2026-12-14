@@ -20,18 +20,21 @@
 # she waits at 880,-3312 (was 902,-3299); going straight for the door from there she caught on
 # the rock face at 1246,-3106, so one waypoint (1300,-3060) is added after the wait. She is at the
 # door by about 55270 and leaves at read 26135 (was 26240), with the 100 rounds.
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width fix
+# (docs/port.md stage 3zb), shorter: with the passage troop beaten in scenario 13 Juno (2315 health) fights troop 25
+# from 1800,-2960 once (280 reads, troop 25 targeted); the troop is down and the door unlocked by about retrace
+# 50100 (2059 health left), she walks to 1600,-2960 and straight east to the door (no wait on the open ground),
+# is at it by about 50740 and leaves at read 23868, with the 100 rounds.
 
-title    = The forest door opened: troop 25's ants beaten, their ammo picked up, through the door, to 55550 retraces
-retraces = 55340
+title    = The forest door opened: troop 25's ants beaten, through the door, to 50810 retraces
+retraces = 50806
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt
 
 [checkpoints]
-49134      the fight on the open ground         compare
-49714      ammo picked up                       compare
-50356      the last ammo picked up              compare
-52070      the troop beaten, Juno waits         compare
-54980      back east to the door                compare
-55280      at the door                          compare
-55340      past the door                        compare
+49800      the fight on the open ground         compare
+50120      the troop beaten, the door unlocked  compare
+50560      back east to the door                compare
+50746      at the door                          compare
+50806      past the door                        compare

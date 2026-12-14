@@ -5,16 +5,21 @@
 # up to 2520,-2650, the foot of the channel north into the exit's basin, with 56 rounds (docs/port.md stage 3y).
 # The troops on that channel's ledge and by the exit (1877,-1443) are still to be dealt with. Its input was worked
 # out with the run-copy autopilot (round 108) and kept as plain input. The format: docs/runner.md.
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): it starts 60 reads after scenario 18's route ends (read 31891;
+# starting 309 reads after it, as before, she was killed at 600,-2400 by the sniper on the rise). Juno comes in with
+# 2827 health; the troops and the crossing cost more of it, and she is at 2520,-2650 by about retrace 71370 with
+# about 780 (to read 34187).
 
 title    = Level 27: south through the west basin and east across the southern ground
-retraces = 76400
+retraces = 71494
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt
 
 [checkpoints]
-72400      the first troop                      compare
-73600      past the second                      compare
-74800      aiming at the third                  compare
-76000      the southern ground                  compare
-76400      the foot of the east channel         compare
+67384      the first troop                      compare
+68686      past the second                      compare
+69896      aiming at the third                  compare
+71094      the southern ground                  compare
+71494      the foot of the east channel         compare

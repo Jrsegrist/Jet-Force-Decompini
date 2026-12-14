@@ -1307,6 +1307,48 @@ def pose_overrides(elf, img_lo, img_hi):
     return out
 
 
+# The characters' animation sound events (2BAA0.c anim_sound_events_play): D_800A2BC0 points each character at a
+# list of AnimSoundList records (0xC bytes: s8 anim, a pointer to the events, u8 count; ended by anim -1), and each
+# event is an AnimSoundEvent (8 bytes: f32 frame, u8 kind, u8 id). All are read through pointers, so the scan
+# guessed words: on the host every record's anim and count read 0 and the -1 never came, so the walk ran past the
+# list's end on every call until some later bytes matched the animation (no event ever played). After a C-right
+# press in level 27 Juno's animation matched a byte with a count after it and the events were read at 0xFFFFB440
+# (a fault, round 110).
+# The lists and event arrays are found by following the table's pointers in the matching build's data.
+ANIM_SOUND_TABLE = "D_800A2BC0"
+ANIM_SOUND_LIST = "1111 4 1111"
+ANIM_SOUND_EVENT = "4 1111"
+
+
+def anim_sound_overrides(elf, img_lo, img_hi):
+    """WIDTH_OVERRIDES entries for the animation sound lists and their event arrays (by address)"""
+    by_name, by_addr = elf_syms(elf)
+    starts = sorted(a for a in by_addr if img_lo <= a < img_hi) + [img_hi]
+    import bisect
+
+    def end_of(a):
+        return starts[bisect.bisect_right(starts, a)]
+
+    out = {}
+    if ANIM_SOUND_TABLE not in by_name:
+        print("  (no %s in the ELF: the animation sound widths are left out)" % ANIM_SOUND_TABLE)
+        return out
+    t = by_name[ANIM_SOUND_TABLE]["value"]
+    for p in range(t, end_of(t), 4):
+        lst = elf.word(p)
+        if lst is None or not img_lo <= lst < img_hi or lst not in by_addr:
+            continue
+        out["0x%08X" % lst] = ANIM_SOUND_LIST
+        for rec in range(lst, end_of(lst) - 0xB, 0xC):
+            head = elf.word(rec)
+            if head is None or head >> 24 == 0xFF:
+                break
+            ev = elf.word(rec + 4)
+            if ev is not None and img_lo <= ev < img_hi and ev in by_addr:
+                out["0x%08X" % ev] = ANIM_SOUND_EVENT
+    return out
+
+
 def image_widths(elf, img_lo, img_hi, text_end, report):
     by_name, by_addr = elf_syms(elf)
     func_starts = set(s["value"] for s in elf.symbols if s["shndx"] != 0 and s["type"] == 2)
@@ -1651,6 +1693,9 @@ def main():
     poses = pose_overrides(elf, img_lo, img_hi)
     WIDTH_OVERRIDES.update(poses)
     print("poses: %d tables and points given their record widths" % len(poses))
+    sounds = anim_sound_overrides(elf, img_lo, img_hi)
+    WIDTH_OVERRIDES.update(sounds)
+    print("animation sounds: %d lists and event arrays given their record widths" % len(sounds))
     runs, stats, wmap = image_widths(elf, img_lo, img_hi, text_end, os.path.join(out, "widths.txt"))
     native_final = native | set(n for n, d in dec.items() if d[0] in ("trap", "array"))
     ptrs = image_pointers(elf, img_lo, img_hi, text_end, data_end, native_final, wmap)

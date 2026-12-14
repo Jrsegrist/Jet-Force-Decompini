@@ -16,18 +16,21 @@
 # Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
 # (fix105d) and screen-transition fixes (docs/port.md stage 3w): the door and the talk about 20 retraces later, the next part's
 # views about 45 later; scenario 11 still starts at read 21240.
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): everything about 94 retraces earlier (the aiming from read
+# 17507); scenario 11 still starts at read 21240.
 
-title    = Past the village's door: the drones shot down, through the door to the next part, to 45500 retraces
-retraces = 45500
+title    = Past the village's door: the drones shot down, through the door to the next part, to 45400 retraces
+retraces = 45406
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt
 
 [checkpoints]
-37762      aiming at the drones                 compare
-38022      the troop beaten, the villager's talk compare
-38426      round the tree east of the door      compare
-40546      the next part's opening views        compare
-41046      the next part's opening views        compare
-43546      its story pictures                   compare
-45446      Juno at the next part's start        compare
+37670      aiming at the drones                 compare
+37930      the troop beaten, the villager's talk compare
+38332      round the tree east of the door      compare
+40452      the next part's opening views        compare
+40952      the next part's opening views        compare
+43452      its story pictures                   compare
+45352      Juno at the next part's start        compare

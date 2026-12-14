@@ -7,19 +7,22 @@
 # ground, north-east along the path to the exit at 4897,-400, and is in level 27 by about retrace 71300 with
 # 1709 health and 67 rounds. Its input was worked out with the run-copy autopilot (round 107) and kept as plain
 # input. The format: docs/runner.md.
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): from read 28348 (the C-up press 10 reads in), everything
+# 4520 retraces earlier; level 27 loads at retrace 66721, Juno with 2827 health (no hits on the way).
 
 title    = Past the key door: the target switch shot down, its door, the exit to level 27
-retraces = 71800
+retraces = 67280
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt
 
 [checkpoints]
-67500      west of the target switch            compare
-67950      firing at the switch                 compare
-68100      under the switch, shot down          compare
-68250      south past its door                  compare
-70600      the lower ground                     compare
-71000      the path north-east                  compare
-71400      level 27                             compare
-71800      level 27, on                         compare
+62980      west of the target switch            compare
+63430      firing at the switch                 compare
+63580      under the switch, shot down          compare
+63730      south past its door                  compare
+66080      the lower ground                     compare
+66480      the path north-east                  compare
+66880      level 27                             compare
+67280      level 27, on                         compare
