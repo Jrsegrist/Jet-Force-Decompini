@@ -1055,5 +1055,52 @@ read.
      - Fighting troop 42 without the restart (1291 health), or with her near its home, killed her every time.
    - New scenario 22 (from 21's end, read 42400, to retrace 100800): level 236's eastern half, out into level 85.
      Scenarios 01-21 are as before. No port fault was found, and no source changed.
+   **Stage 3ze** (round 114): levels 85 and 54, out into level 97, and scenario 23.
+   - Level 85 (a run copy logged its map at the load and every object's init):
+     - Juno comes in at 17,1,951. Its exits: 23,-1380 on to level 54 (entrance 0), and 21,1155 back to level 236
+       (entrance 1, the door she came by).
+     - Five troops of one member each (leader entries, id 79): 50 at -105,-7,421 (kind 141, member health 2304), 5 at
+       -418,-9,194 (kind 144, 768), 6 at -268,-8,-94 (kind 284, 1024), 7 at 0,-2,-25 and 8 at 308,-6,89 (kind 165,
+       768 each). None has a group. Kinds 144, 284 and 165 are in obj_id_is_special (51AD0.c): they are people, not
+       enemies. The one enemy is troop 50's member. Module 140, first installed here, picks its target among the
+       people's troops (and Juno).
+     - Pickups: three healths of +256 (id 169) at -129,65,-75, -47,70,-291 and 519,52,-161, each on top of a crate
+       (id 135, 22 of them in stacks); weapon 7's rounds (id 207) at -545,112,-55 and 133,126,290; the pistol's
+       capacity upgrade (id 231) at 56,64,107.
+     - Troop 50's member dies to nine pistol hits (256 each) at about 100975 and drops a rounds piece (+100 within
+       40 units, gone after 600 retraces). Then the way south to the far exit is open.
+   - Data widths. Every module level 85 installs was installed before (and audited in round 108) except module
+     140. That one is all C (one function; its only data, the module number, is C). Its bit-field `seen` (bit 0 of
+     the member's halfword at 4 under IDO) is the host's bit 15, the same bit as module 3's host M003Flags4 and
+     module 155's M155Seen. port105's audit over all of the level's modules gives the same list as round 108's. No
+     fault.
+   - Level 54: Juno comes in at 17,-8,877. Its exits: -40,60,-1300 on to level 97 (entrance 0, world 8) and
+     16,25,1161 back to level 85. A bowl from z 1100 to -1100, with a pit (about 100 lower) across z -480..-880. A
+     rim at x 570 goes round the pit's east side.
+     - Troop 51 (leader at -39,-9,-1119): 16 flying members of 256 health each. Its group (1) is the door at
+       -14,-10,-1258 before the far exit. Three one-member troops at about -410,-1130 are people again (never
+       spawned in these runs).
+     - Standing at the start without firing back, Juno is killed in about 60 retraces by some 70 shots. Is it the
+       game's? A run copy logged each shot's spawn (func_m003_07E88) with its return address. Every one came from
+       module 147's func_m147_000B8 (the swooping flyer), not from module 3.
+     - Module 147 starts a swoop when module 3's check passes and two rolls of 0-50 sum under its home's byte
+       0x0E. At the end of the swoop it fires six shots, two updates apart. That byte is module 136's copy of the
+       leader entry's byte 0x18 (10 here). Behaviour 23's entry layout (stage2.py, generated from module 136's
+       init) swaps only the u16s at 0-8, 0x36, 0x3A and 0x40, so 0x18 is held as the ROM has it.
+     - Each shot has strength entry byte 0x3D + 1 = 1: 256 health (stage 3s). All of module 147 is C. No fault.
+   - The way through:
+     - In level 85, the aim at troop 50 from 17,700, its piece at -88,99 (37 -> 100 rounds), then south by -60,-20,
+       60,-200, 60,-400, 30,-800 and 25,-1200 to the exit. Z+B fired at the crate at -131,-83 from -131,-140 did
+       not get its health. A walk with jump taps onto that crate takes its health (+256), but that run died in level 54.
+       The flyers' swoops are random, so a route's timing changes the fight.
+     - In level 54, aim at the flyers from the start for 1300 reads (7424 -> 3200 health by 103431, then no more
+       hits), walk to 17,300 and aim 700 more, then go round the pit by the east rim (400,100, 575,-400, 575,-900,
+       300,-1000) to -14,-1100 and aim 300. The door is open; the exit fires at about 108501. Dropping into the pit
+       instead left Juno below with no way out found.
+     - The game then shows the area's end screen and waits. One A press loads level 97 (at about 108665), where
+       Juno stands. In a run that went on pressing A, level 101 loaded at about 110533.
+     - The flyers drop nothing. Every one of the 100 rounds is spent.
+   - New scenario 23 (from 22's end, read 48850, to retrace 109400): levels 85 and 54, out into level 97.
+     Scenarios 01-22 are as before. No port fault was found, and no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
