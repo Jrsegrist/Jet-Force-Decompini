@@ -279,7 +279,7 @@ extern void func_m007_0284C(void);
  *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
  * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
  * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
- * NON_MATCHING: a first body written from the ROM; 550 aligned rows at the ROM's frame (1 word short).
+ * NON_MATCHING: a first body written from the ROM; 550 aligned rows at the ROM's frame and length.
  * The locals are declared in the order of the ROM's stack slots (dx at the top, angle lowest), and the
  * original's frame has no word for a hit pointer, a squared distance, a frame value, a kind copy or a
  * reaction: the hit record is read through obj->interactObj, angle carries the reaction,
@@ -438,8 +438,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, st->yaw, updateRate);
             diff = st->yaw - obj->trans.rotation.y_rotation;
             if (diff >= -0x3FF && diff < 0x400) {
-                angle = st->kind2;
-                st->kind = angle;
+                st->kind = st->kind2;
+                angle = st->kind;
                 prev = obj->unk28;
                 if (angle != 10 && angle != 11 && angle != 12 && angle != 18) {
                     st->kind = 0;
