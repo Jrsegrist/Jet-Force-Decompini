@@ -222,14 +222,32 @@ void func_m032_00000(Object *obj, M032SpeakerSetup *setup) {
 }
 
 #ifdef NON_MATCHING
-/* What obj->interactObj points at, as read here */
+/* What obj->interactObj points at, as read here. The flags word's bit 29 (0x20000000) swaps the two
+   reactions; the ROM reads it as a bit-field (`sll 2; bltz`).
+   Port: IDO lays bit-fields out from the top bit, host compilers from the low bit, so a host build
+   (PORT_HOST) declares the word's fields in reverse, which keeps `swap` at bit 29 of the u32 (the same bit
+   the earlier `flags & 0x20000000` read); under IDO it is the original declaration. */
+#ifdef PORT_HOST
 typedef struct M032Hit {
     /* 0x00 */ u8 pad0[6];
     /* 0x06 */ s16 hitPoints; /* < 0x100: hit this frame */
-    /* 0x08 */ u32 flags;     /* bit 29 swaps the two reactions */
+    /* 0x08 */ u32 flagsLo : 29;
+    /* 0x08 */ u32 swap : 1;
+    /* 0x08 */ u32 flagsHi : 2;
     /* 0x0C */ u8 padC[0x31 - 0xC];
     /* 0x31 */ u8 part;       /* the part hit (the lines' reactions index) */
 } M032Hit;
+#else
+typedef struct M032Hit {
+    /* 0x00 */ u8 pad0[6];
+    /* 0x06 */ s16 hitPoints; /* < 0x100: hit this frame */
+    /* 0x08 */ u32 flagsHi : 2;
+    /* 0x08 */ u32 swap : 1;
+    /* 0x08 */ u32 flagsLo : 29;
+    /* 0x0C */ u8 padC[0x31 - 0xC];
+    /* 0x31 */ u8 part;       /* the part hit (the lines' reactions index) */
+} M032Hit;
+#endif
 
 /* The player object's data (unk68), as read here */
 typedef struct M032Player {
@@ -279,8 +297,10 @@ extern void func_m007_0284C(void);
  *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
  * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
  * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
- * NON_MATCHING: a first body written from the ROM; 457 aligned rows at the ROM's frame and length, nearly
- * all of them the same t-registers two lower than the ROM's from the reaction switch on.
+ * NON_MATCHING: a first body written from the ROM; 32 aligned rows at the ROM's frame and length: rate's
+ * float copy for the anim calls sits at sp+0x30 (the ROM's 0x34; the reaction switch's temp word is above
+ * it in ours) and the two `diff = target - rot` reads load rot first. The hit flags' bit 29 is a
+ * bitfield (the ROM's `sll 2; bltz` with one temp spent before it).
  * The ROM's reaction test is `beq 0; beq 1; b default` (a switch); the yaw calls of kinds 15-17 have their
  * arguments loaded before the kind stores (dx/dz first); `target` is assigned inside rl_m032_02068's argument
  * (the ROM stores it just before that call and reloads it after).
@@ -332,10 +352,18 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             angle = l->reactions[((M032Hit *) obj->interactObj)->part];
             switch (angle) {
                 case 0:
-                    st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x11 : 0x10;
+                    if (!((M032Hit *) obj->interactObj)->swap) {
+                        st->kind = 0x10;
+                    } else {
+                        st->kind = 0x11;
+                    }
                     break;
                 case 1:
-                    st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x10 : 0x11;
+                    if (!((M032Hit *) obj->interactObj)->swap) {
+                        st->kind = 0x11;
+                    } else {
+                        st->kind = 0x10;
+                    }
                     break;
                 default:
                     st->kind = (func_80048E2C(1, 10) >= 6) ? 0x10 : 0x11;
