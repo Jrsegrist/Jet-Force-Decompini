@@ -1,0 +1,25 @@
+# Level 236's western half: scenario 20's input, then (from read 40250, Juno at the level's start, 2492,-2266, with
+# 2315 health and the pistol) south-east to 2547,-2490, where the aim reaches the one-member troop on the ledge
+# above the start (2622,290,-2090: its member has 256 health; down at about retrace 83950) and then the troop at
+# 2103,-1275 (about 84200); the pistol rounds at 2668,-2027; north up the basin's west side to 1900,-1500 and
+# 2200,-1050, aiming at the troops at 2528,-1414 and 2552,-1396 (down at about 84990 and 85690); aims from
+# 2350,-980 and 2500,-900 put down the upper troops at 2372,-255 and 2430,-225, whose members come down to fight
+# (about 86060 and 86320); then east along z -850 to 3000,-850, where the level's two halves join. She ends there
+# with 2059 health and 21 pistol rounds. The troop at 4198,-1206 waits in the eastern half. Its input was worked
+# out with the run-copy autopilot (round 112, docs/port.md stage 3zc) and kept as plain input. The format:
+# docs/runner.md.
+
+title    = Level 236: its western half, to where the two halves join
+retraces = 87900
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt
+
+[checkpoints]
+83950      the ledge troop down                 compare
+84400      the pistol rounds in the basin       compare
+85000      the troop at 2528,-1414 down         compare
+85700      the troop at 2552,-1396 down         compare
+86350      the upper troops down                compare
+87500      at the join of the two halves        compare
+87900      the end                              compare

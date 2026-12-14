@@ -19,9 +19,14 @@
 #   2142,-1542. Now its shot takes her from 2315 to 401, the exit troop is down at about 81350 and the troop at
 #   2142,-1542 at 81375 (door count 0), and she goes out by the exit at about 83160; level 236 loads at 83197.
 #   In level 236 she is killed soon after (by about 83500), past this scenario's end.
+# Changed in round 112 (port112, docs/port.md stage 3zc): with 401 health, the first hit in level 236 killed her
+# (the game's own damage: one 256 hit leaves her under 0x100). The wait at 2520,-2400 now lasts to read 38980.
+# The exit troop's shot then never hits her: the troop at 2142,-1542 is down at about 81350 and the exit troop at
+# about 81750 (door count 0), she goes out by the exit at about 83480, and level 236 loads at 83517 with 2315
+# health. Everything before read 38820 (about retrace 80660) is as before.
 
 title    = Level 27: the three troops that hold the exit door, and out into level 236
-retraces = 83270
+retraces = 83590
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt
@@ -31,7 +36,7 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 74850      weapon 2 rounds                      compare
 75600      the health at 1062,-2667             compare
 78800      the pistol rounds by the start       compare
-80900      weapon 2 on the troops by the exit   compare
-81400      the exit troop down, the door open   compare
-83160      at the exit                          compare
-83270      level 236                            compare
+81220      weapon 2 on the troops by the exit   compare
+81800      the exit troop down, the door open   compare
+83480      at the exit                          compare
+83590      level 236                            compare

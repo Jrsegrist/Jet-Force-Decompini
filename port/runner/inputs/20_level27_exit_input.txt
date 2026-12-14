@@ -8,6 +8,9 @@
 # fix (docs/port.md stage 3zb): the troop at 851,-2971 is now fought where its members stand (they follow Juno
 # east during scenario 19), walking at the nearest member from 2300,-2850; and Juno waits at 2520,-2400 to read
 # 38820 before going up to 2400,-2000.
+# Changed in round 112 (port112, docs/port.md stage 3zc): Juno now waits at 2520,-2400 to read 38980 (not 38820).
+# The exit troop's shot no longer hits her, and she goes into level 236 with 2315 health instead of 401 (with 401,
+# one hit there killed her). Its end moves from read 40090 to 40250.
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 34187  stick 60 -50
 34194  stick 70 -50
@@ -714,79 +717,60 @@
 38654  stick 50 60
 38661  stick 50 70
 38662  stick 40 70 for 6
-38821  stick 30 80
-38833  stick 20 80
-38850  stick 10 80
-38863  stick up
-38872  stick 10 80 for 1
-38874  CUP for 6
-38886  Z+R
-38889  Z+R stick 54 -2
-38899  Z+R stick 53 -2
-38904  Z+R stick 52 -2
-38908  Z+R stick 38 -2
-38909  Z+R stick 37 -2
-38910  Z+R stick 36 -2
-38911  Z+R stick 35 -2
-38912  Z+R stick 34 -2
-38914  Z+R stick 33 -2
-38936  Z+R
-39036  Z+R stick 65 0
-39048  Z+R stick 64 0
-39049  Z+R stick 63 0
-39050  Z+R stick 62 0
-39051  Z+R stick 61 0
-39052  Z+R stick 60 0
-39053  Z+R stick 59 0
-39054  Z+R stick 58 0
-39055  Z+R stick 57 0
-39056  Z+R stick 56 0
-39057  Z+R stick 55 0
-39058  Z+R stick 54 0
-39060  Z+R stick 53 0
-39062  Z+R stick 54 0
-39065  Z+R stick 55 -2
-39066  Z+R stick 55 -4
-39067  Z+R stick 55 -5
-39068  Z+R stick 55 -8
-39069  Z+R stick 54 -8
-39072  Z+R stick 53 -8
-39076  Z+R stick 52 -8
-39079  Z+R stick 51 -8
-39080  Z+R stick 38 -8
-39081  Z+R stick 36 -8
-39082  Z+R
-39636  Z+R stick 57 -12
-39645  Z+R stick 56 -12
-39648  Z+R stick 55 -12
-39650  Z+R stick 54 -12
-39652  Z+R stick 53 -12
-39655  Z+R stick 52 -12
-39659  Z+R stick 51 -12
-39660  Z+R stick 37 -12
-39661  Z+R stick 36 -12
-39662  Z+R stick 35 -12
-39663  Z+R stick 34 -12
-39664  Z+R stick 33 -12
-39666  Z+R stick 32 -12
-39936  stick left
-39944  stick -80 10
-39946  stick -80 20
-39947  stick -80 30
-39948  stick -70 30
-39949  stick -70 40
-39952  stick -70 50
-39953  stick -60 50
-39956  stick -60 60
-39958  stick -50 60
-39961  stick -50 70
-39962  stick -40 70
-39966  stick -30 70
-39969  stick -30 80
-39970  stick -20 80 for 4
-39975  stick 10 80
-39981  stick 20 80
-39991  stick 10 80
-40024  stick 20 80 for 1
-40026  stick -30 80
-40029  stick -30 70 for 40
+38981  stick 30 80
+38993  stick 20 80
+39010  stick 10 80
+39023  stick up
+39032  stick 10 80 for 1
+39034  CUP for 6
+39046  Z+R
+39049  Z+R stick 54 -2
+39059  Z+R stick 53 -2
+39064  Z+R stick 52 -2
+39068  Z+R stick 38 -2
+39069  Z+R stick 37 -2
+39070  Z+R stick 36 -2
+39071  Z+R stick 35 -2
+39072  Z+R stick 34 -2
+39074  Z+R stick 33 -2
+39102  Z+R
+39796  Z+R stick 65 -12
+39817  Z+R stick 64 -12
+39818  Z+R stick 63 -12
+39819  Z+R stick 62 -12
+39820  Z+R stick 61 -12
+39821  Z+R stick 59 -12
+39822  Z+R stick 58 -12
+39823  Z+R stick 57 -12
+39824  Z+R stick 56 -12
+39825  Z+R stick 55 -12
+39827  Z+R stick 54 -12
+39828  Z+R stick 53 -12
+39830  Z+R stick 52 -12
+39833  Z+R stick 51 -12
+39834  Z+R stick 37 -12
+39835  Z+R stick 35 -12
+39836  Z+R stick 34 -12
+39837  Z+R stick 33 -12
+39838  Z+R stick 32 -12
+39841  Z+R stick 31 -12
+40096  stick left
+40104  stick -80 10
+40106  stick -80 20
+40107  stick -80 30
+40108  stick -70 30
+40110  stick -70 40
+40113  stick -60 50
+40116  stick -60 60
+40118  stick -50 60
+40121  stick -50 70
+40122  stick -40 70
+40126  stick -30 70
+40129  stick -30 80
+40130  stick -20 80 for 4
+40135  stick 10 80
+40140  stick 20 80
+40151  stick 10 80
+40184  stick 20 80 for 1
+40186  stick -30 80
+40189  stick -30 70 for 40
