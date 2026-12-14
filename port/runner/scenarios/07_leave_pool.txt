@@ -8,6 +8,8 @@
 # Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
 # (fix105d) and screen-transition fixes (docs/port.md stage 3w): 06's part is 100 reads earlier from the talk; from read 10769
 # the run matches the old one (Juno waits at 127,1700 to read 11880 as before), so the marks stay.
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): the same timing (every waypoint at the same read), so the marks stay.
 title    = 07_leave_pool (recorded; re-made after the split in round 93)
 retraces = 26314
 window   = fast

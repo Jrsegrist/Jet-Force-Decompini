@@ -14,6 +14,9 @@
 # Made again in round 106 (port106) along the same route with the run-copy autopilot, after the hit-record
 # (fix105d) and screen-transition fixes (docs/port.md stage 3w): the King Bear's talk and story come about 60 retraces earlier
 # (the hut entered about 30 later).
+# Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
+# lists' record-width fix (docs/port.md stage 3zb): every waypoint at the same read up to the story; after it
+# Juno moves 50 reads (100 retraces) later than before (the last mark moved with her).
 
 title    = The first hut and the King Bear's story, to 35400 retraces
 retraces = 35400
@@ -28,4 +31,4 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
 28188      the ships (his story)           compare
 30438      the ants (his story)            compare
 32938      the village burning             compare
-34906      back in the hut                 compare
+35006      back in the hut                compare

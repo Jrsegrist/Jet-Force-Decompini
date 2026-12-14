@@ -927,5 +927,37 @@ read.
        for a re-make of 07-20 and is not in this round's tree.
    - New scenario 20 (from 19's end, to retrace 88760): out of level 27 into level 236. Scenarios 01-19 are as
      before.
+
+   **Stage 3zb** (round 111): the animation sound lists' fix landed, and scenarios 07-20 made again.
+   - The fix held in round 110 is in `port/tools/stage2.py` (`anim_sound_overrides`). It gives 31 symbols their
+     record widths: 4 lists named by `D_800A2BC0` (6 characters, 2 of them with no list) and their 27 event
+     arrays.
+     - Each list record is "s8 anim, 3 pad, event pointer, u8 count, 3 pad", 0xC bytes. The ROM's
+       `anim_sound_events_play` reads lb +0, lw +4 and lbu +8 and steps 0xC.
+     - Each event is "f32 frame, u8, u8, 2 pad", 8 bytes. The ROM reads lwc1 +0, lbu +4 and lbu +5 and steps 8.
+     - Every list ends with anim -1 inside its symbol, and every count fits its array. The spare room in three
+       event arrays holds well-formed events that nothing points to.
+   - The fix changes the game from retrace 14980, so scenarios 07-20 were made again with the run-copy autopilot.
+     Scenarios 01-06 pass as before. Each scenario keeps its goal and end point, and its checkpoints are moved
+     with the waypoints. The new input boundaries (reads) are 07 10769, 08 11881, 09 16471, 10 17507,
+     11 21240, 12 22040, 13 22485, 14 23299, 15 23868, 16 24918, 17 27658, 18 28348, 19 31891 and 20 34187.
+     - 07-12 follow the same routes, a few reads either way.
+     - The forest door (13-14) needed a new route. Along the old one Juno died in 14's fight every time (more than
+       twenty tries): troop 25's members and those of the passage troop (home 841,-2400) together took all her
+       health. In 13 she now fights the passage troop after the passage, and it is down at about retrace 48910.
+       14 is then one fight with troop 25 from 1800,-2960 (down at about 50100, Juno at 2059 health) and
+       straight on to the door with no wait. Everything after it is about 4520 retraces earlier.
+     - 15-18 follow the same routes. Juno takes level 237's chest weapon and comes into level 27 with 2827
+       health.
+     - 19 starts 60 reads after 18's route ends, not 309. Starting at 309, she was killed at 600,-2400 by the
+       sniper on the rise. She reaches 2520,-2650 with about 780 health.
+     - In 20, the troop at 851,-2971 has followed Juno east during 19. Its members stand about 2356,-2941, out
+       of reach of the aim from 1300,-2850, and the old route died there five times. She now walks at its
+       nearest member from 2300,-2850 (down at about 73530).
+     - She also waits at 2520,-2400 to read 38820 before going up to 2400,-2000. Arriving earlier, the exit
+       troop's shot and burst left her to the troop at 2142,-1542's members, in four tries out of four.
+     - Now the door's count reaches 0 at about 81375, and she leaves by the exit with 401 health. Level 236
+       loads at 83197. She is killed there soon after (by about 83500), so a scenario 21 needs a way past that.
+   - No port fault was found in these runs. No other source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

@@ -10,6 +10,8 @@
 # the u8 texture offset at 0x0B was read as part of a u16; docs/port.md stage 3u).
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 11881  stick 50 70
 11888  stick 40 70
@@ -97,18 +99,21 @@
 13160  A for 4
 13200  A for 4
 15601  stick 10 80
-15622  stick -30 70
-15633  stick -30 80
-15638  stick -30 70
-15666  stick -40 70
-15702  stick -30 70
-15710  stick -30 80
-15713  stick -20 80 for 5
-15719  stick 50 60
-15721  stick 60 50
-15723  stick 70 40
-15724  stick 70 30
-15725  stick 80 20
-15727  stick right
-15728  stick 80 -10
-15729  stick 80 -20 for 1
+15662  stick -30 70
+15673  stick -30 80
+15678  stick -30 70
+15708  stick -40 70
+15712  stick -30 70
+15722  stick -40 70
+15761  stick -30 70 for 7
+15769  stick 40 70
+15770  stick 50 60
+15771  stick 60 60
+15772  stick 60 50
+15773  stick 70 40
+15774  stick 70 30
+15775  stick 80 30
+15776  stick 80 20
+15777  stick 80 10
+15778  stick 80 -10
+15779  stick 80 -20 for 1

@@ -9,6 +9,8 @@
 # floats with the game's own sqrtf and sinf and the atan fix (docs/port.md stage 3p).
 # Made again in round 106 (port106) along the same route, after the hit-record and screen-transition fixes
 # (docs/port.md stage 3w).
+# Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
+# fix (docs/port.md stage 3zb).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 300    START for 6
 360    START for 6
@@ -114,19 +116,20 @@
 10893  stick 70 40
 10899  stick 70 50
 10900  stick 60 50
-10905  stick 60 60 for 1
+10903  stick 70 50
+10904  stick 70 40 for 2
 10907  stick 20 80
-10908  stick 10 80
-10909  stick up
+10909  stick 10 80
+10911  stick up
 10912  stick -10 80
 10914  stick -20 80
-10916  stick -30 70
+10916  stick -30 80
+10917  stick -30 70
 10918  stick -40 70
-10919  stick -50 70
 10920  stick -50 60 for 1
 10922  stick -20 80
 10934  stick -30 80
-10937  stick -30 70
-10943  stick -40 70
+10936  stick -30 70
+10942  stick -40 70
 10971  stick -50 70
 10973  stick -50 60 for 2
