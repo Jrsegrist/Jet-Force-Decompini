@@ -3348,7 +3348,7 @@ void func_80032A48(u8 *obj, s32 updateRate) {
         }
     }
     if (racer->unkFC != 0) {
-        switch ((u8) racer->character) {
+        switch (*(u8 *) &racer->character) {
             case 0:
             case 4:
                 func_80054530(obj, updateRate);
@@ -3363,7 +3363,7 @@ void func_80032A48(u8 *obj, s32 updateRate) {
                 break;
         }
     } else {
-        switch ((u8) racer->character) {
+        switch (*(u8 *) &racer->character) {
             case 0:
             case 4:
                 func_80054530(obj, updateRate);
