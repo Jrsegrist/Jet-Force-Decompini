@@ -1005,5 +1005,55 @@ read.
      - Going on east from 3000,-850 into the troop at 4198,-1206 (members at about 3900,134,-1200) has killed her
        every time so far, with 523 and 310 health.
    - New scenario 21 (from 20's end, read 40250, to retrace 87900): level 236's western half.
+
+   **Stage 3zd** (round 113): level 236's eastern half, out into level 85, and scenario 22.
+   - What is in level 236 to pick up (the pickups' inits, by object id and position):
+     - Pistol rounds (id 232, a refill to the maximum of 100) at 2668,-2027 and 4783,-798. Both come back 8
+       seconds after they are taken. Weapon 2's refill (id 232) is at 4673,-49,662, beyond the eastern half.
+     - The pistol's capacity upgrade (id 231, once) at 2175,44,-1993. It was not reached from the basin.
+     - Weapon 7's rounds (id 207) at 1819,-1396 and 1794,-1449. Juno does not have weapon 7, so they can't be taken.
+     - Healths (id 169), none of which come back: three of +256 at 4436-4485,-1320..-1367 and three of +1280 at
+       5067-5106,-1422..-1472. There is none in the western half.
+   - The troop at 4198,-1206 (troop 38): three members, which hover at about 3900,134,-1200. Is it the game's? A run
+     copy logged both sides, as in round 112:
+     - The leader's level entry as the asset walker has it (the ROM's big-endian bytes): 0x34-0x35 = 02 00,
+       0x36-0x37 = 00 29, 0x38-0x39 = 14 EC, 0x3A-0x3B = 0A 81, 0x3C-0x3D = 08 00.
+     - The home data the C builds (as m003 reads it at each shot), 0x24-0x2D = 14 EC 08 00 81 0A 00 02 29 00: member
+       health 0x200 = 512, kind 41, flags 0x0A81, shot strength 0 (entry 0x3D). These are the ROM's values.
+     - Each shot (object 0x50) gets strength 0 + 1, and behaviour 162 makes that a hit of 256 (the rule checked in
+       round 112). Every hit on Juno took 256.
+     - At run time each member has 512 health, and Juno's pistol takes 256 a hit. So two hits kill a member.
+     - Nothing differs. In round 112 the troop killed her because she came to it with 310-523 health. No source
+       changed.
+   - The east's other troops:
+     - Troop 39 is one member (256 health) on a rise at 5700,321,-1140. When it is down, the group door at 4800,877
+       opens. That door leads to the exit at 4811,885, which is in a trench north of the eastern floor. No way into
+       the trench was found: the floor's northern lip (4660,-420) and the trench's southern tip (4500,-240) have no
+       floor between them.
+     - Troop 42 is 14 flying members (512 each, 384 a hit) based at 6248,486,-1051. They wake when Juno goes east of
+       about x 3950. Its group door at 6225,-1046 guards the exit at 6347,-1033, which leads to level 85.
+   - The ledge at 3224,-140 (where the path north-west of the join ends) has nothing past it. Walking off it, Juno
+     falls (to y -981), dies, and the game restarts her at the level's start: full health (8704) and full pistol
+     rounds. The restart spends one of her continues (a banner names the place and the continues left).
+     - At the restart the level's objects initialise again. The doors register again. Every troop already down
+       initialises as down and counts its door down again, so the group-2 door's count is 0 once more.
+     - A death by a shot doesn't restart her in these runs: she lies there and the run goes on. Comparing both kinds
+       of death with the real game waits for stage 5.
+   - The way through:
+     - From 21's end, go back west through the cleared half to the pistol rounds at 2668,-2027 (21 -> 100) and east
+       again.
+     - Aim from 3150,-920 and from 3500,-1100. Troop 38 is down at about 89920, and Juno keeps 1291 health.
+     - Aim from 3700,-1150 at troop 39's member (the aim picks it by its troop home). It is down at about 91350, and
+       troop 42 stays asleep. From 3564,-1125 the aim does not reach it. From 3800 or 4000 it does, but from 4000
+       troop 42 wakes too.
+     - Walk off the ledge to be restarted with 8704 health, then come back east by round 112's route.
+     - Step to 4000,-1150 to wake troop 42, then back to 3600,-1120 and aim for 1000 reads. Its 14 members come to
+       her and are down at about 95650 (8704 -> 4096 health). The door at 6225,-1046 opens.
+     - Take the six healths (to 7424), then go by 5600,-1100 and 6100,-1046 out of the door. A walk with jump taps
+       gets her over the low steps on the way: without them she stood at 3983,-1131 and 4596,-1360.
+     - Level 85 loads at about 100630.
+     - Fighting troop 42 without the restart (1291 health), or with her near its home, killed her every time.
+   - New scenario 22 (from 21's end, read 42400, to retrace 100800): level 236's eastern half, out into level 85.
+     Scenarios 01-21 are as before. No port fault was found, and no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

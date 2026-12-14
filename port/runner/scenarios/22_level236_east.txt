@@ -1,0 +1,26 @@
+# Level 236's eastern half: scenario 21's input, then (from read 42400, Juno at the join of the two halves, 3061,-873,
+# with 2059 health and 21 pistol rounds) back west through the cleared half for the pistol rounds at 2668,-2027 (they
+# come back; full again), east to shoot the troop at 4198,-1206 (three members of 512, down at about retrace 89920)
+# from 3150,-920 and 3500,-1100, and from 3700,-1150 the one-member troop at 5700,321,-1140 (down at about 91350; its
+# group door at 4800,877 opens). Then she walks off the end of the ledge at 3224,-140: the fall kills her and the game
+# restarts her at the level's start with full health (8704) and rounds, every troop already down staying down. Back
+# east, she draws out the 14 flying members of the troop at 6248,486,-1051 (Juno past x 3950 wakes them), shoots them
+# from 3600,-1120 (down at about 95650: the door at 6225,-1046 opens), takes the six healths, and leaves by that door
+# into level 85 (loads at about 100630) with 7424 health. Its input was worked out with the run-copy autopilot (round
+# 113, docs/port.md stage 3zd) and kept as plain input. The format: docs/runner.md.
+
+title    = Level 236: its eastern half, out into level 85
+retraces = 100800
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt
+
+[checkpoints]
+88700      by the pistol rounds again           compare
+89950      the troop at 4198,-1206 down         compare
+91400      the troop on the rise down           compare
+92400      back at the level's start            compare
+95700      the flying troop down                compare
+97700      the healths                          compare
+99900      at the door                          compare
+100800     level 85, the end                    compare
