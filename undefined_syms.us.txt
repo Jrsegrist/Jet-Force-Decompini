@@ -827,3 +827,6 @@ func_80054530_piiiifi = 0x80054530;
 
 /* ---- mainB74 (round 74): 67780.c func_80066EB0 reads the boot ROM's CIC id ---- */
 osCicId = 0x80000310;
+
+/* ---- mt114 (round 114): 7A7D0.c func_8007D168 calls the module trap with three floats and two ints ---- */
+func_80054530_fffii = 0x80054530;

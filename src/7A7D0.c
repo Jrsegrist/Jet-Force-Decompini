@@ -2498,23 +2498,26 @@ typedef struct PairBeam7D {
 } PairBeam7D;
 
 /* JFG: the state of an object of type 0x18 (a troop member, m003's M003Member), the fields used here: IDO's bits 8
-   (unk2 & 1) and 3 (unk3 & 8, the member's `headless` bit: one of the forest's people, not an enemy) of the member's
-   word 0. That word is a bit-field, which the host lays out from the low bit where IDO starts at the top, so a host
-   build (PORT_HOST) declares unk2 and unk3 where those bits land in the host's word: unk2 is the host's bit 23 and
-   unk3 a 4-bit field whose top bit (& 8) is the host's bit 28. Under IDO they are the original bytes. */
+   (unk2 & 1) and 3 (`headless`: one of the forest's people, not an enemy) of the member's word 0. That word is a
+   bit-field, which the host lays out from the low bit where IDO starts at the top, so a host build (PORT_HOST)
+   declares the fields where those bits land in the host's word: unk2 is the host's bit 23 and headless the host's
+   bit 28. Under IDO unk2 is bits 15-8 (read as the byte at 2, as the ROM does) and headless bit 3 (the ROM reads the
+   word: lw; sll 28; bltz). */
 #ifdef PORT_HOST
 typedef struct PairInfo7D {
     /* 0x00 */ u32 pad0_0 : 23;
     /* 0x00 */ u32 unk2 : 1;
-    /* 0x00 */ u32 pad0_24 : 1;
-    /* 0x00 */ u32 unk3 : 4;
+    /* 0x00 */ u32 pad0_24 : 4;
+    /* 0x00 */ u32 headless : 1;
     /* 0x00 */ u32 pad0_29 : 3;
 } PairInfo7D;
 #else
 typedef struct PairInfo7D {
-    /* 0x00 */ u8 pad0[2];
-    /* 0x02 */ u8 unk2;
-    /* 0x03 */ u8 unk3; // JFG: bit 3 (bit 3 of the big-endian word at 0)
+    /* 0x00 */ u32 pad0_16 : 16;
+    /* 0x00 */ u32 unk2 : 8;
+    /* 0x00 */ u32 pad0_4 : 4;
+    /* 0x00 */ u32 headless : 1;
+    /* 0x00 */ u32 pad0_0 : 3;
 } PairInfo7D;
 #endif
 
@@ -2526,11 +2529,24 @@ typedef struct PairChar7D {
     /* 0x46 */ u16 unk46; // JFG: unk26's limit
 } PairChar7D;
 
-/* JFG: what a module function returns for an object of type 0x18, the field used here */
+/* JFG: what a module function returns for an object of type 0x18, the field used here: bit 3 of the word at 0x24
+   (the ROM reads the word: lw; sll 28; bltz). The host build keeps the earlier byte view: bit 3 of the byte at
+   0x27 (NOT PORTABLE either way: what the host stores there is not checked). */
+#ifdef PORT_HOST
 typedef struct PairModResult7D {
     /* 0x00 */ u8 pad0[0x27];
-    /* 0x27 */ u8 unk27; // JFG: bit 3 (bit 3 of the big-endian word at 0x24)
+    /* 0x27 */ u8 pad27_0 : 3;
+    /* 0x27 */ u8 bit3 : 1;
+    /* 0x27 */ u8 pad27_4 : 4;
 } PairModResult7D;
+#else
+typedef struct PairModResult7D {
+    /* 0x00 */ u8 pad0[0x24];
+    /* 0x24 */ u32 pad24_4 : 28;
+    /* 0x24 */ u32 bit3 : 1;
+    /* 0x24 */ u32 pad24_0 : 3;
+} PairModResult7D;
+#endif
 
 struct PointPair;
 void obj_move_with_points(Obj7E *obj, struct PointPair *pair, f32 x2, f32 y2, f32 z2, f32 x, f32 y, f32 z);
@@ -2543,6 +2559,9 @@ void stats_hit_add(s32 weapon);
 void func_8003B590(u8 *obj, s32 index);
 void func_80032128(void *obj);
 void *func_80054530(); // a module function (patched in by the runtime linker)
+/* The module trap called with three floats and two ints; needs `func_80054530_fffii = 0x80054530;` in
+   undefined_syms.us.txt (a prototyped alias gives the ROM's jal; a cast function pointer gives jalr). */
+void func_80054530_fffii(f32 x, f32 y, f32 z, s32 a, s32 b);
 
 #ifdef NON_MATCHING
 /**
@@ -2555,10 +2574,10 @@ void *func_80054530(); // a module function (patched in by the runtime linker)
  * explodes (a sound and object 0x10), 0xA1 spawns object 0xE, 0x9B, 0xA6 and 0xA7 set state values; any other pair
  * is pushed apart, horizontally if either set is of kind 2, the push shared by the sets' weights (a negative weight
  * does not move; a player against a fixed object takes all of it), and both sets record the hit.
- * NON_MATCHING: a first body written from the ROM (852 words for the ROM's 844, the ROM's frame 0x90 and stack
- * slots; 496 aligned rows, mostly t-register numbering), checked equal to it by simulation.
- * NOT PORTABLE: the bit tests of PairPlayer7D/PairInfo7D unk3 and PairModResult7D unk27 stand for bit 3 of a
- * big-endian word (the ROM reads the words).
+ * NON_MATCHING: a first body written from the ROM (851 words for the ROM's 844, the ROM's frame 0x90 and stack
+ * slots; 492 aligned rows, mostly t-register numbering and the push weights' block), checked equal to it by
+ * simulation. The bit-3 tests are 1-bit bit-fields of the words, as the ROM reads them (lw; sll 28; bltz).
+ * NOT PORTABLE: PairModResult7D's bit (see its declaration).
  */
 void func_8007D168(PairObj7D *a, SphereSet *sa, PairObj7D *b, SphereSet *sb) {
     f32 dx;
@@ -2675,7 +2694,7 @@ void func_8007D168(PairObj7D *a, SphereSet *sa, PairObj7D *b, SphereSet *sb) {
         switch (obj->type) {
             case 0x18:
                 info = obj->state;
-                if (info->unk3 & 8) {
+                if (info->headless) {
                     func_8003B590((u8 *) other, 9);
                     func_80054530(obj);
                     return;
@@ -2732,15 +2751,15 @@ void func_8007D168(PairObj7D *a, SphereSet *sa, PairObj7D *b, SphereSet *sb) {
             }
             if (other->type == 0x18) {
                 ost = other->state;
-                res = ((PairModResult7D * (*) ()) func_80054530)(other);
+                res = func_80054530(other);
                 if (!(st->flags & 4)) {
                     audspat_play_sound_at_position(0x9A, obj->x, obj->y, obj->z, 4, NULL);
                 }
-                if (res != NULL && (res->unk27 & 8)) {
+                if (res != NULL && res->bit3) {
                     func_80054530(other, obj);
                     st->flags |= 4;
                     st->prevOwner = st->owner;
-                    if (ost->unk3 & 8) {
+                    if (ost->headless) {
                         return;
                     }
                     stats_kill_add(9);
@@ -2748,7 +2767,7 @@ void func_8007D168(PairObj7D *a, SphereSet *sa, PairObj7D *b, SphereSet *sb) {
                     return;
                 }
                 func_80054530(obj, st);
-                if (ost->unk3 & 8) {
+                if (ost->headless) {
                     return;
                 }
                 stats_hit_add(9);
@@ -2775,8 +2794,7 @@ void func_8007D168(PairObj7D *a, SphereSet *sa, PairObj7D *b, SphereSet *sb) {
             break;
         case 0xA1:
             if (other->type == 0x18 || other->type == 1) {
-                ((void (*)(f32, f32, f32, s32, s32)) func_80054530)(obj->x, obj->y, obj->z,
-                                                                    *obj->unk54 * 255.0f, other->header->unk2F);
+                func_80054530_fffii(obj->x, obj->y, obj->z, *obj->unk54 * 255.0f, other->header->unk2F);
             }
             spawn_object_from_list(0xE, obj->x, obj->y, obj->z, 100, 0);
             ((PairShot7D *) obj->state)->unk8 = 0;

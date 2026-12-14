@@ -2832,7 +2832,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
             hit->normal[1] = ny;
             hit->normal[0] = nx;
             hit->normal[2] = nz;
-            hit->unk24 = gCurrentLevelModel->textures[edge->segment->batches[edge->batch].textureIndex].surfaceType;
+            /* the ROM reads the surface type unsigned here (lbu) */
+            hit->unk24 = *(u8 *) &gCurrentLevelModel->textures[edge->segment->batches[edge->batch].textureIndex].surfaceType;
             hit->unk20 = edge->segment->batches[edge->batch].flags;
             hit->unk26 = edge->unk2E;
             i = D_800F33B4;
