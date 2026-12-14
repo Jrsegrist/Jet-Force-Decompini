@@ -279,32 +279,31 @@ extern void func_m007_0284C(void);
  *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
  * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
  * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
- * NON_MATCHING: a first body written from the ROM (not compared with IDO's output yet).
+ * NON_MATCHING: a first body written from the ROM; 566 aligned rows at the ROM's frame (5 words short).
+ * The locals are declared in the order of the ROM's stack slots (dx at the top, angle lowest), and the
+ * original's frame has no word for a hit pointer, a squared distance, a frame value, a kind copy or a
+ * reaction: the hit record is read through obj->interactObj, angle carries the kind and the reaction,
+ * dist the squared distance and prev the animation frame (each where the other value is dead).
  */
 void func_m032_002E8(Object *obj, s32 updateRate) {
-    M032Speaker *st;
-    M032Lines *l;
-    M032Pose *poses;
-    Object *player;
-    M032Player *pdata;
-    M032Hit *hit;
-    M032Inst *inst;
-    M032Model *model;
-    f32 rate;
     f32 dx;
     f32 dy;
     f32 dz;
-    f32 d2;
-    f32 prev;
     f32 dist;
-    f32 frame;
-    s32 angle;
-    s32 kind;
-    s32 reaction;
+    f32 prev;
+    f32 rate;
     s16 r;
-    s16 diff;
     s16 target;
     s16 ended;
+    s16 diff;
+    M032Model *model;
+    M032Inst *inst;
+    M032Speaker *st;
+    Object *player;
+    M032Player *pdata;
+    M032Pose *poses;
+    M032Lines *l;
+    s32 angle;
 
     rate = updateRate;
     st = obj->unk68;
@@ -322,16 +321,15 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
     obj->trans.rotation.y_rotation -= l->yaw;
     obj->particleEmittersEnabled = 0;
 
-    hit = (M032Hit *) obj->interactObj;
-    if (hit->hitPoints < 0x100) {
-        kind = st->kind;
-        if (kind == 0 || kind == 1 || kind == 2 || kind == 10 || kind == 11 || kind == 12 || kind == 15) {
+    if (((M032Hit *) obj->interactObj)->hitPoints < 0x100) {
+        angle = st->kind;
+        if (angle == 0 || angle == 1 || angle == 2 || angle == 10 || angle == 11 || angle == 12 || angle == 15) {
             st->unk34 = 1;
-            reaction = l->reactions[hit->part];
-            if (reaction == 0) {
-                st->kind = (hit->flags & 0x20000000) ? 0x11 : 0x10;
-            } else if (reaction == 1) {
-                st->kind = (hit->flags & 0x20000000) ? 0x10 : 0x11;
+            angle = l->reactions[((M032Hit *) obj->interactObj)->part];
+            if (angle == 0) {
+                st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x11 : 0x10;
+            } else if (angle == 1) {
+                st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x10 : 0x11;
             } else if (func_80048E2C(1, 10) >= 6) {
                 st->kind = 0x10;
             } else {
@@ -413,8 +411,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
                     dx = obj->trans.x_position - player->trans.x_position;
                     dz = obj->trans.z_position - player->trans.z_position;
                     if (st->unk34 == 0) {
-                        d2 = dx * dx + dz * dz;
-                        if (40000.0f < d2 && d2 < 640000.0f) {
+                        dist = dx * dx + dz * dz;
+                        if (40000.0f < dist && dist < 640000.0f) {
                             r = func_80048E2C(0, 1000);
                             if (r >= 995) {
                                 st->kind = 1;
@@ -440,18 +438,18 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, st->yaw, updateRate);
             diff = st->yaw - obj->trans.rotation.y_rotation;
             if (diff >= -0x3FF && diff < 0x400) {
-                kind = st->kind2;
-                st->kind = kind;
-                frame = obj->unk28;
-                if (kind != 10 && kind != 11 && kind != 12 && kind != 18) {
+                angle = st->kind2;
+                st->kind = angle;
+                prev = obj->unk28;
+                if (angle != 10 && angle != 11 && angle != 12 && angle != 18) {
                     st->kind = 0;
                     st->unk30 = 30;
-                    kind = 0;
+                    angle = 0;
                 } else {
-                    frame = 0.0f;
+                    prev = 0.0f;
                 }
-                st->unk28 = poses[kind].unk8;
-                obj_anim_set(obj, poses[kind].anim, frame);
+                st->unk28 = poses[angle].unk8;
+                obj_anim_set(obj, poses[angle].anim, prev);
             }
             obj_anim_frame_advance(obj, poses[1].speed * st->unk24, rate);
             break;
