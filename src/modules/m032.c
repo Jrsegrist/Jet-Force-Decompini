@@ -279,11 +279,12 @@ extern void func_m007_0284C(void);
  *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
  * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
  * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
- * NON_MATCHING: a first body written from the ROM; 566 aligned rows at the ROM's frame (5 words short).
+ * NON_MATCHING: a first body written from the ROM; 550 aligned rows at the ROM's frame (1 word short).
  * The locals are declared in the order of the ROM's stack slots (dx at the top, angle lowest), and the
  * original's frame has no word for a hit pointer, a squared distance, a frame value, a kind copy or a
- * reaction: the hit record is read through obj->interactObj, angle carries the kind and the reaction,
+ * reaction: the hit record is read through obj->interactObj, angle carries the reaction,
  * dist the squared distance and prev the animation frame (each where the other value is dead).
+ * The ROM tests kinds 0x10 and 0x11 before the kind list (a switch with empty cases gives a jump table).
  */
 void func_m032_002E8(Object *obj, s32 updateRate) {
     f32 dx;
@@ -322,8 +323,7 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
     obj->particleEmittersEnabled = 0;
 
     if (((M032Hit *) obj->interactObj)->hitPoints < 0x100) {
-        angle = st->kind;
-        if (angle == 0 || angle == 1 || angle == 2 || angle == 10 || angle == 11 || angle == 12 || angle == 15) {
+        if (st->kind != 0x10 && st->kind != 0x11 && (st->kind == 0 || st->kind == 1 || st->kind == 2 || st->kind == 10 || st->kind == 11 || st->kind == 12 || st->kind == 15)) {
             st->unk34 = 1;
             angle = l->reactions[((M032Hit *) obj->interactObj)->part];
             if (angle == 0) {
