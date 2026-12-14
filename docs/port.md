@@ -959,5 +959,51 @@ read.
      - Now the door's count reaches 0 at about 81375, and she leaves by the exit with 401 health. Level 236
        loads at 83197. She is killed there soon after (by about 83500), so a scenario 21 needs a way past that.
    - No port fault was found in these runs. No other source changed.
+
+   **Stage 3zc** (round 112): what kills Juno at the start of level 236, scenario 20's end changed, scenario 21.
+   - Level 236 loads with Juno at 2492,0,-2266. Scenario 20 brought her there with 401 health. Standing still, she
+     died at about retrace 83431 to one shot.
+   - The shooter is the one member of a troop on a ledge above the start (leader at 2622,290,-2090, troop id 37,
+     kind 140, member health 256). It fires a type-162 shot about every 115 retraces; the second one hit.
+   - The hit took 256 from her sphere 8 (percent 100): 401 to 145. Below 0x100, m016 sets the health to 0. So one
+     hit kills her from 401.
+   - Is it the game's? A run copy logged both sides, and they agree:
+     - The leader's level entry as the asset walker has it (the ROM's big-endian bytes): 0x34 = 01, 0x36-0x37 =
+       00 8C, 0x38-0x39 = 0C 00, 0x3A-0x3B = 03 81, 0x3C-0x3D = 02 00.
+     - The troop's home data the C builds from it (obj->unk68, as m003 reads it at each shot): 0x24-0x2D =
+       0C 00 02 00 81 03 00 01 8C 00. So the speed bytes, the shot strength (0x27 = entry 0x3D = 0), the flags
+       0x0381, the member health 0x100 and the kind 140 are the ROM's.
+     - The shot (`func_m003_07E88` kind 0, object 0x50) gets strength 0 + 1 = 1. Behaviour 162's init
+       (`func_m109_00000`, run as its NON_MATCHING body) gives it a hit size of strength << 8 = 256. The ROM's code
+       does the same (`lbu 0xA`, `sll 8`; strength 0 gives 0x40).
+     - The damage is 256 times the hit sphere's percent, the rule checked in round 102.
+     - So the death is the game's own behaviour, not a port fault. No source changed.
+   - From read 40090, a pistol aim from 2547,-2490 kills the ledge member (one hit, at range). Aiming from the start
+     itself lands no hit before the member's. Walking south from the start to 2520,-2650 goes
+     back out into level 27. With 401 health, though, every later try died at the first hit from the other troops.
+   - Scenario 20's end is changed for more health (its goal and its checkpoints before read 38820 are kept):
+     - Juno waits at 2520,-2400 until read 38980 instead of 38820. The exit troop's shot then never hits her.
+     - The troop at 2142,-1542 is down at about 81350 and the exit troop at about 81750 (door count 0).
+     - She leaves by the exit at about 83480. Level 236 loads at 83517 with 2315 health.
+     - Waits to 38860 and 38900 died in level 27. A wait to 38940 got through with 1803.
+     - Scenario 20 now ends at read 40250 and retrace 83590. Its last four checkpoints moved by 320-400 retraces.
+   - Level 236 (a run copy dumped its triangles for a floor map):
+     - Juno starts in a basin below ground level (x 1600-2800, z -2560 to -1440). It opens north on its west side
+       onto the ground at z -1360 to -1040.
+     - The western and eastern halves join only around z -800 (x 2320-3360).
+     - Troops on the way: 2103,-1275 (2 members of 768); 2528,92,-1414 and 2552,91,-1396 (5 each); upper troops
+       at 2372,506,-255 and 2430,498,-225 (3 each, their members come down to fight).
+     - In the eastern half: a troop at 4198,-1206 (3 members), healths at 4440,-1360 and 5100,-1450, two more
+       troops, two group doors and the exit (4811,885).
+   - The way through the western half (the aim autopilot, holding Z):
+     - From the start to 2547,-2490 and a 300-read aim. The ledge troop is down at about 83950 and the troop at
+       2103,-1275 at about 84200.
+     - The pistol rounds at 2668,-2027 (+20). North by 2000,-1900 to 1900,-1500 and a 150-read aim.
+     - On to 2200,-1050 and a 250-read aim, then 2350,-980 and 2500,-900 with 300 each. The troops at 2528,-1414
+       and 2552,-1396 are down at about 84990 and 85690, the upper ones at about 86060 and 86320.
+     - East by 2750,-820 to 3000,-850. Juno has 2059 health and 21 pistol rounds there.
+     - Going on east from 3000,-850 into the troop at 4198,-1206 (members at about 3900,134,-1200) has killed her
+       every time so far, with 523 and 310 health.
+   - New scenario 21 (from 20's end, read 40250, to retrace 87900): level 236's western half.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
