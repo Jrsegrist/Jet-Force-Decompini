@@ -932,14 +932,11 @@ void func_8002C9A0(u8 *obj, u8 *racer, f32 updateRate) {
 
 s32 func_8001A218(f32 x, f32 z, f32 bottom, f32 top, f32 radius, s32 arg5, s32 arg6, f32 ***heights);
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: 5 words: the heights pointer of the last loop is in a1 (target t6, and the target's t-registers
-   there are one later: its i and heights look like code-generator temporaries); `if (heights[i]) {}` gives the
-   target's strength-reduced loop and `if (mode) {}` keeps mode in s1. The x/z conversions through f64 (dead, so
-   only their FP temporaries count) put the pos[1]/yOrig compare in the target's f6/f10 (9 -> 5). */
 /* JFG: move pos to where the track stops the way from `from` (passing through objects 0x30/0x31 once), then out
    of the floors and ceilings around it; on a clear way also not below its starting height. The int copies of x
-   and z are unused (the target keeps only their rounding-mode switches). */
+   and z are unused (the target keeps only their rounding-mode switches). The last loop compares each floor with
+   the start height and does nothing with the result, as m053's sibling of this function (func_m053_028DC) does;
+   that test is what gives the ROM's strength-reduced loop. */
 void func_8002CC70(f32 *from, f32 *pos, UNUSED f32 arg2) {
     f32 **p;
     TrackHit2BAA0 hit;
@@ -955,7 +952,6 @@ void func_8002CC70(f32 *from, f32 *pos, UNUSED f32 arg2) {
     f32 hi;
     f32 **heights;
 
-    if (&from) {}
     start[0] = from[0];
     mode = 1;
     start[1] = from[1];
@@ -1004,18 +1000,14 @@ void func_8002CC70(f32 *from, f32 *pos, UNUSED f32 arg2) {
         if (n != 0) {
             done = FALSE;
             for (i = 0; i < n && !done; i++) {
-                if (heights[i]) {}
+                if (*heights[i] < from[1]) {}
             }
         }
-        if (mode) {}
         if (pos[1] < yOrig) {
             pos[1] = yOrig;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2BAA0", func_8002CC70);
-#endif
 
 u8 options_player_toggle_get(s32 player);
 u8 func_800446E4(void);
