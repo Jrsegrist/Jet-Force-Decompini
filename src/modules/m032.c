@@ -279,7 +279,11 @@ extern void func_m007_0284C(void);
  *   m007 ends it (13, 14: an effect and a sound at set frames) or the player walks away.
  * - Kind 0 wanders round its home point, kind 1 turns to st->yaw first; 2 stands; 10-12, 15-18 play once.
  * Then it moves along its facing at the eased speed and keeps its animation, particles and sound going.
- * NON_MATCHING: a first body written from the ROM; 550 aligned rows at the ROM's frame and length.
+ * NON_MATCHING: a first body written from the ROM; 457 aligned rows at the ROM's frame and length, nearly
+ * all of them the same t-registers two lower than the ROM's from the reaction switch on.
+ * The ROM's reaction test is `beq 0; beq 1; b default` (a switch); the yaw calls of kinds 15-17 have their
+ * arguments loaded before the kind stores (dx/dz first); `target` is assigned inside rl_m032_02068's argument
+ * (the ROM stores it just before that call and reloads it after).
  * The locals are declared in the order of the ROM's stack slots (dx at the top, angle lowest), and the
  * original's frame has no word for a hit pointer, a squared distance, a frame value, a kind copy or a
  * reaction: the hit record is read through obj->interactObj, angle carries the reaction,
@@ -306,8 +310,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
     M032Lines *l;
     s32 angle;
 
-    rate = updateRate;
     st = obj->unk68;
+    rate = updateRate;
     player = NULL;
     ended = FALSE;
     if (OBJ_STATE(obj, M032SpeakerState)->active == 0) {
@@ -326,14 +330,16 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
         if (st->kind != 0x10 && st->kind != 0x11 && (st->kind == 0 || st->kind == 1 || st->kind == 2 || st->kind == 10 || st->kind == 11 || st->kind == 12 || st->kind == 15)) {
             st->unk34 = 1;
             angle = l->reactions[((M032Hit *) obj->interactObj)->part];
-            if (angle == 0) {
-                st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x11 : 0x10;
-            } else if (angle == 1) {
-                st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x10 : 0x11;
-            } else if (func_80048E2C(1, 10) >= 6) {
-                st->kind = 0x10;
-            } else {
-                st->kind = 0x11;
+            switch (angle) {
+                case 0:
+                    st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x11 : 0x10;
+                    break;
+                case 1:
+                    st->kind = (((M032Hit *) obj->interactObj)->flags & 0x20000000) ? 0x10 : 0x11;
+                    break;
+                default:
+                    st->kind = (func_80048E2C(1, 10) >= 6) ? 0x10 : 0x11;
+                    break;
             }
             st->unk28 = poses[st->kind].unk8;
             obj_anim_set(obj, poses[st->kind].anim, 0.0f);
@@ -421,10 +427,10 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
                                 obj_anim_set(obj, poses[1].anim, obj->unk28);
                                 if (r == 1000 && poses[18].unk0 != 0) {
                                     st->kind2 = 18;
-                                } else if (r < 999 && rl_m032_01D2C(st)) {
-                                    st->kind2 = 11;
-                                } else {
+                                } else if (r >= 999 || !rl_m032_01D2C(st)) {
                                     st->kind2 = 12;
+                                } else {
+                                    st->kind2 = 11;
                                 }
                             }
                         }
@@ -438,18 +444,17 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, st->yaw, updateRate);
             diff = st->yaw - obj->trans.rotation.y_rotation;
             if (diff >= -0x3FF && diff < 0x400) {
+                prev = obj->unk28;
                 st->kind = st->kind2;
                 angle = st->kind;
-                prev = obj->unk28;
                 if (angle != 10 && angle != 11 && angle != 12 && angle != 18) {
                     st->kind = 0;
                     st->unk30 = 30;
-                    angle = 0;
                 } else {
                     prev = 0.0f;
                 }
-                st->unk28 = poses[angle].unk8;
-                obj_anim_set(obj, poses[angle].anim, prev);
+                st->unk28 = poses[st->kind].unk8;
+                obj_anim_set(obj, poses[st->kind].anim, prev);
             }
             obj_anim_frame_advance(obj, poses[1].speed * st->unk24, rate);
             break;
@@ -505,8 +510,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
                      obj->trans.x_position;
                 dz = player->trans.z_position - func_80049C30(player->trans.rotation.y_rotation) * 80.0f -
                      obj->trans.z_position;
-                target = func_80049C84(dx, dz);
-                obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, target, updateRate);
+                obj->trans.rotation.y_rotation =
+                    rl_m032_02068(obj->trans.rotation.y_rotation, target = func_80049C84(dx, dz), updateRate);
                 diff = target - obj->trans.rotation.y_rotation;
                 if (diff >= -0xFF && diff < 0x100) {
                     st->kind = 4;
@@ -544,9 +549,11 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             func_80048518(10);
             player = func_8000E4D0(0);
             if (player != NULL) {
-                target = func_80049C84(player->trans.x_position - obj->trans.x_position,
-                                       player->trans.z_position - obj->trans.z_position);
-                obj->trans.rotation.y_rotation = rl_m032_02068(obj->trans.rotation.y_rotation, target, updateRate);
+                obj->trans.rotation.y_rotation = rl_m032_02068(
+                    obj->trans.rotation.y_rotation,
+                    target = func_80049C84(player->trans.x_position - obj->trans.x_position,
+                                           player->trans.z_position - obj->trans.z_position),
+                    updateRate);
                 diff = target - obj->trans.rotation.y_rotation;
                 if (diff >= -0xFF && diff < 0x100) {
                     if (st->unk34 != 0) {
@@ -655,8 +662,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
         case 11:
             if (1.0f == obj->unk28) {
                 st->kind = 0;
-                st->unk30 = 15;
                 st->unk28 = poses[0].unk8;
+                st->unk30 = 15;
                 obj_anim_set(obj, poses[0].anim, obj->unk28);
             }
             obj_anim_frame_advance(obj, poses[11].speed, rate);
@@ -664,8 +671,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
         case 12:
             if (1.0f == obj->unk28) {
                 st->kind = 0;
-                st->unk30 = 15;
                 st->unk28 = poses[0].unk8;
+                st->unk30 = 15;
                 obj_anim_set(obj, poses[0].anim, obj->unk28);
             }
             obj_anim_frame_advance(obj, poses[12].speed, rate);
@@ -709,10 +716,11 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
             obj_anim_frame_advance(obj, poses[15].speed, rate);
             if (OBJ_STATE(obj, M032SpeakerState)->unkB == 0) {
                 if (st->unk34 != 0 && (player = func_8000E4D0(0)) != NULL) {
+                    dx = player->trans.x_position - obj->trans.x_position;
+                    dz = player->trans.z_position - obj->trans.z_position;
                     st->kind = 1;
                     st->kind2 = 10;
-                    st->yaw = func_80049C84(player->trans.x_position - obj->trans.x_position,
-                                            player->trans.z_position - obj->trans.z_position);
+                    st->yaw = func_80049C84(dx, dz);
                     player = NULL;
                 } else if (st->unk36 != 0) {
                     rl_m032_025F0(obj, st, poses);
@@ -727,18 +735,17 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
         case 17:
             obj_anim_frame_advance(obj, poses[st->kind].speed, rate);
             if (1.0f <= obj->unk28) {
-                if (OBJ_STATE(obj, M032SpeakerState)->unkB != 0 && st->radius != 0.0f) {
-                    st->kind = 15;
-                } else {
+                if (OBJ_STATE(obj, M032SpeakerState)->unkB == 0 || st->radius == 0.0f) {
                     player = func_8000E4D0(0);
                     if (player != NULL) {
                         if (0.0f == st->radius) {
                             st->kind = 10;
                         } else {
+                            dx = player->trans.x_position - obj->trans.x_position;
+                            dz = player->trans.z_position - obj->trans.z_position;
                             st->kind = 1;
                             st->kind2 = 10;
-                            st->yaw = func_80049C84(player->trans.x_position - obj->trans.x_position,
-                                                    player->trans.z_position - obj->trans.z_position);
+                            st->yaw = func_80049C84(dx, dz);
                             player = NULL;
                         }
                     } else if (st->unk36 != 0) {
@@ -746,6 +753,8 @@ void func_m032_002E8(Object *obj, s32 updateRate) {
                     } else {
                         st->kind = 0;
                     }
+                } else {
+                    st->kind = 15;
                 }
                 st->unk28 = poses[st->kind].unk8;
                 obj_anim_set(obj, poses[st->kind].anim, 0.0f);
