@@ -1192,5 +1192,47 @@ read.
        health and 175 rounds; level 40 loads at about 125050.
    - New scenario 25 (from 24's end, read 57660, to retrace 125300): level 37, out into level 40. Scenarios 01-23
      are as before. No port fault was found, and no source changed.
+   **Stage 3zh** (round 117): level 40, out into level 39, and scenario 26.
+   - Level 40 (a run copy logged its map at the load, every object, the troops and the triangles) is one hall: a
+     floor at y 0 from x -3200 to 440 and z -2120 to 400, with six round raised structures in two rows (z about
+     -360 and -1400) and a raised strip along the walls.
+     - Juno starts at -47,12,172. Exits: -59,110,523 back to level 37, and -2764,132,-2277 on to level 39, up a
+       slope south of the floor's south-west corner. A door at -2763,60,-2256 stands before the second: item 1,
+       group 1, the same kind as level 37's door before its exit.
+     - Troops: five throwers (kind 120, 768 health each) whose leader at -1341,0,-881 has entry byte 0x31 = 1, so
+       they hold the door. They wait at five points across the hall. Two troops of five flyers (kind 84, 512 each,
+       no group) sleep above the hall's middle, with homes at -894,926,-917 and -1936,926,-924.
+     - Pickups: the pistol's refill (id 232) at 220,0,237 and weapon 2's at 215,0,161, both by the start; the
+       pistol's capacity upgrade at -3103,0,-2063; six healths on top of the raised structures (y about 380). A
+       module 93 target (flag 29) at -324,139,446.
+   - Data widths. Every module that runs in level 40 was listed by the run copy's trap and guard hook: 003 004 006
+     008 012 013 014 016 020 024 026 030 036 047 071 072 076 081 085 087 093 098 102 104 109 117 133 136 142 154 155
+     156. All had run in earlier levels. port105's audit over them gives the same list as rounds 108 and 114-116
+     (module 3's, 4's and 14's u8 placeholders over typed regions, module 6's 50 Hz doubles, module 142's names).
+     No fault.
+   - The deaths met on the way are the game's:
+     - Going south past the first raised structure wakes the nearer flyer troop (it woke with Juno about 720 from
+       its home's x,z, -894,-917, and not at 1000).
+       Its members hover at y 222 and shoot (type 162 shots, 256 a hit). The leader's entry as held has member
+       health 0x0200, kind 0x54, flags 0x0A81 and shot strength byte 0x3D = 0. These are the bytes of level 236's
+       troop 38 (stage 3zd) but for the kind, and the hits match the rule checked in round 112.
+     - The throwers' kind-18 shots burst into damage zones (size 150, value 128, 24 frames: the light-object
+       record checked in rounds 98, 109 and 115). Juno's health falls in 2-retrace steps as the value falls,
+       through the zone path (func_80029CFC calling obj_apply_damage).
+     - Weapon 2 (C-up, 100 rounds from its refill) spent all its rounds in about 670 retraces at nothing in
+       range. In that run the throwers never came north; why was not looked into.
+   - The way through: take weapon 2's refill, step south-east to 80,-700 (far enough east that the flyers stay
+     asleep; the throwers start towards her), and go back to stand on the pistol's refill. It tops her rounds up
+     while she aims at whichever thrower is nearest. All five come and are down by about 127000, with one hit on
+     her (4263 -> 4007). Then west along the north wall and south along the west wall, well away from the flyers'
+     homes, over the capacity upgrade (the pistol's maximum 200 -> 300), to the door (count 0, open) and out by the
+     exit. Level 39 loads at about 128896 with Juno at 4007 health and 159 rounds. Walking into the hall's middle instead woke the flyers, and with the
+     throwers' bursts that killed her every time.
+   - Level 39 (a first look only): Juno starts at -1100,-55,2595. A troop of three throwers (1536 each) at
+     225,-64,2616 comes for her at once; standing still, she is down by about 131000. Its exits lead back to level
+     40 and on to levels 129 (behind a group-1 door at -2,0,-478, held by a second thrower troop at -1348,-253),
+     130 and 134. Module 128 runs for the first time here; it is all C, its data too.
+   - New scenario 26 (from 25's end, read 60210, to retrace 129100): level 40, out into level 39. Scenarios 01-25
+     are as before. No port fault was found, and no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
