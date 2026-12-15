@@ -1,0 +1,21 @@
+# Level 37 to level 40: from scenario 24's end (Juno at level 37's start with 9984 health and no rounds). She takes
+# the pistol refill on its platform (0 -> 200), and shoots the four troops whose leaders hold the door before the
+# exit to level 40 (group 1: docs/port.md stage 3zg): the three throwers that come to her at the start, the creature
+# in the pit (4096 health), the one on the south platform and the one on the west platform (one hit each). The door
+# opens when the last is down (about 124800), and she leaves by the exit at -1327,-832: level 40 loads at about
+# 125050 with Juno at 4263 health. Its input was worked out with the run-copy autopilot (round 116) and kept as plain
+# input. The format: docs/runner.md.
+
+title    = Level 37 to level 40: the refill, the four troops, the door
+retraces = 125300
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt
+
+[checkpoints]
+120400     level 37, the throwers come          compare
+121600     level 37, at the pit                 compare
+122800     level 37, the south platform         compare
+124000     level 37, the refill platform        compare
+124900     level 37, the door open              compare
+125200     level 40, Juno at the start          compare

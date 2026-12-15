@@ -1143,5 +1143,54 @@ read.
    - New scenario 24 (from 23's end, read 52830, to retrace 118760): the three cutscenes, level 35, the talk, and
      out into level 37, ending before the first blast. Scenarios 01-23 are as before. No port fault was found, and
      no source changed.
+   **Stage 3zg** (round 116): arming Juno at scenario 24's end, level 37, out into level 40, and scenario 25.
+   - What Juno can take in level 35. A run copy logged her weapons at the level's load: she owns weapons 0 (the
+     pistol) and 2, both with 0 rounds. Each pickup's weapon is entry byte 0x0B (module 72's init):
+     - weapon 3's rounds (id 207) at -594,576,281: Juno doesn't have weapon 3;
+     - two capacity upgrades (id 231, module 72 kind 0xE7), the pistol's at -157,83,-168 and weapon 2's at
+       -184,83,-59. They raise the maximum and give no rounds;
+     - a health upgrade (id 233, module 104 kind 0xE9) at -603,230,-199: one more upgrade, and her health is set to
+       the new maximum, (7 * 5 + 4) << 8 = 9984.
+     So level 35 has no rounds for her weapons. What it has is the health upgrade and the pistol's capacity.
+   - Level 35's floors (a run copy dumped the triangles, mapped by height band): the ground at y 0, a floor at y 83
+     (the two capacity upgrades), a floor at y 160 west of it, and the health upgrade's small platform at y 230. No
+     sloped floor joins them. Walking with jump taps gets up them from the mound at -60,58.
+   - Scenario 24's end is changed (its goal, level 37 loaded, and its checkpoints to 118400 are kept). From read
+     56900, after the talk, Juno goes up the floors by the pistol's capacity upgrade (100 -> 200) to the health
+     upgrade (3200 -> 9984 at about 119700), then down and out by the exit at -666,-574. Coming at the exit from the
+     north stops short of its trigger, so she goes by -606,-470 and -664,-573 as before. Level 37 loads at about
+     119896. The scenario now ends at retrace 120100, with new checkpoints at 119000, 119700 and 120000.
+   - Level 37 (a run copy logged its map at the load, every object, the troops and the triangles):
+     - A ring of corridors at y -32, with a pit at y -96 (x -440..-120, z -780..-1300) and platforms at y 128.
+     - Exits: 27,60,-256 and 279,528,-698 back to level 35; -1327,78,-832 on to level 40; -1023,546,-1879 on to level
+       86. A door at -1311,0,-833 stands before the exit to level 40: group 1 (entry byte 0x14), type 3. Lifts
+       (behaviour 54) at -4,212,-256 and -1273,213,-835.
+     - Troops: one member of 256 on the west platform (-1179,256,-580, kind 140) and one on the south platform
+       (-284,128,-1504, kind 140); a creature in the pit (-213,-96,-896, kind 189, 4096 health); three throwers
+       (-625,-32,-815, kind 120, 1536 each); and two troops of people in the pit (kinds 285 and 287). The first four
+       have entry byte 0x31 = 1, so the door's count starts at 4.
+     - Pickups: the pistol's refill (id 232, comes back after 8 seconds) on a platform at -502,128,-63, weapon 3's
+       rounds at -512,127,140 and its capacity upgrade at -1008,128,-1077. Five barrels (id 570).
+     - The leaders' entries as the asset walker holds them (member health at 0x34-0x35 as bytes, kind at 0x36 and
+       flags at 0x3A as halfwords, shot strength at 0x3D): 256, 256, 4096 and 1536 health, kinds 140, 140, 189
+       and 120, strength 0 + 1 for the platform members. Every hit on Juno from them took 256 (the rule checked in
+       round 112).
+   - Data widths. Every module that runs in level 37 was listed by the run copy's trap and guard hook (round 115's),
+     this time from the first retrace. Only module 93 had never run before: a target that sets a game flag when
+     shot (behaviour 116, one at 253,542,-1527). It is all C, its data too. The ROM's init reads `lh 0xC`, `lh
+     0xE`, `lbu 0xA` and `lbu 0xB`, and stage2's generated entry layout for behaviour 116 has bytes at 0x0A-0x0B
+     and halfwords at 0x0C and 0x0E: the same. The run copy logged its init: flag 25, hit size 4 << 8, yaw
+     0xBF7E (a misread would give 0x7EBF). No fault.
+   - The way through (no deaths that look wrong: each one came from the shots and blasts whose data was checked):
+     - Jump taps from the start to the refill (0 -> 200 rounds).
+     - Back down to -300,-150 and the aim: the three throwers come to her and are down by about 121000.
+     - The aim from the pit's rim at -480,-800 at the creature (down by about 122000), then from -600,-1350 at the south platform's
+       member. The door's count is then 1.
+     - Up to the refill again and the aim from there at the west platform's member. Aiming at it from the floor
+       (-880,-600, -900,-260, -1050,-300) never hit it; standing by the shut door it wore her down to 0.
+     - The count reaches 0 at about 124800 and the door opens. Juno leaves by the exit at about 125020 with 4263
+       health and 175 rounds; level 40 loads at about 125050.
+   - New scenario 25 (from 24's end, read 57660, to retrace 125300): level 37, out into level 40. Scenarios 01-23
+     are as before. No port fault was found, and no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
