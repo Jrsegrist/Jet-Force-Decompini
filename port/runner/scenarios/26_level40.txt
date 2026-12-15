@@ -1,0 +1,22 @@
+# Level 40 to level 39: from scenario 25's end (Juno at level 40's start with 4263 health and 175 pistol rounds).
+# Level 40 is one hall. Five throwers (one troop, group 1: the door before the exit to level 39) wait across it,
+# and two troops of five flyers sleep above its middle (docs/port.md stage 3zh). Juno takes the weapon-2 refill,
+# steps south-east far enough to bring the throwers north but not to wake the flyers, and shoots the throwers from
+# the pistol refill, which keeps her rounds topped up (all down by about 127000, one hit on her). She then goes
+# round by the north and west walls to the door, open now, and out by the exit: level 39 loads at about 128896
+# with Juno at 4007 health. Its input was worked out with the run-copy autopilot (round 117) and kept as plain
+# input. The format: docs/runner.md.
+
+title    = Level 40 to level 39: the throwers at the refill, the door
+retraces = 129100
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt
+
+[checkpoints]
+125900     level 40, at the pistol refill       compare
+126600     level 40, the throwers come          compare
+127400     level 40, the throwers down          compare
+128200     level 40, along the west wall        compare
+128800     level 40, at the door                compare
+129050     level 39, Juno at the start          compare
