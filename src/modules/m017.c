@@ -1686,9 +1686,9 @@ static void m017_state_1(Object *obj, Racer *racer, f32 speed, s16 angle, f32 up
 }
 
 #ifdef NON_MATCHING
-/* 38 instructions off, same length: the (s32) updateRate temp is spilled at sp+0x34 (ROM sp+0x40, so the ROM
-   makes three more temporaries before it), and at the end oldAngle/x get a0/v1 (ROM v1/a0) with the t-registers
-   after it one off. */
+/* 15 instructions off, same length and frame: only the spill slot of the cached updateRate argument differs
+   (sp+0x34, ROM sp+0x40). Both frames have four unexplained temp words; ours sit above that slot, the ROM's
+   below it. The tail reuses oldAngle for the joint values, as the ROM's registers show. */
 /* State 3: in the air (jumping, falling, hovering) */
 static void func_m017_03258(Object *obj, Racer *racer, f32 speed, s16 angle, f32 updateRate) {
     s32 x;
@@ -1702,7 +1702,7 @@ static void func_m017_03258(Object *obj, Racer *racer, f32 speed, s16 angle, f32
     f32 frame;
     s32 pad1;
     f32 fall;
-    s32 v;
+    s32 pad2;
 
     if (racer->unk58E == 0 && !(D_800A18B0->unkC & gPlayerButtonsHeld)) {
         racer->unk58E = 1;
@@ -1885,8 +1885,8 @@ static void func_m017_03258(Object *obj, Racer *racer, f32 speed, s16 angle, f32
     oldAngle = racer->unk11C;
     racer->unk4 = (1.0f - func_80049BEC(0.95f, updateRate)) * (speed - racer->unk4) + racer->unk4;
     racer->unk11C = angle_lerp(racer->unk11C, angle, 1.0f - func_80049BEC(0.975f, updateRate));
-    x = racer->unk4;
     oldAngle = racer->unk11C - oldAngle;
+    x = racer->unk4;
     if (x < 0.0f) {
         x = -x;
     }
@@ -1895,40 +1895,39 @@ static void func_m017_03258(Object *obj, Racer *racer, f32 speed, s16 angle, f32
     }
     racer->unk120 = (f32) oldAngle * x * 0.3333f * 3.0f;
     if (racer->unk14A != 0) {
-        v = obj->trans.rotation.z_rotation >> 1;
-        v = obj->trans.rotation.z_rotation + v;
+        oldAngle = obj->trans.rotation.z_rotation + (obj->trans.rotation.z_rotation >> 1);
         *D_m017_069C4 = 0x22;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0x10;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0x82;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0x94;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
-        v = racer->unk4 * 1400.0f;
+        oldAngle = racer->unk4 * 1400.0f;
         *D_m017_069C4 = 0x1E;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0xC;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0x7E;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
         *D_m017_069C4 = 0x90;
         D_m017_069C4++;
-        *D_m017_069C4 = v;
+        *D_m017_069C4 = oldAngle;
         D_m017_069C4++;
     }
 }
