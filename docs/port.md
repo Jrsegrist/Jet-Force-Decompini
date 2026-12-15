@@ -1102,5 +1102,46 @@ read.
      - The flyers drop nothing. Every one of the 100 rounds is spent.
    - New scenario 23 (from 22's end, read 48850, to retrace 109400): levels 85 and 54, out into level 97.
      Scenarios 01-22 are as before. No port fault was found, and no source changed.
+   **Stage 3zf** (round 115): level 97 and the cutscenes after it, the ship (level 35), into level 37, scenario 24.
+   - Level 97 is a cutscene, not a level to play: Juno boards her pod on a landing pad and it lifts off out of the
+     canyon. Its object map is 116 bytes: four id-265 entries and two id-15 entries, with no player start and no
+     troops; module 3 and the player module 16 are not installed. It ends by itself at about retrace 110523 and loads
+     level 101 (the pod in space, flying to a large ship), which loads level 102 at about 112421 (the pod lands in
+     the ship's hangar), which loads level 35 at about 113061. Runs with and without A presses take the same
+     retraces at every load, so the presses after scenario 23's end change nothing.
+   - Every module that runs in these levels was listed by a run-copy hook in the trap and the guards (the first
+     call of each module function, the first guard of each module). The "module installed" trace alone misses modules
+     reached another way (round 114's module 147). Level 97 runs 003 004 008 012 013 014 024 026 030 036 047 071 073
+     078 081 098 111 133 136, level 101 adds only 073's draw, level 102 nothing new. All were installed in 01-23 and
+     audited before (round 108). port105's audit over all of them gives the same list as rounds 108 and 114 (the
+     u8 placeholders in m003, m004 and m014 over regions already typed, m006's 50 Hz doubles). No fault.
+   - Level 35 is the ship. Juno starts at 68,9,4 with the health and rounds she left level 54 with (3200, the pistol
+     empty). Its exits lead to level 37 (two: -666,89,-574 and, upstairs, -661,650,-639), level 38 (-678,1157,156)
+     and level 93 (80,71,139, behind a door at 76,0,137 that Juno can't open: the game says so). There are no troops.
+     - Module 100 is first installed here: the pads (id 185) that top up the jet-pack fuel. It is all C, and its
+       only datum is C. A run copy logged each pad's init next to its entry's bytes 0x0A-0x0F (20 00 20 3C 00 00 for
+       both, at -31,576,-485 and -607,1088,214): radius 32, height range +0 to +32, unlimited uses, 60 seconds of
+       fuel (3600). The entry's fields are bytes, read as the ROM has them.
+     - At -404,-524 a talk with a character starts. It waits for A. When it ends (about 118324) the level loads again
+       with Juno where she stood, and she can go on west through the door at -664,-573 to the exit at -666,-574.
+       Level 37 loads at about 118532 with Juno at its start, -162,-20,-267.
+   - Juno dies in level 37 within a few hundred retraces. Is it the game's? A run copy logged every
+     obj_apply_damage with its caller, every damage zone, and every troop shot:
+     - Standing at the start, a member of the troop at -1179,256,-580 throws a kind-18 shot (object 114, behaviour
+       155). It bursts beside her at about 118826 (a light object: zone size 150, value 128, 24 frames, the record
+       family checked in rounds 98 and 109), and the zone takes 3200 to 1964 in 2-retrace steps, as in round 109
+       (strength twice the zone's value at distance 0, the value falling by value / steps). More shots finish her.
+     - On another route the autopilot walked her on west into the first room. There a thrown shot burst on her
+       (3200 to 1478), and then two barrels (id 570) went off beside her (zone size 120, value 100, 30 frames;
+       those s16s are typed and read as the values above): 873, then 0.
+     - Every hit came through the zone path (func_80029CFC calling obj_apply_damage). The shots' strengths are
+       entry bytes, as in rounds 112-114. Nothing differs from the rules already checked, so these deaths are the
+       game's: Juno comes to level 37 with no pistol rounds.
+     - Level 37's troops: -1179,256,-580 and -284,128,-1504 (one member each, 256 health), -213,-96,-896 (kind
+       189, 4096 health), -625,-32,-815 (kind 120: three members of 1536 that throw) and two of people. Its exits lead
+       back to level 35 (two), and on to levels 40 and 86.
+   - New scenario 24 (from 23's end, read 52830, to retrace 118760): the three cutscenes, level 35, the talk, and
+     out into level 37, ending before the first blast. Scenarios 01-23 are as before. No port fault was found, and
+     no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
