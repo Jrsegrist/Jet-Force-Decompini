@@ -765,17 +765,13 @@ void mempool_free(void *data);
 RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 texID, f32 speed);
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (186 words, from 352, after the empty ifs on always-set values below): one word short (the ROM copies half and numVerts to v0/v1 before the alloc call); the registers of
-   frames/half at the top and the spill slots differ */
+/* NON_MATCHING (379/380 words, ROM frame and declared slots): one word short (the ROM copies the half count and
+   numVerts to v0/v1 before the alloc call); frames in a2 (ROM s0) and the half count in v1 (ROM t0), so the
+   temporaries' spill words differ */
 /* JFG: allocate and set up a ripple's child effect: segments from length (60 per unit, two per pair), two
    triangle buffers, the strips and four (type 0) or two vertex buffers, all white; frees it if the texture
    doesn't load. */
 RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 texID, f32 speed) {
-    s32 frames;
-    s32 half;
-    s32 numVerts;
-    s32 numTris;
-    s32 count;
     s32 i;
     s32 j;
     s32 trisSize;
@@ -784,19 +780,22 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
     s32 size14;
     u8 *p;
     RippleChild *child;
+    s32 numVerts;
+    s32 count;
     s32 numBufs;
+    s32 numTris;
+    s32 frames;
 
     frames = length * 60.0f;
-    half = (frames + 5) >> 1;
-    numVerts = numTris = half * 2;
+    numVerts = numTris = ((frames + 5) >> 1) * 2;
     count = 2;
     numBufs = 2;
     if (type == 0) {
         count = 4;
     }
     vtxSize = numVerts * 10;
-    size14 = half * 20;
-    stripsSize = half * 16;
+    size14 = ((frames + 5) >> 1) * 20;
+    stripsSize = ((frames + 5) >> 1) * 16;
     trisSize = numTris * 16;
     child = mempool_alloc(stripsSize + size14 + count * vtxSize + trisSize * 2 + 0x40, 0xFFFF);
     if (child != NULL) {
@@ -821,7 +820,7 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
             } else {
                 child->unk0 = 0;
             }
-            child->numSegments = half;
+            child->numSegments = (frames + 5) >> 1;
             child->unk8 = 0;
             child->unk2 = 0;
             child->unk4 = start;
@@ -850,8 +849,6 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
         } else {
             mempool_free(child);
             child = NULL;
-            if (i) {}
-            if (stripsSize) {}
         }
     }
     return child;
