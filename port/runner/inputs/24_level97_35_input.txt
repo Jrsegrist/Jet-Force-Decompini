@@ -1,8 +1,11 @@
 # 24_level97_35: controller 1 after 07-23's inputs (which this scenario plays first), worked out with the run-copy
-# autopilot (port115, round 115) and kept as plain input. Nothing is pressed through the three cutscenes that
-# follow level 54 (levels 97, 101 and 102: they run by themselves) into level 35. There, from Juno's start (68,4):
-# -84,-200 and -404,-524, where a talk starts; A tapped until it ends; then west by -486,-565 and -606,-470 to the
-# door at -664,-573 and the exit at -666,-574 into level 37, where nothing more is pressed.
+# autopilot (port115, round 115; its end changed by port116, round 116) and kept as plain input. Nothing is pressed
+# through the three cutscenes that follow level 54 (levels 97, 101 and 102: they run by themselves) into level 35.
+# There, from Juno's start (68,4): -84,-200 and -404,-524, where a talk starts; A tapped until it ends; west to
+# -486,-565 (read 56899). From read 56900 (round 116): back east towards -300,-400 and on to 20,58, then walking with jump taps up
+# the mound at -60,58 onto the upper floors, by the pistol's capacity upgrade (-157,-168) to the health upgrade on its
+# platform (-603,-199), a short wait there; down by -560,-300 and -600,-420, west by -606,-470 and the door at
+# -664,-573 to the exit at -666,-574 into level 37, where nothing more is pressed after read 57660.
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 55100  stick -40 70
 55125  stick -30 70
@@ -69,12 +72,142 @@
 56889  stick up
 56895  stick -10 80
 56898  stick -20 80 for 1
-56900  stick -70 40
-56901  stick -70 30
-56913  stick -70 40
-56921  stick -70 50
-56922  stick -60 50 for 2
-56925  stick 70 40
-56933  stick 70 30
-56943  stick 80 30
-56944  stick 80 20 for 2
+56900  stick -20 -80
+56906  stick -30 -80
+56908  stick -20 -80
+56934  stick -10 -80
+56946  stick -20 -80
+56953  stick -10 -80
+56969  stick -20 -80
+57025  stick -10 -80
+57042  stick -20 -80
+57043  stick -10 -80
+57055  stick -20 -80
+57057  stick -10 -80
+57059  stick -20 -80
+57093  stick -30 -80
+57096  stick -30 -70
+57100  stick -40 -70
+57104  stick -50 -60
+57107  stick -60 -60
+57108  stick -60 -50
+57110  stick -70 -50
+57111  stick -70 -40
+57112  stick -70 -30
+57113  stick -80 -30
+57114  stick -80 -20
+57115  stick -80 -10
+57116  stick left
+57117  stick -80 10
+57119  stick -80 20
+57120  stick -80 30
+57121  stick -70 30
+57122  stick -70 40
+57124  stick -60 50
+57126  stick -60 60
+57127  stick -50 60
+57139  stick -60 60
+57141  stick -60 50
+57147  stick -70 50
+57148  stick -70 40
+57162  stick -70 50
+57164  stick -60 50
+57178  stick -70 50
+57182  stick -70 40
+57188  stick -70 50
+57191  stick -60 50
+57200  stick -70 50
+57201  stick -80 -10
+57215  stick left
+57225  stick -80 10
+57233  stick -80 20
+57238  stick -80 30
+57239  stick -70 30
+57241  stick -70 40
+57244  stick -70 50
+57245  stick -60 50
+57248  stick -60 60
+57251  stick -50 60
+57260  stick -50 70
+57262  stick -40 70
+57274  stick -30 70
+57282  stick -30 80
+57286  stick -20 80
+57298  stick -10 80
+57309  stick up
+57341  stick -10 80 for 22
+57364  stick right
+57365  stick 80 -10
+57368  stick 80 -20
+57372  stick 80 -30
+57373  stick 70 -30
+57375  stick 70 -40
+57379  stick 70 -50
+57380  stick 60 -50
+57384  A stick 60 -50
+57387  stick 70 -50
+57388  stick 70 -40
+57392  stick 70 -30 for 2
+57395  stick 70 -30
+57396  stick 80 -30
+57397  stick 80 -20
+57400  stick 80 -10
+57404  stick right
+57406  stick 80 10
+57408  A stick 80 10
+57409  A stick 80 20
+57411  stick 80 20
+57412  stick 80 30
+57413  stick 70 30
+57415  stick 70 40
+57418  stick 70 50
+57419  stick 60 50
+57422  stick 60 60
+57423  stick 50 60
+57427  stick 40 70
+57432  A stick 30 70
+57435  stick 30 70
+57436  stick 40 70 for 13
+57450  stick -40 70
+57454  stick -50 70
+57456  A stick -50 70
+57457  A stick -50 60
+57459  stick -50 60
+57460  stick -50 70
+57464  stick -40 70
+57478  stick -30 70
+57480  A stick -30 70
+57483  stick -30 70
+57485  stick -30 80
+57488  stick -20 80
+57504  A stick -20 80 for 1
+57506  A stick up
+57507  stick up
+57508  stick 10 80
+57512  stick 20 80 for 1
+57554  stick 70 -40
+57561  stick 70 -30
+57564  stick 70 -40
+57576  stick 70 -50
+57578  stick 60 -50 for 2
+57581  stick 60 50
+57582  stick 50 60
+57584  stick 40 70
+57586  stick 30 70
+57587  stick 20 80
+57589  stick 10 80
+57590  stick up
+57592  stick -10 80
+57593  stick -20 80
+57595  stick -30 70
+57596  stick -40 70
+57598  stick -50 60
+57599  stick -60 50 for 1
+57601  stick up
+57603  stick 10 80 for 1
+57605  stick 10 80
+57611  stick 20 80 for 13
+57626  stick 40 -70
+57633  stick 50 -70
+57636  stick 50 -60
+57642  stick 60 -60 for 2

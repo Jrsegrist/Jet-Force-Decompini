@@ -1,14 +1,16 @@
 # Level 97 to level 37: scenario 23's input, then nothing pressed through the cutscenes that follow level 54:
 # level 97 (Juno's pod lifts off, about retrace 108665-110523), level 101 (the pod in space, to 112421) and level 102
 # (the pod in the ship's hangar, to 113051). Level 35 (the ship) loads at about 113061 with Juno at 68,4 (3200
-# health, no pistol rounds). She walks to -404,-524, where a talk starts; A is tapped through it (the level loads
-# again at its end, about 118324). Then west to the door at -664,-573 and the exit at -666,-574: level 37 loads at
-# about 118532, Juno at its start (-162,-267). Standing there she is hurt from about 118826 (a thrown shot's blast:
-# the game's own, docs/port.md stage 3zf), so the scenario ends before that. Its input was worked out with the
-# run-copy autopilot (round 115) and kept as plain input. The format: docs/runner.md.
+# health, no rounds for either of her weapons). She walks to -404,-524, where a talk starts; A is tapped through it
+# (the level loads again at its end, about 118324). Then (round 116) she goes up the ship's floors with jump taps,
+# by the pistol's capacity upgrade (100 -> 200), to the health upgrade on its platform (3200 -> 9984, about 119700),
+# and back down and west to the exit at -666,-574: level 37 loads at about 119896, Juno at its start (-162,-267).
+# Standing there she would be hurt from about 120190 (a thrown shot's blast: the game's own, docs/port.md stage
+# 3zf), so the scenario ends before that. Its input was worked out with the run-copy autopilot (rounds 115 and 116)
+# and kept as plain input. The format: docs/runner.md.
 
-title    = Level 97 to level 37: the cutscenes, the ship, the talk
-retraces = 118760
+title    = Level 97 to level 37: the cutscenes, the ship, the talk, the health upgrade
+retraces = 120100
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt
@@ -21,4 +23,6 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 113400     level 35, Juno at the start          compare
 114600     level 35, the talk                   compare
 118400     level 35, after the talk             compare
-118700     level 37, Juno at the start          compare
+119000     level 35, on the way up              compare
+119700     level 35, the health upgrade         compare
+120000     level 37, Juno at the start          compare
