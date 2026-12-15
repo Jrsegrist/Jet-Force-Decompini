@@ -254,12 +254,10 @@ void func_m075_0038C(Object *obj, M075Setup *setup) {
 }
 
 /*
- * NON_MATCHING: the original keeps state->player in a1 and loads updateRate
- * into v1 after the first if; here they land in v0 (and IDO hoists the load
- * into the branches' delay slots). The frame needs four more words than the
- * named locals (pad).
+ * The frame needs four more words than the named locals (pad). The last
+ * state->player test goes through the (by then dead) player variable: that
+ * makes it a separate uopt value from the first test's, as in the ROM.
  */
-#ifdef NON_MATCHING
 /* Control (every frame): A in front starts using it; then a token gives a credit, START launches, B leaves */
 void func_m075_004FC(Object *obj, s32 updateRate) {
     s32 pad[4];
@@ -336,8 +334,9 @@ void func_m075_004FC(Object *obj, s32 updateRate) {
                 state->open = 0xC0;
             }
         }
-        if (state->player != NULL) {
-            racer = state->player->unk68;
+        player = state->player;
+        if (player != NULL) {
+            racer = player->unk68;
             if (racer->unk5C8 < 10) {
                 racer->unk5C8 = 10;
             }
@@ -351,9 +350,6 @@ void func_m075_004FC(Object *obj, s32 updateRate) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m075", func_m075_004FC);
-#endif
 
 /* Draws the lights round the screen, their colours moved on two places */
 static void draw_lights(Gfx **dl, s32 alpha) {
