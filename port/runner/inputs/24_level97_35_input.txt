@@ -1,0 +1,80 @@
+# 24_level97_35: controller 1 after 07-23's inputs (which this scenario plays first), worked out with the run-copy
+# autopilot (port115, round 115) and kept as plain input. Nothing is pressed through the three cutscenes that
+# follow level 54 (levels 97, 101 and 102: they run by themselves) into level 35. There, from Juno's start (68,4):
+# -84,-200 and -404,-524, where a talk starts; A tapped until it ends; then west by -486,-565 and -606,-470 to the
+# door at -664,-573 and the exit at -666,-574 into level 37, where nothing more is pressed.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+55100  stick -40 70
+55125  stick -30 70
+55134  stick -30 80
+55138  stick -20 80 for 2
+55141  stick -20 80
+55154  stick -30 80
+55158  stick -30 70
+55169  stick -40 70
+55186  stick -50 70
+55189  stick -50 60
+55205  stick -50 70
+55207  stick -50 60
+55208  stick -50 70
+55210  stick -40 70
+55215  stick -30 70
+55217  stick -30 80
+55218  stick -20 80
+55223  stick -10 80 for 19
+55280  A for 4
+55320  A for 4
+55360  A for 4
+55400  A for 4
+55440  A for 4
+55480  A for 4
+55520  A for 4
+55560  A for 4
+55600  A for 4
+55640  A for 4
+55680  A for 4
+55720  A for 4
+55760  A for 4
+55800  A for 4
+55840  A for 4
+55880  A for 4
+55920  A for 4
+55960  A for 4
+56000  A for 4
+56040  A for 4
+56080  A for 4
+56120  A for 4
+56160  A for 4
+56200  A for 4
+56240  A for 4
+56280  A for 4
+56320  A for 4
+56360  A for 4
+56400  A for 4
+56440  A for 4
+56480  A for 4
+56520  A for 4
+56560  A for 4
+56600  A for 4
+56640  A for 4
+56680  A for 4
+56720  A for 4
+56744  stick 40 70
+56859  stick up
+56860  stick -10 80
+56861  stick -20 80
+56870  stick -10 80
+56873  stick up
+56880  stick 10 80
+56889  stick up
+56895  stick -10 80
+56898  stick -20 80 for 1
+56900  stick -70 40
+56901  stick -70 30
+56913  stick -70 40
+56921  stick -70 50
+56922  stick -60 50 for 2
+56925  stick 70 40
+56933  stick 70 30
+56943  stick 80 30
+56944  stick 80 20 for 2
