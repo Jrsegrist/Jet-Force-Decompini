@@ -1282,5 +1282,60 @@ read.
      and 226 rounds. Standing still at level 129's start she is worn down from about 136900: next round's.
    - New scenario 27 (from 26's end, read 62140, to retrace 136900): level 39, out into level 129. Scenarios 01-26
      are as before. No port fault was found, and no source changed.
+   **Stage 3zj** (round 119): level 129, its breakable panes' data widths, out into level 241, and scenario 28.
+   - Level 129 (mapped as before, from a run copy's logs) is one hall going up to the west:
+     - An arena at y 0 (x 0..1550, z -850..400) with the start in an alcove on its north side (576,9,421), terraces
+       at y 128, 256, 384 and 512 west of it, and a corridor east (x 1550..1850, z -450..0) to a door.
+     - Between the terraces a ramp runs from x -495 (y 36) up to the top terrace at x about -1950 (z -384..-128). It
+       is a belt running down: its triangles have surface 3, and two behaviour-35 objects scroll their textures.
+     - Exits: 594,71,751 back to level 39; 1872,85,-270 to level 241, behind a door at 1816,0,-269 (item 1, group 1);
+       -1120,583,969 to level 134, off the top terrace's north corridor, with no door.
+     - Troops: one sniper each (kind 140, 512 health, 512 a hit) at -275,223,-26 and -1002,352,-484; three throwers
+       (kind 120, 1536 each) at 560,0,-725; flyers (kind 45, 512 each), three at -552,127,-786 and three at
+       -598,159,200, which come when Juno nears the ramp; throwers at -858,253,215 (768), -1534,384,-665 and
+       -1527,383,159 (1536 each) on the terraces; and five flyers (group 1, the east door's only holders) at
+       1508,197,-83.
+     - Pickups: refills (id 232) for the pistol at 795,0,398, weapon 2 at -1621,384,-850 and weapon 3 at
+       -277,127,-108; weapon 14's capacity upgrade at 792,0,-1095; the health upgrade at -1088,573,563; healths (+1280
+       each) on three blocks in the arena and five at the top terrace's south-west corner (-1719..-1837,512,-727..-858).
+   - What hurts Juno there. Standing at the start she is dead by about 137230: the two snipers hit her for 512 (the
+     shot's strength is their entry's byte 0x3D, 1, plus 1, times 256: module 109's rule, checked in round 112), the
+     throwers for 256 and with bursts. Those are the game's. Side-stepping while she aims, she is hit twice (3239 to
+     2727) and all three troops are down by 139516.
+   - The belt pushes back a walk. The player's collision (2BAA0.c, func_80034BB0) sets a push away from a touched
+     surface 3: 20.0 in every level but 8.0 in level 129 (the ROM compares the level's number with 0x81). Juno walks 4.0 a
+     retrace, so at x about -498 she stays where she is, under fire from six flyers; with jumps she runs up unhurt.
+   - The door's flyers. Their home's wake kind is 5 (entry byte 0x29): they come when an object whose header category
+     is 8 is within 128 of the home, not when Juno is. That object is a behaviour-46 leader which waits at
+     1689,210,-164 and, once Juno is near the ramp's top, flies a loop round the hall, about 1400 retraces a lap, the five
+     behind it. They pass low only over the east of the arena.
+   - Data widths. Modules run in level 129 on scenario 28's route: 003 004 006 008 010 012 013 014 016 020 024 026 030
+     036 047 071 072 081 085 087 093 097 098 101 102 104 109 111 112 120 133 136 142 154 155 156. First ever: 101 and
+     112, and 010, 097 and 120 when a mine goes off at about 142544. Level 241's load runs 094 for the first time.
+     Module 112 (behaviour 167, four mines) reads its entry and its one table (bytes) as the ROM does; the .data of
+     010, 094, 097 and 120 is words only, as stage2 takes it.
+   - **Port fault fixed: module 101's pane** (behaviour 78, three panes, at z 435). Its data is still assembly and is
+     reached only by address: the forty shards' corners (pairs of bytes, 0x1040) and the pane's four vertices (10-byte
+     vertices, 0x1134). stage2 took both for words, so their bytes were reversed four at a time. A run copy logged
+     them: the vertices read (-256, 256, -1), (-1, 0, 256) ... for the ROM's (256, -256, 0), (256, 256, 0) ..., and the
+     first shard's corners 24,0 0,0 0,24 for 0,0 0,24 24,0. Each pane was drawn as slanted slivers instead of a whole
+     sheet of glass. stage2's `MODULE_REGION_WIDTHS` now has both regions; the logged values are then the ROM's. Juno's
+     positions are the same with and without the fix, and so are the pictures without a pane in view. No pane was
+     broken in these runs: the shards are proved by their table only.
+   - **Two port faults found in src/, not fixed in this stage** (proposed to the lead as a diff): a byte of a word or
+     halfword picked by its big-endian index, which on the host is the other end.
+     - Module 10 (sparks) writes a spark's alpha to byte 3 of its colour word (the ROM: `sb` at 0x27), but the colour
+       is made and drawn as 0xRRGGBBAA. Logged in a run copy, a dying spark's word went EFFF80FF ... 4FFF80FF (red
+       fades, alpha stays full); with the diff it goes FFFF80EF ... FFFF804F.
+     - Module 94 (the flag trigger) stores its argument as a halfword and passes byte 1 of it (the ROM: `lbu` at 5 after
+       `sh` at 4), always 0 on the host. Level 241 has nine, which stop animation paths 0 to 8. With their flags
+       forced on in a run copy they stopped path 0 nine times; with the diff, each its own.
+     - With the diff both files' IDO code and data are unchanged, and scenario 28's route gives the same positions and
+       the same 20 pictures compared. No earlier scenario runs either module. Module 106's `flareAlpha` has the same
+       pattern; no run here has checked it.
+   - New scenario 28 (from 27's end, read 66061, to retrace 143300): the fight from the start, the refill, up the belt
+     with jumps, the five healths (2727 to 9127), back down, the five flyers from the arena (down by 142546, the
+     door opens) and out: level 241 loads at about 142880 with Juno at 9127 health and 283 rounds. Its checkpoint at
+     141140 has the panes in view. Scenarios 01-27 are as before.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
