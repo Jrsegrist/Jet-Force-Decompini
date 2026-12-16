@@ -8,10 +8,31 @@
  */
 #include "module.h"
 
+/* A spark's colour: made and drawn as the word 0xRRGGBBAA, with the alpha also stored on its own as the word's low
+   byte (bits 7-0). Port: that byte is the union's last on the N64 but the first on a little-endian host, so a host
+   build (PORT_HOST) declares the bytes in reverse, which puts each at the same bits of the word; under IDO it is the
+   original layout (the ROM is unchanged). */
+#ifdef PORT_HOST
 typedef union M010Colour {
     s32 word;
-    u8 c[4]; /* r, g, b, a */
+    struct {
+        u8 a; /* bits 7-0 */
+        u8 b; /* bits 15-8 */
+        u8 g; /* bits 23-16 */
+        u8 r; /* bits 31-24 */
+    } c;
 } M010Colour;
+#else
+typedef union M010Colour {
+    s32 word;
+    struct {
+        u8 r; /* bits 31-24 */
+        u8 g; /* bits 23-16 */
+        u8 b; /* bits 15-8 */
+        u8 a; /* bits 7-0 */
+    } c;
+} M010Colour;
+#endif
 
 typedef struct M010Spark {
     /* 0x00 */ u8 flags0; /* two of the game's 16-byte textured triangles */
@@ -107,11 +128,11 @@ void *func_m010_0000C(SparkParams *params) {
                 spark->colour2.word = p2->colour2;
                 spark->alpha = params->alpha;
                 spark->timer = (u8) params->lifeSteps * 6;
-                spark->colour1.c[3] = spark->alpha;
+                spark->colour1.c.a = spark->alpha;
                 if (spark->timer < 32) {
-                    spark->colour1.c[3] = (spark->alpha * spark->timer) >> 5;
+                    spark->colour1.c.a = (spark->alpha * spark->timer) >> 5;
                 }
-                spark->colour2.c[3] = 0xFF;
+                spark->colour2.c.a = 0xFF;
                 spark->pos.x = params->x_position;
                 spark->pos.y = params->y_position;
                 spark->pos.z = params->z_position;
@@ -185,9 +206,9 @@ void func_m010_00318(s32 updateRate) {
                     spark->pos.z += spark->vel.z;
                     spark->vel.y -= sFallAccel;
                 }
-                spark->colour1.c[3] = spark->alpha;
+                spark->colour1.c.a = spark->alpha;
                 if (spark->timer < 32) {
-                    spark->colour1.c[3] = (spark->alpha * spark->timer) >> 5;
+                    spark->colour1.c.a = (spark->alpha * spark->timer) >> 5;
                 }
             } else {
                 func_m010_00208(spark);
