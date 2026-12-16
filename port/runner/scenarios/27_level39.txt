@@ -1,0 +1,22 @@
+# Level 39 to level 129: from scenario 26's end (Juno at level 39's start with 4007 health and 159 pistol rounds).
+# Level 39 is two rooms with a deep pit between them; a platform goes round over the pit (docs/port.md stage 3zi).
+# Juno shoots the first thrower troop from the start, takes the pistol refill, waits at the south room's edge and
+# jumps onto the platform as it passes, rides it round to the north room and jumps off. There she shoots the
+# second thrower troop, which holds the door before the exit to level 129, and goes out through it: level 129
+# loads at about 136736 with Juno at 3239 health and 226 rounds. Its input was worked out with the run-copy
+# autopilot (round 118) and kept as plain input. The format: docs/runner.md.
+
+title    = Level 39 to level 129: the platform over the pit, the door
+retraces = 136900
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt
+
+[checkpoints]
+130500     level 39, the first troop down       compare
+132300     level 39, from the refill            compare
+132700     level 39, on the platform            compare
+133500     level 39, in the north room          compare
+135500     level 39, the second troop's fight   compare
+136650     level 39, through the door           compare
+136850     level 129, Juno at the start         compare

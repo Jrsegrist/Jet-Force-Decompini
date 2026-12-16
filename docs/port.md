@@ -1234,5 +1234,53 @@ read.
      130 and 134. Module 128 runs for the first time here; it is all C, its data too.
    - New scenario 26 (from 25's end, read 60210, to retrace 129100): level 40, out into level 39. Scenarios 01-25
      are as before. No port fault was found, and no source changed.
+   **Stage 3zi** (round 118): level 39, the platform over its pit, out into level 129, and scenario 27.
+   - Level 39 (a run copy logged its map at the load, every object, the troops and the triangles) is two rooms at
+     y -64 with a deep pit between them:
+     - The south room (x -1560..440, z 1720..2800), where Juno starts at -1100,-55,2595, and the north room
+       (z -400..680). In the pit, a walkway at y about -380 (x -640..-520) and a cross bridge (z 1160..1240), with a
+       raised block in the middle that stops a walk along it; nothing leads from them up to either room. A ring of
+       beams at y about 448 runs over everything.
+     - Exits: -1107,92,2849 back to level 40 (south wall); 1,82,-500 on to level 129, behind a door at -2,0,-478
+       (item 1, group 1); 1237,551,2262 to level 130 and -1838,584,95 to level 134, both on the beams.
+     - Troops: three throwers (kind 120, 1536 each) at 225,-64,2616 in the south room; three more at
+       -1348,-64,-253 in the north room, which hold the door (group 1); a troop of people (kind 286) at 194,9,2517.
+     - Pickups: the pistol's refill (id 232) at -1378,-64,1724 by the south room's north edge; weapon 2's rounds at
+       -266,93,2522 and weapon 3's at -1259,0,175; three healths (+1280 each) on a raised floor at y 82 by
+       150,2440; weapon 2's capacity upgrade at 145,9,2167.
+     - A platform (behaviour 49) goes round over the pit at y -70, 2.5 units a retrace, about 1600 retraces a lap:
+       east along z ~1500 (x -1290 to 150), south along x ~150 (to z ~855), west along z ~855 (to x -1300) and north
+       along x ~-1300. Behaviour-19 objects mark points over the pit.
+   - Data widths. Every module that runs in level 39 was listed by the run copy's trap and guard hook: 003 004 006
+     008 012 013 014 016 020 024 026 030 036 047 071 072 081 085 087 093 098 102 104 109 111 128 133 136 142 154 155
+     156. Only module 128 had never run before: behaviour 141, one object here (504,448,-257) that sets a game flag
+     when Juno comes within its radius and height range. It is all C, its data too. The ROM's init reads `lbu 0xC`,
+     `lbu 0xD`, `lhu 0xA` (twice), `lbu 0xF`, `lb 0x10` and `lb 0x11`; stage2's generated entry layout for
+     behaviour 141 has the halfword at 0x0A and bytes at 0x0C, 0x0D, 0x0F, 0x10 and 0x11: the same. The run copy
+     logged its init (flag 8, scale 30, angle 0, radius 68, height range 0..32): the C's fields equal the ROM's
+     bytes. port105's audit over the level's modules gives the same list as rounds 108 and 114-117. No fault.
+   - The platform. Its init is func_800274FC (collision spheres, set kind 8), so 7A7D0.c lists it among the
+     collision-mesh objects (D_801047E4), and func_8007EB6C hands its triangles to the player's collision. A run
+     copy logged that list: the platform's model box is -60..55 across and -6..6 high at scale 2, so about 115
+     either side of its centre, top at y -58. Its north side passes about 70 south of the south room's edge and its
+     south side about 40 north of the north room's: walking off either edge drops Juno into the pit; a jump gets
+     her across. Landed on its top, the player's collision (func_80034BB0) records it as the object stood on (hit
+     kind 0x10 with the object) and player_platform_ride carries her round with it, x and z following the
+     platform exactly.
+   - The deaths met on the way are the game's:
+     - Falling into the pit (walking off an edge, or off the walkway) takes her to y about -1690 and sets her health
+       to 0. A run copy logged each restart (45750.c): entering a new region sets the continues D_800A3280 to 2 and
+       the saved level D_800A3270 to the region's first level (37 here, region 7); a restart spends a continue and
+       reloads level 39 with full health (9984); with none left the saved level, 37, loads.
+     - The throwers' hits and bursts follow the rules checked in rounds 98, 109, 112 and 115.
+   - The way through: the aim from the start until the first thrower troop is down (by about 130100); north-west to
+     the pistol refill from the south (82 -> 300 rounds); east to the south room's edge at -560,1760; when the
+     platform's centre is within 15 of -575,1505, a walk at it with A on the walk's sixth to eighth reads (she lands
+     on its top); still while it goes round; when it is within 20 of -560,855, south with jump taps into the north
+     room. There the aim until the second troop is down (the door's count is 0 by about 136550 and it opens), then
+     by -200,-250 and 0,-400 through the door to the exit. Level 129 loads at about 136736 with Juno at 3239 health
+     and 226 rounds. Standing still at level 129's start she is worn down from about 136900: next round's.
+   - New scenario 27 (from 26's end, read 62140, to retrace 136900): level 39, out into level 129. Scenarios 01-26
+     are as before. No port fault was found, and no source changed.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
