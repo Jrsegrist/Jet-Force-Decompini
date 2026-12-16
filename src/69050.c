@@ -800,7 +800,7 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
     if (type == 0) {
         count = 4;
     }
-    child =mempool_alloc(stripsSize + size14 + count * vtxSize + trisSize * 2 + 0x40, 0xFFFF);
+    child = mempool_alloc(stripsSize + size14 + count * vtxSize + trisSize * 2 + 0x40, 0xFFFF);
     if (child != NULL) {
         p = (u8 *) child + 0x40;
         for (i = 0; i < numBufs; i++) {
