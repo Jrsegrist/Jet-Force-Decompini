@@ -363,6 +363,10 @@ MODULE_WIDTH_OVERRIDES = {
 #   assembly), reached only by address, so they were words: each string came out reversed, its NUL first, and every
 #   time printed empty. The f32 at 0x1AF4 stays a word. (The two f64 after it are read only at 50 Hz; the module
 #   loader has no 8-byte width, so they stay words.)
+# m101 (the breakable pane, first met in level 129): the 40 shards' corners (u8 [40][6] at 0x1040) and the pane's 4
+#   vertices (Vertex, 10 bytes, at 0x1134, read by the RSP), reached only by address, so they were words: the quad's
+#   corners read (-256, 256, -1) (-1, 0, 256) ... for the ROM's (256, -256, 0) (256, 256, 0) ..., and each shard
+#   took another shard's corners. (The module's number, a word, is between them.)
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
@@ -374,6 +378,7 @@ MODULE_REGION_WIDTHS = {
     "m047": [(0x25A0, 0x25D0, "2", 2)],
     "m135": [(0x29D0, 0x2A68, "1111 4", 8)],
     "m006": [(0x1AC0, 0x1AF4, "1", 1)],
+    "m101": [(0x1040, 0x1130, "1", 1), (0x1134, 0x115C, _M014_V, 10)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
