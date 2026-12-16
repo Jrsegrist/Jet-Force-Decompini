@@ -1703,16 +1703,15 @@ typedef struct ObjectModel53 {
 #ifdef NON_MATCHING
 /* JFG: set up the object's point states (one per model point, 40 more for type 0xE6) after the
    block's 0x44-byte head; returns the size used.
-   NON_MATCHING: the right length; the register allocation differs (the target keeps a copy of
-   block in v0 for the first loop's bound and the model in a2). Dropping the `b` copy (block reloaded from
-   obj->unk4C, the same pointer, for the second part) gives the ROM's length (aligned distance 150 -> 118).
-   The no-code masks on three copies (each stores the same bits into a field of that width) take the code
-   generator's extra temporaries (118 -> 87). */
+   NON_MATCHING: ROM length, 49 aligned rows, registers only: the ROM keeps points in t9, b in v0 (ours t1)
+   and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
+   back from obj->unk4C for the second part). */
 s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     s32 size;
     ObjectModel53 *model;
     ObjectPoint *points;
     s32 i;
+    ObjectPoints *b;
 
     obj->unk4C = block;
     size = 0x44;
@@ -1723,36 +1722,36 @@ s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
             block->count = model->numPoints;
             block->points = points;
             size = block->count * 0x34 + 0x44;
-            for (i = 0; i < block->count; i++) {
+            b = block;
+            for (i = 0; i < b->count; i++) {
                 points[i].unk0 = 0;
                 points[i].unk2 = 0;
                 points[i].unk4 = 0;
-                points[i].unk6 = model->points[i].unk0 & 0xFFFF;
+                points[i].unk6 = model->points[i].unk0;
                 points[i].unk8 = model->points[i].unk2;
-                points[i].unk9 = model->points[i].unk3 & 0xFF;
+                points[i].unk9 = model->points[i].unk3;
                 points[i].unkA = 0;
                 points[i].unk24 = model->points[i].size * obj->trans.scale;
                 points[i].unk28 = model->points[i].size * obj->trans.scale;
-                points[i].unk2E = model->points[i].unk4 & 0xFF;
+                points[i].unk2E = model->points[i].unk4;
+                points[i].unk2F = model->points[i].unk6;
                 points[i].unk30_7 = 1;
                 points[i].unk2C = 0;
                 points[i].unk30_6 = 0;
-                points[i].unk2F = model->points[i].unk6;
             }
         }
     }
     if (type == 0xE6) {
-        block = obj->unk4C;
-        points = (ObjectPoint *) ((u8 *) block + size);
-        block->count = 40;
-        size += block->count * 0x34;
-        block->points = points;
-        for (i = 0; i < block->count; i++) {
+        b = obj->unk4C;
+        points = (ObjectPoint *) ((u8 *) b + size);
+        b->count = 40;
+        b->points = points;
+        size += b->count * 0x34;
+        for (i = 0; i < b->count; i++) {
             points[i].unk0 = 0;
-            points[i].unk30_7 = 1;
             points[i].unk2 = 0;
-            points[i].unk4 = 0;
-            points[i].unk6 = 0;
+            points[i].unk4 = points[i].unk6 = 0;
+            points[i].unk30_7 = 1;
             points[i].unk8 = -1;
             points[i].unk9 = i;
             points[i].unkA = 0;

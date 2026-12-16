@@ -767,8 +767,8 @@ typedef struct SplashRacer {
 
 extern RainSplash D_800A5A14[16];
 /* JFG: the ripple's corner offsets, x then z */
-extern f32 D_800A5CF8, D_800A5CFC, D_800A5D00, D_800A5D04;
-extern f32 D_800A5D08, D_800A5D0C, D_800A5D10, D_800A5D14;
+extern f32 D_800A5CF8[4];
+extern f32 D_800A5D08[4];
 extern u8 D_800A5CD8[];   // JFG: the ripple's two triangles
 SplashRacer *get_racer_object_by_port(s32 port);
 s32 func_8001B078(f32 x, f32 z, s32 flags, SplashHeight ***heights);
@@ -778,16 +778,14 @@ void render_sprite_billboard(Gfx **dList, Mtx **mtx, Vertex **verts, RainSplash 
 f32 func_80049C30(s32 angle); // cosine of a 16-bit angle
 f32 func_80049C34(s32 angle); // sine of a 16-bit angle
 
-#ifdef NON_MATCHING
 /**
  * If it's raining hard enough, start new rain splashes at random spots near the player: a splash sprite on
  * the ground, or a ripple on water. Every live splash is then drawn, a sprite as a billboard and a ripple
  * as a growing textured quad.
  * JFG: 16 splashes, a ripple kind, the floor and hit heights instead of the wave heights.
  * DKR: rain_render_splashes
- * NON_MATCHING: 69 words: splash and onHit swap s1/s2 (and loop 2's 0xFF with them) and one FPR pair
- * in the ripple vertices; the three empty ifs on always-set values (i, intensity) are levers that got
- * it from 492 words to 71.
+ * The two empty ifs test values that are set on every path (intensity, i); without them IDO picks other
+ * registers.
  */
 void func_8005C188(s32 updateRate) {
     s32 intensity;
@@ -801,7 +799,8 @@ void func_8005C188(s32 updateRate) {
     f32 z;
     s32 onFloor;
     s32 onHit;
-    s32 pad[2];
+    s32 j;
+    s32 pad;
     SplashHeight **floorHeights;
     SplashHeight **hitHeights;
 
@@ -869,7 +868,6 @@ void func_8005C188(s32 updateRate) {
     gDPSetEnvColor(gCurrWeatherDisplayList++, 255, 255, 255, 0);
     splash = D_800A5A14;
     for (i = 0; i < 16; i++, splash++) {
-        if (i) {}
         if (splash->flags != 0) {
             splash->animFrame += updateRate * 0.175f;
             if (splash->animFrame < 4.0f) {
@@ -882,38 +880,16 @@ void func_8005C188(s32 updateRate) {
                     gDPSetPrimColor(gCurrWeatherDisplayList++, 0, 0, 192, 224, 255, 255);
                     gSPVertexN1(gCurrWeatherDisplayList++, (u8 *) gCurrWeatherVertexList + 0x80000000, 4);
                     gSPPolygon(gCurrWeatherDisplayList++, D_800A5CD8 + 0x80000000, 2, 1);
-                    gCurrWeatherVertexList->x = D_800A5CF8 * splash->animFrame + splash->x_position;
-                    gCurrWeatherVertexList->y = splash->y_position;
-                    gCurrWeatherVertexList->z = D_800A5D08 * splash->animFrame + splash->z_position;
-                    gCurrWeatherVertexList->r = 255;
-                    gCurrWeatherVertexList->g = 255;
-                    gCurrWeatherVertexList->b = 255;
-                    gCurrWeatherVertexList->a = 255;
-                    gCurrWeatherVertexList++;
-                    gCurrWeatherVertexList->x = D_800A5CFC * splash->animFrame + splash->x_position;
-                    gCurrWeatherVertexList->y = splash->y_position;
-                    gCurrWeatherVertexList->z = D_800A5D0C * splash->animFrame + splash->z_position;
-                    gCurrWeatherVertexList->r = 255;
-                    gCurrWeatherVertexList->g = 255;
-                    gCurrWeatherVertexList->b = 255;
-                    gCurrWeatherVertexList->a = 255;
-                    gCurrWeatherVertexList++;
-                    gCurrWeatherVertexList->x = D_800A5D00 * splash->animFrame + splash->x_position;
-                    gCurrWeatherVertexList->y = splash->y_position;
-                    gCurrWeatherVertexList->z = D_800A5D10 * splash->animFrame + splash->z_position;
-                    gCurrWeatherVertexList->r = 255;
-                    gCurrWeatherVertexList->g = 255;
-                    gCurrWeatherVertexList->b = 255;
-                    gCurrWeatherVertexList->a = 255;
-                    gCurrWeatherVertexList++;
-                    gCurrWeatherVertexList->x = D_800A5D04 * splash->animFrame + splash->x_position;
-                    gCurrWeatherVertexList->y = splash->y_position;
-                    gCurrWeatherVertexList->z = D_800A5D14 * splash->animFrame + splash->z_position;
-                    gCurrWeatherVertexList->r = 255;
-                    gCurrWeatherVertexList->g = 255;
-                    gCurrWeatherVertexList->b = 255;
-                    gCurrWeatherVertexList->a = 255;
-                    gCurrWeatherVertexList++;
+                    for (j = 0; j < 4; j++) {
+                        gCurrWeatherVertexList->x = D_800A5CF8[j] * splash->animFrame + splash->x_position;
+                        gCurrWeatherVertexList->y = splash->y_position;
+                        gCurrWeatherVertexList->z = D_800A5D08[j] * splash->animFrame + splash->z_position;
+                        gCurrWeatherVertexList->r = 255;
+                        gCurrWeatherVertexList->g = 255;
+                        gCurrWeatherVertexList->b = 255;
+                        gCurrWeatherVertexList->a = 255;
+                        gCurrWeatherVertexList++;
+                    }
                 }
             } else {
                 splash->flags = 0;
@@ -922,9 +898,6 @@ void func_8005C188(s32 updateRate) {
     }
     gDPSetPrimColor(gCurrWeatherDisplayList++, 0, 0, 255, 255, 255, 255);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5B700", func_8005C188);
-#endif
 
 extern u8 gThunderTransition[];
 extern s32 D_800A6784;

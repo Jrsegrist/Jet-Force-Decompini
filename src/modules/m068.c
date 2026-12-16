@@ -794,6 +794,8 @@ extern MtxF *get_projection_matrix_f32(void);
  * which is what the ROM's registers show. The empty `if (k) {}` (k is set just above) stands for a block
  * boundary the ROM's allocation shows between the two scale statements (204 -> 111 diffs); the real
  * construct is not found yet (a do/while(0) around either side does the same).
+ * The position goes through s16 locals, as the sprite call takes it; `if (obj) {}` (a parameter) is the same
+ * kind of boundary between the x and y reads (92 -> 63 rows).
  */
 static void func_m068_00C70(Object *obj, M068Effects *s, void *params, Gfx **dl, s32 arg1, s32 arg2) {
     M068Flare *flare;
@@ -809,9 +811,9 @@ static void func_m068_00C70(Object *obj, M068Effects *s, void *params, Gfx **dl,
     f32 scale;
     f32 turn;
     M068Sprite *sprite;
-    s32 x;
-    s32 y;
-    s32 z;
+    s16 x;
+    s16 y;
+    s16 z;
 
     flare = params;
     cam = func_80041DE0();
@@ -844,14 +846,15 @@ static void func_m068_00C70(Object *obj, M068Effects *s, void *params, Gfx **dl,
         scale = alpha * 0.007843138f;
         if (k) {
         }
-        scale = scale * (k * t);
+        scale *= t * k;
         alpha *= 0.003921569f;
-        flare->roll += (s32) (s->unk8A * alpha);
+        flare->roll = (s32) (s->unk8A * alpha) + flare->roll;
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, s->cycle->unkB);
-        x = flare->from->x;
-        y = flare->from->y;
-        z = flare->from->z;
-        render_sprite_billboard_at(dl, arg1, arg2, sprite, (s16) x, (s16) y, (s16) z, flare->roll, scale, 0.0f, 12,
+        x = (s32) flare->from->x;
+        if (obj) {}
+        y = (s32) flare->from->y;
+        z = (s32) flare->from->z;
+        render_sprite_billboard_at(dl, arg1, arg2, sprite, x, y, z, flare->roll, scale, 0.0f, 12,
                                    s->cycle->unkB);
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, 255);
     }

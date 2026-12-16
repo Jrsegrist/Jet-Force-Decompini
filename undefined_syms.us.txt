@@ -830,3 +830,7 @@ osCicId = 0x80000310;
 
 /* ---- mt114 (round 114): 7A7D0.c func_8007D168 calls the module trap with three floats and two ints ---- */
 func_80054530_fffii = 0x80054530;
+
+/* ---- mt120 (round 120): 5B700.c func_8005C188: the ripple's triangles, inside a data block with no label
+   of their own (the assembly only held their physical address) ---- */
+D_800A5CD8 = 0x800A5CD8;
