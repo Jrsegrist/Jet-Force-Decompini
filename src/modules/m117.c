@@ -367,7 +367,7 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         draw_tint_pair_set(255, 255, 255, cloud->red, cloud->green, cloud->blue);
         for (i = 0; i < 20;) {
             j = order[i++];
-            mote =&cloud->motes[j];
+            mote = &cloud->motes[j];
             board.trans.x_position = positions[j].x;
             board.trans.y_position = positions[j].y;
             board.trans.z_position = positions[j].z;
