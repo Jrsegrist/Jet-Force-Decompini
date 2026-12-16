@@ -72,10 +72,8 @@ extern void obj_group_countdown(s32, u16);
 extern void func_m085_00074(s32);
 extern void func_80001170(u8 sound);
 
-#ifdef NON_MATCHING
-/* The model's weight for each level */
+/* The animation position for each level */
 static f32 D_m125_00590[] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
-#endif
 
 void func_m125_00000(Object *obj, M125Setup *setup) {
     M125Target *t = obj->unk68;
@@ -96,12 +94,9 @@ void func_m125_00000(Object *obj, M125Setup *setup) {
                   1.0f, 1);
 }
 
-#ifdef NON_MATCHING
 /*
- * Equivalent; ROM length and frame. Left: the table address IDO holds before
- * the anim calls is a separate value copied into `weight` (spilled next to
- * it), where the ROM keeps one register (t2, spilled at 0x20); and the level
- * is computed in a0 and copied, where the ROM loads 0x193 into a0 first.
+ * Sets the switch's level from its hit points, moves the animation towards the level's position, and blends the
+ * model: the first `level` of its four shapes get their full weight.
  */
 void func_m125_00120(Object *obj, s32 updateRate) {
     M125Target *t = obj->unk68;
@@ -110,7 +105,7 @@ void func_m125_00120(Object *obj, s32 updateRate) {
     s32 w;
     s32 j;
     s32 level;
-    s32 hp;
+    s32 unused; // a local that only the frame layout shows
     s32 part;
     s32 step;
     M125Model *model;
@@ -118,7 +113,6 @@ void func_m125_00120(Object *obj, s32 updateRate) {
     M125Part *p;
     f32 goal;
     s32 i;
-    f32 *weight;
 
     if (t->unkC == 0) {
         t->unkC = obj_group_flag_first(t->unk8, 0x40);
@@ -143,11 +137,10 @@ void func_m125_00120(Object *obj, s32 updateRate) {
             func_80001248(0x194, 0);
         }
     }
-    hp = obj->interactObj->hitPoints >> 8;
     model = obj->modelInstances[obj->modelIndex];
     header = model->header;
-    level = 4 - hp / step;
-    if (hp % step) {
+    level = 4 - (obj->interactObj->hitPoints >> 8) / step;
+    if ((obj->interactObj->hitPoints >> 8) % step) {
         level--;
     }
     if (level != t->level) {
@@ -166,7 +159,7 @@ void func_m125_00120(Object *obj, s32 updateRate) {
             obj->unk28 = goal;
         }
     }
-    if ((weight = &D_m125_00590[level]) == &D_m125_00590[4] && t->done == 0) {
+    if (level == 4 && t->done == 0) {
         t->done = 1;
         if (t->unk9 != 0) {
             func_m085_00074(t->unk9);
@@ -180,9 +173,9 @@ void func_m125_00120(Object *obj, s32 updateRate) {
     for (i = 0; i != 4; i++) {
         b = model->blends;
         out = model->out[model->buffer];
-        if (weight >= &D_m125_00590[1]) {
+        if (level > 0) {
             w = 0x100;
-            weight--;
+            level--;
         } else {
             w = 0;
         }
@@ -199,8 +192,3 @@ void func_m125_00120(Object *obj, s32 updateRate) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m125", func_m125_00120);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m125", data);
-#endif
