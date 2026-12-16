@@ -7,6 +7,28 @@
  */
 #include "module.h"
 
+/* The flares' opacity: the control steps it as a halfword (0 to 0xFF), the draw reads that halfword's low byte (bits
+   7-0). Port: that byte is the second on the N64 but the first on a little-endian host, so a host build (PORT_HOST)
+   declares the two bytes in reverse, which puts each at the same bits of the halfword; under IDO it is the original
+   layout (the ROM is unchanged). */
+#ifdef PORT_HOST
+typedef union M106Flares {
+    s16 word;
+    struct {
+        u8 flareAlpha; /* bits 7-0 */
+        u8 unk38;      /* bits 15-8 */
+    } b;
+} M106Flares;
+#else
+typedef union M106Flares {
+    s16 word;
+    struct {
+        u8 unk38;      /* bits 15-8 */
+        u8 flareAlpha; /* bits 7-0 */
+    } b;
+} M106Flares;
+#endif
+
 /* The tank's data (obj->unk68) */
 typedef struct M106Tank {
     /* 0x00 */ u8 unk0;
@@ -25,13 +47,7 @@ typedef struct M106Tank {
     /* 0x35 */ s8 unk35;
     /* 0x36 */ u8 unk36;
     /* 0x37 */ u8 unk37;
-    /* 0x38 */ union {
-        s16 word;
-        struct {
-            u8 unk38;
-            u8 flareAlpha;
-        } b;
-    } u38;
+    /* 0x38 */ M106Flares u38;
     /* 0x3A */ u8 unk3A; /* random */
     /* 0x3B */ u8 unk3B;
     /* 0x3C */ struct M106Flare *flare1;
