@@ -60,7 +60,7 @@ extern void colour_cycle_init(void *arg0, s32 arg1);
 extern s32 func_800210A4(Object *obj, LightParams *params); /* adds a light */
 
 /*
- * NON_MATCHING: init. ROM length and frame, 19 aligned rows: the beam's height
+ * NON_MATCHING: init. ROM length and frame, 21 aligned rows: the beam's height
  * is held in t3 (the s16 local `unused`) where the ROM uses temporaries, which
  * shifts the light parameters' temporaries by one. With a plain (s16) cast
  * instead, setup stays in a register through the beams loop (the ROM reloads
