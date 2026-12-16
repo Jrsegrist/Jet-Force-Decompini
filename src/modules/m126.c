@@ -60,12 +60,12 @@ extern void colour_cycle_init(void *arg0, s32 arg1);
 extern s32 func_800210A4(Object *obj, LightParams *params); /* adds a light */
 
 /*
- * NON_MATCHING: init. ROM frame, one word long (245/244, 46 aligned diffs):
- * setup stays in a3 through the beams loop (stored to its home at each call)
- * where the ROM reloads it from its home for each height, and the triangle
- * loop's increments are scheduled differently. Its 0.2f is a literal now that
- * control and draw are C (it was a .rodata stand-in). The triangle loop is
- * written with a break so that IDO does not unroll it (the ROM's isn't).
+ * NON_MATCHING: init. ROM length and frame, 19 aligned rows: the beam's height
+ * is held in t3 (the s16 local `unused`) where the ROM uses temporaries, which
+ * shifts the light parameters' temporaries by one. With a plain (s16) cast
+ * instead, setup stays in a register through the beams loop (the ROM reloads
+ * it). The triangle loop is written with a break so that IDO does not unroll
+ * it (the ROM's isn't).
  */
 #ifdef NON_MATCHING
 static u8 sTrisMade = FALSE;
@@ -119,10 +119,10 @@ void func_m126_00000(Object *obj, M126Setup *setup) {
                 tri[1].uv[2][0] = u - 0xFC;
                 tri[1].uv[2][1] = row[1];
                 j++;
-                unused += 0x2000;
+                tri += 2;
                 v += 2;
                 u -= 0xFC;
-                tri += 2;
+                unused += 0x2000;
                 if (j == 8) {
                     break;
                 }
@@ -133,21 +133,20 @@ void func_m126_00000(Object *obj, M126Setup *setup) {
     s->halfHeight = setup->height >> 1;
     s->scaleA = (obj->header->scale * setup->scaleA) / 100.0f;
     s->scaleB = (obj->header->scale * setup->scaleB) / 100.0f;
-    s->unkFC9 = 0;
-    s->unkFBC = 0.5f;
+    s->unkFC9 = 0; s->unkFBC = 0.5f;
     for (i = 0; i < 4; i++) {
         s->angles[i] = angle;
         s->unkF00[i] = -0x4000;
+        angle += 0x1000;
         s->unkF08[i] = setup->unkA[i];
         s->unkF10[i] = 0;
-        angle += 0x1000;
         s->unkF18[i] = setup->unk12[i];
         s->unkF44[i] = setup->unk1A[i];
         s->unkF40[i] = 0;
-        s->unkF20[i] = (s16) (obj->trans.y_position + setup->height);
+        s->unkF20[i] = unused = obj->trans.y_position + setup->height;
         s->unkFAC[i] = 1.0f;
         s->unkF9C[i] = s->scaleA - 0.2f;
-        colour_cycle_init(&s->cycles[i], setup->unk1E[i]);
+        colour_cycle_init(s->cycles[i].pad0, setup->unk1E[i]);
         light.type = 1;
         light.unk1 = 3;
         light.flags = 0x40;
