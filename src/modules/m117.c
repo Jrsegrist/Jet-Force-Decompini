@@ -289,9 +289,6 @@ void func_m117_003F8(Object *obj, s32 updateRate) {
     }
 }
 
-/* NON_MATCHING: 41 aligned rows, same length and frame; left: the head's int-to-float conversions (the ROM
- * converts sizeX, sizeZ, then sizeY * 2 and keeps range in memory) and a store order in the first loop; the build takes the assembly from ro/ with its .rodata floats */
-#ifdef NON_MATCHING
 void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
     M117Cloud *cloud;
     M117Mote *mote;
@@ -308,12 +305,12 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
     f32 base;
     f32 height;
     f32 range;
-    UNUSED f32 fade;
+    f32 fullHeight;
     f32 swell;
     MtxF mtx;
     f32 depth[20];
     M117Billboard board;
-    f32 r;
+    f32 width;
     f32 x;
     Vec3f positions[20];
     f32 tmp;
@@ -330,21 +327,25 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         func_80049DC0(obj, &mtx);
         obj->trans.scale = scale;
         obj->trans.y_position = y;
-        base = cloud->sizeZ;
-        height = (cloud->sizeY * 2) * 0.5f;
-        scale = cloud->brightness / 255.0f; /* the ROM keeps the fade in scale's register */
-        range = ((f32) cloud->sizeX - cloud->sizeZ) * 0.5f;
+        width = cloud->sizeX;
+        i = 0;
         pos = positions;
-        mote = cloud->motes;
         zero = 0.0f; /* the ROM adds a real 0.0f below (a literal folds away) */
-        for (i = 0; i < 20; i++) {
+        mote = cloud->motes;
+        base = cloud->sizeZ;
+        fullHeight = cloud->sizeY * 2;
+        scale = cloud->brightness / 255.0f; /* scale is done with the object: it holds the fade from here */
+        height = fullHeight * 0.5f;
+        range = (width - base) * 0.5f;
+        for (; i < 20;) {
             swell = func_80049C30(mote->phase) + 1.0f;
-            r = (range * swell + base) * mote->scale;
-            x = func_80049C34(mote->angle) * r * scale;
-            func_80048B60(&mtx, x, (height * swell + zero) * scale, func_80049C30(mote->angle) * r * scale, &pos->x,
+            y = (range * swell + base) * mote->scale; /* and y the mote's radius */
+            x = func_80049C34(mote->angle) * y * scale;
+            func_80048B60(&mtx, x, (height * swell + zero) * scale, func_80049C30(mote->angle) * y * scale, &pos->x,
                           &pos->y, &pos->z);
             depth[i] = get_distance_to_camera(pos->x, pos->y, pos->z);
             order[i] = i;
+            i++;
             mote++;
             pos++;
         }
@@ -364,8 +365,8 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         board.trans.rotation.x_rotation = 0;
         board.unk28 = 0.0f;
         draw_tint_pair_set(255, 255, 255, cloud->red, cloud->green, cloud->blue);
-        for (i = 0; i < 20; i++) {
-            j = order[i];
+        for (i = 0; i < 20;) {
+            j = order[i++];
             mote = &cloud->motes[j];
             board.trans.x_position = positions[j].x;
             board.trans.y_position = positions[j].y;
@@ -377,6 +378,3 @@ void func_m117_0070C(s32 arg0, s32 arg1, s32 arg2, Object *obj) {
         draw_tint_pair_off();
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m117/ro", func_m117_0070C);
-#endif

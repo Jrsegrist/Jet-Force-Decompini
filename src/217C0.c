@@ -876,11 +876,8 @@ void func_80022BC4(void *arg0, void *arg1, void *buf, s32 n, DirLight *light, vo
 void func_80022E98(void *arg0, void *arg1, DirLight *light, void *arg3, void *buf, s32 n, s32 count);
 void func_8002333C(void *arg0, void *arg1, void *arg2, void *buf);
 
-#ifdef NON_MATCHING
 /* JFG: shade a model instance: its lights (scaled by shade->unk0 for this call) and an environment
-   direction from the camera when the model has one.
-   NON_MATCHING: one word long (47 aligned diffs, from 72); the scaled brightness values land in v0/v1 instead of
-   t2/t3. The pad after dir gives the target's frame (two more words at the bottom). */
+   direction from the camera when the model has one. */
 void func_800221F0(ShadeObject *obj, ShadeModelInstance *inst, ShadeProperties *shade, MtxF *matrix) {
     s32 n;
     s32 max;
@@ -891,10 +888,9 @@ void func_800221F0(ShadeObject *obj, ShadeModelInstance *inst, ShadeProperties *
     ShadeModel *model;
     DirLight *light;
     ShadeCamera *cam;
-    s32 newMax;
-    s32 newMin;
+    UNUSED s32 pad1[2];
     f32 dir[3];
-    UNUSED s32 pad[2];
+    UNUSED s32 pad2[2];
 
     model = inst->model;
     if (shade == NULL && model->unk70 == NULL) {
@@ -915,12 +911,10 @@ void func_800221F0(ShadeObject *obj, ShadeModelInstance *inst, ShadeProperties *
             min = light->min;
             range = light->range;
             shifted = light->unk10;
-            newMax = max * shade->unk0;
-            light->max = newMax;
-            newMin = min * shade->unk0;
-            light->range = newMax - newMin;
+            light->max = (s32) (max * shade->unk0);
+            light->min = (s32) (min * shade->unk0);
+            light->range = light->max - light->min;
             light->unk10 = light->range << light->shift;
-            light->min = newMin;
         }
         light = &shade->lights[0];
         if (shade->unkE > 0) {
@@ -950,9 +944,6 @@ void func_800221F0(ShadeObject *obj, ShadeModelInstance *inst, ShadeProperties *
         func_8002333C(model->unk20, model->unk70, model->unk68, D_800A1010);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/217C0", func_800221F0);
-#endif
 
 extern DirLight D_800F5B28; // JFG: the default object light
 void dir_light_setup(DirLight *light, s32 a, s32 b, s16 angle0, s16 angle1, s32 shift);

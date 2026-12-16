@@ -764,10 +764,6 @@ void *load_texture(s32 assetIndex);
 void mempool_free(void *data);
 RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 texID, f32 speed);
 
-#ifdef NON_MATCHING
-/* NON_MATCHING (379/380 words, ROM frame and declared slots): one word short (the ROM copies the half count and
-   numVerts to v0/v1 before the alloc call); frames in a2 (ROM s0) and the half count in v1 (ROM t0), so the
-   temporaries' spill words differ */
 /* JFG: allocate and set up a ripple's child effect: segments from length (60 per unit, two per pair), two
    triangle buffers, the strips and four (type 0) or two vertex buffers, all white; frees it if the texture
    doesn't load. */
@@ -785,18 +781,25 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
     s32 numBufs;
     s32 numTris;
     s32 frames;
+    s32 segs;
+    u32 pairs;
+    UNUSED s32 pad;
 
     frames = length * 60.0f;
-    numVerts = numTris = ((frames + 5) >> 1) * 2;
+    segs = (frames + 5) >> 1;
+    // written out again for the sizes: the ROM keeps both segs and this value
+    stripsSize = ((frames + 5) >> 1) * 16U;
+    size14 = ((frames + 5) >> 1) * 20U;
+    numVerts = segs * 2;
     count = 2;
+    numTris = segs * 2;
+    pairs = segs * 2;
+    vtxSize = pairs * 10;
     numBufs = 2;
+    trisSize = pairs * 16;
     if (type == 0) {
         count = 4;
     }
-    vtxSize = numVerts * 10;
-    size14 = ((frames + 5) >> 1) * 20;
-    stripsSize = ((frames + 5) >> 1) * 16;
-    trisSize = numTris * 16;
     child = mempool_alloc(stripsSize + size14 + count * vtxSize + trisSize * 2 + 0x40, 0xFFFF);
     if (child != NULL) {
         p = (u8 *) child + 0x40;
@@ -804,11 +807,11 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
             child->tris[i] = (Triangle *) (p + i * trisSize);
         }
         p = (u8 *) child->tris[1] + trisSize;
-        child->vtx[2] = NULL;
         child->strips = (RippleStrip *) p;
         p += stripsSize;
-        child->vtx[3] = NULL;
+        child->vtx[2] = NULL;
         child->unk14 = (struct RippleSeg *) p;
+        child->vtx[3] = NULL;
         p += size14;
         for (i = 0; i < count; i++) {
             child->vtx[i] = (Vertex *) (p + i * vtxSize);
@@ -820,11 +823,11 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
             } else {
                 child->unk0 = 0;
             }
-            child->numSegments = (frames + 5) >> 1;
-            child->unk8 = 0;
+            child->numSegments = segs;
             child->unk2 = 0;
-            child->unk4 = start;
             child->numFrames = frames;
+            child->unk8 = 0;
+            child->unk4 = start;
             child->texStep = ((child->tex->height - 1) << 8) / child->numFrames;
             child->unkC = (end - start) / child->numFrames;
             for (i = 0; i < count; i++) {
@@ -839,13 +842,12 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
                     child->tris[i][j].flags = 0x40;
                 }
             }
-            if (size14) {}
             child->texFrame = 0;
+            child->texSpeed = (speed * 256.0f) / 60.0f;
             child->numStrips = 0;
             child->unk39 = 0;
             child->unk3A = 0;
             child->unk3B = 0;
-            child->texSpeed = (speed * 256.0f) / 60.0f;
         } else {
             mempool_free(child);
             child = NULL;
@@ -853,9 +855,6 @@ RippleChild *ripple_trail_create(s32 type, f32 length, f32 start, f32 end, s32 t
     }
     return child;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/69050", func_8006A0C0);
-#endif
 
 /* JFG: a ripple effect's level object header (only the fields used here) */
 typedef struct RippleHeader {

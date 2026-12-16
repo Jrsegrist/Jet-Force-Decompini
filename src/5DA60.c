@@ -1356,9 +1356,6 @@ extern f32 D_801008F4; // JFG: the velocity the last particle got (x, y, z)
 extern f32 D_801008F8;
 extern f32 D_801008FC;
 
-#ifdef NON_MATCHING
-/* NON_MATCHING (32 words, from 73, after the empty ifs on always-set values below): the target loads model->data into a0 and copies it to a3 for the call (mine loads a3), which
-   shifts the FPRs of the normalisation */
 /**
  * Initializes the particle velocity.
  * JFG: the emission direction of an emitter at a model point turns with that point's joint matrix (keeping the
@@ -1373,6 +1370,7 @@ void func_8005F960(VelParticle *particle, VelObject *obj, ParticleEmitter *emitt
     f32 len;
     f32 scale;
     f32 speed;
+    VelModelData *data;
 
     if (behaviour->flags & 0x70) {
         particle->velocity.x = behaviour->velocityModifier.x;
@@ -1415,8 +1413,8 @@ void func_8005F960(VelParticle *particle, VelObject *obj, ParticleEmitter *emitt
     D_801008FC = particle->velocity.z;
     if (behaviour->flags & 4) {
         randomizationFlags = behaviour->randomizationFlags;
-        sourceVel.x = 0;
-        sourceVel.y = 0;
+        sourceVel.x = 0.0f;
+        sourceVel.y = 0.0f;
         sourceVel.z = -behaviour->emissionSpeed;
         if (randomizationFlags & 0x10) {
             sourceVel.z +=
@@ -1444,17 +1442,19 @@ void func_8005F960(VelParticle *particle, VelObject *obj, ParticleEmitter *emitt
         } else {
             model = NULL;
         }
-        if (model) {}
         if (emitter->unk23 != -1 && model != NULL && model->data->unk4E != 0) {
+            data = model->data;
+            // the zeros here are ints: 0.0f would share the register of the 0.0f above
             if (model->unkA != 0) {
-                sourceVel.x = 0.0f;
-                sourceVel.y = 0.0f;
-                sourceVel.z = 0.0f;
+                sourceVel.x = 0;
+                sourceVel.y = 0;
+                sourceVel.z = 0;
             } else {
-                func_80048C00((model->data->attach[emitter->unk23].matrix << 6) + model->matrices[model->matrixIndex],
-                              &sourceVel, &sourceVel, model->data);
+                func_80048C00((u8 *) ((f32 *) model->matrices[model->matrixIndex] +
+                                      data->attach[emitter->unk23].matrix * 16),
+                              &sourceVel, &sourceVel, data);
                 len = sqrtf(sourceVel.z * sourceVel.z + (sourceVel.x * sourceVel.x + sourceVel.y * sourceVel.y));
-                if (len == 0.0f) {
+                if (len == 0) {
                     scale = speed;
                 } else {
                     scale = speed / len;
@@ -1469,12 +1469,8 @@ void func_8005F960(VelParticle *particle, VelObject *obj, ParticleEmitter *emitt
         particle->velocity.x += sourceVel.x;
         particle->velocity.y += sourceVel.y;
         particle->velocity.z += sourceVel.z;
-        if (model) {}
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5DA60", func_8005F960);
-#endif
 
 /* JFG: the parts of a particle setup_particle_position sets */
 typedef struct PosParticle {
