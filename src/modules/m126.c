@@ -60,9 +60,9 @@ extern void colour_cycle_init(void *arg0, s32 arg1);
 extern s32 func_800210A4(Object *obj, LightParams *params); /* adds a light */
 
 /*
- * NON_MATCHING: init. ROM length and frame, 21 aligned rows: the beam's height
- * is held in t3 (the s16 local `unused`) where the ROM uses temporaries, which
- * shifts the light parameters' temporaries by one. With a plain (s16) cast
+ * NON_MATCHING: init. ROM length and frame, 6 aligned rows: the beam's height
+ * is held in t3 (the s16 local `unused`) where the ROM uses temporaries (4 rows),
+ * and two stores to the light parameters swap. With a plain (s16) cast
  * instead, setup stays in a register through the beams loop (the ROM reloads
  * it). The triangle loop is written with a break so that IDO does not unroll
  * it (the ROM's isn't).
@@ -147,18 +147,18 @@ void func_m126_00000(Object *obj, M126Setup *setup) {
         s->unkFAC[i] = 1.0f;
         s->unkF9C[i] = s->scaleA - 0.2f;
         colour_cycle_init(s->cycles[i].pad0, setup->unk1E[i]);
+        light.unk14 = -1;
         light.type = 1;
         light.unk1 = 3;
         light.flags = 0x40;
         light.unk3 = -1;
-        light.unk4 = 0;
         light.unk6 = 0;
         light.unk8 = 0;
         light.unkA = 0;
         light.a = 0xFF;
         light.radius = 120;
         light.radius2 = 120;
-        light.unk14 = -1;
+        light.unk4 = 0;
         light.unk16 = 0;
         light.unk17 = 0;
         s->lights[i] = func_800210A4(NULL, &light);
