@@ -3888,11 +3888,7 @@ INCLUDE_ASM("asm/nonmatchings/7A7D0", func_8007FC0C);
 #endif
 void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
-#ifdef NON_MATCHING
 /**
- * NON_MATCHING: i lives on the stack for the whole loop (the target keeps it in a3 and spills it only around the
- * triangle loop), which renumbers the temporaries. 135 aligned diffs at the ROM's length and frame (0xB0, with
- * the pad after mtx; 139 at frame 0xA8).
  * JFG: build the object edge list from the entries, as track_edges_build does for the level: an object entry
  * selects the object (its current model and transform), a triangle entry adds the model triangle's marked
  * edges, transformed to world space (zero-length edges are skipped), up to the level header's limit.
@@ -3906,11 +3902,13 @@ void func_800805F4(void) {
     UNUSED s32 pad2[3];
     LevelHeader *level;
     f32 *mtx;
-    UNUSED s32 pad3[2];
+    UNUSED s32 pad3[3];
     s32 i;
     s32 j;
     s32 k;
     s32 bit;
+    s32 batch;
+    s32 entry;
     s32 tri;
     Triangle7E *triangle;
     Vertex7E *verts;
@@ -3924,20 +3922,22 @@ void func_800805F4(void) {
     level = level_header();
     D_80104804 = 0;
     for (i = 0; i < D_801047F0; i++) {
-        if (D_801047F4[i] > 0) {
-            obj = EDGE_ENTRY_OBJ(D_801047F4[i]);
+        entry = D_801047F4[i];
+        if (entry > 0) {
+            obj = EDGE_ENTRY_OBJ(entry);
             model = obj->modelInstances[obj->data->modelIndex];
             header = model->header;
-            if (model->edges == NULL) {
-                edges = header->edges;
-            } else {
+            if (model->edges != NULL) {
                 edges = model->edges;
+            } else {
+                edges = header->edges;
             }
             mtx = obj->data->mtx2[obj->data->mtxIndex][0];
         } else {
+            batch = D_801047F8[i];
             tri = D_801047FC[i];
             triangle = &header->triangles[tri];
-            verts = &model->vertices[header->batches[D_801047F8[i]].verticesOffset];
+            verts = &model->vertices[header->batches[batch].verticesOffset];
             for (j = 0; j < 3; j++) {
                 bit = 1 << j;
                 if (edges->edgeFlags[tri] & bit) {
@@ -3959,8 +3959,8 @@ void func_800805F4(void) {
                         edge->dirY = dy / edge->length;
                         edge->dirZ = dz / edge->length;
                         edge->obj = obj;
-                        edge->unk2E = 0;
                         edge->batch = D_801047F8[i];
+                        edge->unk2E = 0;
                         if (header->triangles[tri].flags & (bit << 2)) {
                             edge->unk2E = 1;
                         }
@@ -3974,9 +3974,6 @@ void func_800805F4(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/7A7D0", func_800805F4);
-#endif
 
 /* JFG: what func_800809F4 fills in (12D50.c's TrackLineHit, 0x2C bytes) */
 typedef struct ObjLineHit7E {
