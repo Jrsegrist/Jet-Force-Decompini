@@ -106,6 +106,7 @@ segments:
       - [0x67780, c]
       - [0x69040, c]
       - [0x69050, c]
+      - [0x6F9F0, c]
       - [0x707F0, c]
       - [0x72F30, c, ultra/io/pimgr]
       - [0x730A0, c, gzip]
@@ -284,6 +285,8 @@ segments:
       - [0xA70B0, data]
       - [0xA73A0, .data, 69050]
       - [0xA7410, data, data_A7410]
+      - [0xA7910, .data, 6F9F0]
+      - [0xA7920, data, data_A7920]
       - [0xA7B70, .data, ultra/io/pimgr]
       - [0xA7BA0, data, data_A7BA0]
       # Labelled .data so that it stays ahead of the libultra .data at 0xAAB80:

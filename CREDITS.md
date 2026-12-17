@@ -452,3 +452,11 @@ written from what the code does.
 | DKR file | Used for |
 | --- | --- |
 | `include/structs.h` | LevelModelSegmentBoundingBox, Vertex and LevelModel (reduced), for the NON_MATCHING bodies of JFG's func_8001D344 and func_8001D500 in `src/1DA10.c`; the code itself is written from the ROM's hand-written assembly |
+
+### Round 122 (mt122)
+
+69050.c was split: the code from 0x8006EDF0 on is now `src/6F9F0.c` (not DKR code), and what both files use is in `src/69050.h`.
+
+| DKR file | Used for |
+| --- | --- |
+| `include/f3ddkr.h` | gDkrDmaDisplayList, moved from `src/69050.c` to `src/69050.h` |
