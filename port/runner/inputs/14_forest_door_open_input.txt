@@ -10,110 +10,81 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-23299  stick -10 -80
-23302  stick down
-23326  stick -10 -80
-23336  stick -20 -80
-23338  stick -30 -70
-23339  stick -40 -70
-23340  stick -50 -60
-23341  stick -60 -50
-23342  stick -70 -30
-23343  stick -80 -20
-23344  stick left
-23345  stick -80 20
-23346  stick -70 30
-23347  stick -70 40
-23348  stick -60 60
-23349  stick -50 60
-23350  stick -40 70
-23351  stick -30 80
-23352  stick -20 80
-23353  stick -10 80
-23354  stick up
-23355  stick 10 80
-23357  stick 20 80
-23359  stick 30 80
-23360  stick 30 70
-23364  stick 40 70 for 8
-23373  stick -70 40
-23376  Z stick -70 30
-23378  Z stick -70 40
-23381  Z stick -60 50
-23382  stick -60 50
-23383  stick -60 60
-23384  stick -50 60
-23385  stick -50 70
-23386  stick -40 70
-23387  stick -30 70
-23388  Z stick -30 80
-23389  Z stick -20 80
-23390  Z stick -10 80
-23392  Z stick up
-23394  stick 10 80
-23398  stick up
-23400  Z stick up
-23406  stick up
-23412  Z stick up
-23418  stick up
-23424  Z stick up
-23430  stick up
-23436  Z stick up
-23442  stick up
-23448  Z stick up
-23454  stick up
-23455  stick 10 80
-23457  stick up
-23460  Z stick up
-23465  Z stick 0 50
-23466  stick 0 50
-23472  Z stick 0 50
-23477  Z stick 10 50
-23478  stick 10 50
-23484  Z stick 10 50
-23486  Z stick 20 50
-23488  Z stick 30 40
-23489  Z stick 50 -10
-23490  stick 20 -50
-23491  stick 10 -50
-23492  stick 0 -50
-23493  stick -10 -50
-23495  stick -20 -50
-23496  Z stick -30 -40
-23498  Z stick -40 -30
-23500  Z stick -40 -20
-23501  Z stick -50 -20
-23502  stick -50 -10
-23504  stick -50 0
-23505  stick -50 10
-23506  stick -50 20
-23507  stick -40 20
-23508  Z stick -40 30
-23509  Z stick -30 40
-23511  Z stick -20 50
-23512  Z stick -10 50
-23513  Z stick 0 50
-23514  stick 10 50
-23515  stick 30 40
-23517  stick 40 30
-23518  stick 50 20
-23519  stick 50 10
-23520  Z stick 50 0
-23521  Z stick 50 -10
-23522  Z stick 50 -20
-23523  Z stick 40 -30
-23524  Z stick 40 -40
-23525  Z stick 30 -40
-23526  stick 20 -50
-23527  stick 10 -50
-23529  stick 0 -50
-23530  stick -10 -50
-23531  stick -20 -50
-23532  Z stick -20 -40
-23533  Z stick -30 -40
-23534  Z stick -40 -30
-23536  Z for 2
+23305  stick -10 -80
+23308  stick down
+23333  stick -10 -80
+23350  stick -20 -80
+23358  stick -30 -80
+23359  stick -30 -70
+23363  stick -40 -70
+23367  stick -50 -60
+23370  stick -60 -60
+23371  stick -60 -50
+23373  stick -70 -40
+23375  stick -70 -30
+23376  stick -80 -20 for 1
+23378  Z stick -30 -70
+23379  Z stick -40 -70
+23381  Z stick -50 -70
+23382  stick -50 -60
+23384  stick -60 -60
+23385  stick -60 -50
+23387  stick -70 -50
+23388  Z stick -70 -40
+23390  Z stick -70 -30
+23391  Z stick -80 -30
+23392  Z stick -80 -20
+23394  stick -80 -10
+23395  stick left
+23397  stick -80 10
+23399  stick -80 20
+23400  Z stick -80 20
+23401  Z stick -70 30
+23403  Z stick -70 40
+23405  Z stick -60 50
+23406  stick -60 50
+23407  stick -60 60
+23408  stick -50 60
+23411  stick -50 70
+23412  Z stick -40 70
+23417  Z stick -30 70
+23418  stick -30 70
+23422  stick -30 80
+23424  Z stick -30 80
+23425  Z stick -20 80
+23430  stick -20 80
+23435  stick -10 80
+23436  Z stick -10 80
+23442  stick -10 50
+23448  Z stick -10 50
+23454  stick 0 50
+23459  stick 10 50
+23460  Z stick 10 50
+23465  Z stick 20 50
+23466  stick 20 50
+23467  stick 30 40
+23468  stick 40 30
+23469  stick 50 -20
+23470  stick 20 -50
+23471  stick 10 -50
+23472  Z stick 10 -50
+23473  Z stick 30 -40
+23475  Z stick 40 -30
+23476  Z stick 40 -40
+23477  Z stick 30 -40
+23478  stick 30 -40
+23483  stick 40 -30
+23484  Z stick 40 -30
+23486  Z stick 40 -20
+23487  Z stick 50 -20
+23488  Z stick 50 -10
+23489  Z stick 50 0 for 1
+23496  Z for 6
+23508  Z for 6
+23520  Z for 6
+23532  Z for 6
 23544  Z for 6
 23556  Z for 6
 23568  Z for 6
@@ -124,43 +95,47 @@
 23628  Z for 6
 23640  Z for 6
 23652  Z
-23653  stick 50 -60
-23654  stick 60 -60
-23662  stick 60 -50
-23668  stick 70 -40
-23675  stick 70 -30
-23679  stick 80 -30
-23680  stick 80 -20
-23684  stick 80 -10
-23688  stick right
-23692  stick 80 10
-23696  stick 80 20
-23699  stick 80 30
-23700  stick 70 30
-23703  stick 70 40
-23706  stick 60 50
-23709  stick 60 60
-23710  stick 50 60
-23713  stick 50 70
-23714  stick 40 70
-23719  stick 30 70
-23725  stick 30 80
-23727  stick 20 80
-23740  stick 10 80
-23758  stick 20 80 for 2
-23761  stick 70 30
-23768  stick 70 40
-23774  stick 70 50
-23775  stick 60 50
-23779  stick 60 60
-23781  stick 50 60
-23787  stick 50 70
-23788  stick 40 70
-23794  stick 30 70
-23800  stick 30 80
-23803  stick 20 80
-23816  stick 10 80
-23849  stick 20 80 for 3
-23853  stick 10 80
-23855  stick up
-23864  stick 80 -20 for 4
+23658  stick 40 -70
+23680  stick 50 -70
+23681  stick 50 -60
+23685  stick 60 -60
+23686  stick 60 -50
+23689  stick 70 -50
+23690  stick 70 -40
+23692  stick 70 -30
+23694  stick 80 -20
+23696  stick 80 -10
+23698  stick right
+23700  stick 80 10
+23702  stick 80 20
+23704  stick 80 30
+23705  stick 70 30
+23706  stick 70 40
+23708  stick 60 50
+23710  stick 60 60
+23711  stick 50 60
+23713  stick 40 70
+23716  stick 30 70
+23719  stick 30 80
+23720  stick 20 80
+23726  stick 10 80 for 7
+23734  stick 80 20
+23743  stick 80 30
+23744  stick 70 30
+23747  stick 70 40
+23752  stick 60 50
+23757  stick 60 60
+23759  stick 50 60
+23764  stick 50 70
+23765  stick 40 70
+23771  stick 30 70
+23777  stick 30 80
+23779  stick 20 80
+23792  stick 10 80
+23820  stick 20 80 for 5
+23826  stick 10 80
+23828  stick up
+23837  stick 80 -20
+23843  stick 80 -10
+23846  stick right
+23849  stick up for 21

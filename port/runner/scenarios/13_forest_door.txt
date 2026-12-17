@@ -16,18 +16,20 @@
 # before. Along the old route every try died in the next scenario's fight (this troop's members and troop 25's
 # together took her health to 0). At the door by about retrace
 # 49610 (read 23289); the scenario ends at read 23299.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; the passage
+# troop is down at about retrace 48640 and Juno is at the door by about 49620 (to read 23305).
 
 title    = North through the forest's passage, the passage troop beaten, east to the door, to 49650 retraces
 retraces = 49650
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-48160      north through the passage            compare
-48500      the passage troop's fight            compare
-49196      the open ground                      compare
+48200      north through the passage            compare
+48450      the passage troop's fight            compare
+49205      the open ground                      compare
 49400      east along the open ground           compare
 49620      Juno at the door                     compare
 49650      by the door                          compare

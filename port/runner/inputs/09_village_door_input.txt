@@ -12,6 +12,7 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 16471  stick 30 -70
 16482  stick 30 -80
@@ -64,14 +65,14 @@
 16601  stick -70 50
 16602  stick -60 50 for 3
 16606  stick -60 60
-16608  A stick -50 60
+16608  CUP stick -50 60
 16611  stick -50 60
 16613  stick -50 70
 16614  stick -40 70
 16621  stick -30 70
 16627  stick -30 80
 16629  stick -20 80
-16632  A stick -20 80
+16632  CUP stick -20 80
 16635  stick -20 80 for 3
 16639  stick 50 60
 16641  stick 60 60
@@ -84,8 +85,8 @@
 16652  stick right for 1
 16654  stick 40 70
 16655  stick 30 70
-16656  A stick 20 80
-16658  A stick 10 80
+16656  CUP stick 20 80
+16658  CUP stick 10 80
 16659  stick up for 1
 16661  stick -70 40
 16662  stick -70 30
@@ -104,9 +105,9 @@
 16677  stick -10 -80
 16678  stick down
 16679  stick 20 -80
-16680  A stick 40 -70
-16681  A stick 50 -60
-16682  A stick 60 -50
+16680  CUP stick 40 -70
+16681  CUP stick 50 -60
+16682  CUP stick 60 -50
 16683  stick 70 -30
 16684  stick 80 -20
 16685  stick right
@@ -128,9 +129,9 @@
 16701  stick left
 16702  stick -80 -10
 16703  stick -80 -20
-16704  A stick -80 -30
-16705  A stick -70 -30
-16706  A stick -70 -40
+16704  CUP stick -80 -30
+16705  CUP stick -70 -30
+16706  CUP stick -70 -40
 16707  stick -70 -40
 16708  stick -70 -50
 16709  stick -60 -50
@@ -145,14 +146,14 @@
 16724  stick -10 80
 16725  stick up
 16727  stick 10 80
-16728  A stick 20 80
-16729  A stick 30 70
-16730  A stick 40 70
+16728  CUP stick 20 80
+16729  CUP stick 30 70
+16730  CUP stick 40 70
 16731  stick 50 60 for 1
 16733  stick 60 -50
 16747  stick 70 -50
 16748  stick 70 -40
-16752  A stick 70 -30
+16752  CUP stick 70 -30
 16755  stick 70 -30
 16756  stick 80 -30
 16758  stick 80 -20
@@ -161,8 +162,8 @@
 16769  stick 80 10
 16772  stick 80 20
 16775  stick 70 30
-16776  A stick 70 30
-16778  A stick 70 40
+16776  CUP stick 70 30
+16778  CUP stick 70 40
 16779  stick 70 40
 16781  stick 60 50
 16785  stick 60 60
@@ -173,36 +174,36 @@
 16795  stick 20 80 for 2
 16798  stick 40 70
 16799  stick 30 70
-16800  A stick 30 70
+16800  CUP stick 30 70
 16803  stick 30 70
 16807  stick 30 80
 16810  stick 20 80
-16824  A stick 10 80
+16824  CUP stick 10 80
 16827  stick 10 80
 16843  stick 20 80 for 2
 16846  stick up
-16848  A stick -10 80
+16848  CUP stick -10 80
 16851  stick -10 80
-16872  A stick -10 80
+16872  CUP stick -10 80
 16875  stick -10 80
 16880  stick up
 16888  stick -10 80 for 7
-16896  A stick 20 80
+16896  CUP stick 20 80
 16899  stick 20 80
 16912  stick 10 80
-16920  A stick 10 80
+16920  CUP stick 10 80
 16923  stick 10 80
 16936  stick 20 80 for 7
-16944  A stick 20 80
-16945  A stick 10 80
+16944  CUP stick 20 80
+16945  CUP stick 10 80
 16947  stick 10 80
 16955  stick 20 80 for 7
 16963  stick -10 80
-16968  A stick -10 80
+16968  CUP stick -10 80
 16971  stick -10 80
 16974  stick -20 80
 16983  stick -10 80
-16992  A stick -10 80
+16992  CUP stick -10 80
 16995  stick -10 80
 16998  stick up
 17003  stick 10 80

@@ -5,18 +5,20 @@
 # sets off the five flyers that hold the door to the east; she goes back down, shoots them from the arena as they
 # come round and leaves by the door: level 241 loads at about 142880 with Juno at 9127 health and 283 rounds. Its
 # input was worked out with the run-copy autopilot (round 119) and kept as plain input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; level 241
+# loads at about retrace 143860 with 9984 health (to read 69640).
 
 title    = Level 129 to level 241: the belt ramp, the flyers, the east door
-retraces = 143300
+retraces = 144282
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-138500     level 129, the first troops down     compare
-140600     level 129, on the belt ramp          compare
-141140     level 129, the top terrace's panes   compare
-142100     level 129, the flyers' fight         compare
-142700     level 129, at the open door          compare
-143200     level 241, Juno at the start         compare
+139720     level 129, the first troops down     compare
+141640     level 129, on the belt ramp          compare
+142200     level 129, the top terrace's panes   compare
+143100     level 129, the flyers' fight         compare
+143640     level 129, at the open door          compare
+144182     level 241, Juno at the start         compare

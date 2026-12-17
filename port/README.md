@@ -136,7 +136,8 @@ pictures of those retraces as PNGs in `--dump-dir` (`--hidden` keeps the window 
 `--record FILE` writes each change of controller 1 to FILE in the `--input` format, F12 marking a checkpoint; the
 exe passes these two to `jfg_live.dll` as the environment variables `JFG_WINDOW=hidden` and `JFG_RECORD=FILE`;
 `--watchdog N` sets the watchdog to N seconds, 0 off; `--toggle1 N` sets player 1's controller option (0 or 1, the
-ROM's default is 1) in the default settings; the runner's `record.bat` turns a recording into a scenario,
+ROM's default is 1) in the default settings (no scenario uses it since round 121; it is for running with the option off,
+where the game aims with its aim lock, and for input recorded that way); the runner's `record.bat` turns a recording into a scenario,
 [docs/runner.md](../docs/runner.md)) (`jfg_RETRACE_n64.png`: the framebuffer the VI shows,
 read back from RDRAM; `jfg_RETRACE_window.png`: the window as presented). They are pictures of the
 user's ROM: keep them out of the repository.

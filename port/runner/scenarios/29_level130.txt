@@ -4,19 +4,22 @@
 # and along them to level 130, a winding tunnel with three troops. The scenario ends in the tunnel's south chamber, where
 # the way on is too low for her, with Juno at 8103 health. Its input was worked out with the run-copy autopilot (round 120)
 # and kept as plain input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; Juno is in
+# the south chamber by about retrace 153670 with 8448 health and 231 rounds (to read 74560). Level 241's way on is
+# scenario 30's, which starts from scenario 28's end too.
 
 title    = Level 241 to level 130: the pane, the beams, the tunnel
-retraces = 152800
+retraces = 153860
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 29_level130_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-143150     level 241, the aim at the target        compare
-144800     level 129, the pane breaking            compare
-145900     level 134, the corridor                 compare
-147500     level 39, on the beams                  compare
-149200     level 130, the first troop              compare
-151300     level 130, the third troop              compare
-152700     level 130, the south chamber            compare
+144220     level 241, the aim at the target        compare
+145860     level 129, the pane breaking            compare
+146760     level 134, the corridor                 compare
+148660     level 39, on the beams                  compare
+150384     level 130, the first troop              compare
+152500     level 130, the third troop              compare
+153760     level 130, the south chamber            compare

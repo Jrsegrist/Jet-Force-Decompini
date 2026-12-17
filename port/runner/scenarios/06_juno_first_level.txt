@@ -10,13 +10,15 @@
 # presses and everything after them are now 100 reads earlier, and the run from the talk on is the old one 200
 # retraces earlier (positions within a few units). The pool checkpoint moved from 18600 to 18400.
 # The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The two jumps are C-up now;
+# the run is the same as before at every checkpoint.
 
 title    = Juno's first level, to 22000 retraces
 retraces = 22000
 window   = fast
 input    = juno_first_level.txt
 picture  = n64          # the game's own picture: the same on every run
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 15150      Juno on the bridge           compare

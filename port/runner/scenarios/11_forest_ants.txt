@@ -16,16 +16,17 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): the same timing to the crate (its waypoints 3-4 reads earlier);
 # Juno is south-west of it 13 reads later, and the scenario ends at read 22040.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route.
 
 title    = The forest part: two ants shot down, along the path to the crate, to 47120 retraces
 retraces = 47120
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-46090      the ants                             compare
-46644      the path west after them             compare
-46944      by the crate                         compare
+46070      the ants                             compare
+46620      the path west after them             compare
+46920      by the crate                         compare
 47120      Juno south-west of the crate         compare

@@ -11,16 +11,17 @@
 # (fix105d) and screen-transition fixes (docs/port.md stage 3w): everything about 6 retraces earlier (to read 22477).
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): everything about 18 retraces later (to read 22485).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route.
 
 title    = Past the crate, north-west through the forest, to 48010 retraces
 retraces = 48010
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 47380      aiming up from 600,-900              compare
-47762      past the crate, going north          compare
-47912      north-west through the forest        compare
+47800      past the crate, going north          compare
+47910      north-west through the forest        compare
 48010      Juno at about 100,-1900              compare

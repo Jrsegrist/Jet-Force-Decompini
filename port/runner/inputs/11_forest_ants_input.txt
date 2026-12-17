@@ -14,17 +14,18 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 21240  stick -20 80
-21268  stick -10 80
-21281  stick up
-21297  stick -10 80 for 5
-21303  stick -20 80
-21315  stick -10 80
-21326  stick up
-21343  stick -10 80 for 8
+21266  stick -10 80
+21293  stick -20 80 for 9
+21303  stick -30 80
+21309  stick -20 80
+21328  stick -10 80
+21346  stick -20 80 for 5
 21352  stick -20 80
-21356  stick -10 80 for 21
+21369  stick -30 80
+21374  stick -30 70 for 3
 21378  R
 21384  Z+R
 21390  R
@@ -84,56 +85,57 @@
 21714  R
 21720  Z+R
 21726  R
-21728  stick 70 50
-21735  stick 60 50
-21739  stick 50 60
-21741  stick 50 70
-21742  stick 40 70
-21744  stick 30 70
-21745  stick 30 80
-21746  stick 20 80
-21749  stick 10 80
-21752  stick up for 13
-21766  stick 10 80
-21779  stick up
-21805  stick 10 80 for 12
-21818  stick 70 40
-21824  stick 70 50
-21825  stick 60 50
-21827  stick 50 60
-21829  stick 40 70
-21831  stick 30 70
-21832  stick 30 80
-21833  stick 20 80
-21835  stick 10 80
-21838  stick up
-21857  stick -10 80 for 2
-21860  stick up
-21863  stick 10 80
-21870  stick up
-21893  stick 10 80 for 14
-21908  stick up
-21912  stick -10 80
-21920  stick up
-21941  stick -10 80 for 17
-21959  stick -70 -40
+21728  stick 70 40
+21743  stick 70 50
+21744  stick 60 50
+21747  stick 60 60
+21748  stick 50 60
+21751  stick 40 70
+21755  stick 30 70
+21759  stick 30 80
+21760  stick 20 80
+21765  stick 10 80 for 1
+21767  stick 20 80
+21780  stick 10 80
+21814  stick 20 80 for 4
+21819  stick 70 30
+21827  stick 70 40
+21833  stick 70 50
+21834  stick 60 50
+21838  stick 60 60
+21840  stick 50 60
+21846  stick 50 70
+21847  stick 40 70
+21853  stick 30 70
+21857  stick 30 80
+21859  stick 20 80 for 2
+21862  stick 30 70
+21866  stick 30 80
+21869  stick 20 80
+21885  stick 10 80
+21905  stick 20 80 for 4
+21910  stick 10 80
+21915  stick up
+21940  stick 10 80 for 19
+21960  stick -70 -40
 21963  stick -70 -50
-21980  stick -70 -40
-21990  stick -70 -30
-21994  stick -80 -30
-21995  stick -80 -20
-21999  stick -80 -10
-22002  stick left
-22005  stick -80 10
-22008  stick -80 20
-22011  stick -80 30
-22012  stick -70 30
-22014  stick -70 40
-22016  stick -70 50
-22017  stick -60 50
-22019  stick -50 60
-22021  stick -40 70 for 2
-22024  Z+R
+21964  stick -60 -50
+21980  stick -70 -50
+21982  stick -70 -40
+21988  stick -70 -30
+21991  stick -80 -30
+21992  stick -80 -20
+21996  stick -80 -10
+22000  stick left
+22003  stick -80 10
+22006  stick -80 20
+22009  stick -80 30
+22010  stick -70 30
+22011  stick -70 40
+22013  stick -60 50
+22015  stick -50 60 for 1
+22017  R
+22020  Z+R
 22026  R
 22032  Z+R
 22038  R for 2

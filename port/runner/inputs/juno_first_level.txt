@@ -78,10 +78,11 @@
 @7200 0 -80 0
 @7300 0 0 -80
 @7450 0 0 0
-@7500 0x8000 0 0
+# port121 (round 121): the two jumps are C-up (0x0008), the ROM's default controller option's jump; they were A
+@7500 0x0008 0 0
 @7506 0 0 0
 @7600 0 0 -80
-@7620 0x8000 0 -80
+@7620 0x0008 0 -80
 @7626 0 0 -80
 @7700 0 0 0
 @7750 0x2000 0 0

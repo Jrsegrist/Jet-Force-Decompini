@@ -6,25 +6,40 @@
 # the mound at -60,58 onto the upper floors, by the pistol's capacity upgrade (-157,-168) to the health upgrade on its
 # platform (-603,-199), a short wait there; down by -560,-300 and -600,-420, west by -606,-470 and the door at
 # -664,-573 to the exit at -666,-574 into level 37, where nothing more is pressed after read 57660.
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-55100  stick -40 70
-55125  stick -30 70
-55134  stick -30 80
-55138  stick -20 80 for 2
-55141  stick -20 80
-55154  stick -30 80
-55158  stick -30 70
-55169  stick -40 70
-55186  stick -50 70
-55189  stick -50 60
-55205  stick -50 70
-55207  stick -50 60
-55208  stick -50 70
-55210  stick -40 70
-55215  stick -30 70
-55217  stick -30 80
-55218  stick -20 80
-55223  stick -10 80 for 19
+54540  stick -40 70
+54565  stick -30 70
+54574  stick -30 80
+54578  stick -20 80 for 2
+54581  stick -20 80
+54594  stick -30 80
+54598  stick -30 70
+54609  stick -40 70
+54626  stick -50 70
+54629  stick -50 60
+54645  stick -50 70
+54647  stick -50 60
+54648  stick -50 70
+54650  stick -40 70
+54655  stick -30 70
+54657  stick -30 80
+54658  stick -20 80
+54663  stick -10 80 for 19
+54720  A for 4
+54760  A for 4
+54800  A for 4
+54840  A for 4
+54880  A for 4
+54920  A for 4
+54960  A for 4
+55000  A for 4
+55040  A for 4
+55080  A for 4
+55120  A for 4
+55160  A for 4
+55200  A for 4
+55240  A for 4
 55280  A for 4
 55320  A for 4
 55360  A for 4
@@ -48,166 +63,136 @@
 56080  A for 4
 56120  A for 4
 56160  A for 4
-56200  A for 4
-56240  A for 4
-56280  A for 4
-56320  A for 4
-56360  A for 4
-56400  A for 4
-56440  A for 4
-56480  A for 4
-56520  A for 4
-56560  A for 4
-56600  A for 4
-56640  A for 4
-56680  A for 4
-56720  A for 4
-56744  stick 40 70
-56859  stick up
-56860  stick -10 80
-56861  stick -20 80
-56870  stick -10 80
-56873  stick up
-56880  stick 10 80
-56889  stick up
-56895  stick -10 80
-56898  stick -20 80 for 1
-56900  stick -20 -80
-56906  stick -30 -80
-56908  stick -20 -80
-56934  stick -10 -80
-56946  stick -20 -80
-56953  stick -10 -80
-56969  stick -20 -80
-57025  stick -10 -80
-57042  stick -20 -80
-57043  stick -10 -80
-57055  stick -20 -80
-57057  stick -10 -80
-57059  stick -20 -80
-57093  stick -30 -80
-57096  stick -30 -70
-57100  stick -40 -70
-57104  stick -50 -60
-57107  stick -60 -60
-57108  stick -60 -50
-57110  stick -70 -50
-57111  stick -70 -40
-57112  stick -70 -30
-57113  stick -80 -30
-57114  stick -80 -20
-57115  stick -80 -10
-57116  stick left
-57117  stick -80 10
-57119  stick -80 20
-57120  stick -80 30
-57121  stick -70 30
-57122  stick -70 40
-57124  stick -60 50
-57126  stick -60 60
-57127  stick -50 60
-57139  stick -60 60
-57141  stick -60 50
-57147  stick -70 50
-57148  stick -70 40
-57162  stick -70 50
-57164  stick -60 50
-57178  stick -70 50
-57182  stick -70 40
-57188  stick -70 50
-57191  stick -60 50
-57200  stick -70 50
-57201  stick -80 -10
-57215  stick left
-57225  stick -80 10
-57233  stick -80 20
-57238  stick -80 30
-57239  stick -70 30
-57241  stick -70 40
-57244  stick -70 50
-57245  stick -60 50
-57248  stick -60 60
-57251  stick -50 60
-57260  stick -50 70
-57262  stick -40 70
-57274  stick -30 70
-57282  stick -30 80
-57286  stick -20 80
-57298  stick -10 80
-57309  stick up
-57341  stick -10 80 for 22
-57364  stick right
-57365  stick 80 -10
-57368  stick 80 -20
-57372  stick 80 -30
-57373  stick 70 -30
-57375  stick 70 -40
-57379  stick 70 -50
-57380  stick 60 -50
-57384  A stick 60 -50
-57387  stick 70 -50
-57388  stick 70 -40
-57392  stick 70 -30 for 2
-57395  stick 70 -30
-57396  stick 80 -30
-57397  stick 80 -20
-57400  stick 80 -10
-57404  stick right
-57406  stick 80 10
-57408  A stick 80 10
-57409  A stick 80 20
-57411  stick 80 20
-57412  stick 80 30
-57413  stick 70 30
-57415  stick 70 40
-57418  stick 70 50
-57419  stick 60 50
-57422  stick 60 60
-57423  stick 50 60
-57427  stick 40 70
-57432  A stick 30 70
-57435  stick 30 70
-57436  stick 40 70 for 13
-57450  stick -40 70
-57454  stick -50 70
-57456  A stick -50 70
-57457  A stick -50 60
-57459  stick -50 60
-57460  stick -50 70
-57464  stick -40 70
-57478  stick -30 70
-57480  A stick -30 70
-57483  stick -30 70
-57485  stick -30 80
-57488  stick -20 80
-57504  A stick -20 80 for 1
-57506  A stick up
-57507  stick up
-57508  stick 10 80
-57512  stick 20 80 for 1
-57554  stick 70 -40
-57561  stick 70 -30
-57564  stick 70 -40
-57576  stick 70 -50
-57578  stick 60 -50 for 2
-57581  stick 60 50
-57582  stick 50 60
-57584  stick 40 70
-57586  stick 30 70
-57587  stick 20 80
-57589  stick 10 80
-57590  stick up
-57592  stick -10 80
-57593  stick -20 80
-57595  stick -30 70
-57596  stick -40 70
-57598  stick -50 60
-57599  stick -60 50 for 1
-57601  stick up
-57603  stick 10 80 for 1
-57605  stick 10 80
-57611  stick 20 80 for 13
-57626  stick 40 -70
-57633  stick 50 -70
-57636  stick 50 -60
-57642  stick 60 -60 for 2
+56304  stick -60 -60
+56339  stick -30 -80
+56340  stick -10 -80
+56351  stick -20 -80
+56353  stick -30 -80
+56354  stick -30 -70
+56357  stick -40 -70
+56361  stick -50 -60
+56365  stick -60 -60
+56366  stick -60 -50
+56370  stick -70 -50
+56371  stick -70 -40
+56375  stick -70 -30
+56377  stick -80 -20
+56380  stick -80 -10
+56381  stick left
+56383  stick -80 10
+56384  stick -80 20
+56386  stick -70 30
+56387  stick -70 40
+56388  stick -60 50
+56390  stick -50 60
+56391  stick -50 70
+56392  stick -40 70
+56393  stick -30 70
+56395  stick -20 80
+56397  stick -10 80
+56407  stick -20 80
+56411  stick -30 80
+56413  stick -30 70
+56416  stick -40 70
+56424  stick -50 70
+56431  stick -40 70
+56452  stick -30 70
+56463  stick -40 70
+56480  stick -30 70
+56491  stick -40 70
+56506  stick -30 70
+56518  stick -40 70
+56531  stick -30 70
+56544  stick -40 70
+56556  stick -30 70
+56569  stick -40 70
+56581  stick -30 70
+56595  stick -40 70
+56605  stick -70 30
+56610  stick -70 40
+56618  stick -70 50
+56619  stick -60 50
+56624  stick -60 60
+56626  stick -50 60
+56632  stick -50 70
+56633  stick -40 70
+56639  stick -30 70
+56644  stick -30 80
+56646  stick -20 80
+56657  stick -10 80
+56672  stick up
+56687  stick 10 80
+56710  stick 20 80
+56743  stick 10 80 for 40
+56784  CUP stick 80 -10
+56786  CUP stick 80 -20
+56787  stick 80 -20
+56789  stick 80 -30
+56790  stick 70 -30
+56793  stick 70 -40
+56797  stick 70 -50
+56798  stick 60 -50
+56800  stick 60 -60
+56801  stick 50 -60 for 1
+56803  stick 50 -60
+56808  CUP stick 50 -60
+56811  stick 50 -60
+56817  stick 60 -60
+56821  stick 60 -50
+56832  CUP stick 60 -50
+56835  stick 60 -50
+56836  stick 70 -50
+56837  stick 70 -40
+56841  stick 70 -30
+56843  stick 80 -30
+56844  stick 80 -20
+56846  stick 80 -10
+56848  stick right
+56850  stick 80 10
+56853  stick 80 20
+56856  CUP stick 80 20
+56859  stick 80 20
+56861  stick 80 30
+56863  stick 80 20
+56864  stick 80 30
+56866  stick 70 30
+56869  stick 70 40
+56872  stick 60 50 for 1
+56874  stick up
+56876  stick -10 80
+56879  stick -20 80
+56880  CUP stick -20 80
+56883  stick -20 80
+56903  stick -10 80
+56904  CUP stick -10 80
+56907  stick -10 80
+56922  stick -20 80
+56928  CUP stick -20 80 for 1
+56930  CUP stick up
+56931  stick up
+56932  stick 10 80
+56936  stick 20 80 for 1
+56978  stick 70 -40
+56994  stick 70 -50
+56997  stick 60 -50 for 7
+57005  stick 60 50
+57007  stick 50 60
+57009  stick 40 70
+57011  stick 30 70
+57012  stick 20 80
+57014  stick 10 80
+57015  stick up
+57017  stick -10 80
+57018  stick -20 80
+57020  stick -30 70
+57021  stick -40 70
+57022  stick -50 70
+57023  stick -60 60 for 1
+57025  stick up
+57027  stick 10 80 for 2
+57030  stick 10 80
+57035  stick 20 80 for 13
+57050  stick 40 -70
+57058  stick 50 -70
+57061  stick 50 -60
+57066  stick 60 -60 for 2

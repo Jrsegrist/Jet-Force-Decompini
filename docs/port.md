@@ -1364,16 +1364,18 @@ read.
        (options_player_toggle_get) is the ROM's default, on. That option changes how she aims and moves (2BAA0.c), so every input
        recorded before this stage plays differently from level 92 on: with it on, scenarios 06-28 fail from 18400 on. The
        exe has a new option, `--toggle1 N`, that sets it in the defaults, as a player could in the options menu;
-       scenarios 06-29 use `extra = --toggle1 0`. With it they play as recorded. A normal run has the ROM's default.
+       scenarios 06-29 used `extra = --toggle1 0` until round 121 (stage 3zl). A normal run has the ROM's default.
    - **Width audit: the modules no scenario runs.** The differences the audit listed were read against the matched C and
      the modules' data.s, and these are settled in `MODULE_REGION_WIDTHS` (the comment there lists each table): 007, 009,
      022, 028, 031, 068, 069, 080, 143 and three places left in 018. Left: 037 (its tables are C data on the host),
      061 and 067 (the audit's declarations are raw bytes, read through casts), and names only debug_trace_add reads.
-     - One of them shows in the scenarios: 018's 0x6670 is the display list of the box behind talk text, loaded as
-       halfwords. With it the dark see-through box is drawn, and a stray shape at 240,38 is gone. Every picture with
+     - One of them shows in the scenarios: 007's table at 0x2960 is the box behind talk text, signed bytes loaded as
+       words (round 121 corrects this: 018's 0x6670 belongs to a box of the pause screens and changes none of these pictures).
+       With it the dark see-through box is drawn, and a stray shape at 240,38 is gone. Every picture with
        such text changes in the same rectangle (x 88-303, y 15-110): 06 at 15600, 08 at 27438, 09 at 36978 and 16 at
        56250 need blessing again, and 17 at 59336, where the text is fading, changes within the limit. In 06, 09 and 17
-       see-through things outside the box (the weapon panel, a character) also differ by a few colour steps either way.
+       see-through things outside the box (the weapon panel, a character) also differ by a few colour steps either way
+       (the cause: stage 3zl).
    - Out of level 241: back to level 129, up the belt and to the top terrace. Its north wall (z 435) has module 101's
      three panes; four pistol hits (1024) break one, and the corridor behind leads to level 134. The shards come out as
      the ROM's triangles, which proves stage 3zj's other table in a run. Standing in the terrace's middle (x above about
@@ -1394,5 +1396,43 @@ read.
      (5DA60.c) and the players' colours in module 69. The rest is harmless or listed as not proved.
    - New scenario 29 (from 28's end, read 69200, to retrace 152800): the target, the pane, levels 134 and 39, and level
      130 to its south chamber, with Juno at 8103 health and 221 rounds. Scenarios 01-28 play as before.
+   **Stage 3zl** (round 121): scenarios 06-29 made again with the ROM's default controller option, the way on out of
+   level 241 (scenario 30), and why see-through things change when an unrelated draw does.
+   - **Scenarios 06-29 at option 1.** They no longer pass `--toggle1 0`. Each keeps its name, its goal and what its
+     checkpoints show. With the option on:
+     - A and B change places with C-up and C-down: jump is C-up, crouch C-down, the next weapon B, the previous one A.
+       Talks, the chest and the end screens still take A.
+     - The aim lock is off for player 1, so the aim has to follow a target by the stick alone. The option-0 input missed
+       from level 92 on. The new one leads its targets, and side-steps in the fights from level 27 on.
+     - 06 to 10 keep their timing: the jumps' button, plus the A presses kept for two talks. 11 on were worked out again
+       with the run-copy autopilot along the same routes. The ends of 16 on move by between 1500 retraces
+       earlier (22) and 1060 later (29).
+     - Juno ends 29 with 8448 health and 231 rounds (before: 8103 and 221).
+   - The aim lock's fix (2BAA0.c and modules 13-17 and 53) is in; 06-10 play the same with and without it. The 13 bodies
+     matched beside it change nothing either: the same input gives the same health and position at each of 738 logged
+     places to retrace 99800, and the same random numbers on the 43016 retraces compared.
+   - `--toggle1` stays in the exe, though no scenario uses it: the aim lock and the turn limit beside it run for player 1
+     only with the option off, and input recorded before this stage needs it.
+   - **Level 241's way on.** Its sequence 0 has nine paths: eight move the panes over the eight alcoves, one a character.
+     Each target's flag takes away one pane only (0x18 path 0, 0x19 3, 0x1A 4, 0x1B 7, 0x1C 1, 0x1D 6, 0x1E 5, 0x1F 8).
+     - The pane before the exit at 477,156,-775 is path 4, so one target is enough: level 129's at -1163,341,379
+       (1024 health, four pistol hits), in reach from the block at -736,352,11.
+     - Game flag 0 is set by no target. Only sequence commands set it (0x78; all sequences of the ROM were parsed): level
+       241's sequence 1 at 12.0 s and sequence 4 of levels 240, 378 and 380 at 12.6 s.
+     - Over the alcove's sill (z -751, too steep to walk: a jump) the exit leads into the story: levels 378, 379, 344,
+       380, 345, 380, about 4300 retraces, then back to the alcove at 484,47,-790. Flag 0 is set by then: the door at
+       1903,54,-64 opens, and level 84, a hangar with a pod, loads.
+     - The exit's table entry names level 122; the game goes to 378 instead on this visit.
+     - New in a run: only module 048 (the afterimage effect, in levels 344 and 345). Its data is C data on the host, with
+       one byte read as a byte; it reads no table and no entry bytes.
+   - New scenario 30 (from **28's** end, not 29's, which is a dead end; read 69640, to retrace 153100): the target, the
+     alcove, the scenes, and the door to level 84, with Juno at 5504 health and 290 rounds.
+   - **The see-through difference of stage 3zk, answered.** RT64's pixel shader (RasterPS.hlsl) seeds each pixel's random
+     number with the frame count, its place and the draw's number in the frame (`instanceIndex * y * x`). That number
+     feeds the alpha dither and alpha compare, so one more draw before a see-through one changes its grain.
+     - Proved at 36978 by taking 007's box back to its old widths: with RT64 as it is, 1500 pixels outside the box
+       differ (largest 33 of 255); with a test build whose seed leaves out the draw's number, none do.
+     - It is not a port fault. A picture with see-through things may change by such steps whenever a draw before them
+       comes or goes.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

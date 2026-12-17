@@ -10,17 +10,20 @@
 # starting 309 reads after it, as before, she was killed at 600,-2400 by the sniper on the rise). Juno comes in with
 # 2827 health; the troops and the crossing cost more of it, and she is at 2520,-2650 by about retrace 71370 with
 # about 780 (to read 34187).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route, with two
+# changes in the fights: once weapon 2 is empty Juno goes back to the pistol (B), and she side-steps while she aims.
+# She is at the foot of the east channel by about retrace 71120 with 1931 health (to read 34055).
 
 title    = Level 27: south through the west basin and east across the southern ground
-retraces = 71494
+retraces = 71230
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-67384      the first troop                      compare
-68686      past the second                      compare
-69896      aiming at the third                  compare
-71094      the southern ground                  compare
-71494      the foot of the east channel         compare
+67600      the first troop                      compare
+68680      past the second                      compare
+69900      aiming at the third                  compare
+70880      the southern ground                  compare
+71230      the foot of the east channel         compare

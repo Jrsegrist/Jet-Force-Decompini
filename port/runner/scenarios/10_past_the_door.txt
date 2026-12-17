@@ -19,13 +19,16 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): everything about 94 retraces earlier (the aiming from read
 # 17507); scenario 11 still starts at read 21240.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route and timing.
+# Reads 17010-17410 (scenario 09's end) and the villager's talk keep their A presses: A advances a talk with both
+# settings.
 
 title    = Past the village's door: the drones shot down, through the door to the next part, to 45400 retraces
 retraces = 45406
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 37670      aiming at the drones                 compare
