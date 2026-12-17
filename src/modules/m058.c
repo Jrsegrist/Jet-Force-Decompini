@@ -413,33 +413,27 @@ void func_m058_00900(void) {
     sTime = 0;
 }
 
-#ifdef NON_MATCHING
 static void func_m058_00F5C(s32 left, s32 right, s8 *character, s32 arg3);
 
 /*
  * The multiplayer character select each frame: finds the player objects once, then per controller joins,
  * leaves, picks a character (00F5C) or starts the game, and turns the player's object to face its choice.
- * NON_MATCHING: ROM length and frame (361 words); the registers differ: IDO keeps the buttons word live
- * through the switch and recomputes `buttons & B_BUTTON` in each case (the ROM computes it once into a2),
- * and the first loop's object pointer and index registers are swapped.
  */
 void func_m058_009B8(s32 updateRate) {
     s32 i;
     s32 j;
     s32 n;
-    s32 stick;
-    s32 buttons;
     s32 start;
+    s32 back;
+    s32 dir;
+    s32 right;
     s32 first;
     s32 count;
     s32 left;
-    s32 right;
-    s32 joined;
-    s32 dir;
-    Object **objs;
     s8 *p;
+    s32 joined;
+    Object **objs;
     Object *found;
-    Object *obj;
 
     if (sTime < 30) {
         sTime += updateRate;
@@ -448,9 +442,9 @@ void func_m058_009B8(s32 updateRate) {
     if (sPlayerObjects[0] == NULL) {
         objs = func_80005E98(&first, &count);
         for (j = first; j < count; j++) {
-            obj = objs[j];
-            if (obj->behaviorId == 0x5C) {
-                sPlayerObjects[n++] = obj;
+            found = objs[j];
+            if (found->behaviorId == 0x5C) {
+                sPlayerObjects[n++] = found;
             }
         }
     }
@@ -461,13 +455,12 @@ void func_m058_009B8(s32 updateRate) {
         return;
     }
     for (i = 0; i < 4; i++) {
-        stick = D_800FF3D8[i];
-        buttons = D_800FF3C8[i];
+        start = D_800FF3C8[i] & (A_BUTTON | START_BUTTON);
+        back = D_800FF3C8[i] & B_BUTTON;
+        left = D_800FF3D8[i] < 0 || (D_800FF3C8[i] & L_TRIG);
+        right = D_800FF3D8[i] > 0 || (D_800FF3C8[i] & R_TRIG);
         joined = FALSE;
-        left = stick < 0 || (buttons & L_TRIG);
         n = 0;
-        start = buttons & (A_BUTTON | START_BUTTON);
-        right = stick > 0 || (buttons & R_TRIG);
         switch (D_800FF1B0[i]) {
             case 0:
                 if (start) {
@@ -478,7 +471,7 @@ void func_m058_009B8(s32 updateRate) {
             case 1:
                 if (start) {
                     D_800FF1B0[i] = 2;
-                } else if ((buttons & B_BUTTON) && sTime >= 30) {
+                } else if (back && sTime >= 30) {
                     D_800FF1B0[i] = 0;
                     if (--D_800A4FD0 <= 0) {
                         D_800A5058 = 1;
@@ -503,8 +496,8 @@ void func_m058_009B8(s32 updateRate) {
                             if (*p) {
                                 if (D_800FF1B4[j] != 1 && D_800FF1B4[j] != 0) {
                                     char_record_reset(&D_800FEFD8[n], 0);
-                                    D_800FEFD8[n].character = sChars[D_800FF1B4[j]].unk1;
                                     D_800FEFD0[n] = sChars[D_800FF1B4[j]].unk0;
+                                    D_800FEFD8[n].character = sChars[D_800FF1B4[j]].unk1;
                                 }
                                 n++;
                             }
@@ -513,7 +506,7 @@ void func_m058_009B8(s32 updateRate) {
                         func_80043430(D_800FF1B0);
                         level_goto(0, 0, 0, 8, 1, 0);
                     }
-                } else if (buttons & B_BUTTON) {
+                } else if (back) {
                     if (D_800FF1B4[i] == 0) {
                         D_800FF1B4[i] = 1;
                         joined = TRUE;
@@ -523,17 +516,18 @@ void func_m058_009B8(s32 updateRate) {
                 break;
         }
         for (; n < 4; n++) {
-            obj = sPlayerObjects[n];
+            M058MultiData *data;
+
+            data = sPlayerObjects[n]->unk68;
             found = NULL;
-            if (obj->unk68 != NULL && ((M058MultiData *) obj->unk68)->player == i) {
-                found = obj;
+            if (data != NULL && data->player == i) {
+                found = sPlayerObjects[n];
                 n = 4;
             }
             if (found != NULL) {
-                stick = D_800FF3D8[i];
-                if (stick < 0 || (D_800FF3C8[i] & L_TRIG)) {
+                if (D_800FF3D8[i] < 0 || (D_800FF3C8[i] & L_TRIG)) {
                     dir = 1;
-                } else if (stick > 0 || (D_800FF3C8[i] & R_TRIG) || joined) {
+                } else if (D_800FF3D8[i] > 0 || (D_800FF3C8[i] & R_TRIG) || joined) {
                     dir = 2;
                 } else {
                     dir = 0;
@@ -579,11 +573,6 @@ static void func_m058_00F5C(s32 left, s32 right, s8 *character, s32 arg3) {
     }
     *character = c;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m058", func_m058_009B8);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m058", func_m058_00F5C);
-#endif
 
 void func_m058_01020(void) {
     func_8004AA80(sImage);

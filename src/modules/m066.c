@@ -175,10 +175,9 @@ void func_m066_00120(Object *obj, s32 updateRate) {
     }
 }
 
-#ifdef NON_MATCHING
-/* ROM length and frame; the float register allocation of the rotation (ROM keeps the first z and tx/ty in
-   memory, IDO here gives them f20-f30) differs (`kind`: 166 -> 127 rows; R105 from permuter hints: a `zero`
-   variable for the 0.0f constants, `tz` reused for inner in the loop, src->y * scale through `sy`: 107). */
+/* Light the model from a point: turns the point into the model's own axes, then writes the other vertex buffer.
+   Vertices at z 0 get an alpha from their distance (level inside `inner`, falling to 0 at `outer`); the others are
+   pushed away from the point when they are closer than `outer`. */
 void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32 level) {
     f32 cosA;
     f32 sinA;
@@ -186,25 +185,23 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
     f32 ty;
     f32 tz;
     f32 scale;
-    f32 d;
     f32 dx;
     f32 dy;
     f32 dz;
     f32 distSq;
+    Vertex *src;
     f32 dist;
     f32 f;
     f32 nearFactor;
     f32 midFactor;
     f32 zero;
-    f32 sy;
+    s16 kind;
     f32 fadeFactor;
+    Vertex *dst;
+    s32 n;
     M066ModelInstance *inst;
     M066Model *model;
     M066Data *data;
-    Vertex *src;
-    Vertex *dst;
-    s32 n;
-    s16 kind;
 
     data = obj->unk68;
     inst = obj->modelInstances[obj->modelIndex];
@@ -231,9 +228,8 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
             scale = obj->trans.scale;
             nearFactor = data->alpha / scale;
             if (inner < outer) {
-                d = outer - inner;
-                midFactor = nearFactor / d;
-                fadeFactor = level / d;
+                fadeFactor = level / (outer - inner);
+                midFactor = nearFactor / (outer - inner);
             } else {
                 fadeFactor = 0.0f;
                 midFactor = zero;
@@ -246,10 +242,11 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
             inst->vertices = dst;
             obj->curVertData = dst;
             while (n--) {
+                tx = src->x * scale;
+                ty = src->y * scale;
+                dx = tx - x;
+                dy = ty - y;
                 dz = zero - z;
-                dx = src->x * scale - x;
-                sy = src->y * scale;
-                dy = sy - y;
                 distSq = dx * dx + dy * dy + dz * dz;
                 kind = src->z;
                 if (kind == 0) {
@@ -275,8 +272,8 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
                     dst->z = dz * f;
                 } else {
                     dst->x = src->x;
-                    dst->z = 0;
                     dst->y = src->y;
+                    dst->z = 0;
                 }
                 src++;
                 dst++;
@@ -284,9 +281,6 @@ void func_m066_002AC(Object *obj, f32 x, f32 y, f32 z, f32 outer, f32 inner, f32
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m066", func_m066_002AC);
-#endif
 
 /* gSPVertexJFG with the length field written the way this module's code computes it */
 #define VTX_CMD(pkt, v, n, v0) \
