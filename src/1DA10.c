@@ -1302,7 +1302,6 @@ void func_8001E8B8(ShadowBuild *shadow, ShadowEdge *edges, ShadowSegmentCol *seg
 INCLUDE_ASM("asm/nonmatchings/1DA10", func_8001E8B8);
 #endif
 
-#ifdef NON_MATCHING
 /* JFG: an object whose model can take shadows, as func_8001EE1C reads it */
 typedef struct ShadowColFlags {
     /* 0x00 */ u8 pad0[0xA];
@@ -1333,11 +1332,8 @@ extern s32 D_800F5AF4;       // JFG: the planes used so far
  * JFG: the shadow on solid object models: the (up to 15) solid objects whose box overlaps 20 units around the
  * shadow's object, nearest first (by the box half-size less the position, as the ROM computes it), then each one's
  * up-facing faces under the shadow (func_800203C4) are clipped to the edges and added as shadow polygons, as
- * DKR's func_8002EEEC does for water. As in DKR's, a few variables carry two values each (inside is also the
- * vertex counter, minY the clipped count, maxY the cached-vertex index, dx the swap temporary): that gives the
- * ROM's frame.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (424 words, 0x1D8); uopt picks
- * other argument/temporary registers for the loop counter, the flag and the object data (a3/v1/a1 in the ROM).
+ * DKR's func_8002EEEC does for water. The order of the locals gives the ROM's frame; the polygon being built is read
+ * as D_800F45F0[D_800F45E8] each time (IDO keeps the index in a register), with no local for it.
  */
 void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
     ShadowColObj **list;
@@ -1345,8 +1341,8 @@ void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
     ShadowObj *self;
     ShadowPoint points[8];
     f32 dists[16];
-    ShadowColData *data;
     s32 inside;
+    s32 k;
     f32 lo[2];
     f32 hi[2];
     f32 dx;
@@ -1357,10 +1353,10 @@ void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
     s32 numTris;
     s32 count;
     s32 t;
-    s16 *tri;
-    s32 maxY;
+    s32 numVerts;
+    s32 found;
     s32 i;
-    s32 tempIdx;
+    s32 maxY;
     s32 ids[16];
 
     self = shadow->obj;
@@ -1372,32 +1368,33 @@ void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
     numFound = 0;
     for (i = 0; i < count; i++) {
         obj = list[i];
-        if ((obj->flags->flags & 1) && (data = obj->data) != NULL) {
+        if ((obj->flags->flags & 1) && obj->data != NULL) {
             inside = TRUE;
-            if (lo[0] < data->bboxMin[0] && hi[0] < data->bboxMin[0]) {
+            if (lo[0] < obj->data->bboxMin[0] && hi[0] < obj->data->bboxMin[0]) {
                 inside = FALSE;
-            } else if (data->bboxMax[0] < lo[0] && data->bboxMax[0] < hi[0]) {
+            } else if (obj->data->bboxMax[0] < lo[0] && obj->data->bboxMax[0] < hi[0]) {
                 inside = FALSE;
             }
-            if (lo[1] < data->bboxMin[2] && hi[1] < data->bboxMin[2]) {
+            if (lo[1] < obj->data->bboxMin[2] && hi[1] < obj->data->bboxMin[2]) {
                 inside = FALSE;
-            } else if (data->bboxMax[2] < lo[1] && data->bboxMax[2] < hi[1]) {
+            } else if (obj->data->bboxMax[2] < lo[1] && obj->data->bboxMax[2] < hi[1]) {
                 inside = FALSE;
             }
             if (inside) {
-                dx = (data->bboxMax[0] - data->bboxMin[0]) / 2.0f - self->x;
-                dz = (data->bboxMax[2] - data->bboxMin[2]) / 2.0f - self->z;
+                dx = (obj->data->bboxMax[0] - obj->data->bboxMin[0]) / 2.0f - self->x;
+                dz = (obj->data->bboxMax[2] - obj->data->bboxMin[2]) / 2.0f - self->z;
                 ids[numFound] = i;
-                dists[numFound] = dx * dx + dz * dz;
-                j = numFound;
-                while (j > 0 && dists[j] < dists[j - 1]) {
-                    dx = dists[j];
-                    dists[j] = dists[j - 1];
-                    dists[j - 1] = dx;
-                    inside = ids[j];
-                    ids[j] = ids[j - 1];
-                    ids[j - 1] = inside;
-                    j--;
+                dx = dx * dx + dz * dz;
+                dists[numFound] = dx;
+                numTris = numFound;
+                while (numTris > 0 && dists[numTris] < dists[numTris - 1]) {
+                    dx = dists[numTris];
+                    dists[numTris] = dists[numTris - 1];
+                    dists[numTris - 1] = dx;
+                    k = ids[numTris];
+                    ids[numTris] = ids[numTris - 1];
+                    ids[numTris - 1] = k;
+                    numTris--;
                 }
                 numFound++;
                 if (numFound >= 15) {
@@ -1408,70 +1405,68 @@ void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
     }
     for (i = 0; i < numFound; i++) {
         obj = list[ids[i]];
-        if (self != (ShadowObj *) obj) {
+        if (obj != (ShadowColObj *) self) {
             numTris = func_800203C4((struct HitObj *) obj, D_800F48F0[0], D_800F52F0[D_800F5AF4], shadow->x1,
                                     shadow->z1, shadow->x2, shadow->z2);
             for (t = 0; t < numTris; t++) {
-                tri = D_800F48F0[t];
-                maxY = minY = tri[1];
-                if (tri[4] < minY) {
-                    minY = tri[4];
-                } else if (maxY < tri[4]) {
-                    maxY = tri[4];
+                maxY = minY = D_800F48F0[t][1];
+                if (D_800F48F0[t][4] < minY) {
+                    minY = D_800F48F0[t][4];
+                } else if (maxY < D_800F48F0[t][4]) {
+                    maxY = D_800F48F0[t][4];
                 }
-                if (tri[7] < minY) {
-                    minY = tri[7];
-                } else if (maxY < tri[7]) {
-                    maxY = tri[7];
+                if (D_800F48F0[t][7] < minY) {
+                    minY = D_800F48F0[t][7];
+                } else if (maxY < D_800F48F0[t][7]) {
+                    maxY = D_800F48F0[t][7];
                 }
                 if (shadow->y2 >= minY && maxY >= shadow->y1) {
-                    points[0].x = tri[0];
-                    points[0].z = tri[2];
+                    points[0].x = D_800F48F0[t][0];
+                    points[0].z = D_800F48F0[t][2];
                     points[0].unkE = -1;
-                    points[1].x = tri[3];
-                    points[1].z = tri[5];
+                    points[1].x = D_800F48F0[t][3];
+                    points[1].z = D_800F48F0[t][5];
                     points[1].unkE = -1;
-                    points[2].x = tri[6];
-                    points[2].z = tri[8];
+                    points[2].x = D_800F48F0[t][6];
+                    points[2].z = D_800F48F0[t][8];
                     points[2].unkE = -1;
                     shadow->plane = (f32 *) (D_800F52F0 + D_800F5AF4 + t);
-                    if ((D_800F52F0 + D_800F5AF4 + t)[0][1] > 0.5f) {
+                    if (D_800F52F0[D_800F5AF4 + t][1] > 0.5f) {
                         if (shadow->unk1C > 0.0f) {
                             func_800209E4(shadow, points);
                         }
-                        minY = func_8001F4BC(shadow, 3, points, 4, edges);
-                        if (minY >= 3) {
-                            tempIdx = D_800F45E8;
-                            D_800F45F0[tempIdx].sharedMask = 0;
-                            for (inside = 0; inside < minY; inside++) {
-                                if (points[inside].unkE < 0) {
-                                    maxY = -1;
+                        numVerts = func_8001F4BC(shadow, 3, points, 4, edges);
+                        if (numVerts >= 3) {
+                            D_800F45F0[D_800F45E8].sharedMask = 0;
+                            for (k = 0; k < numVerts; k++) {
+                                if (points[k].unkE < 0) {
+                                    found = -1;
                                     j = 0;
-                                    while (j < D_800F33D0 && maxY == -1) {
-                                        if (D_800F33D8[j].x == points[inside].x && D_800F33D8[j].z == points[inside].z) {
-                                            maxY = j;
+                                    while (j < D_800F33D0 && found == -1) {
+                                        if (D_800F33D8[j].x == points[k].x && D_800F33D8[j].z == points[k].z) {
+                                            found = j;
                                         }
                                         j++;
                                     }
-                                    if (maxY == -1) {
+                                    if (found == -1) {
                                         if (D_800F33D0 >= 32) {
                                             D_800F33D0 = 31;
                                         }
-                                        D_800F33D8[D_800F33D0].x = points[inside].x;
+                                        D_800F33D8[D_800F33D0].x = points[k].x;
                                         D_800F33D8[D_800F33D0].plane = shadow->plane;
-                                        D_800F33D8[D_800F33D0].z = points[inside].z;
-                                        D_800F45F0[tempIdx].verts[inside] = D_800F33D0++;
+                                        D_800F33D8[D_800F33D0].z = points[k].z;
+                                        D_800F45F0[D_800F45E8].verts[k] = D_800F33D0++;
                                     } else {
-                                        D_800F45F0[tempIdx].verts[inside] = maxY;
+                                        D_800F45F0[D_800F45E8].verts[k] = found;
                                     }
                                 } else {
-                                    D_800F45F0[tempIdx].verts[inside] = points[inside].unkE;
-                                    D_800F45F0[tempIdx].sharedMask |= 1 << inside;
+                                    D_800F45F0[D_800F45E8].verts[k] = points[k].unkE;
+                                    D_800F45F0[D_800F45E8].sharedMask |= 1 << k;
                                 }
                             }
-                            D_800F45F0[tempIdx].numVerts = minY;
-                            D_800F45F0[tempIdx].shade = 0;
-                            D_800F45E8 = tempIdx + 1;
+                            D_800F45F0[D_800F45E8].numVerts = numVerts;
+                            D_800F45F0[D_800F45E8].shade = 0;
+                            D_800F45E8++;
                         }
                     }
                 }
@@ -1480,9 +1475,6 @@ void func_8001EE1C(ShadowBuild *shadow, ShadowEdge *edges) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/1DA10", func_8001EE1C);
-#endif
 
 /* DKR func_8002FF6C (tracks.c): clip the shadow polygon against each edge, caching the edge intersections (JFG: the
  * shadow struct passed in, the counts as parameters, stops at 8 vertices). The FP registers follow how dz, -dx and the
