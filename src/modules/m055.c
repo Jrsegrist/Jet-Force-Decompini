@@ -236,15 +236,11 @@ void func_m055_002A0(M055Player *player, s32 updateRate) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 307 -> 141 diffs with the empty ifs on xh, height and step */
-/* Not matched yet: the structure is right, but the order of the set-up computations, the
-   registers of the hoisted display-list words differ. The ROM's frame (0x100) needs the two immediate
-   commands written through g, not as gImmp1 (each macro's block-scoped pointer costs a frame word). */
+/* Draw the player's current frame with its next one blended in by the time's low byte, at `scale`, in strips of as
+   many rows as half of the texture memory (0x800 bytes) holds. The two immediate commands after the rectangle are
+   written through g: gImmp1's own pointer would cost a frame word each. (The compiler moved the division for
+   `rows` behind the test of height; a movie has a width.) */
 void func_m055_005B4(M055Player *player, Gfx **dl, f32 scale) {
-    M055MovieDef *def;
-    u8 *texA;
-    u8 *texB;
     s32 width;
     s32 height;
     s32 blend;
@@ -252,15 +248,18 @@ void func_m055_005B4(M055Player *player, Gfx **dl, f32 scale) {
     s32 xh;
     s32 y;
     s32 prevY;
-    s32 lineBytes;
+    M055MovieDef *def;
+    u8 *texA;
+    u8 *texB;
+    u32 lineBytes;
     s32 rows;
     s32 n;
     s32 step;
-    f32 yScale;
     Gfx *g;
+    UNUSED s32 pad;
 
     if (player != NULL && player->movie != -1) {
-        def = &D_80104E50[player->movie];
+        def = (M055MovieDef *) ((u8 *) D_80104E50 + player->movie * sizeof(M055MovieDef));
         texA = player->buffers[player->curBuffer];
         width = def->width;
         height = def->height;
@@ -273,24 +272,15 @@ void func_m055_005B4(M055Player *player, Gfx **dl, f32 scale) {
         }
         gDPSetPrimColor((*dl)++, 0, 0, player->brightness, player->brightness, player->brightness, 255);
         gDPSetEnvColor((*dl)++, blend, blend, blend, blend);
-        x = player->x << 2;
-        xh = (s32) (width * scale * 4.0f) + x;
-        y = player->y << 16;
-        prevY = y;
-        if (xh) {
-        }
         lineBytes = width * 2;
+        rows = (0x800 / (s32) lineBytes) & ~1;
+        x = player->x << 2;
+        prevY = player->y << 16;
+        y = prevY;
+        xh = (s32) (width * scale * 4.0f) + x;
         step = 1024.0f / scale;
-        yScale = scale * 65536.0f;
-        if (height != 0) {
-            rows = (0x800 / lineBytes) & ~1;
-          do {
-            if (height) {
-            }
-            if (height) {
-            }
-            if (step) {
-            }
+        scale *= 65536.0f;
+        while (height != 0) {
             if (rows < height) {
                 n = rows;
                 height -= rows;
@@ -298,45 +288,27 @@ void func_m055_005B4(M055Player *player, Gfx **dl, f32 scale) {
                 n = height;
                 height = 0;
             }
-            gDPSetTextureImage((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, texB);
-            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0x100, G_TX_LOADTILE, 0, G_TX_CLAMP, 0, 0,
-                       G_TX_CLAMP, 0, 0);
-            y += (s32) (n * yScale);
-            gDPLoadSync((*dl)++);
-            gDPLoadBlock((*dl)++, G_TX_LOADTILE, 0, 0, width * n - 1, 0);
-            gDPPipeSync((*dl)++);
-            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, (lineBytes + 7) >> 3, 0x100, 1, 0, G_TX_CLAMP, 0, 0,
-                       G_TX_CLAMP, 0, 0);
-            gDPSetTileSize((*dl)++, 1, 0, 0, (width - 1) << 2, (n - 1) << 2);
-            gDPSetTextureImage((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, texA);
-            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 0, 0, G_TX_CLAMP,
-                       0, 0);
-            gDPLoadSync((*dl)++);
-            gDPLoadBlock((*dl)++, G_TX_LOADTILE, 0, 0, width * n - 1, 0);
-            gDPPipeSync((*dl)++);
-            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, (lineBytes + 7) >> 3, 0, 0, 0, G_TX_CLAMP, 0, 0,
-                       G_TX_CLAMP, 0, 0);
-            gDPSetTileSize((*dl)++, 0, 0, 0, (width - 1) << 2, (n - 1) << 2);
+            y += (s32) (n * scale);
+            gDPLoadMultiBlockS((*dl)++, texB, 0x100, 1, G_IM_FMT_RGBA, G_IM_SIZ_16b, width, n, 0,
+                                  G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+            gDPLoadTextureBlockS((*dl)++, texA, G_IM_FMT_RGBA, G_IM_SIZ_16b, width, n, 0,
+                                  G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
             /* a texture rectangle (F3D: G_RDPHALF_2 then G_RDPHALF_CONT) */
             g = (*dl)++;
             g->words.w0 = _SHIFTL(G_TEXRECT, 24, 8) | _SHIFTL(xh, 12, 12) | _SHIFTL(y >> 14, 0, 12);
             g->words.w1 = _SHIFTL(0, 24, 3) | _SHIFTL(x, 12, 12) | _SHIFTL(prevY >> 14, 0, 12);
             g = (*dl)++;
-            g->words.w0 = _SHIFTL(0xB3, 24, 8);
             g->words.w1 = 0;
+            g->words.w0 = _SHIFTL(0xB3, 24, 8);
             g = (*dl)++;
             g->words.w0 = _SHIFTL(0xB2, 24, 8);
             g->words.w1 = _SHIFTL(step, 16, 16) | _SHIFTL(step, 0, 16);
             prevY = y;
             texA += n * lineBytes;
             texB += n * lineBytes;
-          } while (height != 0);
         }
         func_80055B80(dl);
         gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 255, 255);
         gDPSetEnvColor((*dl)++, 255, 255, 255, 255);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m055", func_m055_005B4);
-#endif

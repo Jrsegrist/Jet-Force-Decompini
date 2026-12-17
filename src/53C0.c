@@ -1703,8 +1703,8 @@ typedef struct ObjectModel53 {
 #ifdef NON_MATCHING
 /* JFG: set up the object's point states (one per model point, 40 more for type 0xE6) after the
    block's 0x44-byte head; returns the size used.
-   NON_MATCHING: ROM length, 49 aligned rows, registers only: the ROM keeps points in t9, b in v0 (ours t1)
-   and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
+   NON_MATCHING: ROM length, 28 aligned rows (49 before points was taken first in each part), registers only: the
+   ROM keeps points in t9, b in v0 and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
    back from obj->unk4C for the second part). */
 s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     s32 size;
@@ -1716,7 +1716,7 @@ s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     obj->unk4C = block;
     size = 0x44;
     if (obj->header->unk1E == 0) {
-        points = (ObjectPoint *) ((u8 *) block + 0x44);
+        points = (ObjectPoint *) ((u8 *) block + size);
         model = obj->attachments[0]->model;
         if (model->numPoints > 0) {
             block->count = model->numPoints;
@@ -1743,9 +1743,8 @@ s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     }
     if (type == 0xE6) {
         b = obj->unk4C;
-        points = (ObjectPoint *) ((u8 *) b + size);
         b->count = 40;
-        b->points = points;
+        b->points = points = (ObjectPoint *) ((u8 *) block + size);
         size += b->count * 0x34;
         for (i = 0; i < b->count; i++) {
             points[i].unk0 = 0;
