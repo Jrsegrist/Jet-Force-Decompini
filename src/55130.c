@@ -381,10 +381,20 @@ void zbuffer_free(UNUSED s32 width, UNUSED s32 height) {
     }
 }
 
+#ifdef PORT_HOST
+/* Port: the fields are the first byte's top two bits, as in the ROM (59060.c's host SettingsFlags). */
+typedef struct VideoFlags {
+    u32 pad : 6;
+    u32 unk1 : 1; // JFG: apply the user's vertical adjustment in the odd modes
+    u32 unk0 : 1;
+    u32 rest : 24;
+} VideoFlags;
+#else
 typedef struct VideoFlags {
     u32 unk0 : 1;
     u32 unk1 : 1; // JFG: apply the user's vertical adjustment in the odd modes
 } VideoFlags;
+#endif
 extern VideoFlags D_800FF384;
 extern OSViMode gTvViMode;
 extern s32 D_800A3924; // JFG: set once the first mode was built (the first is not applied here)

@@ -117,6 +117,26 @@ typedef struct PointParticleSet {
 } PointParticleSet;
 
 /* JFG: one segment of a line emitter: its two ends, fade and colour */
+#ifdef PORT_HOST
+/* Port: the alpha's high byte is its second one on a little-endian host. */
+typedef struct LineSeg {
+    /* 0x00 */ s16 x0, y0, z0;
+    /* 0x06 */ s16 x1, y1, z1;
+    /* 0x0C */ s16 fadeDelay;
+    /* 0x0E */ union {
+        s16 value; // 8.8 fixed point
+        struct {
+            u8 lo;
+            u8 hi; // the whole part: the second byte on the host
+        };
+    } alpha;
+    /* 0x10 */ s16 colourDelay;
+    /* 0x12 */ s16 colourIndex;
+    /* 0x14 */ s16 life;
+    /* 0x16 */ s16 fadeRate;
+    /* 0x18 */ u8 r, g, b;
+} LineSeg;
+#else
 typedef struct LineSeg {
     /* 0x00 */ s16 x0, y0, z0;
     /* 0x06 */ s16 x1, y1, z1;
@@ -131,6 +151,7 @@ typedef struct LineSeg {
     /* 0x16 */ s16 fadeRate;
     /* 0x18 */ u8 r, g, b;
 } LineSeg;
+#endif
 
 /* JFG: a line emitter's data, size 0x148 */
 typedef struct LineParticleSet {

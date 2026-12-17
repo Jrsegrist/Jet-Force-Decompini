@@ -68,12 +68,23 @@ typedef struct M075Character {
 } M075Character;
 
 /* A best-times entry: the time in hundredths, and three initials (indices into sLetters) */
+#ifdef PORT_HOST
+/* Port: the fields from the low bit up, so the saved times have the ROM's bits (its defaults at D_800A34AC are ROM
+   data, read as words: port/tools/stage2.py). */
+typedef struct M075Record {
+    u32 initial2 : 6;
+    u32 initial1 : 6;
+    u32 initial0 : 6;
+    u32 time : 14;
+} M075Record;
+#else
 typedef struct M075Record {
     u32 time : 14;
     u32 initial0 : 6;
     u32 initial1 : 6;
     u32 initial2 : 6;
 } M075Record;
+#endif
 
 /* What obj->header points at here (the screen's sprite at 0xAC) */
 typedef struct M075Header {

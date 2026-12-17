@@ -2018,6 +2018,49 @@ extern u8 func_m154_00A10(u8 node); /* the way point after `node` */
  * Once the troop's first member is near enough its way point: on, unless the point says to wait for
  * a player who is not within 700 (the first test reads the word's low byte; unk74 is a u8, n is 0..255)
  */
+#ifdef PORT_HOST
+/* Port: twin of the function below. The ROM reads the way point's flags as the low bits of its word at 0x14; on the
+   little-endian host those bits are the path search's cost, so the host build reads the bit-field (M003Node.unk17,
+   module 154's M154Node.flags). */
+void func_m003_03AA8(void) {
+    Object *first;
+    UNUSED s32 pad[3];
+    f32 dist;
+    s32 n;
+    M003Node *node;
+    s32 next;
+
+    if (func_m154_01278()) {
+        n = sHomeData->unk3C & 0xFF;
+        node = &D_800FEA9C[n];
+        first = sHomeData->first;
+        if (node->unk17 & 2) {
+            sHomeData->unk74 = n & 0xFF;
+        }
+        if (sHomeData->unk6C == 1.0f) {
+            dist = point_distance(first->trans.x_position, first->trans.y_position, first->trans.z_position,
+                                 node->x, node->y, node->z);
+            if (dist < rl_m003_02760(node) && !rl_m003_01C58(node, 1)) {
+                if (point_distance(first->trans.x_position, first->trans.y_position, first->trans.z_position,
+                                  ((Object *) sClosestPlayer)->trans.x_position,
+                                  ((Object *) sClosestPlayer)->trans.y_position,
+                                  ((Object *) sClosestPlayer)->trans.z_position) < 700.0f ||
+                    !(node->unk17 & 2)) {
+                    next = func_m154_00A10(sHomeData->unk3C & 0xFF);
+                    if (next != (sHomeData->unk3C & 0xFF)) {
+                        troop_member_waypoint_set(next);
+                        sMember->unk0_21 = TRUE;
+                        return;
+                    }
+                } else {
+                    sMember->unk0_21 = FALSE;
+                }
+                rl_m003_01C58(node, 0);
+            }
+        }
+    }
+}
+#else
 void func_m003_03AA8(void) {
     Object *first;
     UNUSED s32 pad[3];
@@ -2056,6 +2099,7 @@ void func_m003_03AA8(void) {
         }
     }
 }
+#endif
 
 void func_m003_03C84(void) {
     func_m155_02BB0(sHome);

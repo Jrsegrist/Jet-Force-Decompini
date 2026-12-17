@@ -658,6 +658,78 @@ static void range_crosshair_draw(Gfx **dl, Vertex **verts, s32 player, s32 x, s3
 }
 
 /* Draws the crosshairs, the end banner and the score lines */
+#ifdef PORT_HOST
+/* Port: twin of the function below. The ROM takes red, green and blue as bytes 0-2 of the players' colour words;
+   on the little-endian host they are bytes 3-1. */
+void func_m069_016F4(Gfx **dl, Mtx **mtx, Vertex **verts, s32 count) {
+    s32 i;
+    s32 y;
+    s32 fade;
+    char *text;
+    u8 *colour;
+    char buf[32];
+    s32 width;
+    s32 height;
+    M069Score *score;
+    M069Point *pos;
+    void *image;
+    Object *obj;
+
+    func_80040D64(dl, mtx);
+    for (i = 0; i < count; i++) {
+        obj = rl_m069_02000[i];
+        score = obj->unk68;
+        range_crosshair_draw(dl, verts, i, score->x, score->y);
+    }
+    if (D_800A4FEC) {
+        func_8006FC54(1);
+        func_8006FC8C(0, 0, 0, 0);
+        func_80054EA0(&width, &height);
+        fade = (0xFF - D_800FF1B8) << 8;
+        fade = (fade << 8) | fade | 0xFF000000;
+        func_8006F550(dl, gVideoLastFramebuffer, width, height, 0, 0, width, height, fade);
+        if (rl_m069_02010 >= 0 && rl_m069_02010 < 4) {
+            y = 64;
+            text = gMenuText[520];
+            image = &rl_m069_01DE4;
+            func_8004F02C(dl, image, 161.0f, 81.0f, 1.5f, 1.5f, rl_m069_02014, 1);
+            func_8004F02C(dl, image, 160.0f, 80.0f, 1.5f, 1.5f,
+                          (rl_m069_01D48[rl_m069_02010] & ~0xFF) | rl_m069_02014, 1);
+        } else {
+            y = 72;
+            text = gMenuText[519];
+        }
+        func_8006FC68(0, 0, 0, 255, rl_m069_02014);
+        func_8006FCA8(dl, 161, y + 1, text, 12);
+        func_8006FC68(255, 255, 0, 255, rl_m069_02014);
+        func_8006FCA8(dl, 159, y - 1, text, 12);
+    }
+    func_8006FC54(2);
+    func_8006FC8C(0, 0, 0, 0);
+    menu_fill_box(dl, 0, 192, 320, 240, 128);
+    pos = rl_m069_01DD0[count - 1];
+    for (i = 0; i < count; pos += 3, i++) {
+        obj = rl_m069_02000[i];
+        score = obj->unk68;
+        colour = (u8 *) &rl_m069_01D48[i];
+        func_8006FC68(colour[3], colour[2], colour[1], 255, 240);
+        func_8006FCA8(dl, pos[0].x, pos[0].y, "Shots : ", 1);
+        func_800639E8(buf, "%d\n", score->shots);
+        func_8006FCA8(dl, pos[0].x, pos[0].y, buf, 0);
+        func_8006FCA8(dl, pos[1].x, pos[1].y, "Ants : ", 1);
+        func_800639E8(buf, "%d\n", score->ants);
+        func_8006FCA8(dl, pos[1].x, pos[1].y, buf, 0);
+        func_8006FCA8(dl, pos[2].x, pos[2].y, "Bears : ", 1);
+        func_800639E8(buf, "%d\n", score->bears);
+        func_8006FCA8(dl, pos[2].x, pos[2].y, buf, 0);
+        if (score->ammo >= 0) {
+            func_8006FCA8(dl, pos[2].x, pos[2].y + 10, "Ammo : ", 1);
+            func_800639E8(buf, "%d\n", score->ammo);
+            func_8006FCA8(dl, pos[2].x, pos[2].y + 10, buf, 0);
+        }
+    }
+}
+#else
 void func_m069_016F4(Gfx **dl, Mtx **mtx, Vertex **verts, s32 count) {
     s32 i;
     s32 y;
@@ -726,6 +798,7 @@ void func_m069_016F4(Gfx **dl, Mtx **mtx, Vertex **verts, s32 count) {
         }
     }
 }
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/modules/m069", data);
 

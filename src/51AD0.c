@@ -396,6 +396,21 @@ void troop_member_colours_get(ColourObject *obj, u8 *r, u8 *g, u8 *b) {
 }
 
 /* JFG: a way-point of the troop paths (0x34 bytes) */
+#ifdef PORT_HOST
+/* Port: the flags are the low six bits of the ROM's word, where module 154 writes them as a bit-field; the host's
+   bit-field is the word's top six bits. */
+typedef struct TroopWaypoint {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+    /* 0x0C */ u8 padC[0x14 - 0xC];
+    /* 0x14 */ u32 pad14 : 26;
+    /* 0x17 */ u32 flags : 6; // JFG: module 154's M154Node.flags
+    /* 0x18 */ u8 type;
+    /* 0x19 */ u8 chance; // JFG: percent
+    /* 0x1A */ u8 pad1A[0x34 - 0x1A];
+} TroopWaypoint;
+#else
 typedef struct TroopWaypoint {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -406,6 +421,7 @@ typedef struct TroopWaypoint {
     /* 0x19 */ u8 chance; // JFG: percent
     /* 0x1A */ u8 pad1A[0x34 - 0x1A];
 } TroopWaypoint;
+#endif
 
 /* JFG: the position of the object a troop member follows */
 typedef struct TroopTarget {

@@ -5,6 +5,20 @@
 #include "common.h"
 
 /* JFG: settings flags (the language and volume bytes below sit in the same block). Size: 0x80 bytes */
+#ifdef PORT_HOST
+/* Port: the fields of byte 0x6C from its low bit up, so it has the ROM's bits (its default at D_800A34AC is ROM
+   data); bytes 0x6E and 0x6F are fields of their own (gLanguage, gOptionScreenOffset). */
+typedef struct SettingsFlags {
+    /* 0x00 */ u8 pad0[0x6C];
+    /* 0x6C */ u32 unk6C_4 : 4;
+    /* 0x6C */ u32 unk6C_3 : 1;
+    /* 0x6C */ u32 unk6C_2 : 1; // JFG: screen mode bit 1
+    /* 0x6C */ u32 unk6C_1 : 1; // JFG: screen mode bit 0 (also read by fb_init_vi)
+    /* 0x6C */ u32 unk6C_0 : 1;
+    /* 0x6D */ u32 unk6D : 24; // language and screen offset: the bytes at 0x6E and 0x6F
+    /* 0x70 */ u8 pad70[0x10];
+} SettingsFlags;
+#else
 typedef struct SettingsFlags {
     /* 0x00 */ u8 pad0[0x6C];
     /* 0x6C */ u32 unk6C_0 : 1;
@@ -14,6 +28,7 @@ typedef struct SettingsFlags {
     /* 0x6C */ u32 unk6C_4 : 28;
     /* 0x70 */ u8 pad70[0x10];
 } SettingsFlags;
+#endif
 
 /* Size: 0x20 bytes */
 typedef struct MenuItem {

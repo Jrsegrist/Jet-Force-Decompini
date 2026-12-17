@@ -29,12 +29,23 @@ typedef struct M031Checkpoint {
 } M031Checkpoint;
 
 /* A best time: the time and three 6-bit letters */
+#ifdef PORT_HOST
+/* Port: the fields from the low bit up, so the saved times have the ROM's bits (its defaults at D_800A34AC are ROM
+   data, read as words: port/tools/stage2.py). */
+typedef struct M031Record {
+    u32 c2 : 6;
+    u32 c1 : 6;
+    u32 c0 : 6;
+    u32 time : 14;
+} M031Record;
+#else
 typedef struct M031Record {
     u32 time : 14;
     u32 c0 : 6;
     u32 c1 : 6;
     u32 c2 : 6;
 } M031Record;
+#endif
 
 /* A racer's record (size 0x28) */
 typedef struct M031Racer {
