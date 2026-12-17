@@ -63,6 +63,24 @@ s32 D_800F6DF8[24];
 ZoneTrack D_800F6E58[4];     /* one per player */
 
 /* JFG: flag word at 0x540 of a player's state block. */
+#ifdef PORT_HOST
+/* Port: the two nibbles of byte 0x541 are the other way round, so the aim lock is that byte's low four bits on
+   the host as it is in the ROM (modules 15-17 clear it there). */
+typedef struct RacerFlags {
+    u32 unk31 : 1;
+    u32 unk30 : 1;
+    u32 weaponDir : 2; /* 1: last weapon change went backwards, 2: forwards (see weapon_switch_direction) */
+    u32 unk27 : 1;
+    u32 useOverride : 1; /* use overridePos as the position (player_aim_origin_get) */
+    u32 unk25 : 1;
+    u32 unk24 : 1;
+    u32 aimLock : 4; /* frames left of the aim lock (func_80039FCC) */
+    u32 unk20 : 4;
+    u32 unk8 : 8;
+    u32 unk7 : 1;
+    u32 unk0 : 7;
+} RacerFlags;
+#else
 typedef struct RacerFlags {
     u32 unk31 : 1;
     u32 unk30 : 1;
@@ -77,6 +95,7 @@ typedef struct RacerFlags {
     u32 unk7 : 1;
     u32 unk0 : 7;
 } RacerFlags;
+#endif
 
 struct ALSoundState; // audio.h's SoundHandle
 
@@ -3708,6 +3727,40 @@ extern s16 D_800A2DB0;
 
 /* JFG: hysteresis on the angle between angle and the player's 0x11C: unk569 is set when it leaves +-wide (and
  * options_player_toggle_get is 0) and cleared inside +-narrow or after 30 frames; *out = min(*out, near or far limit). */
+#ifdef PORT_HOST
+/* Port: twin of the function below. The ROM tests the aim lock as the low four bits of the flag word's first
+   halfword; on the little-endian host those are unk31, unk30 and weaponDir, so the host build reads the
+   bit-field. */
+void player_turn_limit_update(UNUSED s32 arg0, Racer *racer, f32 *out, s16 angle, s16 narrow, s16 wide, f32 limit,
+                   f32 turnLimit) {
+    s16 diff = angle - racer->unk11C;
+
+    if (racer->unk569) {
+        if (-narrow < diff && diff < narrow) {
+            racer->unk569 = 0;
+        }
+        if (!(racer->flags.aimLock)) {
+            D_800A2DB0++;
+            if (D_800A2DB0 >= 30) {
+                racer->unk569 = 0;
+            }
+        } else {
+            D_800A2DB0 = 0;
+        }
+    } else if (racer->flags.aimLock) {
+        if (options_player_toggle_get(racer->player) == 0 && (diff < -wide || wide < diff)) {
+            racer->unk569 = 1;
+        }
+    }
+    if (racer->unk569) {
+        if (turnLimit < *out) {
+            *out = turnLimit;
+        }
+    } else if (limit < *out) {
+        *out = limit;
+    }
+}
+#else
 void player_turn_limit_update(UNUSED s32 arg0, Racer *racer, f32 *out, s16 angle, s16 narrow, s16 wide, f32 limit,
                    f32 turnLimit) {
     s16 diff = angle - racer->unk11C;
@@ -3737,6 +3790,7 @@ void player_turn_limit_update(UNUSED s32 arg0, Racer *racer, f32 *out, s16 angle
         *out = limit;
     }
 }
+#endif
 
 /* The module trap called for a result (`func_80054530_ret` in undefined_syms.us.txt). */
 s32 func_80054530_ret();
