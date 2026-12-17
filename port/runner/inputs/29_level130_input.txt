@@ -5,895 +5,1085 @@
 # corridor. Level 39's beams: south along x -1620, east along z 1504 and south along x 496, slowly and with stops at the
 # corners, then east to the exit at 1237,2262. Level 130's tunnel with the aim at 19,-184, at -600,-947 and at
 # -3382,-2768, to the south chamber (-2080,-5100).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-69200  stick -60 60
-69210  stick -50 60
-69217  stick -50 70
-69218  stick -40 70
-69229  stick -30 70
-69236  stick -30 80
-69239  stick -20 80 for 1
-69241  Z+R
-69244  Z+R stick -57 -53
-69247  Z+R stick -58 -53
-69254  Z+R stick -57 -53
-69257  Z+R stick -56 -53
-69258  Z+R stick -56 -52
-69259  Z+R stick -55 -52
-69261  Z+R stick -54 -52
-69263  Z+R stick -53 -51
-69264  Z+R stick -53 -38
-69265  Z+R stick -53 -37
-69266  Z+R stick -52 -36
-69267  Z+R stick -52 -35
-69270  Z+R stick -38 -35
-69271  Z+R stick -37 -35
-69272  Z+R stick -35 -35
-69274  Z+R stick -34 -35
-69276  Z+R stick -33 -35
-69301  stick -50 -60
-69313  stick -60 -60
-69314  stick -60 -50
-69317  stick -70 -50
-69318  stick -70 -40
-69320  stick -70 -30
-69322  stick -80 -30
-69323  stick -80 -20
-69325  stick -80 -10
-69327  stick left
-69329  stick -80 10
-69330  stick -80 20
-69332  stick -80 30
-69333  stick -70 30
-69335  stick -70 40
-69337  stick -60 50
-69340  stick -60 60
-69341  stick -50 60
-69343  stick -50 70
-69344  stick -40 70
-69347  stick -30 70
-69349  stick -30 80
-69350  stick -20 80
-69353  stick -10 80
-69355  stick up for 1
-69357  stick 40 70
-69360  stick 50 70
-69361  stick 50 60
-69380  stick 50 70 for 3
-69384  stick -10 -80
-69387  stick down
-69395  stick -10 80
-69396  stick up
-69400  stick 10 80
-69436  stick 20 80 for 7
-69444  stick up
-69450  stick -10 80
-69463  stick up
-69481  stick -10 80
-69489  stick up
-69500  stick -10 80
-69511  stick up
-69519  stick -10 80 for 12
-69532  stick 10 80
-69593  stick up
-69610  stick 10 80
-69622  stick up
-69630  stick 10 80 for 13
-69644  stick -10 80
-69648  A stick -10 80
-69651  stick -10 80
-69667  stick up
-69672  A stick up
-69675  stick up
-69696  A stick up
-69699  stick up
-69720  A stick up
-69723  stick up
-69744  A stick up
-69747  stick up
-69768  A stick up
-69771  stick up
-69792  A stick up
-69795  stick up
-69808  stick -10 80
-69812  stick up
-69816  A stick up
-69819  stick up
-69840  A stick up
-69843  stick up
-69864  A stick up
-69867  stick up
-69888  A stick up
-69891  stick up
-69902  stick -10 80
-69907  stick up
-69912  A stick up
-69915  stick up
-69936  A stick up
-69939  stick up
-69960  A stick up
-69963  stick up
-69984  A stick up
-69987  stick up
-69997  stick -10 80 for 5
-70003  stick -80 20
-70008  stick -80 30
-70009  stick -70 30
-70010  stick -70 40
-70012  stick -60 50
-70013  stick -60 60
-70014  stick -50 60
-70015  stick -40 70
-70017  stick -30 70
-70018  stick -30 80
-70019  stick -20 80
-70021  stick -10 80
-70024  stick up
-70033  stick 10 80 for 5
-70039  stick 20 80
-70047  stick 10 80 for 18
-70066  Z+R
-70069  Z+R stick -10 -52
-70071  Z+R stick -11 -52
-70075  Z+R stick -12 -53
-70079  Z+R stick -12 -52
-70081  Z+R stick -13 -52
-70087  Z+R stick -13 -51
-70088  Z+R stick -13 -38
-70089  Z+R stick -13 -37
-70090  Z+R stick -14 -36
-70093  Z+R stick -14 -35
-70098  Z+R stick -14 -36
-70126  stick -10 80
-70138  stick up
-70149  stick -10 80 for 2
-70152  stick -20 80
-70163  stick -10 80 for 17
-70181  stick -80 10
-70184  stick -80 20
-70187  stick -80 30
-70188  stick -70 30
-70189  stick -70 40
-70192  stick -60 50
-70195  stick -60 60
-70196  stick -50 60
-70199  stick -40 70
-70203  stick -30 70
-70204  stick -30 80
-70205  stick -20 80
-70208  stick -10 80
-70211  stick up
-70259  stick 10 80
-70264  stick up
-70285  stick 10 80
-70292  stick up
-70305  stick 10 80 for 6
-70312  stick 80 10
-70317  stick 80 20
-70318  stick 80 30
-70319  stick 70 30
-70320  stick 70 40
-70321  stick 60 50
-70323  stick 50 60
-70324  stick 50 70
-70325  stick 40 70
-70326  stick 30 70
-70327  stick 30 80
-70328  stick 20 80
-70329  stick 10 80
-70332  stick up
-70341  stick -10 80
-70348  stick up
-70357  stick -10 80
-70364  stick 70 -40
-70371  stick 70 -30
-70374  stick 80 -30
-70376  stick 80 -20
-70379  stick 80 -10
-70384  stick right
-70399  stick 80 10
-70412  stick 80 20
-70413  stick -60 60
-70417  stick -60 50
-70418  stick -60 60
-70423  stick -50 60
-70434  stick -50 70
-70436  stick -40 70
-70447  stick -30 70
-70454  stick -30 80
-70457  stick -20 80
-70470  stick -10 80 for 2
-70473  stick -20 80
-70483  stick -10 80
-70505  stick -20 80 for 7
-70513  stick -80 30
-70518  stick -70 30
-70523  stick -70 40
-70528  stick -70 50
-70529  stick -60 50
-70533  stick -60 60
-70535  stick -50 60
-70540  stick -50 70
-70541  stick -40 70
-70548  stick -30 70
-70554  stick -30 80
-70556  stick -20 80
-70569  stick -10 80
-70610  stick up
-70631  stick -10 80
-70644  stick up
-70651  stick -10 80 for 6
-70658  stick up
-70743  stick -10 80
-70753  stick up
-70763  stick -10 80 for 18
-70782  stick -60 60
-70790  stick -50 60
-70798  stick -50 70
-70800  stick -40 70
-70808  stick -30 70
-70814  stick -30 80
-70817  stick -20 80 for 12
-70830  stick -60 60
-70836  stick -50 60
-70844  stick -50 70
-70845  stick -40 70
-70853  stick -30 70
-70859  stick -30 80
-70861  stick -20 80
-70875  stick -10 80
-70888  stick -20 80 for 1
-70890  stick -80 20
-70893  stick -80 30
-70895  stick -70 30
-70898  stick -70 40
-70901  stick 70 30
-70903  stick 80 30
-70905  stick 80 20
-70912  stick 80 30
-70913  stick 70 30
-70915  stick 70 40
-70918  stick 60 50
-70920  stick 60 60 for 1
-70922  stick 40 70
-70924  stick 30 70
-70925  stick 30 80
-70926  stick 20 80
-70928  stick 10 80
-70931  stick up
-70957  stick -10 80
-70961  stick up
-71002  stick -10 80
-71008  stick up
-71027  stick -10 80
-71039  stick up
-71048  stick -10 80 for 11
-71060  stick 5 80
-71073  stick 5 55
-71077  stick 10 55
-71081  stick 5 35
-71082  stick 10 35
-71086  stick 15 35 for 1
-71094  stick 15 -30
-71095  stick 10 -35
-71103  stick 5 -35
-71113  stick 10 -35 for 6
-71127  stick 5 35
-71128  stick 0 35
-71133  stick -5 35
-71137  stick 0 35
-71144  stick 5 35 for 1
-71152  stick 0 -35 for 4
-71157  stick -80 -5
-71158  stick -80 -10
-71164  stick -80 -5
-71170  stick left
-71174  stick -80 5
-71178  stick -80 10
-71180  stick -55 10
-71186  stick -55 15
-71189  stick -50 15
-71190  stick -50 20
-71193  stick -50 25
-71195  stick -30 15
-71196  stick -30 20
-71200  stick -25 25
-71203  stick -20 30 for 1
-71211  stick 30 -15
-71212  stick 30 -20
-71231  stick 30 -15
-71237  stick 30 -20 for 2
-71245  stick -35 5 for 14
-71267  stick 35 10 for 1
-71269  stick -55 60
-71271  stick -50 60
-71274  stick -50 65
-71276  stick -45 65
-71279  stick -40 70
-71282  stick -35 70
-71284  stick -35 75
-71285  stick -30 75
-71288  stick -25 75
-71291  stick -20 75
-71293  stick -20 80
-71295  stick -15 80
-71301  stick -10 80
-71317  stick -5 80
-71321  stick -5 55
-71328  stick -10 55
-71329  stick -5 35
-71332  stick -10 35 for 3
-71342  stick -15 -30
-71343  stick -10 -35
-71352  stick -5 -35
-71361  stick -10 -35
-71368  stick -15 -35 for 1
-71376  stick 0 35
-71379  stick 5 35
-71392  stick 0 35 for 2
-71402  stick 0 -35 for 2
-71405  stick -10 80
-71408  stick -5 80
-71416  stick up
-71435  stick 5 80
-71477  stick 10 80
-71487  stick 5 55
-71488  stick 10 55
-71494  stick 5 35
-71496  stick 10 35 for 3
-71507  stick 15 -30
-71508  stick 10 -35
-71517  stick 5 -35
-71526  stick 10 -35 for 6
-71539  stick 5 35
-71540  stick 0 35
-71545  stick -5 35
-71548  stick 0 35
-71557  stick 5 35 for 1
-71565  stick 5 -35
-71566  stick 0 -35 for 12
-71579  stick -5 80
-71598  stick up
-71682  stick 0 55
-71690  stick 0 35 for 5
-71704  stick -5 -35
-71705  stick 0 -35
-71725  stick -5 -35 for 3
-71735  stick -15 30
-71737  stick -15 35
-71738  stick -10 35
-71752  stick -15 30 for 2
-71763  stick right
-71764  stick 80 -5
-71777  stick right
-71781  stick 80 5
-71783  stick 80 10
-71786  stick 80 15
-71788  stick 75 20
-71789  stick 75 25
-71791  stick 75 30
-71793  stick 75 35
-71794  stick 70 35
-71795  stick 70 40
-71797  stick 65 45
-71798  stick 45 30
-71799  stick 45 35
-71800  stick 40 35
-71802  stick 40 40
-71803  stick 35 40
-71805  stick 35 45
-71806  stick 20 30
-71809  stick 15 30 for 3
-71820  stick -20 -25
-71821  stick -20 -30 for 27
-71855  stick 25 25 for 12
-71868  stick 30 75
-71874  stick 25 75
-71878  stick 20 75
-71880  stick 20 80
-71882  stick 15 80
-71887  stick 10 80
-71896  stick 5 80
-71914  stick 10 80
-71923  stick 5 55
-71926  stick 10 55
-71931  stick 5 35
-71933  stick 10 35 for 4
-71944  stick 15 -30
-71945  stick 10 -35
-71953  stick 5 -35
-71964  stick 10 -35
-71969  stick 15 -35 for 1
-71977  stick 5 35
-71978  stick 0 35
+69737  stick -60 60
+69747  stick -50 60
+69754  stick -50 70
+69755  stick -40 70
+69766  stick -30 70
+69773  stick -30 80
+69776  stick -20 80 for 1
+69778  Z+R
+69781  R stick -57 -53
+69784  R stick -58 -53
+69791  R stick -57 -53
+69794  R stick -56 -53
+69795  R stick -56 -52
+69796  R stick -55 -52
+69798  R stick -54 -52
+69800  R stick -53 -51
+69801  R stick -53 -38
+69802  Z+R stick -53 -37
+69803  Z+R stick -52 -36
+69804  Z+R stick -52 -35
+69807  Z+R stick -38 -35
+69808  Z+R stick -37 -35
+69809  Z+R stick -35 -35
+69811  Z+R stick -34 -35
+69813  Z+R stick -33 -35
+69838  stick -50 -60
+69850  stick -60 -60
+69851  stick -60 -50
+69854  stick -70 -50
+69855  stick -70 -40
+69857  stick -70 -30
+69859  stick -80 -30
+69860  stick -80 -20
+69862  stick -80 -10
+69864  stick left
+69866  stick -80 10
+69867  stick -80 20
+69869  stick -80 30
+69870  stick -70 30
+69872  stick -70 40
+69874  stick -60 50
+69877  stick -60 60
+69878  stick -50 60
+69880  stick -50 70
+69881  stick -40 70
+69884  stick -30 70
+69886  stick -30 80
+69887  stick -20 80
+69890  stick -10 80
+69892  stick up for 1
+69894  stick 40 70
+69897  stick 50 70
+69898  stick 50 60
+69917  stick 50 70 for 3
+69921  stick -10 -80
+69924  stick down
+69931  stick -10 80
+69932  stick up
+69936  stick 10 80
+69972  stick 20 80 for 7
+69980  stick up
+69986  stick -10 80
+69999  stick up
+70017  stick -10 80
+70025  stick up
+70036  stick -10 80
+70047  stick up
+70055  stick -10 80 for 12
+70068  stick 10 80
+70129  stick up
+70146  stick 10 80
+70158  stick up
+70167  stick 10 80 for 12
+70180  stick -10 80
+70200  CUP stick -10 80
+70203  stick -10 80
+70207  stick up
+70224  CUP stick up
+70227  stick up
+70242  stick -10 80
+70245  stick up
+70248  CUP stick up
+70250  CUP stick -10 80
+70251  stick -10 80
+70259  stick up
+70272  CUP stick up
+70275  stick up
+70281  stick -10 80
+70286  stick up
+70296  CUP stick up
+70299  stick up
+70303  stick -10 80
+70309  stick up
+70320  CUP stick up
+70323  stick up
+70334  stick -10 80
+70339  stick up
+70344  CUP stick up
+70347  stick up
+70365  stick -10 80
+70368  CUP stick -10 80
+70369  CUP stick up
+70371  stick up
+70387  stick -10 80
+70390  stick up
+70392  CUP stick up
+70395  stick up
+70412  stick -10 80
+70415  stick up
+70416  CUP stick up
+70419  stick up
+70435  stick -10 80
+70440  CUP stick up
+70443  stick up
+70464  CUP stick up
+70467  stick up
+70482  stick -10 80
+70488  CUP stick -10 80
+70491  stick -10 80
+70492  stick up
+70502  stick -10 80
+70512  CUP stick -10 80
+70513  CUP stick up
+70515  stick up for 15
+70531  stick -80 20
+70541  stick -80 30
+70542  stick -70 30
+70546  stick -70 40
+70551  stick -70 50
+70552  stick -60 50
+70556  stick -60 60
+70558  stick -50 60
+70563  stick -40 70 for 4
+70568  stick -20 80
+70571  stick -10 80
+70581  stick up for 12
+70594  Z+R
+70597  R stick -14 -52
+70600  R stick -15 -52
+70603  R stick -16 -52
+70604  R stick -16 -53
+70606  R stick -16 -52
+70607  Z+R stick -17 -52
+70612  Z+R stick -18 -52
+70615  Z+R stick -18 -51
+70616  Z+R stick -18 -38
+70617  Z+R stick -18 -37
+70618  Z+R stick -18 -36
+70621  Z+R stick -18 -35
+70623  Z+R stick -19 -35
+70624  Z+R stick -19 -36
+70654  stick -10 80
+70677  stick -20 80 for 2
+70680  stick -20 80 for 28
+70709  stick -80 10
+70715  stick -80 20
+70718  stick -80 30
+70719  stick -70 30
+70721  stick -70 40
+70725  stick -70 50
+70726  stick -60 50
+70729  stick -60 60
+70731  stick -50 60
+70736  stick -50 70
+70737  stick -40 70
+70744  stick -30 70
+70750  stick -30 80
+70752  stick -20 80
+70765  stick -10 80
+70810  stick up
+70823  stick -10 80 for 16
+70840  stick 80 10
+70842  stick right
+70846  stick 80 10
+70851  stick 80 20
+70855  stick 80 30
+70856  stick 70 30
+70859  stick 70 40
+70863  stick 70 50
+70864  stick 60 50
+70868  stick 60 60
+70870  stick 50 60
+70874  stick 50 70
+70875  stick 40 70
+70880  stick 30 70
+70885  stick 30 80
+70887  stick 20 80 for 5
+70893  stick -50 -60
+70894  stick up
+70917  stick 10 80
+70929  stick up
+70936  stick 10 80 for 6
+70943  stick -20 80
+70972  stick -10 80
+70980  stick -20 80 for 2
+70983  stick -80 30
+70987  stick -70 30
+70991  stick -70 40
+70996  stick -70 50
+70997  stick -60 50
+71001  stick -60 60
+71003  stick -50 60
+71008  stick -50 70
+71009  stick -40 70
+71017  stick -30 70
+71022  stick -30 80
+71025  stick -20 80
+71038  stick -10 80
+71080  stick up
+71101  stick -10 80
+71114  stick up
+71121  stick -10 80 for 5
+71127  stick up
+71213  stick -10 80
+71223  stick up
+71232  stick -10 80 for 19
+71252  stick -60 60
+71260  stick -50 60
+71268  stick -50 70
+71270  stick -40 70
+71278  stick -30 70
+71284  stick -30 80
+71287  stick -20 80 for 11
+71299  stick -60 60
+71304  stick -50 60
+71312  stick -50 70
+71314  stick -40 70
+71322  stick -30 70
+71328  stick -30 80
+71331  stick -20 80
+71343  stick -10 80
+71357  stick -20 80 for 2
+71360  stick -80 20
+71363  stick -80 30
+71365  stick -70 30
+71368  stick -70 40
+71371  stick 70 30
+71373  stick 80 30
+71378  stick 80 20
+71383  stick 80 30
+71387  stick 80 20 for 4
+71392  stick 70 40
+71396  stick 70 50
+71397  stick 60 50
+71401  stick 60 60
+71403  stick 50 60
+71409  stick 50 70
+71410  stick 40 70
+71417  stick 30 70
+71423  stick 30 80
+71426  stick 20 80
+71439  stick 10 80
+71482  stick up
+71501  stick 10 80
+71512  stick up
+71520  stick 10 80 for 9
+71530  stick up
+71543  stick 0 55
+71547  stick -5 55
+71551  stick 0 35
+71552  stick -5 35 for 5
+71565  stick -10 -35
+71567  stick -5 -35
+71569  stick -10 -35
+71575  stick -5 -35
+71586  stick -10 -35 for 5
+71598  stick 0 35
+71602  stick 5 35
+71613  stick 0 35 for 4
+71625  stick 0 -35
+71626  stick 5 -35 for 1
+71628  stick -80 -5
+71635  stick left
+71641  stick -80 5
+71643  stick -55 5
+71646  stick -55 10
+71649  stick -55 15
+71651  stick -50 15
+71652  stick -35 10
+71653  stick -30 15
+71656  stick -30 20
+71658  stick -25 20 for 1
+71666  stick 35 -5
+71667  stick 35 -10
+71669  stick 30 -15
+71670  stick 30 -20
+71672  stick 25 -25
+71674  stick 20 -30
+71675  stick 15 -30
+71676  stick 10 -35
+71678  stick 5 -35
+71679  stick 0 -35
+71680  stick -5 -35
+71681  stick -10 -35
+71682  stick -15 -30
+71683  stick -20 -30
+71684  stick -25 -25
+71685  stick -30 -20
+71686  stick -30 -15
+71687  stick -35 -5
+71688  stick -35 0
+71689  stick -35 10
+71690  stick -30 15
+71691  stick -30 20
+71692  stick -20 25
+71693  stick -15 30
+71694  stick -10 35
+71695  stick 0 35
+71696  stick 5 35
+71697  stick 10 35
+71698  stick 20 30
+71699  stick 25 25
+71700  stick 30 20
+71701  stick 30 15
+71702  stick 35 10
+71703  stick 35 0
+71704  stick 35 -5
+71705  stick 35 -10
+71706  stick 30 -15
+71707  stick 30 -20
+71708  stick 25 -25
+71709  stick 20 -30
+71710  stick 15 -30
+71711  stick 10 -35
+71712  stick 0 -35
+71713  stick -5 -35
+71714  stick -10 -35
+71715  stick -15 -30
+71716  stick -20 -30
+71717  stick -25 -25
+71718  stick -30 -20
+71719  stick -30 -15
+71720  stick -35 -10
+71721  stick -35 -5
+71722  stick -35 5
+71723  stick -35 10
+71724  stick -30 15
+71725  stick -25 20
+71726  stick -25 25
+71727  stick -15 30
+71728  stick -10 35
+71729  stick -5 35
+71730  stick 5 35
+71731  stick 10 35
+71732  stick 15 30
+71733  stick 20 25
+71734  stick 25 20
+71735  stick 30 15
+71736  stick 35 10
+71737  stick 35 5
+71738  stick 35 -5
+71739  stick 35 -10
+71740  stick 30 -15
+71741  stick 30 -20
+71742  stick 25 -25
+71743  stick 20 -30
+71744  stick 15 -30
+71745  stick 10 -35
+71746  stick 0 -35
+71747  stick -5 -35
+71748  stick -10 -35
+71749  stick -15 -30
+71750  stick -20 -30
+71751  stick -25 -25
+71752  stick -30 -20
+71753  stick -30 -15
+71754  stick -35 -5
+71755  stick -35 0
+71756  stick -35 5
+71757  stick -35 10
+71758  stick -30 15
+71759  stick -25 25
+71760  stick -20 25
+71761  stick -15 30
+71762  stick -10 35
+71763  stick -5 35
+71764  stick 5 35
+71765  stick 10 35
+71766  stick 15 30
+71767  stick 20 25
+71768  stick 25 20
+71769  stick 30 15
+71770  stick 35 10
+71771  stick 35 5
+71772  stick 35 -5
+71773  stick 35 -10
+71774  stick 30 -15
+71775  stick 30 -20
+71776  stick 25 -25
+71777  stick 20 -30
+71778  stick 15 -30
+71779  stick 10 -35
+71780  stick 0 -35
+71781  stick -5 -35
+71782  stick -10 -35
+71783  stick -15 -30
+71784  stick -20 -30
+71785  stick -25 -25
+71786  stick -30 -20
+71787  stick -35 -15
+71788  stick -35 -5
+71789  stick -35 0
+71790  stick -35 5
+71791  stick -35 10
+71792  stick -30 15
+71793  stick -25 25
+71794  stick -20 25
+71795  stick -15 30
+71796  stick -10 35
+71797  stick -5 35
+71798  stick 5 35
+71799  stick 10 35
+71800  stick 15 30
+71801  stick 20 25
+71802  stick 25 20
+71803  stick 30 15
+71804  stick 35 10
+71805  stick 35 5
+71806  stick 35 -5
+71807  stick 35 -10
+71808  stick 30 -15
+71809  stick 30 -20
+71810  stick 25 -25
+71811  stick 20 -30
+71812  stick 15 -30
+71813  stick 10 -35
+71814  stick 0 -35
+71815  stick -5 -35
+71816  stick -10 -35
+71817  stick -15 -30
+71818  stick -20 -30
+71819  stick -25 -25
+71820  stick -30 -20
+71821  stick -35 -15
+71822  stick -35 -5
+71823  stick -35 0
+71824  stick -35 5
+71825  stick -35 10
+71826  stick -30 20 for 1
+71828  stick -60 55
+71830  stick -55 55
+71832  stick -55 60
+71834  stick -50 60
+71835  stick -50 65
+71837  stick -45 65
+71839  stick -40 70
+71841  stick -35 70
+71843  stick -30 75
+71846  stick -25 75
+71849  stick -20 75
+71851  stick -20 80
+71853  stick -15 80
+71857  stick -10 80
+71867  stick -5 80
+71878  stick -10 80
+71880  stick -5 55
+71885  stick -10 55
+71888  stick -5 35
+71890  stick -10 35
+71893  stick -15 35 for 1
+71901  stick -15 -30
+71902  stick -10 -35
+71909  stick -5 -35
+71921  stick -10 -35 for 6
+71934  stick -5 35
+71935  stick 0 35
+71940  stick 5 35
+71944  stick 0 35
+71951  stick -5 35 for 1
+71959  stick 0 -35
+71976  stick -5 -35 for 1
 71983  stick -5 35
-71989  stick 0 35 for 6
-72003  stick 0 -35 for 2
-72006  stick left
-72026  stick -80 10
-72030  stick -80 20
-72034  stick -80 30
-72035  stick -70 30
-72038  stick -70 40
-72042  stick -60 50
-72046  stick -60 60
-72048  stick -50 60
-72052  stick -50 70
-72053  stick -40 70
-72059  stick -30 70
-72063  stick -30 80
-72065  stick -20 80
-72075  stick -10 80 for 4
-72080  stick -10 80
-72088  stick up
-72107  stick -10 80 for 14
-72122  stick -70 -40
-72130  stick up
-72155  stick 10 80 for 4
-72160  stick up
-72177  stick 10 80
-72186  stick up
-72199  stick 10 80 for 5
-72205  Z+R
-72208  Z+R stick -19 20
-72209  Z+R stick -20 21
-72210  Z+R stick -21 23
-72211  Z+R stick -22 25
-72212  Z+R stick -23 27
-72213  Z+R stick -25 29
-72214  Z+R stick -26 31
-72215  Z+R stick -28 34
-72216  Z+R stick -30 37
-72217  Z+R stick -32 52
-72218  Z+R stick -34 52
-72219  Z+R stick -37 53
-72220  Z+R stick -52 54
-72222  Z+R stick -53 55
-72223  Z+R stick -54 57
-72224  Z+R stick -56 58
-72225  Z+R stick -58 59
-72226  Z+R stick -61 61
-72227  Z+R stick -65 61
-72228  Z+R stick -65 60
-72230  Z+R stick -65 57
-72231  Z+R stick -65 55
-72232  Z+R stick -65 54
-72233  Z+R stick -65 52
-72234  Z+R stick -65 32
-72235  Z+R stick 52 27
-72236  Z+R stick 53 26
-72237  Z+R stick 54 24
-72238  Z+R stick 55 23
-72239  Z+R stick 56 23
-72240  Z+R stick 56 22
-72241  Z+R stick 57 22
-72246  Z+R stick 57 21
-72247  Z+R stick 56 21
-72248  Z+R stick 56 22
-72249  Z+R stick 56 23
-72250  Z+R stick 55 24
-72251  Z+R stick -65 -4
-72253  Z+R stick -65 -3
-72256  Z+R stick -65 -2
-72257  Z+R stick -65 -1
-72259  Z+R stick -65 0
-72261  Z+R stick -65 2
-72262  Z+R stick -65 3
-72263  Z+R stick -65 5
-72264  Z+R stick -65 7
-72265  Z+R stick -65 9
-72266  Z+R stick -65 12
-72267  Z+R stick -65 15
-72268  Z+R stick -65 19
-72269  Z+R stick -65 23
-72270  Z+R stick -65 28
-72271  Z+R stick -65 33
-72272  Z+R stick -65 52
-72273  Z+R stick -65 53
-72274  Z+R stick -65 54
-72275  Z+R stick -65 55
-72276  Z+R stick -65 56
-72277  Z+R stick -63 56
-72278  Z+R stick -60 56
-72279  Z+R stick -56 55
-72280  Z+R stick -31 54
-72281  Z+R stick -1 53
-72282  Z+R stick 24 52
-72283  Z+R stick 30 33
-72284  Z+R stick 52 33
-72285  Z+R stick 54 32
-72286  Z+R stick 56 31
-72287  Z+R stick 58 30
-72288  Z+R stick 60 29
-72289  Z+R stick 62 26
-72290  Z+R stick 63 24
-72291  Z+R stick 65 22
-72292  Z+R stick 65 20
-72293  Z+R stick 65 17
-72294  Z+R stick 65 16
-72295  Z+R stick 65 14
-72296  Z+R stick 65 12
-72297  Z+R stick 65 13
-72298  Z+R stick 64 14
-72299  Z+R stick 63 14
-72300  Z+R stick 62 15
-72301  Z+R stick 61 16
-72302  Z+R stick 60 17
-72303  Z+R stick 58 18
-72304  Z+R stick 57 19
-72305  Z+R stick 55 20
-72306  Z+R stick 54 20
-72307  Z+R stick 53 20
-72308  Z+R stick 52 19
-72309  Z+R stick 38 18
-72310  Z+R stick 34 18
-72311  Z+R stick 30 17
-72312  Z+R stick 28 16
-72313  Z+R stick 26 16
-72314  Z+R stick 24 15
-72315  Z+R stick 23 15
-72317  Z+R stick 22 15
-72320  Z+R stick 22 16
-72322  Z+R stick 21 16
-72325  Z+R stick 21 17
-72328  Z+R stick 20 17
-72332  Z+R stick 19 17
-72334  Z+R stick 19 18
-72335  Z+R
-72405  stick 50 70
-72408  stick 50 60
-72413  stick 50 70
-72414  stick 40 70
-72417  stick 30 70
-72420  stick 30 80
-72422  stick 20 80
-72430  stick 10 80 for 21
-72452  stick -30 70
-72465  stick -30 80
-72468  stick -20 80
-72482  stick -10 80 for 24
-72507  stick -60 50
-72513  stick -60 60
-72514  stick -50 60
-72517  stick -40 70
-72520  stick -30 70
-72522  stick -20 80
-72525  stick -10 80
-72530  stick up for 24
-72555  Z+R
-72558  Z+R stick 18 33
-72559  Z+R stick 19 36
-72560  Z+R stick 20 52
-72561  Z+R stick 22 52
-72562  Z+R stick 23 53
-72563  Z+R stick 25 53
-72564  Z+R stick 27 54
-72565  Z+R stick 30 55
-72566  Z+R stick 31 55
-72567  Z+R stick 32 55
-72568  Z+R stick 33 55
-72570  Z+R stick 34 55
-72571  Z+R stick 35 55
-72572  Z+R stick 36 55
-72574  Z+R stick 37 54
-72575  Z+R stick 57 54
-72576  Z+R stick 59 55
-72577  Z+R stick 62 56
-72578  Z+R stick 65 56
-72581  Z+R stick 65 55
-72582  Z+R stick 65 54
-72583  Z+R stick 65 52
-72584  Z+R stick -6 37
-72585  Z+R stick -10 52
-72586  Z+R stick -13 54
-72587  Z+R stick -18 53
-72588  Z+R stick -21 53
-72589  Z+R stick -22 53
-72590  Z+R stick -23 53
-72591  Z+R stick -23 52
-72592  Z+R stick -22 52
-72594  Z+R stick -21 37
-72595  Z+R stick -20 35
-72596  Z+R stick -20 32
-72597  Z+R stick -21 31
-72598  Z+R stick -21 29
-72599  Z+R stick -22 28
-72600  Z+R stick -23 27
-72601  Z+R stick -25 26
-72602  Z+R stick -26 25
-72604  Z+R stick -27 24
-72605  Z+R stick 65 25
-72606  Z+R stick 65 27
-72607  Z+R stick 65 28
-72608  Z+R stick 65 30
-72609  Z+R stick 65 32
-72610  Z+R stick 65 34
-72611  Z+R stick 65 36
-72612  Z+R stick 65 38
-72613  Z+R stick 65 52
-72614  Z+R stick 63 52
-72615  Z+R stick 60 52
-72616  Z+R stick 58 52
-72617  Z+R stick 55 52
-72618  Z+R stick 52 52
-72619  Z+R stick 24 37
-72620  Z+R stick 8 35
-72621  Z+R stick -5 32
-72622  Z+R stick -17 29
-72623  Z+R stick -27 27
-72624  Z+R stick -36 24
-72625  Z+R stick -52 21
-72626  Z+R stick -53 19
-72627  Z+R stick -54 16
-72628  Z+R stick -55 14
-72629  Z+R stick -57 13
-72633  Z+R stick -56 12
-72636  Z+R stick -55 12
-72638  Z+R stick -54 12
-72639  Z+R stick -54 11
-72640  Z+R stick -53 11
-72643  Z+R stick -54 4
-72644  Z+R stick -54 5
-72645  Z+R stick -53 5
-72646  Z+R stick -53 6
-72647  Z+R stick -53 7
-72648  Z+R stick -52 8
-72649  Z+R stick -52 9
-72650  Z+R stick -52 10
-72651  Z+R stick -36 10
-72652  Z+R stick -33 11
-72653  Z+R stick -30 11
-72654  Z+R stick -27 11
-72655  Z+R stick -25 11
-72656  Z+R stick -23 11
-72657  Z+R stick -22 10
-72658  Z+R stick -21 10
-72659  Z+R stick -20 10
-72662  Z+R stick -19 9
-72667  Z+R stick -20 10
-72669  Z+R stick -21 10
-72670  Z+R stick -22 11
-72671  Z+R stick -24 11
-72672  Z+R stick -25 11
-72673  Z+R stick -26 11
-72674  Z+R stick -27 11
-72676  Z+R stick -28 11
-72679  Z+R stick -27 11
-72683  Z+R stick -27 12
-72695  Z+R stick -27 13
-72706  Z+R
-72755  stick -30 70
-72765  stick -30 80
-72766  stick -20 80
-72774  stick -10 80
-72798  stick up
-72826  stick -10 80 for 2
-72829  stick 20 80
-72858  stick 10 80
-72874  stick 20 80 for 5
-72880  stick 60 60
-72887  stick 50 60
-72895  stick 50 70
-72897  stick 40 70
-72905  stick 30 70
-72911  stick 30 80
-72914  stick 20 80
-72926  stick 10 80 for 6
-72933  stick 20 80
-72959  stick 10 80 for 35
-72995  stick -50 60
-73009  stick -50 70
-73010  stick -40 70
-73019  stick -30 70
-73026  stick -30 80
-73029  stick -20 80
-73041  stick -10 80 for 6
-73048  stick -50 60
-73054  stick -50 70
-73056  stick -40 70
-73066  stick -30 70
-73073  stick -30 80
-73076  stick -20 80
-73090  stick -10 80 for 6
-73097  stick -10 80
-73124  stick up
-73136  stick -10 80 for 11
-73148  stick 30 70
-73160  stick 30 80
-73162  stick 20 80
-73167  stick 10 80
-73175  stick up
-73195  stick 10 80 for 5
-73201  stick 50 60
-73206  stick 50 70
-73207  stick 40 70
-73210  stick 30 70
-73213  stick 20 80
-73217  stick 10 80
-73222  stick up
-73246  stick 20 80 for 7
-73254  Z+R
-73257  Z+R stick 65 22
-73258  Z+R stick 65 21
-73259  Z+R stick 65 19
-73260  Z+R stick 65 18
-73261  Z+R stick 65 17
-73263  Z+R stick 65 16
-73264  Z+R stick 65 15
-73266  Z+R stick 65 14
-73268  Z+R stick 65 13
-73271  Z+R stick 65 12
-73274  Z+R stick 65 11
-73279  Z+R stick 65 10
-73280  Z+R stick -58 10
-73281  Z+R stick -59 10
-73282  Z+R stick -60 11
-73283  Z+R stick -61 11
-73284  Z+R stick -62 11
-73286  Z+R stick -62 12
-73287  Z+R stick -63 12
-73290  Z+R stick -63 13
-73291  Z+R stick -62 13
-73292  Z+R stick -61 13
-73293  Z+R stick -60 13
-73294  Z+R stick -60 14
-73295  Z+R stick -59 14
-73296  Z+R stick -58 14
-73297  Z+R stick -57 15
-73298  Z+R stick -56 15
-73299  Z+R stick -55 15
-73300  Z+R stick -55 16
-73301  Z+R stick -54 16
-73302  Z+R stick -53 17
-73304  Z+R stick -52 18
-73306  Z+R stick -52 19
-73307  Z+R stick -37 19
-73308  Z+R stick -35 20
-73309  Z+R stick -33 21
-73310  Z+R stick -32 21
-73311  Z+R stick -31 22
-73312  Z+R stick -30 23
-73313  Z+R stick -29 24
-73314  Z+R stick -28 25
-73315  Z+R stick -27 26
-73316  Z+R stick -26 27
-73317  Z+R stick -26 28
-73318  Z+R stick -25 30
-73319  Z+R stick -24 31
-73320  Z+R stick -23 33
-73321  Z+R stick -22 35
-73322  Z+R stick -21 37
-73323  Z+R stick -19 52
-73324  Z+R stick -18 52
-73325  Z+R stick -16 52
-73326  Z+R stick -14 53
-73327  Z+R stick -11 53
-73328  Z+R stick -8 54
-73329  Z+R stick -4 54
-73330  Z+R stick 0 55
-73331  Z+R stick 5 56
-73332  Z+R stick 13 57
-73333  Z+R stick 23 58
-73334  Z+R stick 38 59
-73335  Z+R stick 55 60
-73336  Z+R stick 59 61
-73337  Z+R stick 64 60
-73338  Z+R stick 65 58
-73339  Z+R stick 65 57
-73340  Z+R stick 65 54
-73341  Z+R stick 65 53
-73342  Z+R stick 65 52
-73343  Z+R stick 65 32
-73344  Z+R stick 65 25
-73345  Z+R stick 65 19
-73346  Z+R stick 65 14
-73347  Z+R stick 65 11
-73348  Z+R stick 65 8
-73349  Z+R stick -56 13
-73350  Z+R stick -57 19
-73351  Z+R stick -58 26
-73352  Z+R stick -58 34
-73353  Z+R stick -58 52
-73354  Z+R stick -56 54
-73355  Z+R stick -55 54
-73357  Z+R stick -54 54
-73358  Z+R stick -52 54
-73359  Z+R stick -25 54
-73360  Z+R stick -1 54
-73361  Z+R stick 23 53
-73362  Z+R stick 53 52
-73363  Z+R stick 55 38
-73364  Z+R stick 57 36
-73365  Z+R stick 56 35
-73367  Z+R stick 56 34
-73369  Z+R stick 57 33
-73372  Z+R stick 57 32
-73375  Z+R stick 57 31
-73376  Z+R stick 56 31
-73377  Z+R stick 56 32
-73378  Z+R stick 55 32
-73379  Z+R stick 65 36
-73380  Z+R stick 65 52
-73381  Z+R stick 64 52
-73382  Z+R stick 63 52
-73383  Z+R stick 62 53
-73384  Z+R stick 60 53
-73385  Z+R stick 58 53
-73386  Z+R stick 53 54
-73387  Z+R stick 14 54
-73388  Z+R stick -26 54
-73389  Z+R stick -57 53
-73390  Z+R stick -64 35
-73391  Z+R stick -65 21
-73392  Z+R stick -65 7
-73393  Z+R stick -65 0
-73394  Z+R stick -65 -8
-73395  Z+R stick -65 -14
-73396  Z+R stick -65 -20
-73397  Z+R stick -65 -25
-73398  Z+R stick -65 -29
-73399  Z+R stick -65 -33
-73400  Z+R stick -65 -37
-73401  Z+R stick -65 -52
-73403  Z+R stick -65 -53
-73406  Z+R stick 65 -53
-73418  Z+R stick 65 -52
-73421  Z+R stick -65 -52
-73424  Z+R stick -65 -38
-73425  Z+R stick -65 -36
-73426  Z+R stick -65 -35
-73428  Z+R stick -65 -34
-73431  Z+R stick -65 -33
-73436  Z+R stick -65 -32
-73439  Z+R stick -64 -32
-73440  Z+R stick -63 -31
-73441  Z+R stick -62 -31
-73442  Z+R stick -60 -30
-73443  Z+R stick -59 -30
-73444  Z+R stick -58 -29
-73445  Z+R stick -57 -29
-73446  Z+R stick -56 -28
-73447  Z+R stick -55 -28
-73448  Z+R stick -54 -27
-73449  Z+R stick -53 -26
-73450  Z+R stick -52 -25
-73451  Z+R stick -51 -24
-73452  Z+R stick -35 -23
-73453  Z+R stick -31 -22
-73454  stick -30 70
-73457  stick -30 80
-73460  stick -20 80
-73467  stick -10 80
-73476  stick up for 53
-73530  stick 20 80
-73539  stick 10 80
-73548  stick up
-73549  stick 10 80
-73561  stick up
-73580  stick 10 80 for 7
-73588  stick 60 60
-73593  stick 50 60
-73596  stick 50 70
-73597  stick 40 70
-73599  stick 30 70
-73601  stick 20 80
-73604  stick 10 80
-73609  stick up for 40
-73650  stick up for 56
-73707  stick -40 70
-73717  stick -30 70
-73719  stick -30 80
-73720  stick -20 80
-73725  stick -10 80 for 21
-73747  stick -40 70
-73757  stick -30 70
-73765  stick -30 80
-73767  stick -20 80
-73780  stick -10 80 for 14
-73795  stick -20 80
-73825  stick -10 80 for 7
-73833  stick 10 80
-73836  stick 20 80
-73849  stick 10 80
-73863  stick 20 80 for 8
-73872  Z+R for 8
+71984  stick 0 35
+71989  stick 5 35
+71993  stick 0 35 for 3
+71997  stick -10 80
+72004  stick -5 80
+72059  stick -10 80
+72080  stick -5 55
+72084  stick -10 55
+72087  stick -5 35
+72090  stick -10 35 for 2
+72100  stick -15 -30
+72101  stick -15 -35
+72102  stick -10 -35
+72112  stick -5 -35
+72117  stick -10 -35 for 8
+72133  stick 5 35 for 18
+72158  stick 5 -35 for 4
+72163  stick 5 80
+72167  stick 10 80
+72172  stick 15 80
+72181  stick 20 80
+72188  stick 15 80
+72204  stick 10 80
+72229  stick 5 80
+72239  stick 10 80
+72258  stick 5 55
+72263  stick 10 55
+72266  stick 5 35
+72268  stick 10 35 for 3
+72279  stick 15 -30
+72280  stick 10 -35
+72290  stick 5 -35
+72297  stick 10 -35 for 7
+72311  stick 0 35
+72314  stick -5 35
+72327  stick 0 35 for 3
+72337  stick 0 -35
+72346  stick -5 -35
+72349  stick 0 -35 for 1
+72351  stick 80 5
+72355  stick 80 10
+72359  stick 80 15
+72361  stick 80 20
+72362  stick 75 20
+72363  stick 75 25
+72365  stick 75 30
+72366  stick 75 35
+72367  stick 70 35
+72368  stick 70 40
+72369  stick 65 45
+72371  stick 65 50
+72372  stick 60 50
+72373  stick 60 55
+72374  stick 55 55
+72375  stick 55 60
+72376  stick 50 60
+72377  stick 50 65
+72378  stick 45 65
+72380  stick 40 70
+72383  stick 35 70
+72384  stick 25 50
+72385  stick 20 50
+72388  stick 15 50
+72389  stick 15 55
+72392  stick 10 35
+72393  stick 5 35 for 4
+72406  stick 0 -35
+72429  stick -5 -35 for 2
+72438  stick -15 30
+72439  stick -10 35 for 11
+72451  stick 35 75
+72456  stick 35 70
+72472  stick 35 75
+72474  stick 30 75
+72481  stick 25 75
+72487  stick 20 75
+72490  stick 20 80
+72494  stick 15 80
+72504  stick 10 80
+72506  stick 10 55
+72509  stick 5 55
+72512  stick 10 55
+72514  stick 5 35
+72518  stick 10 35 for 2
+72527  stick 10 -35
+72530  stick 5 -35
+72532  stick 10 -35
+72534  stick 5 -35
+72548  stick 10 -35 for 5
+72560  stick 0 35
+72565  stick -5 35
+72571  stick 0 35 for 8
+72586  stick 0 -35 for 13
+72600  stick left
+72610  stick -80 10
+72614  stick -80 20
+72617  stick -80 30
+72618  stick -70 30
+72620  stick -70 40
+72623  stick -60 50
+72626  stick -60 60
+72628  stick -50 60
+72631  stick -50 70
+72632  stick -40 70
+72638  stick -30 70
+72642  stick -30 80
+72644  stick -20 80
+72654  stick -10 80
+72671  stick -20 80 for 1
+72673  stick -20 80
+72696  stick -10 80
+72710  stick -20 80 for 3
+72714  stick -70 -40
+72722  stick up
+72747  stick 10 80 for 4
+72752  stick up
+72766  stick 10 80
+72778  stick up
+72786  stick 10 80 for 10
+72797  Z+R
+72800  R stick -3 23
+72801  R stick -2 25
+72802  R stick -1 27
+72803  R stick 0 29
+72804  R stick 0 32
+72805  R stick 2 35
+72806  R stick 4 38
+72807  R stick 6 52
+72808  R stick 9 53
+72809  R stick 13 53
+72810  R stick 17 54
+72811  R stick 23 55
+72812  R stick 31 56
+72813  R stick 52 58
+72814  R stick 54 59
+72815  R stick 57 60
+72816  R stick 61 61
+72817  R stick 65 60
+72818  R stick 65 59
+72819  R stick 65 58
+72820  R stick 65 56
+72821  R stick 65 55
+72822  R stick 65 53
+72823  R stick 65 52
+72824  R stick 61 36
+72825  R stick 58 32
+72826  R stick 56 27
+72827  R stick 55 24
+72828  R stick -65 23
+72829  R stick -65 53
+72830  R stick -65 54
+72831  R stick -65 55
+72832  R stick -65 56
+72835  R stick -65 54
+72836  R stick -65 52
+72837  R stick -65 33
+72838  R stick -65 25
+72839  R stick -65 18
+72840  R stick 65 12
+72841  R stick 65 11
+72842  R stick -65 21
+72844  R stick -65 22
+72845  R stick 57 23
+72846  R stick 61 34
+72847  R stick 63 37
+72848  R stick 65 52
+72852  R stick 65 51
+72853  R stick 65 33
+72854  R stick 65 24
+72855  R stick 65 14
+72856  R stick 65 6
+72857  R stick -65 9
+72858  R stick -65 11
+72859  R stick -65 10
+72860  R stick -65 11
+72862  R stick -65 12
+72863  R stick -65 13
+72864  R stick -65 15
+72865  R stick -65 16
+72866  R stick -65 18
+72867  R stick -65 19
+72868  R stick -65 21
+72869  R stick -65 22
+72870  R stick -65 23
+72871  R stick -65 24
+72872  R stick -65 23
+72873  R stick -65 22
+72874  R stick -65 21
+72875  R stick -65 18
+72876  R stick -65 15
+72877  R stick -64 11
+72878  R stick -61 8
+72879  R stick -58 3
+72880  R stick -56 0
+72881  R stick -53 -4
+72882  R stick -38 -8
+72883  R stick -27 -12
+72884  R stick -18 -15
+72885  R stick -11 -19
+72886  R stick -5 -22
+72887  R stick 0 -24
+72888  R stick 3 -27
+72889  R stick 6 -29
+72890  R stick 9 -31
+72891  R stick 12 -33
+72892  R stick 14 -35
+72893  R stick 16 -37
+72894  R stick 17 -38
+72895  R stick 19 -52
+72896  R stick 20 -52
+72897  Z+R stick 22 -52
+72898  Z+R stick 23 -52
+72899  Z+R stick 24 -52
+72900  Z+R stick 25 -52
+72901  Z+R stick 26 -52
+72902  Z+R stick 27 -52
+72904  Z+R stick 28 -52
+72905  Z+R stick 29 -52
+72907  Z+R stick 30 -52
+72908  Z+R stick 31 -52
+72909  Z+R stick 31 -51
+72910  Z+R stick 32 -38
+72912  Z+R stick 33 -37
+72914  Z+R stick 34 -37
+72916  Z+R stick 34 -38
+72917  Z+R stick 35 -38
+72920  Z+R stick 36 -51
+72924  Z+R stick 37 -38
+72926  Z+R stick 37 -37
+72927  Z+R stick 37 -36
+72931  Z+R stick 38 -36
+72934  Z+R stick 38 -35
+72937  Z+R stick 37 -35
+72944  R stick -65 -52
+72949  R stick -65 -51
+72950  R stick -65 -38
+72951  R stick -65 -37
+72952  R stick -65 -36
+72954  R stick -65 -35
+72961  R stick -65 -34
+72979  R stick -65 -33
+72980  R stick -64 -33
+72981  R stick -63 -33
+72982  R stick -62 -33
+72983  R stick -60 -33
+72984  R stick -59 -33
+72985  R stick -58 -33
+72986  R stick -57 -33
+72987  R stick -56 -33
+72988  R stick -55 -33
+72989  R stick -54 -32
+72991  R stick -53 -32
+72992  Z+R stick -53 -32
+72993  Z+R stick -52 -32
+72996  Z+R stick -38 -31
+72997  stick 40 -70
+73021  stick 50 -70
+73022  stick 50 -60
+73024  stick 60 -60
+73025  stick 60 -50
+73027  stick 70 -40
+73028  stick 70 -30
+73029  stick 80 -20
+73030  stick 80 -10
+73031  stick 80 10
+73032  stick 80 20
+73033  stick 70 30
+73034  stick 70 40
+73035  stick 60 50
+73036  stick 50 60
+73037  stick 40 70
+73039  stick 30 70
+73040  stick 20 80
+73042  stick 10 80
+73044  stick up
+73048  stick -10 80
+73053  stick -20 80
+73057  stick -30 80 for 1
+73059  stick -20 80
+73083  stick -10 80
+73108  stick -20 80 for 6
+73115  stick -60 50
+73128  stick -60 60
+73130  stick -50 60
+73136  stick -50 70
+73138  stick -40 70
+73145  stick -30 70
+73151  stick -30 80
+73153  stick -20 80 for 4
+73158  Z+R
+73161  R stick 20 18
+73162  R stick 21 19
+73163  R stick 21 20
+73164  R stick 22 21
+73165  R stick 22 22
+73166  Z+R stick 23 23
+73167  Z+R stick 24 24
+73168  Z+R stick 24 26
+73169  Z+R stick 25 27
+73170  Z+R stick 26 29
+73171  Z+R stick 27 30
+73172  Z+R stick 28 32
+73173  Z+R stick 29 34
+73174  Z+R stick 30 36
+73175  Z+R stick 32 38
+73176  R stick 34 52
+73177  R stick 36 52
+73178  R stick 52 53
+73180  R stick 53 53
+73181  R stick 53 54
+73182  R stick 54 54
+73183  R stick 55 55
+73184  R stick 56 56
+73185  R stick 57 56
+73186  R stick 59 57
+73187  R stick 61 58
+73188  R stick 64 59
+73189  R stick 65 59
+73190  R stick 65 58
+73192  R stick 65 56
+73193  R stick 65 55
+73194  R stick 65 53
+73195  R stick 65 38
+73196  R stick 65 28
+73197  R stick 65 20
+73198  R stick 65 13
+73199  R stick 65 7
+73200  R stick 65 3
+73201  R stick 65 -1
+73202  R stick 65 -4
+73203  R stick 65 -7
+73204  R stick 65 -10
+73205  R stick 65 -13
+73206  R stick 65 -15
+73207  R stick 65 -17
+73208  R stick 65 -18
+73209  R stick 65 -20
+73210  R stick 65 -21
+73211  R stick 65 -23
+73212  R stick 65 -24
+73213  R stick 65 -25
+73214  R stick 65 -26
+73215  R stick 65 -27
+73216  R stick 64 -28
+73217  R stick 63 -29
+73218  R stick 62 -29
+73219  R stick 60 -30
+73220  R stick 59 -31
+73221  R stick 58 -31
+73222  R stick 57 -32
+73223  R stick 56 -33
+73225  R stick 55 -34
+73226  R stick 54 -34
+73228  R stick 53 -35
+73229  Z+R stick 53 -35
+73230  Z+R stick 53 -36
+73231  Z+R stick 52 -36
+73234  Z+R stick 38 -36
+73235  Z+R stick 37 -36
+73236  Z+R stick 35 -36
+73237  Z+R stick 34 -36
+73239  Z+R stick 33 -36
+73245  Z+R stick 34 -36
+73249  Z+R stick 33 -36
+73252  R stick -65 -52
+73256  R stick -65 -51
+73257  R stick -65 -38
+73258  R stick -65 -37
+73259  R stick -65 -36
+73260  R stick -65 -35
+73262  R stick -65 -34
+73266  R stick -65 -33
+73271  R stick -65 -32
+73275  R stick -65 -31
+73278  R stick -65 -30
+73281  R stick -65 -29
+73284  R stick -65 -28
+73286  R stick -64 -27
+73287  R stick -62 -27
+73288  R stick -61 -26
+73289  R stick -60 -26
+73290  R stick -59 -25
+73291  R stick -57 -25
+73292  R stick -56 -24
+73293  R stick -55 -23
+73295  R stick -54 -22
+73296  R stick -53 -21
+73297  Z+R stick -53 -20
+73298  Z+R stick -52 -19
+73299  Z+R stick -52 -18
+73300  Z+R stick -37 -17
+73301  Z+R stick -34 -16
+73302  Z+R stick -31 -14
+73303  Z+R stick -29 -13
+73304  Z+R stick -27 -11
+73305  Z+R stick -26 -9
+73306  Z+R stick -24 -7
+73307  Z+R stick -23 -5
+73308  Z+R stick -21 -3
+73309  R stick -19 0
+73310  R stick -17 3
+73311  R stick -14 6
+73312  R stick -11 10
+73313  R stick -7 15
+73314  R stick -3 21
+73315  R stick 2 27
+73316  R stick 9 35
+73317  R stick 18 52
+73318  R stick 31 54
+73319  R stick 53 55
+73320  R stick 57 56
+73321  R stick 62 57
+73322  R stick 65 57
+73323  R stick 65 56
+73324  R stick 65 55
+73327  R stick 65 54
+73328  R stick 65 53
+73329  R stick 65 52
+73330  R stick 65 34
+73331  R stick 65 27
+73332  R stick 65 23
+73333  R stick 65 12
+73334  R stick 65 5
+73335  R stick 65 0
+73336  R stick 65 -5
+73337  R stick 65 -10
+73338  R stick 65 -15
+73339  R stick 65 -18
+73340  R stick 65 -22
+73341  R stick 65 -25
+73342  R stick 65 -28
+73343  R stick 65 -31
+73344  R stick 65 -33
+73345  R stick 65 -35
+73346  R stick 65 -37
+73347  R stick 65 -38
+73348  R stick 64 -52
+73349  R stick 63 -52
+73350  R stick 62 -52
+73351  R stick -65 -51
+73352  R stick -65 -32
+73353  R stick -65 -30
+73354  R stick -65 -27
+73355  R stick -65 -24
+73356  R stick -65 -21
+73357  R stick -65 -18
+73358  stick -70 -40
+73360  stick -70 -50
+73365  stick -70 -40
+73369  stick -70 -30
+73373  stick -70 -40
+73374  stick -60 -60
+73375  stick -50 -60
+73376  stick -40 -70
+73378  stick -30 -70
+73385  stick -40 -70
+73388  stick -50 -60
+73390  stick -60 -50
+73392  stick -70 -40
+73393  stick -80 -30
+73394  stick -80 -10
+73395  stick left
+73396  stick -80 20
+73397  stick -70 30
+73398  stick -70 40
+73399  stick -60 50
+73400  stick -50 60
+73402  stick -40 70
+73403  stick -30 70
+73405  stick -20 80
+73407  stick -10 80
+73411  stick up
+73425  stick 10 80
+73449  stick up for 2
+73452  stick 20 80
+73467  stick 10 80
+73493  stick 20 80 for 9
+73503  stick 60 60
+73509  stick 50 60
+73518  stick 50 70
+73519  stick 40 70
+73527  stick 30 70
+73533  stick 30 80
+73536  stick 20 80
+73550  stick 10 80 for 5
+73556  stick 20 80
+73581  stick 10 80 for 35
+73617  stick -50 60
+73631  stick -50 70
+73632  stick -40 70
+73641  stick -30 70
+73647  stick -30 80
+73650  stick -20 80
+73665  stick -10 80 for 4
+73670  stick -50 70
+73671  stick -50 60
+73675  stick -50 70
+73678  stick -40 70
+73688  stick -30 70
+73695  stick -30 80
+73698  stick -20 80
+73711  stick -10 80 for 7
+73719  stick -10 80
+73747  stick up
+73759  stick -10 80 for 10
+73770  stick 30 70
+73783  stick 30 80
+73787  stick 20 80
+73804  stick 10 80
+73819  stick 20 80
+73822  stick 50 60
+73835  stick 50 70
+73837  stick 40 70
+73845  stick 30 70
+73851  stick 30 80
+73854  stick 20 80
+73868  stick 10 80 for 6
+73875  Z+R
+73878  R stick 54 7
+73882  R stick 54 8
+73888  R stick 54 9
+73890  R stick 53 8
+73892  Z+R stick 53 8
+73894  Z+R stick 52 8
+73898  Z+R stick 38 8
+73899  Z+R stick 37 8
+73900  Z+R stick 36 9
+73901  Z+R stick 35 9
+73902  Z+R stick 34 9
+73905  Z+R stick 33 9
+73919  Z+R stick 32 9
+73920  Z+R stick 33 8
+73921  Z+R stick 33 9
+73924  Z+R stick 32 10
+73930  Z+R stick 32 11
+73935  Z+R stick 32 12
+73940  Z+R stick 33 13
+73943  Z+R stick 33 8
+73944  Z+R stick 33 7
+73946  Z+R stick 33 8
+73952  Z+R stick 32 8
+73958  Z+R stick 33 8
+73968  Z+R stick 32 8
+73969  Z+R stick 33 8
+73970  Z+R stick 32 8
+73974  Z+R stick 33 8
+73977  Z+R stick 33 9
+73987  Z+R stick 33 10
+73994  Z+R stick 33 11
+73999  Z+R stick 33 12
+74005  Z+R stick 33 13
+74008  Z+R stick 33 12
+74009  Z+R stick 34 13
+74010  Z+R stick 33 13
+74011  Z+R stick 32 13
+74015  Z+R stick 31 13
+74023  Z+R stick 32 13
+74027  Z+R stick 34 13
+74028  Z+R stick 33 13
+74036  Z+R stick 32 13
+74046  Z+R stick 31 13
+74050  Z+R stick 32 13
+74051  Z+R stick 31 14
+74054  Z+R stick 31 13
+74056  Z+R stick 30 13
+74061  Z+R stick 31 13
+74064  Z+R stick 32 13
+74069  Z+R stick 33 13
+74075  stick 20 80
+74096  stick 10 80
+74124  stick 20 80
+74132  stick 10 80
+74144  stick 20 80 for 5
+74150  stick 20 80
+74158  stick 10 80
+74192  stick 20 80 for 9
+74202  stick 60 50
+74212  stick 60 60
+74215  stick 50 60
+74221  stick 50 70
+74222  stick 40 70
+74229  stick 30 70
+74235  stick 30 80
+74237  stick 20 80
+74261  stick 10 80 for 5
+74267  stick 10 80
+74281  stick up
+74298  stick 10 80
+74310  stick up
+74317  stick 10 80 for 5
+74323  stick -40 70
+74346  stick -30 70
+74354  stick -30 80
+74358  stick -20 80 for 4
+74363  stick -50 60
+74366  stick -50 70
+74369  stick -40 70
+74379  stick -30 70
+74386  stick -30 80
+74389  stick -20 80
+74404  stick -10 80 for 6
+74411  stick -30 80
+74417  stick -20 80
+74439  stick -10 80 for 9
+74449  stick 10 80
+74458  stick 20 80
+74466  stick 10 80
+74477  stick 20 80 for 10

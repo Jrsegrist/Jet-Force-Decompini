@@ -8,22 +8,24 @@
 # Standing there she would be hurt from about 120190 (a thrown shot's blast: the game's own, docs/port.md stage
 # 3zf), so the scenario ends before that. Its input was worked out with the run-copy autopilot (rounds 115 and 116)
 # and kept as plain input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; level 37
+# loads at about retrace 118742 with Juno at 9984 health (to read 57075).
 
 title    = Level 97 to level 37: the cutscenes, the ship, the talk, the health upgrade
-retraces = 120100
+retraces = 118946
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-109600     level 97, the pod on its pad         compare
-110400     level 97, the pod lifts off          compare
-111400     level 101, the pod in space          compare
-112800     level 102, the hangar                compare
-113400     level 35, Juno at the start          compare
-114600     level 35, the talk                   compare
-118400     level 35, after the talk             compare
-119000     level 35, on the way up              compare
-119700     level 35, the health upgrade         compare
-120000     level 37, Juno at the start          compare
+108500     level 97, the pod on its pad         compare
+109300     level 97, the pod lifts off          compare
+110300     level 101, the pod in space          compare
+111700     level 102, the hangar                compare
+112280     level 35, Juno at the start          compare
+113560     level 35, the talk                   compare
+117360     level 35, after the talk             compare
+117970     level 35, on the way up              compare
+118600     level 35, the health upgrade         compare
+118846     level 37, Juno at the start          compare

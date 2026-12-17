@@ -12,6 +12,7 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 11881  stick 50 70
 11888  stick 40 70
@@ -23,43 +24,43 @@
 11960  stick 50 60
 11967  stick 50 70
 11969  stick 40 70
-11976  A stick 40 70
-11978  A stick 30 70
+11976  CUP stick 40 70
+11978  CUP stick 30 70
 11979  stick 30 70
 11984  stick 30 80
 11987  stick 20 80
-12000  A stick 20 80
-12001  A stick 10 80
+12000  CUP stick 20 80
+12001  CUP stick 10 80
 12003  stick 10 80
 12021  stick 20 80
-12024  A stick 20 80 for 2
+12024  CUP stick 20 80 for 2
 12027  stick -50 60
 12029  stick -60 60
 12033  stick -50 60
 12042  stick -50 70
 12043  stick -40 70
-12048  A stick -40 70
-12050  A stick -30 70
+12048  CUP stick -40 70
+12050  CUP stick -30 70
 12051  stick -30 70
 12057  stick -30 80
 12060  stick -20 80
-12072  A stick -20 80
-12073  A stick -10 80
+12072  CUP stick -20 80
+12073  CUP stick -10 80
 12075  stick -10 80
-12096  A stick -10 80
+12096  CUP stick -10 80
 12099  stick -10 80
 12108  stick up
 12115  stick 10 80
-12120  A stick 10 80
-12121  A stick 20 80
+12120  CUP stick 10 80
+12121  CUP stick 20 80
 12123  stick 20 80
 12134  stick 30 80 for 2
 12137  stick 20 80
-12144  A stick 20 80
-12145  A stick 10 80
+12144  CUP stick 20 80
+12145  CUP stick 10 80
 12147  stick 10 80
 12164  stick 20 80
-12168  A stick 20 80 for 2
+12168  CUP stick 20 80 for 2
 12171  stick -10 80
 12173  stick -20 80
 12179  stick -30 80

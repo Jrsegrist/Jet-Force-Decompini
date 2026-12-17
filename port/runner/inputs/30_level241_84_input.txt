@@ -1,0 +1,221 @@
+# 30_level241_84: controller 1 after 07-28's inputs (which this scenario plays first; not 29's), worked out with the
+# run-copy autopilot (port121, round 121) and kept as plain input. From level 241's start: back out west. Level 129:
+# round to the block at -736,352,11 and the aim (R held, Z held while on target) at the target at -1163,341,379; back
+# to the door at 1920,-270. Level 241: to the alcove at 478,-700 and a jump over its sill, into the exit. The scenes
+# play by themselves. Then a jump out of the alcove, and east to the door at 1903,-64.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+69640  stick -30 -70
+69645  stick -40 -70 for 5
+69651  stick -10 -80
+69663  stick -20 -80
+69666  stick -30 -80
+69667  stick -30 -70
+69669  stick -40 -70
+69673  stick -50 -60
+69676  stick -60 -60
+69677  stick -60 -50
+69679  stick -70 -40
+69681  stick -70 -30
+69682  stick -80 -30
+69683  stick -80 -20
+69684  stick -80 -10 for 1
+69686  stick 80 10
+69687  stick right
+69689  stick 80 -10
+69690  stick 80 -20
+69692  stick 70 -30
+69694  stick 70 -40
+69697  stick -10 80
+69723  stick up
+69732  stick -10 80 for 10
+69743  stick up
+69821  stick -10 80 for 9
+69831  stick 10 80
+69880  stick up
+69898  stick 10 80
+69907  stick up
+69919  stick 10 80
+69937  stick up for 5
+69943  stick -10 80
+69960  CUP stick -10 80
+69963  stick -10 80
+69967  stick up
+69984  CUP stick up
+69987  stick up
+69992  stick -10 80
+70000  stick up
+70008  CUP stick up
+70011  stick up
+70018  stick -10 80
+70025  stick up
+70032  CUP stick up
+70035  stick up
+70045  stick -10 80
+70054  stick up
+70056  CUP stick up
+70059  stick up
+70077  stick -10 80
+70078  stick up
+70080  CUP stick up
+70083  stick up
+70091  stick -10 80
+70104  CUP stick up
+70107  stick up
+70116  stick 10 80 for 1
+70118  stick -80 -10
+70119  stick -80 -20
+70127  stick -80 -10
+70128  CUP stick left
+70129  CUP stick -80 10
+70130  CUP stick -80 20
+70131  stick -70 40
+70132  stick -60 50
+70133  stick -50 60
+70134  stick -40 70
+70135  stick -30 70
+70136  stick -20 80
+70137  stick -10 80
+70138  stick up
+70139  stick 10 80
+70140  stick 20 80
+70141  stick 30 70 for 1
+70203  stick left
+70213  stick -80 10
+70216  stick -80 20
+70221  stick -80 30
+70222  stick -70 30
+70225  stick -70 40
+70229  stick -70 50
+70230  stick -60 50
+70235  stick -60 60
+70237  stick -50 60
+70243  stick -50 70
+70244  stick -40 70
+70252  stick -30 70
+70256  stick -30 80 for 1
+70258  stick -70 40
+70261  stick -70 30
+70269  stick -70 40
+70272  CUP stick -70 40
+70275  stick -70 40
+70288  stick -70 50
+70289  stick -60 50
+70293  stick -60 60 for 1
+70375  Z+R
+70378  R stick 65 6
+70408  R stick 63 6
+70409  R stick 62 6
+70410  R stick 61 6
+70411  R stick 60 6
+70412  R stick 59 6
+70413  R stick 57 6
+70414  R stick 56 6
+70416  R stick 55 6
+70417  R stick 54 6
+70418  R stick 53 6
+70420  Z+R stick 52 6
+70423  Z+R stick 51 6
+70424  Z+R stick 37 6
+70425  Z+R stick 35 6
+70426  Z+R stick 34 6
+70427  Z+R stick 33 6
+70428  Z+R stick 32 6
+70431  Z+R stick 31 6
+70485  stick -20 -80
+70497  stick -30 -80
+70503  stick -30 -70
+70510  stick -40 -70
+70515  stick -50 -60
+70518  stick -60 -60
+70519  stick -60 -50
+70521  stick -70 -50
+70522  stick -70 -40 for 1
+70524  stick -60 -50
+70527  stick -70 -40
+70530  stick -70 -30
+70532  stick -80 -20
+70534  stick -80 -10
+70537  stick left
+70539  stick -80 10
+70540  stick -80 20
+70542  stick -80 30
+70543  stick -70 30 for 1
+70545  stick -20 80
+70546  stick -10 80
+70548  stick up
+70550  stick 10 80
+70554  stick 20 80
+70587  stick 30 80 for 2
+70590  stick up
+70598  stick -10 80
+70612  stick up
+70637  stick -10 80
+70646  stick up
+70658  stick -10 80 for 18
+70677  stick up
+70704  stick -10 80
+70712  stick up
+70724  stick -10 80
+70734  stick up
+70743  stick -10 80 for 14
+70758  stick 10 80 for 31
+70790  stick -10 80
+70797  stick -20 80
+70807  stick -10 80
+70817  stick -20 80 for 6
+70824  stick 10 80
+70835  stick 20 80
+70842  stick 30 80 for 1
+70964  stick up
+71003  stick -10 80
+71018  stick up
+71025  stick -10 80 for 4
+71030  stick up
+71131  stick 10 80
+71137  stick up
+71152  stick 10 80
+71160  stick up
+71171  stick 10 80 for 19
+71191  stick -70 30
+71200  stick -70 40
+71205  stick -70 50
+71206  stick -60 50
+71211  stick -60 60
+71213  stick -50 60
+71218  stick -50 70
+71219  stick -40 70
+71225  stick -30 70
+71231  stick -30 80
+71234  stick -20 80
+71243  stick -10 80
+71247  stick -40 70 for 17
+71265  stick -30 80
+71266  stick -20 80
+71276  stick -10 80
+71280  CUP stick -10 80
+71283  stick -10 80 for 6
+73060  stick up
+73080  CUP stick up
+73083  stick up for 16
+73180  stick -80 30
+73189  stick -70 30
+73194  stick -70 40
+73197  stick -60 50
+73200  stick -60 60
+73201  stick -50 60
+73204  stick -40 70
+73209  stick -30 70
+73215  stick -30 80
+73217  stick -20 80
+73230  stick -10 80
+73252  stick -20 80 for 5
+73258  stick 10 80
+73286  stick up
+73306  stick 10 80
+73314  stick up
+73327  stick 10 80
+73339  stick up
+73347  stick 10 80 for 10
+73358  stick -40 70
+73377  stick -30 70
+73388  stick -30 80 for 4

@@ -10,12 +10,15 @@
 # the run matches the old one (Juno waits at 127,1700 to read 11880 as before), so the marks stay.
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): the same timing (every waypoint at the same read), so the marks stay.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The run is the same as
+# before at every checkpoint. Read against the recording it replaces, the input differs from read 7500 (06's first
+# jump) on, and in this file's own part only in the jumps' button.
 title    = 07_leave_pool (recorded; re-made after the split in round 93)
 retraces = 26314
 window   = fast
 picture  = n64           # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 # RETRACE  [label]      [compare [TOLERANCE]]  [dark]

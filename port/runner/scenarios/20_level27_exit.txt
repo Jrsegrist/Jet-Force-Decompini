@@ -24,20 +24,23 @@
 # The exit troop's shot then never hits her: the troop at 2142,-1542 is down at about 81350 and the exit troop at
 # about 81750 (door count 0), she goes out by the exit at about 83480, and level 236 loads at 83517 with 2315
 # health. Everything before read 38820 (about retrace 80660) is as before.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same places in the same
+# order. The troop at 851,-2971 is down at about retrace 73040, the sniper at 73160, the two troops by the exit at
+# 80795 and 80940, and level 236 loads at about 82631, with 3723 health and 100 rounds (to read 39830).
 
 title    = Level 27: the three troops that hold the exit door, and out into level 236
-retraces = 83590
+retraces = 82704
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-73600      the troop at 851,-2971 down          compare
-74850      weapon 2 rounds                      compare
-75600      the health at 1062,-2667             compare
-78800      the pistol rounds by the start       compare
-81220      weapon 2 on the troops by the exit   compare
-81800      the exit troop down, the door open   compare
-83480      at the exit                          compare
-83590      level 236                            compare
+73200      the troop at 851,-2971 down          compare
+74560      weapon 2 rounds                      compare
+75400      the health at 1062,-2667             compare
+78500      the pistol rounds by the start       compare
+80660      weapon 2 on the troops by the exit   compare
+81000      the exit troop down, the door open   compare
+82600      at the exit                          compare
+82704      level 236                            compare

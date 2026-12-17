@@ -7,19 +7,22 @@
 # -14,-1258 (open once all 16 are down) and out at -40,-1300 (about retrace 108501). One A press on the screen the
 # game then shows loads level 97 (about 108665), where Juno waits. Its input was worked out with the run-copy
 # autopilot (round 114, docs/port.md stage 3ze) and kept as plain input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; troop 50 is
+# down at about retrace 99600 and the pieces it leaves take her to 8448 health before level 54 (loads at 101929),
+# whose flyers take 5504 of it. Level 97 loads at about 107563, with 2944 health (to read 52600).
 
 title    = Levels 85 and 54, out into level 97
-retraces = 109400
+retraces = 108300
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-101000     level 85, troop 50 down              compare
-101400     by the crate                         compare
-103300     level 54, the flyers come            compare
-105800     level 54, still at the start         compare
-107800     past the rim, near the door          compare
-108600     the end screen                       compare
-109400     level 97, the end                    compare
+99660      level 85, troop 50 down              compare
+100160     by the crate                         compare
+102010     level 54, the flyers come            compare
+104400     level 54, still at the start         compare
+106470     past the rim, near the door          compare
+107500     the end screen                       compare
+108300     level 97, the end                    compare

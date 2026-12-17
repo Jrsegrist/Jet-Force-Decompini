@@ -25,17 +25,20 @@
 # from 1800,-2960 once (280 reads, troop 25 targeted); the troop is down and the door unlocked by about retrace
 # 50100 (2059 health left), she walks to 1600,-2960 and straight east to the door (no wait on the open ground),
 # is at it by about 50740 and leaves at read 23868, with the 100 rounds.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; troop 25 is
+# down at about retrace 50010 and the next area loads at 50725 (to read 23870). Juno ends with 2315 health and 100
+# rounds.
 
 title    = The forest door opened: troop 25's ants beaten, through the door, to 50810 retraces
 retraces = 50806
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 49800      the fight on the open ground         compare
-50120      the troop beaten, the door unlocked  compare
-50560      back east to the door                compare
-50746      at the door                          compare
+50100      the troop beaten, the door unlocked  compare
+50500      back east to the door                compare
+50690      at the door                          compare
 50806      past the door                        compare

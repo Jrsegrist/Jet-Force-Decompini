@@ -5,945 +5,1218 @@
 # ledge at 3224,-140 (the fall restarts Juno at the level's start with full health and rounds), east again, the
 # 14-member troop at 6248,486,-1051 drawn out and shot from 3600,-1120, the healths, and out by the door at
 # 6225,-1046 into level 85.
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-42400  stick -20 -80
-42406  stick -30 -80
-42408  stick -20 -80
-42429  stick -30 -80
-42431  stick -30 -70
-42435  stick -40 -70
-42439  stick -50 -70
-42440  stick -50 -60
-42443  stick -60 -60
-42444  stick -60 -50
-42447  stick -70 -40
-42450  stick -70 -30
-42451  stick -80 -20
-42453  stick -80 -10 for 1
-42455  stick -80 20
-42456  stick -70 30
-42457  stick -70 40
-42459  stick -70 50
-42460  stick -60 50
-42461  stick -60 60
-42462  stick -50 60
-42464  stick -50 70
-42465  stick -40 70
-42467  stick -30 70
-42470  stick -30 80
-42471  stick -20 80
-42476  stick -10 80
-42482  stick up for 7
-42490  stick -10 80 for 20
-42511  stick -10 80
-42515  stick -20 80
-42522  stick -30 80
-42524  stick -30 70
-42529  stick -40 70 for 23
-42553  stick 30 80
-42554  stick 30 70
-42556  stick 40 70
-42575  stick 30 70
-42581  stick 30 80
-42582  stick 20 80
-42588  stick 10 80
-42598  stick up
-42603  stick -10 80
-42616  stick -20 80 for 5
-42622  stick 40 70
-42640  stick 30 70
-42650  stick 30 80 for 6
-42657  stick 50 60
-42667  stick 50 70
-42668  stick 40 70
-42676  stick 30 70
-42683  stick 30 80
-42686  stick 20 80
-42700  stick 10 80 for 8
-42709  stick 70 30
-42717  stick 70 40
-42723  stick 60 50
-42728  stick 60 60
-42730  stick 50 60
-42735  stick 50 70
-42736  stick 40 70
-42745  stick 30 70
-42753  stick 30 80
-42757  stick 20 80
-42770  stick 10 80
-42799  stick 20 80 for 6
-42806  stick down
-42811  stick 10 -80
-42817  stick down
-42853  stick 10 -80
-42871  stick 20 -80
-42880  stick 30 -80
-42881  stick 30 -70
-42885  stick 40 -70
-42889  stick 50 -70
-42890  stick 50 -60
-42893  stick 60 -60
-42894  stick 60 -50
-42896  stick 70 -50
-42897  stick 70 -40
-42899  stick 70 -30
-42901  stick 80 -30
-42902  stick 80 -20
-42903  stick 80 -10
-42905  stick right
-42906  stick 80 10
-42907  stick 80 20
-42908  stick 70 30
-42909  stick 70 40
-42910  stick 70 50
-42911  stick 60 50
-42912  stick 50 60
-42914  stick 40 70
-42915  stick 30 70
-42916  stick 30 80
-42917  stick 20 80
-42919  stick 10 80
-42921  stick up
-42923  stick -10 80
-42926  stick -20 80
-42928  stick -30 80
-42929  stick -30 70 for 1
-42931  stick -70 40
-42937  stick -70 50
-42939  stick -60 50
-42945  stick -60 60
-42948  stick -50 60
-42953  stick -50 70
-42954  stick -40 70
-42961  stick -30 70
-42967  stick -30 80
-42970  stick -20 80
-42981  stick -10 80 for 3
-42985  stick -50 60
-42998  stick -50 70
-43000  stick -40 70
-43009  stick -30 70 for 9
-43019  stick -40 70
-43031  stick -30 70
-43042  stick -40 70
-43055  stick -50 70
-43057  stick -50 60
-43069  stick -60 60
-43072  stick -50 60
-43082  stick -50 70
-43083  stick -40 70
-43089  stick -30 70 for 3
-43093  stick -20 80
-43100  stick -10 80
-43107  stick up
-43112  stick 10 80
-43116  stick 20 80
-43119  stick 30 80
-43120  stick 30 70
-43123  stick 40 70
-43126  stick 50 70
-43127  stick 50 60
-43130  stick 60 60
-43131  stick 60 50
-43134  stick 70 50
-43135  stick 70 40
-43140  stick 70 30 for 1
-43142  stick up
-43148  stick -10 80
-43152  stick -20 80
-43157  stick -30 80
-43159  stick -30 70
-43166  stick -40 70 for 2
-43169  stick -30 80
-43170  stick -20 80
-43182  stick -10 80
-43198  stick -20 80 for 3
-43202  stick -40 70
-43212  stick -30 70
-43223  stick -30 80
-43227  stick -20 80 for 7
-43235  stick -30 70 for 20
-43256  Z+R
-43259  Z+R stick 31 4
-43260  Z+R stick 31 2
-43263  Z+R stick 30 1
-43268  Z+R stick 30 0
-43271  Z+R stick 29 0
-43273  Z+R stick 29 -1
-43274  Z+R stick 28 -1
-43275  Z+R stick 28 -2
-43276  Z+R stick 27 -3
-43277  Z+R stick 27 -4
-43278  Z+R stick 26 -5
-43279  Z+R stick 26 -6
-43280  Z+R stick 25 -7
-43281  Z+R stick 25 -8
-43282  Z+R stick 24 -9
-43283  Z+R stick 24 -10
-43284  Z+R stick 23 -11
-43286  Z+R stick 22 -12
-43287  Z+R stick 21 -13
-43289  Z+R stick 20 -13
-43290  Z+R stick 20 -14
-43291  Z+R stick 19 -14
-43294  Z+R stick 18 -14
-43295  Z+R stick 18 -15
-43296  Z+R stick 17 -15
-43299  Z+R stick 16 -15
-43301  Z+R stick 15 -15
-43303  Z+R stick 8 -14
-43305  Z+R stick 7 -14
-43306  Z+R stick 7 -15
-43307  Z+R stick 6 -15
-43309  Z+R stick 5 -15
-43311  Z+R stick 4 -15
-43312  Z+R stick 3 -15
-43314  Z+R stick 2 -15
-43316  Z+R stick 1 -15
-43318  Z+R stick 0 -15
-43324  Z+R stick 0 -14
-43325  Z+R stick -1 -14
-43331  Z+R stick 0 -14
-43336  Z+R stick 1 -14
-43337  Z+R stick 2 -14
-43339  Z+R stick 3 -14
-43341  Z+R stick 4 -14
-43343  Z+R stick 5 -14
-43345  Z+R stick 6 -14
-43347  Z+R stick 27 -13
-43349  Z+R stick 26 -13
-43350  Z+R stick 25 -13
-43351  Z+R stick 24 -13
-43352  Z+R stick 23 -14
-43353  Z+R stick 22 -14
-43354  Z+R stick 21 -14
-43355  Z+R stick 20 -14
-43356  Z+R stick 19 -14
-43358  Z+R stick 18 -14
-43359  Z+R stick 17 -14
-43360  Z+R stick 16 -14
-43361  Z+R stick 15 -14
-43363  Z+R stick 14 -14
-43364  Z+R stick 13 -14
-43366  Z+R stick 12 -14
-43370  Z+R stick 11 -15
-43371  Z+R stick 12 -15
-43375  Z+R stick 13 -15
-43376  Z+R stick 14 -15
-43378  Z+R stick 15 -15
-43380  Z+R stick 16 -15
-43381  Z+R stick 17 -15
-43383  Z+R stick 18 -15
-43385  Z+R stick 19 -15
-43387  Z+R stick 20 -15
-43399  Z+R stick 20 -14
-43400  Z+R stick 19 -14
-43404  Z+R stick 18 -14
-43406  Z+R stick 17 -14
-43409  Z+R stick 16 -14
-43410  Z+R
-43656  stick 10 80
-43668  stick up
-43687  stick 10 80 for 18
-43706  Z+R
-43709  Z+R stick 52 -15
-43720  Z+R stick 52 -16
-43724  Z+R stick 38 -16
-43725  Z+R stick 37 -16
-43726  Z+R stick 36 -16
-43727  Z+R stick 35 -16
-43728  Z+R stick 34 -16
-43732  Z+R stick 33 -16
-44006  stick 10 80
-44028  stick 20 80 for 3
-44032  Z+R
-44035  Z+R stick 15 -18
-44055  Z+R
-44332  stick 40 -70
-44356  stick 50 -70
-44357  stick 50 -60
-44362  stick 60 -60
-44364  stick 60 -50
-44367  stick 70 -50
-44368  stick 70 -40
-44370  stick 70 -30
-44372  stick 80 -30
-44373  stick 80 -20
-44375  stick 80 -10
-44377  stick right
-44379  stick 80 10
-44381  stick 80 20
-44383  stick 70 30
-44385  stick 70 40
-44387  stick 70 50
-44388  stick 60 50
-44392  stick 60 60
-44393  stick 50 60
-44397  stick 50 70
-44398  stick 40 70
-44403  stick 30 70
-44407  stick 30 80
-44409  stick 20 80
-44418  stick 10 80
-44446  stick 20 80 for 3
-44450  stick -40 70
-44478  stick -30 70 for 9
-44488  stick 10 80
-44489  stick 20 80
-44513  stick 30 80
-44518  stick 20 80
-44525  stick 30 80
-44527  stick 30 70 for 1
-44529  stick -40 70
-44531  stick -50 60
-44532  stick -60 60
-44533  stick -60 50
-44534  stick -70 40
-44536  stick -70 50
-44537  stick -60 50 for 2
-44540  stick -40 70
-44543  stick -30 70
-44548  stick -30 80
-44550  stick -20 80
-44560  stick -10 80
-44577  stick up
-44578  stick 10 80
-44581  stick 20 80
-44615  stick -30 70
-44628  stick -30 80
-44632  stick -20 80
-44641  stick -10 -80
-44644  stick -20 -80
-44655  stick -10 -80
-44669  stick -20 -80
-44679  stick -30 -80
-44681  stick -30 -70
-44685  stick -40 -70
-44689  stick -50 -60
-44692  stick -60 -60
-44693  stick -60 -50
-44695  stick -70 -40
-44697  stick -70 -30
-44698  stick -80 -20 for 1
-44700  stick 60 60
-44701  stick 60 50
-44703  stick 70 40
-44706  stick 70 30
-44716  stick 70 40
-44721  stick 60 50
-44725  stick 60 60
-44727  stick 50 60
-44732  stick 50 70
-44733  stick 40 70
-44740  stick 30 70
-44746  stick 30 80
-44748  stick 20 80
-44761  stick 10 80
-44776  stick up
-44779  stick -10 80
-44783  stick -20 80
-44786  stick -30 80
-44787  stick -30 70
-44789  stick -40 70
-44794  stick -50 70 for 1
-44796  stick 80 -10
-44811  stick right
-44815  stick 80 10
-44819  stick 80 20
-44822  stick 80 30
-44823  stick 70 30
-44826  stick 70 40
-44829  stick 70 50
-44830  stick 60 50
-44834  stick 60 60
-44836  stick 50 60
-44840  stick 50 70
-44841  stick 40 70
-44847  stick 30 70
-44852  stick 30 80
-44854  stick 20 80
-44865  stick 10 80
-44883  stick 20 80 for 2
-44886  stick -70 40
-44889  stick -70 30
-44893  stick -70 40
-44901  stick -70 50
-44902  stick -60 50
-44907  stick -60 60
-44909  stick -50 60
-44914  stick -50 70
-44915  stick -40 70
-44921  stick -30 70
-44925  stick -30 80
-44928  stick -20 80
-44935  stick -10 80 for 3
-44939  stick -50 60
-44953  stick -50 70
-44955  stick -40 70
-44965  stick -30 70 for 7
-44973  stick -40 70
-44986  stick -30 70
-44994  stick -40 70
-45007  stick -50 70
-45009  stick -50 60
-45021  stick -60 60
-45026  stick -50 60
-45035  stick -50 70
-45036  stick -40 70
-45042  stick -30 70 for 3
-45046  stick -30 80
-45047  stick -20 80
-45053  stick -10 80
-45060  stick up
-45065  stick 10 80
-45069  stick 20 80
-45072  stick 30 80
-45073  stick 30 70
-45076  stick 40 70
-45079  stick 50 60
-45083  stick 60 60
-45084  stick 60 50
-45087  stick 70 50
-45088  stick 70 40
-45092  stick 70 30 for 2
-45095  stick up
-45101  stick -10 80
-45105  stick -20 80
-45110  stick -30 80
-45112  stick -30 70
-45119  stick -40 70 for 2
-45122  stick -30 80
-45123  stick -20 80
-45134  stick -10 80
-45150  stick -20 80 for 5
-45156  stick -40 70
-45167  stick -30 70
-45176  stick -30 80
-45180  stick -20 80 for 7
-45188  stick -30 70
-45200  stick -30 80
-45204  stick -20 80
-45214  stick -10 80
-45251  stick -20 80 for 6
-45258  stick 10 80
-45261  stick 20 80
-45283  stick 30 80 for 1
-45285  stick 30 80
-45290  stick 20 80
-45308  stick 10 80
-45319  stick 20 80 for 3
-45323  stick down
-45327  stick 10 -80
-45339  stick down
-45352  stick 10 -80
-45369  stick 20 -80
-45377  stick 30 -80
-45378  stick 30 -70
-45382  stick 40 -70
-45385  stick 50 -60
-45387  stick 60 -60 for 1
-45389  Z+R
-45392  Z+R stick -65 -15
-45393  Z+R stick -65 -14
-45406  Z+R stick -65 -13
-45414  Z+R stick -65 -12
-45420  Z+R stick -65 -11
-45422  Z+R stick -64 -11
-45423  Z+R stick -63 -11
-45424  Z+R stick -61 -11
-45425  Z+R stick -65 -11
-45432  Z+R stick -63 -11
-45433  Z+R stick -62 -12
-45434  Z+R stick -61 -12
-45435  Z+R stick -60 -12
-45436  Z+R stick -59 -12
-45437  Z+R stick -58 -12
-45438  Z+R stick -57 -12
-45439  Z+R stick -56 -12
-45440  Z+R stick -55 -12
-45442  Z+R stick -54 -12
-45443  Z+R stick -54 -13
-45444  Z+R stick -53 -13
-45445  Z+R stick -52 -13
-45447  Z+R stick -38 -13
-45448  Z+R stick -36 -13
-45449  Z+R stick -35 -13
-45450  Z+R stick -34 -13
-45452  Z+R stick -34 -14
-45455  Z+R stick -35 -14
-45457  Z+R stick -23 -14
-45458  Z+R stick -23 -15
-45459  Z+R stick -24 -15
-45462  Z+R stick -25 -15
-45464  Z+R stick -25 -16
-45468  Z+R stick -26 -16
-45471  Z+R stick -27 -16
-45472  Z+R stick -27 -17
-45473  Z+R stick -28 -17
-45475  Z+R stick -29 -17
-45476  Z+R stick -8 -17
-45477  Z+R stick -8 -18
-45479  Z+R stick -7 -18
-45483  Z+R stick -6 -18
-45486  Z+R stick -6 -19
-45487  Z+R stick -7 -19
-45490  Z+R stick -8 -19
-45492  Z+R stick -9 -19
-45493  Z+R stick -10 -19
-45495  Z+R stick -11 -19
-45496  Z+R stick -12 -19
-45497  Z+R stick -13 -19
-45498  Z+R stick 10 -19
-45500  Z+R stick 11 -19
-45501  Z+R stick 12 -19
-45502  Z+R stick 13 -19
-45504  Z+R stick 14 -19
-45505  Z+R stick 15 -19
-45507  Z+R stick 16 -19
-45509  Z+R stick 17 -18
-45511  Z+R stick 18 -18
-45515  Z+R stick 19 -17
-45516  Z+R stick -17 -17
-45518  Z+R stick -16 -17
-45519  Z+R stick -15 -17
-45521  Z+R stick -14 -17
-45522  Z+R stick -13 -17
-45524  Z+R stick -12 -17
-45525  Z+R stick -11 -17
-45527  Z+R stick -10 -17
-45530  Z+R stick -9 -17
-45533  Z+R stick -10 -17
-45535  Z+R stick -10 -18
-45537  Z+R stick -11 -18
-45539  Z+R stick -12 -18
-45541  Z+R stick -13 -18
-45543  Z+R stick -14 -18
-45544  Z+R stick -15 -18
-45547  Z+R stick -16 -18
-45549  Z+R stick 12 -18
-45551  Z+R stick 13 -18
-45553  Z+R stick 14 -18
-45555  Z+R stick 15 -18
-45561  Z+R stick 16 -18
-45562  Z+R stick -13 -17
-45564  Z+R stick -12 -17
-45566  Z+R stick -11 -17
-45573  Z+R stick -11 -18
-45574  Z+R stick -12 -18
-45579  Z+R stick -13 -18
-45582  Z+R stick -13 -19
-45583  Z+R stick -14 -19
-45585  Z+R stick 11 -17
-45586  Z+R stick 11 -18
-45587  Z+R stick 12 -18
-45590  Z+R stick 13 -18
-45592  Z+R stick 14 -18
-45600  Z+R stick 15 -18
-45602  Z+R stick 15 -17
-45607  Z+R stick -32 -16
-45610  Z+R stick -33 -16
-45613  Z+R stick -34 -16
-45615  Z+R stick -35 -16
-45618  Z+R stick -36 -16
-45620  Z+R stick -37 -16
-45628  Z+R stick -36 -16
-45630  Z+R stick -35 -16
-45632  Z+R stick -34 -16
-45633  Z+R stick -33 -16
-45635  Z+R stick -32 -16
-45636  Z+R stick -31 -16
-45637  Z+R stick -30 -16
-45638  Z+R stick -29 -16
-45639  Z+R stick -28 -16
-45640  Z+R stick -27 -16
-45641  Z+R stick -25 -16
-45643  Z+R stick -24 -16
-45644  Z+R stick -23 -16
-45645  Z+R stick -22 -16
-45646  Z+R stick -21 -16
-45647  Z+R stick -20 -16
-45648  Z+R stick -19 -16
-45649  Z+R stick -18 -16
-45650  Z+R stick -17 -16
-45651  Z+R stick -16 -16
-45652  Z+R stick -14 -16
-45653  Z+R stick -13 -16
-45654  Z+R stick -12 -16
-45655  Z+R stick -10 -16
-45656  Z+R stick -9 -16
-45657  Z+R stick -8 -16
-45658  Z+R stick -7 -16
-45659  Z+R stick -6 -16
-45660  Z+R stick -5 -16
-45661  Z+R stick -4 -16
-45663  Z+R stick -3 -16
-45664  Z+R stick -2 -16
-45666  Z+R stick -1 -16
-45668  Z+R stick 0 -16
-45670  Z+R stick -20 -14
-45671  Z+R stick -22 -14
-45672  Z+R stick -23 -14
-45673  Z+R stick -24 -14
-45674  Z+R stick -25 -14
-45675  Z+R stick -26 -14
-45676  Z+R stick -27 -14
-45677  Z+R stick -28 -14
-45678  Z+R stick -29 -14
-45679  Z+R stick -30 -14
-45681  Z+R stick -31 -14
-45685  Z+R stick -32 -14
-45687  Z+R stick -31 -14
-45691  Z+R stick -30 -14
-45693  Z+R stick -29 -14
-45694  Z+R stick -28 -14
-45696  Z+R stick -27 -13
-45697  Z+R stick -26 -13
-45698  Z+R stick -25 -13
-45699  Z+R stick -24 -13
-45700  Z+R stick 26 -14
-45702  Z+R stick 25 -14
-45703  Z+R stick 24 -14
-45704  Z+R stick 23 -14
-45705  Z+R stick 22 -14
-45706  Z+R stick 21 -14
-45707  Z+R stick 20 -14
-45708  Z+R stick 19 -14
-45709  Z+R stick 18 -15
-45710  Z+R stick 17 -15
-45711  Z+R stick 16 -15
-45712  Z+R stick 15 -15
-45713  Z+R stick 14 -16
-45715  Z+R stick 13 -16
-45717  Z+R stick 12 -16
-45720  Z+R stick 12 -17
-45722  Z+R stick 11 -17
-45724  Z+R stick 11 -18
-45726  Z+R stick 11 -19
-45727  Z+R stick 10 -19
-45728  Z+R stick 10 -20
-45730  Z+R stick 10 -21
-45732  Z+R stick 10 -22
-45733  Z+R stick 10 -23
-45734  Z+R stick 10 -24
-45736  Z+R stick 10 -25
-45737  Z+R stick 10 -26
-45739  Z+R stick 10 -27
-45741  Z+R stick 10 -28
-45745  Z+R stick 10 -29
-45746  Z+R stick 9 -29
-45751  Z+R stick 8 -28
-45755  Z+R stick 7 -28
-45756  Z+R stick 7 -27
-45759  Z+R stick 7 -26
-45762  Z+R stick 7 -25
-45765  Z+R stick 7 -24
-45767  Z+R stick 7 -23
-45770  Z+R stick 7 -22
-45772  Z+R stick 7 -21
-45774  Z+R stick -14 -15
-45777  Z+R stick -13 -15
-45779  Z+R stick -12 -15
-45780  Z+R stick -12 -16
-45782  Z+R stick -11 -16
-45788  Z+R stick -11 -15
-45798  Z+R stick -12 -15
-45799  Z+R stick -12 -14
-45802  Z+R stick -13 -14
-45804  Z+R stick -13 -15
-45805  Z+R stick -14 -15
-45808  Z+R stick -15 -15
-45813  Z+R stick -16 -15
-45814  Z+R stick -15 -15
-45818  Z+R stick -14 -15
-45820  Z+R stick -13 -15
-45821  Z+R stick -12 -15
-45822  Z+R stick -11 -15
-45823  Z+R stick -10 -15
-45824  Z+R stick -9 -15
-45825  Z+R stick -8 -15
-45826  Z+R stick -7 -15
-45827  Z+R stick -6 -15
-45828  Z+R stick -5 -15
-45829  Z+R stick -4 -15
-45830  Z+R stick -3 -15
-45831  Z+R stick -1 -15
-45832  Z+R stick 0 -15
-45835  Z+R stick 1 -15
-45836  Z+R stick 2 -15
-45837  Z+R stick 3 -15
-45839  Z+R stick 4 -15
-45840  Z+R stick 5 -15
-45842  Z+R stick 6 -15
-45844  Z+R stick 7 -15
-45847  Z+R stick 8 -15
-45853  Z+R stick 7 -15
-45856  Z+R stick 6 -15
-45858  Z+R stick 6 -14
-45859  Z+R stick -15 -14
-45865  Z+R stick -16 -14
-45867  Z+R stick -17 -14
-45871  Z+R stick -18 -14
-45876  Z+R stick -19 -14
-45883  Z+R stick -18 -14
-45886  Z+R stick -19 -14
-45888  Z+R stick -18 -14
-45890  Z+R stick -18 -15
-45895  Z+R stick -17 -15
-45899  Z+R stick -16 -14
-45901  Z+R stick 19 -13
-45902  Z+R stick 18 -13
-45904  Z+R stick 17 -13
-45906  Z+R stick 16 -13
-45908  Z+R stick 15 -13
-45911  Z+R stick 14 -13
-45914  Z+R stick 13 -13
-45916  Z+R stick -19 -13
-45917  Z+R stick -18 -13
-45919  Z+R stick -17 -13
-45921  Z+R stick -16 -13
-45928  Z+R stick -16 -14
-45930  Z+R stick -17 -14
-45932  Z+R stick -18 -14
-45934  Z+R stick -19 -14
-45936  Z+R stick -20 -14
-45938  Z+R stick -21 -14
-45940  Z+R stick -22 -14
-45942  Z+R stick -23 -14
-45949  Z+R stick -22 -14
-45952  Z+R stick -21 -14
-45953  Z+R stick -20 -14
-45955  Z+R stick -19 -14
-45956  Z+R stick -18 -14
-45957  Z+R stick -17 -14
-45958  Z+R stick -16 -14
-45959  Z+R stick -15 -14
-45960  Z+R stick -14 -14
-45961  Z+R stick -13 -14
-45962  Z+R stick -12 -14
-45963  Z+R stick -11 -14
-45964  Z+R stick -10 -14
-45965  Z+R stick -9 -14
-45966  Z+R stick -7 -14
-45967  Z+R stick -6 -14
-45968  Z+R stick -5 -14
-45969  Z+R stick -3 -14
-45970  Z+R stick -2 -14
-45971  Z+R stick -1 -14
-45972  Z+R stick 0 -14
-45973  Z+R stick 1 -14
-45974  Z+R stick 2 -14
-45975  Z+R stick 3 -14
-45976  Z+R stick 4 -14
-45978  Z+R stick 5 -14
-45979  Z+R stick 6 -14
-45980  Z+R stick -14 -14
-45982  Z+R stick -13 -14
-45984  Z+R stick -12 -14
-45986  Z+R stick -11 -14
-45987  Z+R stick 11 -14
-45988  Z+R stick 12 -14
-45991  Z+R stick 13 -14
-45993  Z+R stick -9 -14
-45994  Z+R stick -9 -13
-45995  Z+R stick -8 -13
-46000  Z+R stick -9 -13
-46003  Z+R stick -10 -13
-46006  Z+R stick -11 -13
-46008  Z+R stick -12 -13
-46010  Z+R stick -13 -13
-46012  Z+R stick -14 -13
-46022  Z+R stick -13 -13
-46026  Z+R stick -12 -14
-46029  Z+R stick -11 -14
-46031  Z+R stick 7 -14
-46033  Z+R stick 8 -14
-46035  Z+R stick 9 -14
-46038  Z+R stick 9 -13
-46039  Z+R stick 10 -13
-46044  Z+R stick 9 -13
-46045  Z+R stick -11 -13
-46048  Z+R stick -12 -13
-46051  Z+R stick -13 -13
-46054  Z+R stick -14 -13
-46063  Z+R stick -13 -13
-46066  Z+R stick -12 -13
-46070  Z+R stick -11 -13
-46071  Z+R stick -11 -14
-46074  Z+R stick -10 -14
-46080  Z+R stick -11 -14
-46081  Z+R stick -11 -13
-46091  Z+R stick 7 -13
-46093  Z+R stick 6 -13
-46097  Z+R stick 5 -13
-46101  Z+R stick 6 -13
-46112  Z+R stick -22 -12
-46113  Z+R stick -21 -12
-46118  Z+R stick -20 -12
-46121  Z+R stick -20 -11
-46123  Z+R stick -19 -11
-46126  Z+R stick -18 -11
-46135  Z+R stick -17 -11
-46141  Z+R stick -16 -11
-46142  Z+R stick -16 -12
-46145  Z+R stick -15 -12
-46149  Z+R stick -14 -12
-46152  Z+R stick -13 -12
-46154  Z+R stick 10 -11
-46155  Z+R stick 9 -11
-46158  Z+R stick 8 -11
-46159  Z+R stick -12 -11
-46165  Z+R stick -12 -12
-46173  Z+R stick -13 -12
-46176  Z+R stick -14 -12
-46179  Z+R stick -15 -12
-46182  Z+R stick -16 -12
-46186  Z+R stick -17 -12
-46187  Z+R stick -17 -11
-46189  Z+R stick 9 -11
-46193  Z+R stick -15 -11
-46196  Z+R stick -14 -11
-46197  Z+R stick 9 -11
-46199  Z+R stick 8 -11
-46201  Z+R stick 7 -11
-46203  Z+R stick 6 -11
-46206  Z+R stick 5 -11
-46208  Z+R stick 4 -11
-46211  Z+R stick 3 -11
-46224  Z+R stick 4 -11
-46230  Z+R stick 4 -12
-46238  Z+R stick -7 -11
-46246  Z+R stick -8 -11
-46256  Z+R stick -8 -12
-46262  Z+R stick -9 -12
-46267  Z+R stick -10 -12
-46270  Z+R stick -11 -12
-46274  Z+R stick -12 -12
-46277  Z+R stick -12 -11
-46281  Z+R
-46389  stick -30 80
-46400  stick -20 80
-46412  stick -10 80
-46443  stick up
-46466  stick -10 80
-46476  stick up
-46489  stick -10 80
-46501  stick up
-46514  stick -10 80 for 4
-46519  stick 20 80
-46521  stick 30 80
-46522  stick 30 70
-46523  stick 40 70 for 1
-46525  stick 70 -30
-46526  stick 70 -40
-46527  stick 60 -50
-46528  stick 60 -60
-46529  stick 50 -60
-46530  stick 50 -70
-46531  stick 40 -70
-46532  stick 30 -70
-46533  stick 20 -80
-46534  stick 10 -80
-46535  stick down
-46536  stick -10 -80
-46537  stick -20 -80
-46538  stick -30 -70
-46539  stick -40 -70
-46540  stick -50 -60
-46541  stick -60 -50
-46542  stick -70 -40
-46543  stick -80 -20
-46544  stick -80 -10
-46545  stick -80 10
-46546  stick -80 20
-46547  stick -70 40
-46548  stick -60 50
-46549  stick -50 70
-46550  stick -30 70
-46551  stick -10 80
-46552  stick 10 80
-46553  stick 20 80
-46554  stick 40 70
-46555  stick 50 60
-46556  stick 70 50
-46557  stick 70 30
-46558  stick 80 10
-46559  stick right
-46560  stick 80 -20
-46561  stick 70 -30
-46562  stick 70 -40
-46563  stick 60 -50
-46564  stick 50 -60
-46565  stick 40 -70
-46566  stick 30 -70
-46567  stick 20 -80
-46568  stick 10 -80
-46569  stick -10 -80
-46570  stick -20 -80
-46571  stick -30 -70
-46572  stick -40 -70
-46573  stick -50 -60
-46574  stick -60 -50
-46575  stick -70 -40
-46576  stick -80 -30
-46577  stick -80 -10
-46578  stick left
-46579  stick -80 20
-46580  stick -70 30
-46581  stick -70 40
-46582  stick -60 50
-46583  stick -50 60
-46584  stick -50 70
-46585  stick -40 70
-46586  stick -20 80
-46587  stick -10 80
-46588  stick 10 80
-46589  stick 20 80
-46590  stick 40 70 for 1
-46592  stick -10 80
-46594  stick up
-46601  stick 10 80
-46608  A stick 10 80
-46611  stick 10 80
-46632  A stick 10 80
-46635  stick 10 80
-46642  stick up
-46656  A stick up
-46659  stick up
-46680  A stick up
-46683  stick up for 1
-47286  stick 60 -50
-47292  stick 60 -60
-47294  stick 50 -60
-47296  stick 40 -70
-47297  stick 30 -70
-47298  stick 30 -80
-47299  stick 20 -80
-47300  stick 10 -80
-47301  stick down for 1
-47503  stick -20 80
-47509  stick -30 80
-47515  stick -20 80
-47520  A stick -20 80
-47523  stick -10 80
-47544  A stick -10 80
-47547  stick -10 80
-47568  A stick -10 80
-47571  stick -10 80
-47580  stick up
-47588  stick -10 80 for 3
-47992  stick -30 80
-48000  A stick -30 80
-48002  A stick -20 80
-48003  stick -20 80
-48023  stick -10 80
-48024  A stick -10 80
-48027  stick -10 80
-48048  A stick -10 80
-48049  A stick -20 80
-48051  stick -20 80 for 3
-48455  stick -10 80
-48456  A stick -10 80
-48459  stick -10 80
-48469  stick up for 1
-48771  stick 10 80
-48777  stick 20 80 for 11
+41900  Z+R
+41951  stick -20 -80
+41979  stick -30 -80
+41981  stick -30 -70
+41984  stick -40 -70
+41988  stick -50 -60
+41991  stick -60 -60
+41992  stick -60 -50
+41995  stick -70 -40
+41997  stick -70 -30
+41999  stick -80 -20
+42001  stick -80 -10
+42002  stick left
+42004  stick -80 10
+42005  stick -80 20
+42006  stick -70 30 for 1
+42008  stick -60 50
+42009  stick -60 60
+42010  stick -50 60
+42012  stick -50 70
+42013  stick -40 70
+42016  stick -30 70
+42018  stick -30 80
+42019  stick -20 80
+42023  stick -10 80
+42031  stick up for 10
+42042  stick up
+42054  stick -10 80 for 9
+42064  stick -10 80
+42068  stick -20 80
+42075  stick -30 80
+42077  stick -30 70
+42081  stick -40 70 for 23
+42105  stick 30 70
+42107  stick 40 70
+42133  stick 50 70
+42135  stick 50 60
+42144  stick 60 60
+42152  stick 50 60 for 10
+42163  stick 30 70
+42165  stick 30 80
+42166  stick 20 80
+42170  stick 10 80
+42179  stick up
+42195  stick 10 80 for 2
+42198  stick 50 60
+42210  stick 50 70
+42211  stick 40 70
+42220  stick 30 70
+42226  stick 30 80
+42229  stick 20 80
+42243  stick 10 80 for 7
+42251  stick 70 30
+42258  stick 70 40
+42264  stick 70 50
+42265  stick 60 50
+42269  stick 60 60
+42271  stick 50 60
+42276  stick 50 70
+42277  stick 40 70
+42286  stick 30 70
+42294  stick 30 80
+42297  stick 20 80
+42312  stick 10 80
+42342  stick 20 80 for 4
+42347  stick down
+42352  stick 10 -80
+42357  stick down
+42395  stick 10 -80
+42414  stick 20 -80
+42422  stick 30 -80
+42424  stick 30 -70
+42428  stick 40 -70
+42432  stick 50 -60
+42435  stick 60 -60
+42436  stick 60 -50
+42439  stick 70 -50
+42440  stick 70 -40
+42442  stick 70 -30
+42443  stick 80 -20
+42445  stick right
+42446  stick 80 10
+42447  stick 80 20
+42448  stick 80 30
+42449  stick 70 30
+42450  stick 70 40
+42451  stick 60 50
+42452  stick 60 60
+42453  stick 50 60
+42454  stick 40 70
+42456  stick 30 70
+42457  stick 20 80
+42459  stick 10 80
+42461  stick up
+42463  stick -10 80
+42466  stick -20 80
+42469  stick -30 80
+42470  stick -30 70 for 1
+42472  stick -70 40
+42478  stick -70 50
+42480  stick -60 50
+42486  stick -60 60
+42489  stick -50 60
+42494  stick -50 70
+42495  stick -40 70
+42502  stick -30 70
+42508  stick -30 80
+42511  stick -20 80
+42523  stick -10 80 for 2
+42526  stick -50 60
+42539  stick -50 70
+42540  stick -40 70
+42550  stick -30 70
+42558  stick -30 80 for 1
+42560  stick -40 70
+42572  stick -30 70
+42584  stick -40 70
+42596  stick -50 70
+42598  stick -50 60
+42611  stick -60 60
+42614  stick -50 60
+42624  stick -50 70
+42625  stick -40 70
+42631  stick -30 70 for 3
+42635  stick -20 80
+42642  stick -10 80
+42648  stick up
+42654  stick 10 80
+42658  stick 20 80
+42661  stick 30 80
+42662  stick 30 70
+42665  stick 40 70
+42668  stick 50 70
+42669  stick 50 60
+42672  stick 60 60
+42673  stick 60 50
+42676  stick 70 50
+42677  stick 70 40
+42681  stick 70 30 for 2
+42684  stick up
+42690  stick -10 80
+42694  stick -20 80
+42699  stick -30 80
+42701  stick -30 70
+42709  stick -40 70 for 1
+42711  stick -30 80
+42712  stick -20 80
+42725  stick -10 80
+42740  stick -20 80 for 4
+42745  stick -40 70
+42756  stick -30 70
+42765  stick -30 80
+42769  stick -20 80 for 7
+42777  stick -30 70 for 21
+42799  Z+R
+42802  R stick 32 2
+42805  R stick 32 1
+42807  Z+R stick 32 1
+42809  Z+R stick 31 1
+42810  Z+R stick 31 0
+42814  Z+R stick 30 0
+42815  Z+R stick 30 -1
+42817  Z+R stick 29 -2
+42818  Z+R stick 29 -3
+42819  Z+R stick 29 -4
+42820  Z+R stick 28 -5
+42821  Z+R stick 27 -6
+42822  Z+R stick 27 -7
+42823  Z+R stick 26 -8
+42824  Z+R stick 26 -9
+42825  Z+R stick 25 -10
+42826  Z+R stick 25 -11
+42827  Z+R stick 24 -11
+42828  Z+R stick 24 -12
+42829  Z+R stick 23 -13
+42830  Z+R stick 22 -13
+42832  Z+R stick 21 -14
+42835  Z+R stick 20 -15
+42837  Z+R stick 19 -15
+42840  Z+R stick 18 -15
+42842  Z+R stick 17 -15
+42844  Z+R stick 10 -14
+42846  Z+R stick 9 -14
+42847  Z+R stick 9 -15
+42848  Z+R stick 8 -15
+42850  Z+R stick 7 -15
+42852  Z+R stick 6 -15
+42854  Z+R stick 5 -15
+42856  Z+R stick 4 -15
+42858  Z+R stick 3 -15
+42860  Z+R stick 2 -15
+42862  Z+R stick 1 -15
+42866  Z+R stick 0 -15
+42868  Z+R stick 0 -14
+42875  Z+R stick 1 -14
+42877  Z+R stick 2 -14
+42879  Z+R stick 3 -14
+42881  Z+R stick 4 -14
+42883  Z+R stick 5 -14
+42884  Z+R stick 6 -14
+42887  Z+R stick 7 -14
+42890  R stick 28 -13
+42891  R stick 27 -13
+42892  R stick 26 -13
+42893  Z+R stick 25 -14
+42894  Z+R stick 24 -14
+42895  Z+R stick 23 -14
+42896  Z+R stick 22 -14
+42897  Z+R stick 21 -14
+42898  Z+R stick 20 -14
+42899  Z+R stick 19 -14
+42900  Z+R stick 18 -14
+42901  Z+R stick 17 -14
+42902  Z+R stick 16 -14
+42904  Z+R stick 15 -14
+42905  Z+R stick 14 -14
+42907  Z+R stick 13 -14
+42910  Z+R stick 12 -15
+42913  Z+R stick 13 -15
+42916  Z+R stick 14 -15
+42918  Z+R stick 15 -15
+42919  Z+R stick 16 -15
+42921  Z+R stick 17 -15
+42922  Z+R stick 18 -15
+42923  Z+R stick 19 -16
+42925  Z+R stick 20 -16
+42926  Z+R stick 21 -16
+42928  Z+R stick 22 -16
+42929  Z+R stick 22 -15
+42931  Z+R stick 23 -15
+42932  Z+R
+43199  stick 10 80
+43217  stick up
+43234  stick 10 80 for 14
+43249  Z+R
+43252  R stick 52 -15
+43258  R stick 53 -15
+43260  R stick 52 -15
+43261  Z+R stick 52 -16
+43267  Z+R stick 38 -16
+43268  Z+R stick 37 -16
+43269  Z+R stick 36 -16
+43270  Z+R stick 35 -16
+43272  Z+R stick 34 -16
+43279  Z+R stick 33 -16
+43285  Z+R stick 34 -16
+43549  stick 10 80
+43566  stick 20 80 for 8
+43575  Z+R
+43578  R stick 8 -18
+43582  Z+R stick 8 -18
+43610  Z+R
+43875  stick 40 -70
+43882  stick 50 -70
+43886  stick 50 -60
+43890  stick 60 -60
+43891  stick 60 -50
+43893  stick 70 -50
+43894  stick 70 -40
+43896  stick 70 -30
+43898  stick 80 -20
+43900  stick 80 -10
+43902  stick right
+43904  stick 80 10
+43906  stick 80 20
+43908  stick 70 30
+43910  stick 70 40
+43912  stick 70 50
+43913  stick 60 50
+43915  stick 60 60
+43916  stick 50 60
+43919  stick 40 70
+43924  stick 30 70
+43927  stick 30 80
+43929  stick 20 80
+43934  stick 10 80
+43940  stick up
+43946  stick -10 80
+43953  stick -20 80
+43977  stick -10 80
+43991  stick -20 80 for 2
+43994  stick -50 60
+44007  stick -50 70
+44009  stick -40 70
+44018  stick -30 70
+44026  stick -30 80
+44029  stick -20 80 for 3
+44033  stick 10 80
+44035  stick 20 80 for 37
+44073  stick -40 70
+44075  stick -50 60
+44077  stick -60 60
+44078  stick -60 50
+44079  stick -70 50
+44081  stick -60 50 for 2
+44084  stick -40 70
+44088  stick -30 70
+44093  stick -30 80
+44095  stick -20 80
+44105  stick -10 80
+44122  stick up
+44123  stick 10 80
+44125  stick 20 80
+44159  stick -30 70
+44172  stick -30 80
+44176  stick -20 80
+44185  stick -10 -80
+44188  stick -20 -80
+44199  stick -10 -80
+44213  stick -20 -80
+44223  stick -30 -80
+44225  stick -30 -70
+44229  stick -40 -70
+44233  stick -50 -60
+44236  stick -60 -60
+44237  stick -60 -50
+44239  stick -70 -40
+44241  stick -70 -30
+44242  stick -80 -20 for 1
+44244  stick 60 60
+44245  stick 60 50
+44247  stick 70 40
+44250  stick 70 30
+44260  stick 70 40
+44265  stick 60 50
+44269  stick 60 60
+44271  stick 50 60
+44276  stick 50 70
+44277  stick 40 70
+44284  stick 30 70
+44290  stick 30 80
+44292  stick 20 80
+44305  stick 10 80
+44320  stick up
+44323  stick -10 80
+44327  stick -20 80
+44330  stick -30 80
+44331  stick -30 70
+44333  stick -40 70
+44338  stick -50 70 for 1
+44340  stick 80 -10
+44355  stick right
+44359  stick 80 10
+44363  stick 80 20
+44366  stick 80 30
+44367  stick 70 30
+44370  stick 70 40
+44373  stick 70 50
+44374  stick 60 50
+44378  stick 60 60
+44380  stick 50 60
+44384  stick 50 70
+44385  stick 40 70
+44391  stick 30 70
+44396  stick 30 80
+44398  stick 20 80
+44409  stick 10 80
+44427  stick 20 80 for 2
+44430  stick -70 40
+44433  stick -70 30
+44437  stick -70 40
+44445  stick -70 50
+44446  stick -60 50
+44451  stick -60 60
+44453  stick -50 60
+44458  stick -50 70
+44459  stick -40 70
+44465  stick -30 70
+44469  stick -30 80
+44472  stick -20 80
+44479  stick -10 80 for 3
+44483  stick -50 60
+44497  stick -50 70
+44499  stick -40 70
+44509  stick -30 70 for 7
+44517  stick -40 70
+44530  stick -30 70
+44538  stick -40 70
+44551  stick -50 70
+44553  stick -50 60
+44565  stick -60 60
+44570  stick -50 60
+44579  stick -50 70
+44580  stick -40 70
+44586  stick -30 70 for 3
+44590  stick -30 80
+44591  stick -20 80
+44597  stick -10 80
+44604  stick up
+44609  stick 10 80
+44613  stick 20 80
+44616  stick 30 80
+44617  stick 30 70
+44620  stick 40 70
+44623  stick 50 60
+44627  stick 60 60
+44628  stick 60 50
+44631  stick 70 50
+44632  stick 70 40
+44636  stick 70 30 for 2
+44639  stick up
+44645  stick -10 80
+44649  stick -20 80
+44654  stick -30 80
+44656  stick -30 70
+44663  stick -40 70 for 2
+44666  stick -30 80
+44667  stick -20 80
+44678  stick -10 80
+44694  stick -20 80 for 5
+44700  stick -40 70
+44711  stick -30 70
+44720  stick -30 80
+44724  stick -20 80 for 7
+44732  stick -30 70
+44744  stick -30 80
+44748  stick -20 80
+44758  stick -10 80
+44795  stick -20 80 for 6
+44802  stick 10 80
+44805  stick 20 80
+44827  stick 30 80 for 1
+44829  stick 30 80
+44834  stick 20 80
+44852  stick 10 80
+44863  stick 20 80 for 3
+44867  stick down
+44871  stick 10 -80
+44883  stick down
+44896  stick 10 -80
+44913  stick 20 -80
+44921  stick 30 -80
+44922  stick 30 -70
+44926  stick 40 -70
+44929  stick 50 -60
+44931  stick 60 -60 for 1
+44933  Z+R
+44936  R+CRIGHT stick -65 -16
+44937  R+CRIGHT stick -65 -15
+44940  R+CLEFT stick -65 -15
+44946  R+CLEFT stick -65 -14
+44950  R+CLEFT stick -65 -13
+44953  R+CLEFT stick -65 -12
+44955  R+CRIGHT stick -65 -12
+44956  R+CRIGHT stick -65 -11
+44961  R+CRIGHT stick -65 -10
+44966  R+CRIGHT stick -64 -9
+44967  R+CRIGHT stick -63 -9
+44968  R+CRIGHT stick -61 -9
+44969  R+CRIGHT stick -65 -10
+44970  R+CLEFT stick -65 -10
+44976  R+CLEFT stick -64 -10
+44978  R+CLEFT stick -62 -10
+44979  R+CLEFT stick -61 -10
+44980  R+CLEFT stick -60 -11
+44981  R+CLEFT stick -59 -11
+44982  R+CLEFT stick -58 -11
+44983  R+CLEFT stick -57 -11
+44984  R+CLEFT stick -56 -12
+44985  R+CRIGHT stick -55 -12
+44986  R+CRIGHT stick -55 -13
+44987  R+CRIGHT stick -54 -13
+44989  Z+R+CRIGHT stick -36 -13
+44990  Z+R+CRIGHT stick -38 -14
+44991  Z+R+CRIGHT stick -36 -14
+44992  Z+R+CRIGHT stick -34 -14
+44993  Z+R+CRIGHT stick -33 -14
+44994  Z+R+CRIGHT stick -32 -14
+44996  Z+R+CRIGHT stick -33 -14
+44997  Z+R+CRIGHT stick -34 -14
+44998  Z+R+CRIGHT stick -35 -14
+44999  Z+R+CRIGHT stick -36 -14
+45000  R+CLEFT stick -19 -13
+45001  R+CLEFT stick -25 -15
+45002  Z+R+CLEFT stick -25 -15
+45003  Z+R+CLEFT stick -26 -14
+45005  Z+R+CLEFT stick -27 -14
+45011  Z+R+CLEFT stick -26 -14
+45012  Z+R+CLEFT stick -28 -15
+45014  Z+R+CLEFT stick -27 -16
+45015  Z+R+CRIGHT stick -27 -16
+45016  R+CRIGHT stick -5 -16
+45017  R+CRIGHT stick -4 -18
+45018  R+CRIGHT stick -3 -18
+45020  R+CRIGHT stick -2 -19
+45021  Z+R+CRIGHT stick -1 -18
+45022  Z+R+CRIGHT stick -1 -19
+45023  Z+R+CRIGHT stick 0 -19
+45027  Z+R+CRIGHT stick -1 -19
+45028  Z+R+CRIGHT stick -2 -19
+45029  Z+R+CRIGHT stick -3 -18
+45030  Z+R+CLEFT stick -5 -18
+45031  Z+R+CLEFT stick -6 -18
+45032  Z+R+CLEFT stick -8 -18
+45033  Z+R+CLEFT stick -10 -17
+45034  R+CLEFT stick 6 -16
+45035  R+CLEFT stick 6 -17
+45036  R+CLEFT stick 8 -17
+45038  Z+R+CLEFT stick 9 -17
+45039  Z+R+CLEFT stick 11 -17
+45040  Z+R+CLEFT stick 12 -17
+45041  Z+R+CLEFT stick 13 -17
+45042  Z+R+CLEFT stick 15 -17
+45043  Z+R+CLEFT stick 16 -17
+45044  Z+R+CLEFT stick 18 -18
+45045  Z+R+CRIGHT stick 20 -18
+45046  Z+R+CRIGHT stick 22 -18
+45047  Z+R+CRIGHT stick 24 -18
+45048  Z+R+CRIGHT stick 26 -18
+45049  Z+R+CRIGHT stick 28 -18
+45050  Z+R+CRIGHT stick 29 -18
+45051  Z+R+CRIGHT stick 31 -18
+45052  Z+R+CRIGHT stick 32 -18
+45053  Z+R+CRIGHT stick 33 -18
+45054  Z+R+CRIGHT stick 34 -18
+45055  Z+R+CRIGHT stick 35 -17
+45057  Z+R+CRIGHT stick 36 -16
+45058  Z+R+CRIGHT stick 37 -16
+45059  Z+R+CRIGHT stick 37 -15
+45060  Z+R+CLEFT stick 37 -15
+45061  Z+R+CLEFT stick 37 -14
+45062  Z+R+CLEFT stick 38 -14
+45063  Z+R+CLEFT stick 38 -13
+45065  R+CLEFT stick 23 -13
+45066  R+CLEFT stick 10 -14
+45067  R+CLEFT stick 8 -14
+45068  R+CLEFT stick 5 -14
+45069  R+CLEFT stick 3 -14
+45070  R+CLEFT stick 1 -14
+45071  R+CLEFT stick 0 -14
+45072  R+CLEFT stick -2 -14
+45073  R+CLEFT stick -4 -16
+45074  Z+R+CLEFT stick -4 -16
+45075  Z+R+CRIGHT stick -3 -17
+45077  Z+R+CRIGHT stick -4 -17
+45078  Z+R+CRIGHT stick -4 -18
+45079  Z+R+CRIGHT stick -5 -18
+45081  Z+R+CRIGHT stick -6 -18
+45082  Z+R+CRIGHT stick -7 -18
+45083  Z+R+CRIGHT stick -8 -18
+45084  Z+R+CRIGHT stick -9 -19
+45085  Z+R+CRIGHT stick -10 -19
+45086  Z+R+CRIGHT stick -11 -19
+45087  Z+R+CRIGHT stick -13 -19
+45088  Z+R+CRIGHT stick -14 -18
+45089  Z+R+CRIGHT stick -15 -18
+45090  Z+R+CLEFT stick -16 -17
+45091  Z+R+CLEFT stick -17 -16
+45092  Z+R+CLEFT stick -18 -16
+45093  Z+R+CLEFT stick -20 -15
+45095  Z+R+CLEFT stick -21 -14
+45098  Z+R+CLEFT stick -20 -14
+45100  Z+R+CLEFT stick -19 -13
+45101  Z+R+CLEFT stick -19 -14
+45102  Z+R+CLEFT stick -18 -14
+45103  Z+R+CLEFT stick -16 -14
+45104  Z+R+CLEFT stick -15 -14
+45105  Z+R+CRIGHT stick -13 -14
+45106  Z+R+CRIGHT stick -11 -14
+45107  Z+R+CRIGHT stick -10 -14
+45108  Z+R+CRIGHT stick -8 -15
+45109  Z+R+CRIGHT stick -7 -15
+45110  Z+R+CRIGHT stick -5 -15
+45111  Z+R+CRIGHT stick -4 -15
+45112  R+CRIGHT stick 20 -16
+45113  R+CRIGHT stick 21 -16
+45114  R+CRIGHT stick 22 -16
+45117  Z+R+CRIGHT stick 23 -15
+45119  Z+R+CRIGHT stick 22 -14
+45120  Z+R+CLEFT stick 22 -14
+45121  Z+R+CLEFT stick 21 -14
+45122  Z+R+CLEFT stick 21 -13
+45124  Z+R+CLEFT stick 20 -13
+45125  Z+R+CLEFT stick 19 -13
+45126  Z+R+CLEFT stick 18 -13
+45128  Z+R+CLEFT stick 17 -13
+45129  R+CLEFT stick -2 -12
+45130  R+CLEFT stick 1 -13
+45132  Z+R+CLEFT stick 1 -14
+45134  Z+R+CLEFT stick 1 -15
+45135  Z+R+CRIGHT stick 0 -15
+45136  Z+R+CRIGHT stick 0 -16
+45137  Z+R+CRIGHT stick 1 -16
+45138  Z+R+CRIGHT stick 0 -17
+45142  Z+R+CRIGHT stick -1 -18
+45143  Z+R+CRIGHT stick -2 -18
+45144  R+CRIGHT stick 19 -15
+45145  R+CRIGHT stick 21 -15
+45148  Z+R+CRIGHT stick 20 -15
+45150  Z+R+CLEFT stick 20 -15
+45151  Z+R+CLEFT stick 19 -14
+45152  Z+R+CLEFT stick 19 -15
+45153  Z+R+CLEFT stick 19 -14
+45154  Z+R+CLEFT stick 18 -14
+45158  Z+R+CLEFT stick 18 -13
+45162  Z+R+CLEFT stick 19 -13
+45163  Z+R+CLEFT stick 20 -13
+45164  Z+R+CLEFT stick 21 -13
+45165  Z+R+CRIGHT stick 21 -13
+45166  Z+R+CRIGHT stick 21 -14
+45169  Z+R+CRIGHT stick 20 -14
+45171  Z+R+CRIGHT stick 19 -15
+45173  Z+R+CRIGHT stick 18 -15
+45174  Z+R+CRIGHT stick 17 -15
+45175  Z+R+CRIGHT stick 17 -16
+45176  Z+R+CRIGHT stick 17 -15
+45177  Z+R+CRIGHT stick 16 -15
+45178  Z+R+CRIGHT stick 15 -14
+45180  Z+R+CLEFT stick 14 -14
+45185  Z+R+CLEFT stick 14 -13
+45186  Z+R+CLEFT stick 15 -13
+45188  Z+R+CLEFT stick 17 -13
+45190  Z+R+CLEFT stick 18 -13
+45191  Z+R+CLEFT stick 19 -13
+45192  Z+R+CLEFT stick 20 -13
+45193  R+CLEFT stick -22 -13
+45194  R+CLEFT stick -15 -14
+45195  R+CRIGHT stick -13 -14
+45196  R+CRIGHT stick -11 -15
+45197  Z+R+CRIGHT stick -9 -15
+45199  Z+R+CRIGHT stick -7 -15
+45200  Z+R+CRIGHT stick -7 -16
+45202  Z+R+CRIGHT stick -6 -16
+45206  Z+R+CRIGHT stick -5 -16
+45209  Z+R+CRIGHT stick -6 -16
+45210  R+CLEFT stick 17 -15
+45211  R+CLEFT stick 10 -16
+45212  Z+R+CLEFT stick 8 -16
+45213  Z+R+CLEFT stick 7 -15
+45214  Z+R+CLEFT stick 6 -15
+45215  Z+R+CLEFT stick 5 -15
+45216  Z+R+CLEFT stick 4 -15
+45217  Z+R+CLEFT stick 3 -14
+45218  Z+R+CLEFT stick 2 -14
+45224  Z+R+CLEFT stick 3 -14
+45225  Z+R+CRIGHT stick 4 -14
+45226  Z+R+CRIGHT stick 5 -14
+45227  Z+R+CRIGHT stick 6 -14
+45228  Z+R+CRIGHT stick 7 -14
+45229  Z+R+CRIGHT stick 8 -15
+45230  Z+R+CRIGHT stick 9 -15
+45231  Z+R+CRIGHT stick 10 -15
+45233  Z+R+CRIGHT stick 11 -14
+45234  Z+R+CRIGHT stick 12 -14
+45235  R+CRIGHT stick -8 -14
+45236  R+CRIGHT stick -11 -14
+45237  R+CRIGHT stick -12 -14
+45238  R+CRIGHT stick -12 -15
+45239  R+CRIGHT stick -13 -15
+45240  Z+R+CLEFT stick -15 -14
+45241  Z+R+CLEFT stick -16 -14
+45242  Z+R+CLEFT stick -17 -14
+45243  Z+R+CLEFT stick -17 -13
+45247  Z+R+CLEFT stick -16 -13
+45248  Z+R+CLEFT stick -15 -13
+45249  Z+R+CLEFT stick -14 -13
+45250  Z+R+CLEFT stick -13 -13
+45251  Z+R+CLEFT stick -12 -14
+45252  Z+R+CLEFT stick -10 -14
+45253  Z+R+CLEFT stick -9 -14
+45254  Z+R+CLEFT stick -8 -14
+45255  Z+R+CRIGHT stick -7 -14
+45256  Z+R+CRIGHT stick -6 -15
+45257  Z+R+CRIGHT stick -5 -15
+45258  Z+R+CRIGHT stick -4 -15
+45259  Z+R+CRIGHT stick -3 -15
+45260  Z+R+CRIGHT stick -3 -16
+45263  R+CRIGHT stick 18 -16
+45264  R+CRIGHT stick 13 -17
+45265  R+CRIGHT stick 12 -17
+45266  Z+R+CRIGHT stick 12 -16
+45267  Z+R+CRIGHT stick 11 -16
+45268  Z+R+CRIGHT stick 10 -16
+45269  Z+R+CRIGHT stick 8 -15
+45270  Z+R+CLEFT stick 8 -15
+45271  Z+R+CLEFT stick 7 -14
+45272  Z+R+CLEFT stick 6 -14
+45273  Z+R+CLEFT stick 6 -13
+45276  Z+R+CLEFT stick 5 -12
+45277  Z+R+CLEFT stick 6 -12
+45279  Z+R+CLEFT stick 7 -12
+45280  Z+R+CLEFT stick 9 -12
+45282  Z+R+CLEFT stick 10 -12
+45283  Z+R+CLEFT stick 11 -12
+45284  Z+R+CLEFT stick 13 -12
+45285  Z+R+CRIGHT stick 14 -13
+45286  Z+R+CRIGHT stick 15 -13
+45287  Z+R+CRIGHT stick 16 -14
+45288  Z+R+CRIGHT stick 17 -14
+45289  Z+R+CRIGHT stick 18 -14
+45290  Z+R+CRIGHT stick 19 -14
+45291  R+CRIGHT stick -24 -14
+45292  R+CRIGHT stick -23 -14
+45294  R+CRIGHT stick -22 -13
+45297  Z+R+CRIGHT stick -22 -13
+45298  Z+R+CRIGHT stick -23 -13
+45299  Z+R+CRIGHT stick -24 -12
+45300  R+CLEFT stick 26 -12
+45301  R+CLEFT stick 28 -13
+45302  R+CLEFT stick 28 -12
+45304  R+CLEFT stick 28 -11
+45305  R+CLEFT stick 27 -11
+45306  Z+R+CLEFT stick 28 -10
+45307  Z+R+CLEFT stick 28 -11
+45309  Z+R+CLEFT stick 27 -11
+45312  Z+R+CLEFT stick 26 -11
+45314  Z+R+CLEFT stick 26 -12
+45315  R+CRIGHT stick -26 -12
+45316  R+CRIGHT stick -23 -12
+45317  R+CRIGHT stick -21 -13
+45318  R+CRIGHT stick -20 -13
+45319  R+CRIGHT stick -19 -13
+45320  Z+R+CRIGHT stick -17 -14
+45321  Z+R+CRIGHT stick -16 -14
+45322  Z+R+CRIGHT stick -15 -14
+45323  Z+R+CRIGHT stick -14 -14
+45324  Z+R+CRIGHT stick -13 -14
+45325  Z+R+CRIGHT stick -12 -14
+45329  Z+R+CRIGHT stick -13 -14
+45330  R+CLEFT stick 18 -13
+45331  R+CLEFT stick 8 -13
+45332  R+CLEFT stick 5 -13
+45333  Z+R+CLEFT stick 4 -13
+45334  Z+R+CLEFT stick 2 -13
+45335  Z+R+CLEFT stick 0 -13
+45336  Z+R+CLEFT stick -1 -13
+45337  Z+R+CLEFT stick -3 -13
+45338  Z+R+CLEFT stick -5 -13
+45339  Z+R+CLEFT stick -7 -14
+45340  Z+R+CLEFT stick -9 -14
+45341  Z+R+CLEFT stick -11 -15
+45342  R+CLEFT stick -14 -15
+45343  R+CLEFT stick -15 -16
+45344  Z+R+CLEFT stick -17 -16
+45345  Z+R+CRIGHT stick -18 -17
+45346  Z+R+CRIGHT stick -19 -18
+45347  Z+R+CRIGHT stick -19 -19
+45348  Z+R+CRIGHT stick -20 -19
+45349  Z+R+CRIGHT stick -20 -20
+45350  Z+R+CRIGHT stick -21 -20
+45352  Z+R+CRIGHT stick -22 -20
+45354  Z+R+CRIGHT stick -23 -20
+45356  Z+R+CRIGHT stick -24 -20
+45357  Z+R+CRIGHT stick -25 -20
+45358  Z+R+CRIGHT stick -25 -19
+45359  Z+R+CRIGHT stick -26 -19
+45360  Z+R+CLEFT stick -26 -18
+45361  Z+R+CLEFT stick -27 -18
+45362  Z+R+CLEFT stick -27 -17
+45365  Z+R+CLEFT stick -27 -16
+45367  Z+R+CLEFT stick -26 -16
+45368  Z+R+CLEFT stick -25 -16
+45369  Z+R+CLEFT stick -23 -16
+45370  Z+R+CLEFT stick -22 -16
+45371  Z+R+CLEFT stick -21 -16
+45372  Z+R+CLEFT stick -19 -16
+45373  Z+R+CLEFT stick -17 -16
+45374  R+CLEFT stick 2 -12
+45375  R+CRIGHT stick 0 -12
+45378  Z+R+CRIGHT stick 0 -13
+45381  Z+R+CRIGHT stick 0 -14
+45385  Z+R+CRIGHT stick 0 -15
+45386  Z+R+CRIGHT stick -1 -15
+45387  Z+R+CRIGHT stick -2 -14
+45388  Z+R+CRIGHT stick -3 -14
+45390  Z+R+CLEFT stick -4 -14
+45392  Z+R+CLEFT stick -4 -13
+45394  Z+R+CLEFT stick -3 -13
+45396  R+CLEFT stick -18 -11
+45397  R+CLEFT stick -17 -11
+45399  Z+R+CLEFT stick -18 -12
+45400  Z+R+CLEFT stick -19 -12
+45403  Z+R+CLEFT stick -20 -12
+45405  Z+R+CRIGHT stick -19 -12
+45407  Z+R+CRIGHT stick -20 -13
+45411  Z+R+CRIGHT stick -20 -14
+45413  Z+R+CRIGHT stick -19 -14
+45415  Z+R+CRIGHT stick -18 -14
+45417  Z+R+CRIGHT stick -18 -13
+45418  Z+R+CRIGHT stick -17 -13
+45420  Z+R+CLEFT stick -16 -13
+45421  Z+R+CLEFT stick -15 -12
+45423  Z+R+CLEFT stick -14 -12
+45424  Z+R+CLEFT stick -15 -12
+45425  Z+R+CLEFT stick -13 -12
+45426  Z+R+CLEFT stick -12 -12
+45427  Z+R+CLEFT stick -10 -12
+45428  Z+R+CLEFT stick -9 -12
+45429  Z+R+CLEFT stick -7 -12
+45430  Z+R+CLEFT stick -6 -12
+45431  Z+R+CLEFT stick -5 -12
+45433  Z+R+CLEFT stick -4 -12
+45434  Z+R+CLEFT stick -3 -13
+45435  Z+R+CRIGHT stick -1 -13
+45436  Z+R+CRIGHT stick 0 -13
+45437  Z+R+CRIGHT stick 2 -13
+45438  R+CRIGHT stick -15 -12
+45439  R+CRIGHT stick -10 -13
+45440  Z+R+CRIGHT stick -8 -13
+45441  Z+R+CRIGHT stick -7 -13
+45442  Z+R+CRIGHT stick -6 -13
+45443  Z+R+CRIGHT stick -6 -14
+45447  Z+R+CRIGHT stick -6 -13
+45449  Z+R+CRIGHT stick -8 -13
+45450  Z+R+CLEFT stick -7 -13
+45451  Z+R+CLEFT stick -8 -12
+45452  Z+R+CLEFT stick -9 -12
+45454  Z+R+CLEFT stick -10 -12
+45455  Z+R+CLEFT stick -11 -11
+45456  Z+R+CLEFT stick -12 -11
+45459  Z+R+CLEFT stick -11 -11
+45460  Z+R+CLEFT stick -10 -12
+45462  Z+R+CLEFT stick -9 -12
+45463  Z+R+CLEFT stick -8 -11
+45464  Z+R+CLEFT stick -7 -12
+45465  Z+R+CRIGHT stick -7 -12
+45466  Z+R+CRIGHT stick -6 -13
+45470  Z+R+CRIGHT stick -7 -13
+45471  Z+R+CRIGHT stick -6 -13
+45473  Z+R+CRIGHT stick -7 -13
+45474  Z+R+CRIGHT stick -6 -13
+45475  Z+R+CRIGHT stick -7 -13
+45476  Z+R+CRIGHT stick -8 -12
+45477  Z+R+CRIGHT stick -8 -13
+45479  Z+R+CRIGHT stick -7 -12
+45480  Z+R+CLEFT stick -7 -12
+45482  Z+R+CLEFT stick -6 -12
+45483  Z+R+CLEFT stick -6 -11
+45485  Z+R+CLEFT stick -4 -11
+45486  Z+R+CLEFT stick -3 -11
+45487  Z+R+CLEFT stick -2 -11
+45488  Z+R+CLEFT stick -1 -11
+45489  Z+R+CLEFT stick 0 -11
+45490  Z+R+CLEFT stick 1 -11
+45491  Z+R+CLEFT stick 3 -11
+45492  Z+R+CLEFT stick 4 -11
+45493  Z+R+CLEFT stick 5 -11
+45494  Z+R+CLEFT stick 6 -12
+45495  Z+R+CRIGHT stick 6 -12
+45496  Z+R+CRIGHT stick 7 -12
+45497  Z+R+CRIGHT stick 8 -12
+45498  Z+R+CRIGHT stick 8 -13
+45499  Z+R+CRIGHT stick 9 -13
+45505  Z+R+CRIGHT stick 8 -13
+45507  Z+R+CRIGHT stick 8 -12
+45509  Z+R+CRIGHT stick 7 -11
+45510  Z+R+CLEFT stick 7 -11
+45511  Z+R+CLEFT stick 6 -11
+45513  Z+R+CLEFT stick 5 -11
+45515  Z+R+CLEFT stick 4 -11
+45521  Z+R+CLEFT stick 4 -12
+45523  R+CLEFT stick -16 -11
+45524  R+CLEFT stick -19 -11
+45525  R+CRIGHT stick -19 -12
+45526  R+CRIGHT stick -17 -12
+45527  Z+R+CRIGHT stick -16 -12
+45528  Z+R+CRIGHT stick -15 -12
+45529  Z+R+CRIGHT stick -14 -12
+45530  Z+R+CRIGHT stick -13 -12
+45532  Z+R+CRIGHT stick -12 -12
+45533  Z+R+CRIGHT stick -11 -12
+45534  Z+R+CRIGHT stick -10 -12
+45535  Z+R+CRIGHT stick -8 -12
+45539  Z+R+CRIGHT stick -9 -11
+45540  Z+R+CLEFT stick -9 -11
+45541  Z+R+CLEFT stick -9 -10
+45546  Z+R+CLEFT stick -10 -10
+45550  Z+R+CLEFT stick -11 -11
+45554  Z+R+CLEFT stick -10 -12
+45555  Z+R+CRIGHT stick -11 -12
+45557  Z+R+CRIGHT stick -11 -13
+45559  Z+R+CRIGHT stick -12 -13
+45560  Z+R+CRIGHT stick -13 -13
+45561  Z+R+CRIGHT stick -12 -13
+45563  Z+R+CRIGHT stick -11 -13
+45566  Z+R+CRIGHT stick -10 -13
+45568  Z+R+CRIGHT stick -9 -12
+45570  Z+R+CLEFT stick -8 -12
+45572  Z+R+CLEFT stick -7 -11
+45574  Z+R+CLEFT stick -5 -11
+45576  Z+R+CLEFT stick -4 -11
+45577  Z+R+CLEFT stick -2 -11
+45578  Z+R+CLEFT stick -1 -11
+45579  Z+R+CLEFT stick 0 -11
+45583  Z+R+CLEFT stick 1 -11
+45584  Z+R+CLEFT stick 1 -12
+45585  Z+R+CRIGHT stick 2 -12
+45586  Z+R+CRIGHT stick 3 -12
+45588  Z+R+CRIGHT stick 4 -13
+45589  Z+R+CRIGHT stick 4 -12
+45590  Z+R+CRIGHT stick 5 -13
+45592  Z+R+CRIGHT stick 6 -13
+45593  Z+R+CRIGHT stick 6 -14
+45596  Z+R+CRIGHT stick 5 -14
+45597  Z+R+CRIGHT stick 5 -13
+45598  Z+R+CRIGHT stick 4 -13
+45599  Z+R+CRIGHT stick 3 -13
+45600  Z+R+CLEFT stick 2 -12
+45601  Z+R+CLEFT stick 1 -12
+45602  Z+R+CLEFT stick 0 -11
+45605  Z+R+CLEFT stick 0 -10
+45607  R+CLEFT stick -16 -10
+45608  R+CLEFT stick -16 -9
+45609  R+CLEFT stick -15 -9
+45610  Z+R+CLEFT stick -14 -9
+45611  Z+R+CLEFT stick -13 -9
+45612  Z+R+CLEFT stick -12 -9
+45613  R+CLEFT stick 11 -10
+45614  R+CLEFT stick 13 -10
+45615  R+CRIGHT stick 13 -10
+45617  Z+R+CRIGHT stick 12 -11
+45618  Z+R+CRIGHT stick 13 -11
+45619  Z+R+CRIGHT stick 14 -11
+45620  Z+R+CRIGHT stick 14 -12
+45621  Z+R+CRIGHT stick 15 -12
+45622  Z+R+CRIGHT stick 14 -12
+45625  Z+R+CRIGHT stick 13 -12
+45626  Z+R+CRIGHT stick 12 -12
+45627  Z+R+CRIGHT stick 11 -12
+45628  Z+R+CRIGHT stick 10 -12
+45629  R+CRIGHT stick -8 -11
+45630  R+CLEFT stick -9 -11
+45631  R+CLEFT stick -10 -11
+45632  R+CLEFT stick -11 -11
+45633  R+CLEFT stick -12 -11
+45634  R+CLEFT stick -13 -11
+45635  Z+R+CLEFT stick -14 -10
+45636  Z+R+CLEFT stick -15 -10
+45638  Z+R+CLEFT stick -16 -10
+45643  Z+R+CLEFT stick -15 -10
+45644  Z+R+CLEFT stick -14 -10
+45645  Z+R+CRIGHT stick -13 -10
+45647  Z+R+CRIGHT stick -12 -10
+45648  Z+R+CRIGHT stick -11 -11
+45649  Z+R+CRIGHT stick -10 -11
+45650  Z+R+CRIGHT stick -9 -11
+45651  Z+R+CRIGHT stick -8 -11
+45653  Z+R+CRIGHT stick -7 -11
+45654  Z+R+CRIGHT stick -6 -11
+45656  Z+R+CRIGHT stick -4 -11
+45659  Z+R+CRIGHT stick -3 -11
+45660  Z+R+CLEFT stick -3 -11
+45661  Z+R+CLEFT stick -2 -11
+45668  Z+R+CLEFT stick -2 -10
+45669  Z+R+CLEFT stick -1 -11
+45670  Z+R+CLEFT stick -1 -10
+45671  Z+R+CLEFT stick 0 -10
+45674  Z+R+CLEFT stick 0 -11
+45675  Z+R+CRIGHT stick 0 -11
+45676  Z+R+CRIGHT stick 0 -12
+45680  Z+R+CRIGHT stick 0 -13
+45682  Z+R+CRIGHT stick -1 -13
+45683  Z+R+CRIGHT stick -2 -13
+45684  Z+R+CRIGHT stick -3 -13
+45686  Z+R+CRIGHT stick -4 -13
+45687  Z+R+CRIGHT stick -5 -13
+45688  Z+R+CRIGHT stick -6 -13
+45689  Z+R+CRIGHT stick -6 -12
+45690  Z+R+CLEFT stick -7 -12
+45691  R+CLEFT stick 9 -10
+45693  R+CLEFT stick 8 -10
+45694  Z+R+CLEFT stick 7 -9
+45695  Z+R+CLEFT stick 6 -9
+45696  Z+R+CLEFT stick 5 -9
+45698  Z+R+CLEFT stick 5 -10
+45699  Z+R+CLEFT stick 4 -10
+45701  Z+R+CLEFT stick 4 -9
+45702  Z+R+CLEFT stick 5 -9
+45704  Z+R+CLEFT stick 6 -10
+45705  Z+R+CRIGHT stick 6 -10
+45706  Z+R+CRIGHT stick 7 -10
+45707  Z+R+CRIGHT stick 8 -11
+45708  Z+R+CRIGHT stick 9 -11
+45709  Z+R+CRIGHT stick 10 -11
+45710  Z+R+CRIGHT stick 9 -12
+45711  Z+R+CRIGHT stick 10 -12
+45712  Z+R+CRIGHT stick 9 -12
+45714  Z+R+CRIGHT stick 10 -12
+45718  Z+R+CRIGHT stick 11 -12
+45719  Z+R+CRIGHT stick 10 -11
+45720  Z+R+CLEFT stick 10 -11
+45721  Z+R+CLEFT stick 10 -10
+45722  Z+R+CLEFT stick 10 -9
+45723  Z+R+CLEFT stick 10 -10
+45727  Z+R+CLEFT stick 9 -10
+45728  Z+R+CLEFT stick 8 -9
+45730  Z+R+CLEFT stick 8 -10
+45731  Z+R+CLEFT stick 7 -10
+45733  Z+R+CLEFT stick 6 -10
+45734  R+CLEFT stick -4 -9
+45735  R+CRIGHT stick -3 -10
+45736  Z+R+CRIGHT stick -3 -10
+45738  Z+R+CRIGHT stick -3 -11
+45741  Z+R+CRIGHT stick -3 -12
+45742  Z+R+CRIGHT stick -2 -12
+45743  Z+R+CRIGHT stick -3 -12
+45745  Z+R+CRIGHT stick -2 -12
+45748  Z+R+CRIGHT stick -3 -12
+45749  Z+R+CRIGHT stick -3 -11
+45750  Z+R+CLEFT stick -4 -11
+45751  Z+R+CLEFT stick -5 -11
+45752  Z+R+CLEFT stick -6 -11
+45753  Z+R+CLEFT stick -7 -11
+45754  Z+R+CLEFT stick -8 -11
+45755  Z+R+CLEFT stick -9 -11
+45756  Z+R+CLEFT stick -10 -11
+45758  Z+R+CLEFT stick -11 -11
+45759  Z+R+CLEFT stick -11 -10
+45762  Z+R+CLEFT stick -12 -10
+45763  Z+R+CLEFT stick -11 -10
+45765  Z+R+CRIGHT stick -11 -10
+45766  Z+R+CRIGHT stick -10 -11
+45768  Z+R+CRIGHT stick -9 -11
+45769  Z+R+CRIGHT stick -8 -11
+45771  Z+R+CRIGHT stick -7 -11
+45772  Z+R+CRIGHT stick -6 -11
+45773  Z+R+CRIGHT stick -5 -11
+45774  Z+R+CRIGHT stick -4 -11
+45776  Z+R+CRIGHT stick -3 -11
+45777  Z+R+CRIGHT stick -2 -11
+45779  Z+R+CRIGHT stick -1 -10
+45780  Z+R+CLEFT stick 0 -10
+45783  Z+R+CLEFT stick 1 -10
+45784  Z+R+CLEFT stick 2 -9
+45785  Z+R+CLEFT stick 3 -9
+45786  Z+R+CLEFT stick 4 -9
+45787  Z+R+CLEFT stick 6 -9
+45789  Z+R+CLEFT stick 7 -9
+45791  Z+R+CLEFT stick 8 -9
+45792  Z+R+CLEFT stick 9 -9
+45793  Z+R+CLEFT stick 9 -10
+45794  Z+R+CLEFT stick 10 -10
+45795  Z+R+CRIGHT stick 11 -10
+45797  Z+R
+45933  stick up
+46025  stick -10 80
+46031  stick up
+46033  stick -10 80
+46035  stick up
+46038  stick -10 80
+46039  stick up
+46044  stick -10 80
+46049  stick up
+46075  stick -10 80
+46078  stick up
+46122  stick -10 80
+46234  stick 30 80
+46237  stick 20 80
+46251  stick 10 80
+46306  stick up
+46320  stick 10 80
+46336  stick up
+46342  stick 10 80 for 3
+46346  stick up
+46348  stick -10 80
+46360  stick up
+46392  stick -10 80
+46400  stick up
+46426  stick -10 80
+46434  stick up
+46457  stick -10 80
+46464  stick up
+46479  stick -10 80
+46487  stick up
+46508  stick -10 80
+46516  stick up
+46531  stick -10 80
+46539  stick up for 8
+46548  stick -20 -80
+46582  stick -30 -80
+46584  stick -30 -70
+46588  stick -40 -70
+46592  stick -50 -70
+46593  stick -50 -60
+46596  stick -60 -60
+46597  stick -60 -50
+46600  stick -70 -40
+46602  stick -70 -30
+46604  stick -80 -20
+46606  stick -80 -10
+46608  stick left
+46610  stick -80 10
+46611  stick -80 20
+46613  stick -70 30
+46615  stick -70 40
+46617  stick -60 50
+46619  stick -60 60
+46620  stick -50 60
+46622  stick -50 70
+46623  stick -40 70
+46626  stick -30 70
+46629  stick -30 80
+46630  stick -20 80
+46633  stick -10 80 for 3
+46637  stick 80 20
+46651  stick 80 30
+46652  stick 70 30
+46656  stick 70 40
+46660  stick 70 50
+46661  stick 60 50
+46665  stick 60 60
+46667  stick 50 60
+46673  stick 50 70
+46675  stick 40 70
+46700  stick 30 70
+46760  stick 40 70
+46765  stick 30 70
+46790  stick 40 70
+46796  stick 30 70
+46823  stick 40 70
+46829  stick 30 70
+46852  stick 40 70
+46857  stick 30 70
+46876  stick 40 70
+46882  stick 30 70
+46902  stick 40 70
+46908  stick 30 70
+46927  stick 40 70
+46933  stick 30 70
+46951  stick 40 70
+46958  stick 30 70
+46976  stick 40 70
+46983  stick 30 70
+47000  stick 40 70
+47007  stick 30 70
+47021  stick 40 70
+47028  stick 30 70
+47038  stick 50 60
+47044  stick 50 70
+47047  stick 40 70
+47067  stick 30 70
+47091  stick 30 80
+47100  stick 20 80
+47122  stick 30 80
+47128  stick 20 80
+47144  stick 30 80
+47151  stick 20 80
+47169  stick 30 80
+47176  stick 20 80
+47193  stick 30 80
+47200  stick 20 80
+47215  stick 30 80
+47222  stick 20 80
+47236  stick 30 80
+47239  stick 30 70
+47244  stick 30 80
+47252  stick 20 80
+47282  stick 30 80
+47288  stick 20 80
+47310  stick 30 80
+47316  stick 20 80
+47335  stick 30 80
+47341  stick 20 80
+47359  stick 30 80
+47365  stick 20 80
+47382  stick 30 80
+47388  stick 20 80
+47404  stick 30 80
+47410  stick 20 80
+47425  stick 30 80
+47432  stick 20 80
+47440  stick 60 60
+47446  stick 50 60
+47448  CUP stick 50 60
+47451  stick 50 60
+47455  stick 50 70
+47457  stick 40 70
+47467  stick 30 70
+47472  CUP stick 30 70
+47475  stick 30 70
+47481  stick 30 80
+47485  stick 20 80
+47496  CUP stick 20 80
+47499  stick 20 80
+47501  stick 10 80
+47520  CUP stick 10 80
+47523  stick 10 80
+47544  CUP stick 10 80
+47547  stick 20 80 for 1
+47710  stick 60 -60
+47712  CUP stick 60 -60
+47715  stick 50 -60
+47721  stick 50 -70
+47722  stick 40 -70
+47724  stick 30 -70
+47726  stick 20 -80
+47728  stick 10 -80 for 1
+47790  stick up
+47800  stick -10 80
+47808  CUP stick -10 80
+47811  stick -10 80
+47829  stick up
+47832  CUP stick up
+47835  stick up
+47848  stick -10 80
+47856  CUP stick -10 80
+47859  stick up
+47868  stick -10 80 for 10
+47879  stick -20 80
+47880  CUP stick -20 80
+47883  stick -20 80
+47904  CUP stick -20 80
+47907  stick -20 80
+47908  stick -10 80
+47928  CUP stick -10 80
+47931  stick -10 80
+47935  stick -20 80 for 6
+47942  stick -10 80
+47952  CUP stick -10 80
+47955  stick -10 80 for 2
+47958  stick up
+47976  CUP stick up
+47979  stick 10 80 for 4

@@ -12,6 +12,7 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
 22040  R
 22044  Z+R
@@ -60,39 +61,30 @@
 22302  R
 22308  Z+R
 22314  R
-22320  Z+R
-22324  stick 60 50
-22331  stick 70 50 for 5
-22337  stick -40 70
-22338  stick -50 60
-22340  stick -60 50
-22345  stick -60 60
-22346  stick -50 60
-22348  stick -40 70
-22351  stick -30 70
-22352  stick -30 80
-22353  stick -20 80
-22355  stick -10 80
-22359  stick up
-22392  stick 10 80 for 1
-22394  stick -20 80
-22398  stick -30 80
-22400  stick -20 80
-22409  stick -10 80 for 12
-22422  stick 50 60
-22425  stick 60 60
-22426  stick 50 60
-22430  stick 50 70
-22431  stick 40 70
-22433  stick 30 70
-22435  stick 30 80
-22436  stick 20 80
-22439  stick 10 80
-22443  stick up for 30
+22317  stick 70 50
+22321  stick 70 40
+22326  stick 70 30
+22329  stick 80 20 for 1
+22331  stick -20 80
+22332  stick -30 80
+22333  stick -30 70
+22335  stick -40 70
+22352  stick -30 70
+22358  stick -30 80
+22361  stick -20 80
+22372  stick -10 80 for 15
+22388  stick -30 70
+22402  stick -30 80
+22407  stick -20 80 for 8
+22416  stick 40 70
+22420  stick 50 70
+22425  stick 40 70
+22438  stick 30 70
+22445  stick 30 80
+22448  stick 20 80
+22463  stick 10 80 for 5
+22469  stick right
+22470  stick 80 -10
 22474  stick right
-22478  stick 80 10
-22480  stick 80 20
-22481  stick 80 30
-22482  stick 70 30
-22483  stick 70 40
-22484  stick 60 50 for 1
+22479  stick 80 10
+22482  stick 80 20 for 3

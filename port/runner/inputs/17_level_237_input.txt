@@ -7,76 +7,79 @@
 # (docs/port.md stage 3w).
 # Made again in round 111 (port111) with the run-copy autopilot, after the animation sound lists' record-width
 # fix (docs/port.md stage 3zb).
+# Made again in round 121 (port121) for the ROM's default controller option (docs/port.md stage 3zl).
 # READ  WHAT  [for N]   (docs/runner.md, "Input")
-27658  R
-27660  Z+R
-27666  R
-27671  R stick 12 2
-27672  Z+R stick 0 3
-27674  Z+R stick 0 2
-27675  Z+R stick 0 1
+27583  R
+27588  Z+R
+27594  R
+27595  R stick 13 2
+27596  R stick 0 3
+27598  R stick 0 2
+27599  R stick 0 1
+27600  Z+R stick 0 1
+27606  R stick 0 1
+27612  Z+R stick 0 1
+27618  R stick 0 1
+27624  Z+R stick 0 1
+27630  R stick 0 1
+27636  Z+R stick 0 1
+27642  R stick 0 1
+27648  Z+R stick 0 1
+27654  R stick 0 1
+27660  Z+R stick 0 1
+27666  R stick 0 1
+27672  Z+R stick 0 1
 27678  R stick 0 1
-27684  Z+R stick 0 1
-27690  R stick 0 1
-27696  Z+R stick 0 1
-27702  R stick 0 1
-27708  Z+R stick 0 1
-27714  R stick 0 1
-27720  Z+R stick 0 1
-27726  R stick 0 1
-27732  Z+R stick 0 1
-27738  R stick 0 1
-27744  Z+R stick 0 1
-27750  R stick 0 1
-27756  Z+R stick 0 1
-27762  R stick 0 1
-27764  R
-27768  Z+R
-27774  R
-27780  Z+R
-27786  R
-27792  Z+R
-27798  R
-27804  Z+R
-27808  stick up for 23
-27832  stick up for 32
-27865  stick up for 30
-27896  stick up for 31
-27928  stick up
-27955  stick 10 80 for 4
-27960  stick 10 80 for 3
+27680  R
+27684  Z+R
+27690  R
+27696  Z+R
+27702  R
+27708  Z+R
+27714  R
+27720  Z+R
+27726  R
+27732  Z+R
+27733  stick up for 23
+27757  stick up for 32
+27790  stick up for 30
+27821  stick up for 31
+27853  stick up
+27880  stick 10 80 for 4
+27885  stick 10 80 for 3
+27920  A for 4
+27960  A for 4
 28000  A for 4
 28040  A for 4
 28080  A for 4
-28120  A for 4
-28160  A
-28164  stick -60 -50
-28170  stick -70 -40
-28179  stick -70 -30
-28186  stick -80 -30
-28188  stick -80 -20
-28194  stick -80 -10
-28198  stick left
-28201  stick -80 10
-28204  stick -80 20
-28207  stick -70 30
-28209  stick -70 40
-28213  stick -60 50
-28216  stick -60 60
-28218  stick -50 60
-28221  stick -50 70
-28222  stick -40 70
-28225  stick -30 70
-28227  stick -30 80
-28228  stick -20 80 for 2
-28231  stick -40 70
-28233  stick -30 70
-28242  stick -30 80
-28246  stick -20 80
-28260  stick -10 80 for 8
-28269  stick -10 80 for 37
-28307  stick up
-28330  stick -10 80 for 1
-28332  stick up
-28335  stick -10 80 for 1
-28337  stick up for 3
+28089  stick -60 -50
+28095  stick -70 -50
+28096  stick -70 -40
+28104  stick -70 -30
+28111  stick -80 -30
+28113  stick -80 -20
+28119  stick -80 -10
+28123  stick left
+28126  stick -80 10
+28129  stick -80 20
+28132  stick -70 30
+28134  stick -70 40
+28138  stick -60 50
+28141  stick -60 60
+28143  stick -50 60
+28146  stick -50 70
+28147  stick -40 70
+28150  stick -30 70
+28152  stick -30 80
+28153  stick -20 80 for 2
+28156  stick -40 70
+28158  stick -30 70
+28167  stick -30 80
+28171  stick -20 80
+28185  stick -10 80 for 8
+28194  stick -10 80 for 37
+28232  stick up
+28255  stick -10 80 for 1
+28257  stick up
+28260  stick -10 80 for 1
+28262  stick up for 4

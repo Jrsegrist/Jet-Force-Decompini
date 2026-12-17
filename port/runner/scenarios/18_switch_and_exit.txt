@@ -10,20 +10,23 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): from read 28348 (the C-up press 10 reads in), everything
 # 4520 retraces earlier; level 27 loads at retrace 66721, Juno with 2827 health (no hits on the way).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; weapon 2 is
+# chosen with B now (C-up jumps). Level 27 loads at about retrace 66559, with 3083 health and 67 rounds for weapon 2
+# (to read 31811).
 
 title    = Past the key door: the target switch shot down, its door, the exit to level 27
-retraces = 67280
+retraces = 67120
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-62980      west of the target switch            compare
-63430      firing at the switch                 compare
-63580      under the switch, shot down          compare
-63730      south past its door                  compare
-66080      the lower ground                     compare
-66480      the path north-east                  compare
-66880      level 27                             compare
-67280      level 27, on                         compare
+62850      west of the target switch            compare
+63300      firing at the switch                 compare
+63420      under the switch, shot down          compare
+63570      south past its door                  compare
+65960      the lower ground                     compare
+66360      the path north-east                  compare
+66720      level 27                             compare
+67120      level 27, on                         compare

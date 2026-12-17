@@ -375,7 +375,8 @@ MODULE_WIDTH_OVERRIDES = {
 #   took another shard's corners. (The module's number, a word, is between them.)
 # The modules no scenario had run by round 120, read against their C (whose matched functions read what the ROM reads)
 # and their data.s. All of these were words unless said otherwise:
-# m007 (the hint pages): the pages' boxes (s8, hint_boxes_fill) and the two texts of pages without one (bytes).
+# m007 (the hint pages and talk texts): the boxes behind the text (s8, hint_boxes_fill) and the two texts of pages
+#   without one (bytes).
 # m009 (the map screen): the marker's 2 triangles; its s8 corners and the discs' u8 shades; the s16 image lists, dots
 #   and rectangles; the icons (M009Icon, 0x30 bytes: the f32 at 0x1C), the places (M009Place, 0xC: the f32 at 4), the
 #   s16 levels per world and the paths (M009Link, 0x14); the s16 at 4918.

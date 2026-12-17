@@ -1,0 +1,22 @@
+# Level 241's way on: from scenario 28's end (Juno at level 241's start with 9984 health and 280 pistol rounds). It
+# does not play scenario 29, whose end is a dead end. Juno goes back to level 129 and shoots the target at
+# -1163,341,379, which sets game flag 0x1A; that removes the pane over level 241's alcove at 477,-757. Behind it is
+# the exit that starts the story's scenes (levels 378, 379, 344, 380, 345 and 380); their last sequence sets game flag
+# 0 and puts her back in the alcove, and flag 0 opens the door at 1903,54,-64 to level 84. The scenario ends at level
+# 84's start with Juno at 5504 health and 290 rounds (level 129's flyers take the rest). Its input was worked out with
+# the run-copy autopilot (round 121) and kept as plain input. See docs/port.md stage 3zl. The format: docs/runner.md.
+
+title    = Level 241's pane, the story's scenes, and through the door to level 84
+retraces = 153100
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt
+
+[checkpoints]
+145500     level 129, the aim at the target           compare
+147080     level 241, the pane gone                   compare
+147500     level 378, the meeting                     compare
+149000     level 344, the story's pictures            compare
+151000     level 380, the last scene                  compare
+152100     level 241, to the open door                compare
+153000     level 84, Juno at the start                compare

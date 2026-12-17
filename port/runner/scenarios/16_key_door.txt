@@ -14,19 +14,22 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): everything about 4510-4530 retraces earlier; level 237 by
 # about 58530, with 2827 health and 100 rounds (to read 27658).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; Juno stops
+# to talk to the character at 1800,-4320 (A taps while she walks up to it) and level 237 loads at about retrace 58213,
+# with 3083 health and 100 rounds (to read 27583).
 
 title    = Key 1 and the key door: the plateau, the talking character's key, the ramp, into level 237
-retraces = 58836
+retraces = 58686
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-53876      the corridor at x -270               compare
-54802      the plateau                          compare
-56250      the talking character                compare
-57236      back south                           compare
-57936      the ramp                             compare
-58286      the key door                         compare
-58676      level 237                            compare
+53870      the corridor at x -270               compare
+54640      the plateau                          compare
+56100      the talking character                compare
+57060      back south                           compare
+57780      the ramp                             compare
+58140      the key door                         compare
+58526      level 237                            compare

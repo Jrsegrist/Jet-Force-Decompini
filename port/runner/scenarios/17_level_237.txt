@@ -13,18 +13,20 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): everything about 4520 retraces earlier; weapon 2 with 100
 # rounds at about retrace 59290, back at the key door by about 59710 with 2827 health (to read 28348).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; back at the
+# key door at about retrace 59583 with 3083 health and weapon 2's 100 rounds (to read 28274).
 
 title    = Level 237: the enemy shot down, the chest's weapon, back out through the exit
-retraces = 60036
+retraces = 59886
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-58526      firing at the enemy                  compare
-58736      south past the crates                compare
-58986      the chest                            compare
-59336      the chest opened                     compare
-59486      back north                           compare
-59986      back at the key door                 compare
+58376      firing at the enemy                  compare
+58600      south past the crates                compare
+58960      the chest                            compare
+59210      the chest opened                     compare
+59390      back north                           compare
+59836      back at the key door                 compare

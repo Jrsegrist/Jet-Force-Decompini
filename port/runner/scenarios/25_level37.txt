@@ -5,18 +5,20 @@
 # opens when the last is down (about 124800), and she leaves by the exit at -1327,-832: level 40 loads at about
 # 125050 with Juno at 4263 health. Its input was worked out with the run-copy autopilot (round 116) and kept as plain
 # input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route and troops,
+# now with side-steps in the fights: level 40 loads at about retrace 123920 with 6284 health (to read 59666).
 
 title    = Level 37 to level 40: the refill, the four troops, the door
-retraces = 125300
+retraces = 124170
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-120400     level 37, the throwers come          compare
-121600     level 37, at the pit                 compare
-122800     level 37, the south platform         compare
-124000     level 37, the refill platform        compare
-124900     level 37, the door open              compare
-125200     level 40, Juno at the start          compare
+119400     level 37, the throwers come          compare
+120400     level 37, at the pit                 compare
+121500     level 37, the south platform         compare
+122640     level 37, the refill platform        compare
+123790     level 37, the door open              compare
+124070     level 40, Juno at the start          compare

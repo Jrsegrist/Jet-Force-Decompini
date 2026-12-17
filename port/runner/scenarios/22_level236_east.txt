@@ -8,20 +8,23 @@
 # from 3600,-1120 (down at about 95650: the door at 6225,-1046 opens), takes the six healths, and leaves by that door
 # into level 85 (loads at about 100630) with 7424 health. Its input was worked out with the run-copy autopilot (round
 # 113, docs/port.md stage 3zd) and kept as plain input. The format: docs/runner.md.
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route, the fall
+# that starts the level again at about retrace 91333 included; she side-steps in the flyers' fight (the last is down
+# at about 94680) and level 85 loads at about 99019, with 7168 health (to read 48100).
 
 title    = Level 236: its eastern half, out into level 85
-retraces = 100800
+retraces = 99300
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
-88700      by the pistol rounds again           compare
-89950      the troop at 4198,-1206 down         compare
-91400      the troop on the rise down           compare
-92400      back at the level's start            compare
-95700      the flying troop down                compare
-97700      the healths                          compare
-99900      at the door                          compare
-100800     level 85, the end                    compare
+87760      by the pistol rounds again           compare
+89000      the troop at 4198,-1206 down         compare
+90500      the troop on the rise down           compare
+91490      back at the level's start            compare
+94730      the flying troop down                compare
+98550      the healths                          compare
+98930      at the door                          compare
+99300      level 85, the end                    compare

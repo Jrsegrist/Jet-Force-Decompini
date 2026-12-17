@@ -17,13 +17,14 @@
 # Made again in round 111 (port111) along the same route with the run-copy autopilot, after the animation sound
 # lists' record-width fix (docs/port.md stage 3zb): every waypoint at the same read up to the story; after it
 # Juno moves 50 reads (100 retraces) later than before (the last mark moved with her).
+# Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
+# C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route and timing.
 
 title    = The first hut and the King Bear's story, to 35400 retraces
 retraces = 35400
 window   = fast
 picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
-extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 26500      the village, to the hut         compare
