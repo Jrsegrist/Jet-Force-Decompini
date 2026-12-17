@@ -1700,73 +1700,81 @@ typedef struct ObjectModel53 {
     /* 0x84 */ Gfx **parts;
 } ObjectModel53;
 
-#ifdef NON_MATCHING
 /* JFG: set up the object's point states (one per model point, 40 more for type 0xE6) after the
    block's 0x44-byte head; returns the size used.
-   NON_MATCHING: ROM length, 28 aligned rows (49 before points was taken first in each part), registers only: the
-   ROM keeps points in t9, b in v0 and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
-   back from obj->unk4C for the second part). */
+   b first holds the attachment the model is read from, then the block: the ROM keeps both in one register. n is the
+   block's count, read back after the store; each loop is a do-while behind a test of n and reads the count again at
+   its end. The points pointer is read back from the block too. */
 s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     s32 size;
     ObjectModel53 *model;
     ObjectPoint *points;
     s32 i;
     ObjectPoints *b;
+    s32 n;
 
     obj->unk4C = block;
     size = 0x44;
     if (obj->header->unk1E == 0) {
-        points = (ObjectPoint *) ((u8 *) block + size);
-        model = obj->attachments[0]->model;
+        b = (ObjectPoints *) obj->attachments[0];
+        model = ((ObjectAttachment *) b)->model;
+        b = block;
         if (model->numPoints > 0) {
-            block->count = model->numPoints;
-            block->points = points;
-            size = block->count * 0x34 + 0x44;
-            b = block;
-            for (i = 0; i < b->count; i++) {
-                points[i].unk0 = 0;
-                points[i].unk2 = 0;
-                points[i].unk4 = 0;
-                points[i].unk6 = model->points[i].unk0;
-                points[i].unk8 = model->points[i].unk2;
-                points[i].unk9 = model->points[i].unk3;
-                points[i].unkA = 0;
-                points[i].unk24 = model->points[i].size * obj->trans.scale;
-                points[i].unk28 = model->points[i].size * obj->trans.scale;
-                points[i].unk2E = model->points[i].unk4;
-                points[i].unk2F = model->points[i].unk6;
-                points[i].unk30_7 = 1;
-                points[i].unk2C = 0;
-                points[i].unk30_6 = 0;
+            b->count = model->numPoints;
+            b->points = (ObjectPoint *) ((u8 *) block + size);
+            n = b->count;
+            size = n * 0x34 + 0x44;
+            points = b->points;
+            i = 0;
+            if (n > 0) {
+                do {
+                    points[i].unk0 = 0;
+                    points[i].unk2 = 0;
+                    points[i].unk4 = 0;
+                    points[i].unk6 = model->points[i].unk0;
+                    points[i].unk8 = model->points[i].unk2;
+                    points[i].unk9 = model->points[i].unk3;
+                    points[i].unkA = 0;
+                    points[i].unk24 = model->points[i].size * obj->trans.scale;
+                    points[i].unk28 = model->points[i].size * obj->trans.scale;
+                    points[i].unk2E = model->points[i].unk4;
+                    points[i].unk2F = model->points[i].unk6;
+                    points[i].unk30_7 = 1;
+                    points[i].unk2C = 0;
+                    points[i].unk30_6 = 0;
+                } while (++i < b->count);
             }
         }
     }
     if (type == 0xE6) {
         b = obj->unk4C;
         b->count = 40;
-        b->points = points = (ObjectPoint *) ((u8 *) block + size);
-        size += b->count * 0x34;
-        for (i = 0; i < b->count; i++) {
-            points[i].unk0 = 0;
-            points[i].unk2 = 0;
-            points[i].unk4 = points[i].unk6 = 0;
-            points[i].unk30_7 = 1;
-            points[i].unk8 = -1;
-            points[i].unk9 = i;
-            points[i].unkA = 0;
-            points[i].unk24 = 40.0f;
-            points[i].unk28 = 40.0f;
-            points[i].unk2E = 100;
-            points[i].unk2F = 0;
-            points[i].unk2C = 0;
-            points[i].unk30_6 = 0;
+        b->points = (ObjectPoint *) ((u8 *) block + size);
+        n = b->count;
+        size += n * 0x34;
+        points = b->points;
+        i = 0;
+        if (n > 0) {
+            do {
+                points[i].unk0 = 0;
+                points[i].unk2 = 0;
+                points[i].unk4 = 0;
+                points[i].unk6 = 0;
+                points[i].unk30_7 = 1;
+                points[i].unk8 = -1;
+                points[i].unk9 = i;
+                points[i].unkA = 0;
+                points[i].unk24 = 40.0f;
+                points[i].unk28 = 40.0f;
+                points[i].unk2E = 100;
+                points[i].unk2F = 0;
+                points[i].unk2C = 0;
+                points[i].unk30_6 = 0;
+            } while (++i < b->count);
         }
     }
     return size;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/53C0", func_80007528);
-#endif
 
 /* JFG: attach a block to the object and return a size. */
 s32 func_80007730(Object *obj, ObjectUnk5C *arg1) {
