@@ -4421,12 +4421,8 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
     return result;
 }
 
-#ifdef NON_MATCHING
 /* JFG: find the object edge (flag bits 3-5 of its triangle) that continues the line: one ending at
-   the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1.
-   NON_MATCHING: the right length and stack; 8 aligned rows (from 65 with obj->data in its own local,
-   both index tables read before the pointers, the unsigned shift, and per-edge scalar copies of the ends
-   as in track_edge_find_next): tri, the batch index and the edge byte sit in v0/a0/a2 (target a0/a2/v0). */
+   the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1. */
 s32 func_80081CB8(f32 *line, f32 *out) {
     s32 found;
     s32 i;
@@ -4436,7 +4432,7 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     Obj7EModel *model;
     ModelEdges7E *edges;
     Obj7E *obj;
-    s32 tri;
+    UNUSED s32 pad0;
     s32 start[3];
     s32 end[3];
     Triangle7E *triangle;
@@ -4471,11 +4467,12 @@ s32 func_80081CB8(f32 *line, f32 *out) {
                 edges = header->edges;
             }
         } else {
-            tri = D_801047FC[i];
-            k = D_801047F8[i];
-            triangle = &header->triangles[tri];
-            verts = &model->vertices[header->batches[k].verticesOffset];
-            flags = (u32) edges->edgeFlags[tri] >> 3;
+            j = D_801047F8[i];
+            k = D_801047FC[i];
+            triangle = &header->triangles[k];
+            verts = &model->vertices[header->batches[j].verticesOffset];
+            flags = edges->edgeFlags[k];
+            flags = (u32) flags >> 3;
             if (flags & 7) {
                 for (j = 0; j < 3; j++) {
                     if (flags & (1 << j)) {
@@ -4517,9 +4514,6 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     }
     return found;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/7A7D0", func_80081CB8);
-#endif
 
 /* JFG: every moving type-0x5B object (other than self) that is moving down and whose box overlaps
  * the box spanned by a and b gets state->unk0 = -32000 and flag bit 0 cleared. */
