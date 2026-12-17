@@ -80,12 +80,12 @@ extern u8 rl_m014_04508[];    /* and right */
 /* Blinks an arrow to the left or right when `angle` is more than 0xA00 off the player's yaw (called from
    00B30) (module m014, 0x00074). */
 #ifdef PORT_HOST
-/* Port: the player's flag word at 0x540 as host bit-fields: the aim lock is the four bits below the top twelve
-   (2BAA0.c's RacerFlags.aimLock). */
+/* Port: the player's flag word at 0x540 as host bit-fields: the aim lock is the low four bits of byte
+   0x541 (2BAA0.c's host RacerFlags). */
 typedef struct M014AimLock {
-    u32 pad : 12;
+    u32 pad : 8;
     u32 aimLock : 4;
-    u32 rest : 16;
+    u32 rest : 20;
 } M014AimLock;
 
 /* Port: twin of the function below. The ROM tests the aim lock as the low four bits of the halfword at 0x540

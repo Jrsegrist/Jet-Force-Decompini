@@ -722,47 +722,6 @@ typedef struct M053Slow {
 extern f32 func_80049BEC(f32 rate, s32 updateRate);
 
 /* Slows the vehicle down by the frame's rate (called from 00038) */
-#ifdef PORT_HOST
-/* Port: the player's flag word at 0x540 as host bit-fields: the aim lock is the four bits below the top twelve
-   (2BAA0.c's RacerFlags.aimLock). */
-typedef struct M053AimLock {
-    u32 pad : 12;
-    u32 aimLock : 4;
-    u32 rest : 16;
-} M053AimLock;
-
-/* Port: twin of the function below. The ROM clears the aim lock as the low four bits of byte 0x541 (bits 19-16
-   of the big-endian flag word, where IDO puts the bit-field); on the little-endian host those bits are unk20's,
-   so the host build clears the bit-field. */
-static void func_m053_01850(Object *obj, M053Slow *s, UNUSED f32 speed, UNUSED s32 angle, f32 updateRateF) {
-    s32 updateRate;
-    f32 f;
-
-    obj->interactObj->hitPoints = 0;
-    updateRate = updateRateF;
-    f = func_80049BEC(0.85f, updateRate);
-    s->unk4 *= f;
-    ((M053AimLock *) ((u8 *) s + 0x540))->aimLock = 0;
-    s->unk10 *= f;
-    if (s->unk2 == 0) {
-        s->unk594 *= f;
-    } else {
-        s->unk594 = s->unk60 * 0.03125f;
-        if (s->unk594 > 1.5f) {
-            s->unk594 = 1.5f;
-        }
-        obj->velocity.y *= func_80049BEC(0.95f, updateRate);
-    }
-    if (0.98f < obj->unk28) {
-        if (s->unk19C + updateRate >= 0x80) {
-            obj->trans.flags |= 0x400;
-            s->unk193 = 1;
-        } else {
-            s->unk19C += updateRate;
-        }
-    }
-}
-#else
 static void func_m053_01850(Object *obj, M053Slow *s, UNUSED f32 speed, UNUSED s32 angle, f32 updateRateF) {
     s32 updateRate;
     f32 f;
@@ -791,7 +750,6 @@ static void func_m053_01850(Object *obj, M053Slow *s, UNUSED f32 speed, UNUSED s
         }
     }
 }
-#endif
 
 /* The part of the vehicle's state that 019B0 uses */
 typedef struct M053Turn {

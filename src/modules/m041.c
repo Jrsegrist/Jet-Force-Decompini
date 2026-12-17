@@ -80,23 +80,16 @@ extern void debug_text_add(s16 x, s16 y, char *text);       /* draws a text */
    this prototype the call promoted speed to double and passed the rate as an int. */
 extern s32 obj_anim_frame_advance(Object *obj, f32 speed, f32 updateRate);
 
-/*
- * NON_MATCHING, the whole module (its .rodata needs both functions in C). Both
- * functions have the ROM's length, frame and instructions; what differs is register
- * allocation: in func_m041_00000 IDO gives obj the last saved register (fp) where the
- * ROM has s2 (frame in fp), shifting s2-s7; in func_m041_008B4 the angle loop's
- * counter and IDO's remainder count swap a1/a2, and the t-registers after it differ.
- * (R84: the texture index read inside its use, no `n` local: 00000 128 -> 82 rows.)
- */
-#ifdef NON_MATCHING
 /* JFG: the address a vertex or triangle command is given: the KSEG0 address plus 0x80000000 (its physical address on
    the N64). On a host build (PORT_HOST) the pointer goes through the compiler's uintptr_t before it is narrowed to
    the 32-bit command word, so no pointer is cast straight to u32 (the platform maps RDRAM at 0x80000000 and moves the
    exe's own data into it for these +0x80000000 forms). */
 #ifdef PORT_HOST
 #define M041_RSP_ADDR(p) ((u32) (__UINTPTR_TYPE__) (p) + 0x80000000U)
+#define M041_RSP_SYMBOL(p) M041_RSP_ADDR(p)
 #else
 #define M041_RSP_ADDR(p) ((u32) (p) + 0x80000000)
+#define M041_RSP_SYMBOL(p) ((u8 *) (p) + 0x80000000) /* of a static: IDO folds the sum into the relocation */
 #endif
 
 static Triangle sTriangles[] = {
@@ -135,6 +128,7 @@ static s16 sLightFade;
 static Object *sHub;
 static M041HubPlayer *sHubPlayer;
 
+/* Draws the character's model, the textured frame around its bounding box and the flickering light over it */
 void func_m041_00000(s32 arg0, s32 frame) {
     Vertex *verts;
     Object *obj;
@@ -165,6 +159,8 @@ void func_m041_00000(s32 arg0, s32 frame) {
         Vertex *v;
         Triangle *tri;
         s32 i;
+        s32 n;
+        void *texture;
 
         midY = inst->bounds[1] + (inst->bounds[7] - inst->bounds[1]) / (f32) 2;
         midX = inst->bounds[0] + (inst->bounds[3] - inst->bounds[0]) / (f32) 2;
@@ -214,16 +210,17 @@ void func_m041_00000(s32 arg0, s32 frame) {
         gSPVertexJFG(D_800FF398++, M041_RSP_ADDR(verts), 10, 0);
         tri = sTriangles;
         if (arg0 == 0) {
-            model = &D_800FF3F8[sTextures[obj->modelIndex]];
+            n = sTextures[obj->modelIndex];
             for (i = 0; i < 4; i++) {
-                func_80055C00(&D_800FF398, *model++, 0, frame << 8);
+                texture = D_800FF3F8[n++];
+                func_80055C00(&D_800FF398, texture, 0, frame << 8);
                 gSPPolygon(D_800FF398++, M041_RSP_ADDR(tri), 2, 1);
                 tri += 2;
             }
         } else {
-            obj = D_800FF3F8[D_800FF780[49].unk6 - 3];
+            texture = D_800FF3F8[D_800FF780[49].unk6 - 3];
             for (i = 0; i < 4; i++) {
-                func_80055C00(&D_800FF398, obj, 0, i << 16);
+                func_80055C00(&D_800FF398, texture, 0, i << 16);
                 gSPPolygon(D_800FF398++, M041_RSP_ADDR(tri), 2, 1);
                 tri += 2;
             }
@@ -243,11 +240,12 @@ void func_m041_00000(s32 arg0, s32 frame) {
         gDPSetEnvColor(D_800FF398++, 0, 0, 0, sLight >> 2);
         gDPSetPrimColor(D_800FF398++, 0, 0, 0, 0x1A, 0, sLight);
         gSPVertexJFG(D_800FF398++, M041_RSP_ADDR(verts), 10, 0);
-        gSPPolygon(D_800FF398++, M041_RSP_ADDR(&sTriangles[8]), 2, 1);
+        gSPPolygon(D_800FF398++, M041_RSP_SYMBOL(&sTriangles[8]), 2, 1);
         func_80055B80(&D_800FF398);
     }
 }
 
+/* Each frame: slides the display to its place, animates the model, and draws the numbers and the digits */
 void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
     M041MenuItem *item;
     M041Instance *inst;
@@ -257,15 +255,15 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
     f32 speed;
     s32 d;
     s32 angle;
+    char *t;
     s32 index;
-    f32 y;
     s32 i;
-    s32 j;
     s32 delta;
     s32 x;
     s32 first;
     char *s;
     char *p;
+    char *q;
     M041Texture *tex;
     s32 vol;
     s32 r;
@@ -331,8 +329,8 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
                 speed = 0.05f;
             }
         } else {
-            item->unk0 += updateRate * 352;
             speed = 0.05f;
+            item->unk0 += updateRate * 352;
         }
         for (first = 0; first < updateRate; first++) {
             item->unkC += (target - item->unkC) * 0.076f;
@@ -372,14 +370,15 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
     }
     sLastSpeed = speed;
     if (arg0 == 0) {
-        s32 x0;
         s32 x1;
-        f32 y;
+        s32 y0;
+        s32 y1;
 
-        x0 = item->unkC - 56.0f + 160.0f;
+        i = item->unkC - 56.0f + 160.0f; // the left edge (i is the counters' loop index further down)
         x1 = item->unkC + 45.0f + 160.0f;
-        y = 120.0f - item->unk10;
-        zbuffer_clear_rect(&D_800FF398, 320, 240, x0, y - 142.0f, x1, y + 47.0f);
+        y0 = 120.0f - item->unk10 - 142.0f;
+        y1 = 120.0f - item->unk10 + 47.0f;
+        zbuffer_clear_rect(&D_800FF398, 320, 240, i, y0, x1, y1);
     }
     func_80040E64(&D_800FF398, &D_800FF39C);
     func_m041_00000(arg0, sFrame);
@@ -460,13 +459,14 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
                 if (blink) {
                     sStringTimer -= updateRate;
                     while (sStringTimer < 0) {
-                        s = sStrings[arg0];
-                        first = s[0];
-                        p = s + 1;
-                        for (j = 0; j < sStringLengths[arg0]; j++) {
-                            *s++ = *p++;
+                        t = sStrings[arg0];
+                        r = t[0];
+                        s = t;
+                        q = t + 1;
+                        for (first = 0; first < sStringLengths[arg0]; first++) {
+                            *s++ = *q++;
                         }
-                        *s = first;
+                        *s = r;
                         sStringTimer += 6;
                     }
                 }
@@ -503,14 +503,3 @@ void func_m041_008B4(s32 arg0, s32 arg1, s32 updateRate) {
         sound_stop(sSound);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m041/ro", func_m041_00000);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m041/ro", func_m041_008B4);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m041", data);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m041/ro", rodata);
-
-INCLUDE_ASM("asm/nonmatchings/modules/m041", bss);
-#endif

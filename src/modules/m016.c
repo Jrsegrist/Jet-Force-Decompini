@@ -30,11 +30,25 @@ typedef struct RacerFlags {
 } RacerFlags;
 
 /* The flag word, also read and written as halves and bytes */
+#ifdef PORT_HOST
+/* Port: the aim lock is the low four bits of byte 0x541 on the host too (2BAA0.c's host RacerFlags); the halfword
+   whose low bits the ROM tests starts there. */
+typedef union RacerFlagWord {
+    RacerFlags bits;
+    struct {
+        u8 pad0;
+        u16 half[1]; /* bytes 0x541-0x542: & 0xF is the aim lock, as in the ROM's bytes 0x540-0x541 */
+        u8 pad3;
+    } __attribute__((packed));
+    u8 byte[4];
+} RacerFlagWord;
+#else
 typedef union RacerFlagWord {
     RacerFlags bits;
     u16 half[2];
     u8 byte[4];
 } RacerFlagWord;
+#endif
 
 /* A player's state block (the object's unk68); see 2BAA0.c */
 typedef struct Racer {

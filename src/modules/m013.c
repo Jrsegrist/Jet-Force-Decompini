@@ -39,6 +39,28 @@ typedef struct M013Target {
 } M013Target;
 
 /* A player's state (the object's 0x68 block) as the crosshair uses it */
+#ifdef PORT_HOST
+/* Port: the nibbles of byte 0x541 are the other way round (2BAA0.c's host RacerFlags). */
+typedef struct M013Player {
+    /* 0x000 */ s8 player;
+    /* 0x001 */ s8 character;
+    /* 0x002 */ u8 pad2[0x1BC - 0x2];
+    /* 0x1BC */ M013Target *target;
+    /* 0x1C0 */ u8 pad1C0[0x1CA - 0x1C0];
+    /* 0x1CA */ s16 aimY;
+    /* 0x1CC */ s16 aimX;
+    /* 0x1CE */ u8 pad1CE[0x1D0 - 0x1CE];
+    /* 0x1D0 */ s16 unk1D0;
+    /* 0x1D2 */ u8 pad1D2[0x1EC - 0x1D2];
+    /* 0x1EC */ f32 unk1EC;
+    /* 0x1F0 */ u8 pad1F0[0x53E - 0x1F0];
+    /* 0x53E */ s16 unk53E;
+    /* 0x540 */ u8 unk540 : 7;
+    /* 0x540 */ u8 locked : 1;
+    /* 0x541 */ u8 unk541 : 4;
+    /* 0x541 */ u8 lockTimer : 4;
+} M013Player;
+#else
 typedef struct M013Player {
     /* 0x000 */ s8 player;
     /* 0x001 */ s8 character;
@@ -58,6 +80,7 @@ typedef struct M013Player {
     /* 0x541 */ u8 lockTimer : 4;
     /* 0x541 */ u8 unk541 : 4;
 } M013Player;
+#endif
 
 /* What char_record_lookup returns */
 typedef struct M013Weapons {

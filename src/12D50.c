@@ -3407,15 +3407,11 @@ typedef struct EdgeHit {
     /* 0x1C */ Plane *plane;   // the plane of the edge's triangle
 } EdgeHit;
 
-#ifdef NON_MATCHING
 /**
  * JFG: the first level edge (among the entries' triangle edges marked in edgeFlags >> 3, walked as
  * track_edge_find_next does) that the line from..to passes through, taking each edge as a wall 10 units high:
  * its ends, the crossing point along it and its triangle's plane go to out. Returns 1 or -1 for the side the
  * line crosses from, 0 if none. As in the ROM, segment is only set by an earlier entry.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (353 words, 0xB0); the
- * crossing fraction gets f16 where the ROM uses f12, so the three constants move up one FP register (an extra
- * saved f22/f23) and the FP temporaries follow.
  */
 s32 func_80019888(f32 *from, f32 *to, EdgeHit *out) {
     LevelModelSegment *segment;
@@ -3453,9 +3449,8 @@ s32 func_80019888(f32 *from, f32 *to, EdgeHit *out) {
             triangle = &segment->triangles[tri];
             verts = &segment->vertices[segment->batches[batch].verticesOffset];
             flags = (u32) segment->edgeFlags[tri] >> 3;
-            j = 0;
             if (flags & 7) {
-                for (; j < 3; j++) {
+                for (j = 0; j < 3; j++) {
                     if (flags & (1 << j)) {
                         k = j + 1;
                         if (k >= 3) {
@@ -3480,24 +3475,25 @@ s32 func_80019888(f32 *from, f32 *to, EdgeHit *out) {
                         n[2] = v[0] * e[1] - v[1] * e[0];
                         d = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2];
                         if (d != 0.0f) {
-                            side = 1;
                             if (d < 0.0f) {
                                 side = -1;
+                            } else {
+                                side = 1;
                             }
-                            v[0] = n[0] * (a[0] - from[0]);
-                            v[1] = n[1] * (a[1] - from[1]);
-                            v[2] = n[2] * (a[2] - from[2]);
+                            v[0] = (a[0] - from[0]) * n[0];
+                            v[1] = (a[1] - from[1]) * n[1];
+                            v[2] = (a[2] - from[2]) * n[2];
                             t = (v[0] + v[1] + v[2]) / d;
                             if (t >= 0.0f && t <= 1.0f) {
-                                v[0] = dir[0] * t + from[0];
-                                v[1] = dir[1] * t + from[1];
-                                v[2] = dir[2] * t + from[2];
+                                v[0] = from[0] + dir[0] * t;
+                                v[1] = from[1] + dir[1] * t;
+                                v[2] = from[2] + dir[2] * t;
                                 d = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-                                v[0] = e[0] * (v[0] - a[0]);
-                                v[1] = e[1] * (v[1] - a[1]);
-                                v[2] = e[2] * (v[2] - a[2]);
-                                t = v[0] + v[1] + v[2];
-                                if (t / d >= 0.0f && t / d <= 1.0f) {
+                                v[0] = (v[0] - a[0]) * e[0];
+                                v[1] = (v[1] - a[1]) * e[1];
+                                v[2] = (v[2] - a[2]) * e[2];
+                                t = (v[0] + v[1] + v[2]) / d;
+                                if (t >= 0.0f && (v[0] + v[1] + v[2]) / d <= 1.0f) {
                                     result = side;
                                     out->x0 = a[0];
                                     out->y0 = a[1];
@@ -3505,8 +3501,9 @@ s32 func_80019888(f32 *from, f32 *to, EdgeHit *out) {
                                     out->x1 = b[0];
                                     out->y1 = b[1];
                                     out->z1 = b[2];
-                                    out->plane = &segment->planes[segment->trianglePlanes[tri].plane];
-                                    out->along = t / d;
+                                    // the mask changes nothing on a u16, but the ROM's register order needs it
+                                    out->plane = segment->planes + (segment->trianglePlanes[tri].plane & 0xFFFF);
+                                    out->along = t;
                                 }
                             }
                         }
@@ -3517,9 +3514,6 @@ s32 func_80019888(f32 *from, f32 *to, EdgeHit *out) {
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/12D50", func_80019888);
-#endif
 
 /**
  * JFG: find the level edge (among the entries' triangle edges, as track_edges_build walks them) that continues

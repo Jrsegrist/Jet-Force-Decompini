@@ -98,14 +98,8 @@ void func_m029_00BD8(f32 to, f32 seconds);
 void func_m029_00C34(s32 updateRate);
 
 /*
- * NON_MATCHING: IDO keeps the target's x for the floor check in the saved f20
- * (and so saves f20/f21), where the original uses f12. The jump table and the
- * 1000000.0f are this function's, so the .rodata stays assembly with it.
- */
-#ifdef NON_MATCHING
-/*
- * 436 -> 294 diffs (and the ROM's frame) with the empty ifs on first, player, updateRate; aligned distance
- * 237 -> 144 with sEffectStartZ's store and first read through its address (*(f32 *) ((u32) &...))
+ * The attack's state machine. dx, dy and dz are the offset to a possible target
+ * in state 3 and the effect's step in state 4.
  */
 void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
     s32 first;
@@ -114,13 +108,11 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
     f32 dy;
     f32 dz;
     f32 t;
-    f32 tx;
+    UNUSED s32 pad;
     M029Entry entry;
     f32 **heights;
     f32 **heights2;
     Object **objects;
-    f32 tz;
-    f32 ty;
 
     runlink_unload_timer_set(D_m029_00F90, 2, 2);
     switch (player->attackState) {
@@ -162,13 +154,7 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
                     sTarget->interactObj->hitPoints > 0 && obj_id_is_special(sTarget->objectID) == 0) {
                     dx = obj->trans.x_position - sTarget->trans.x_position;
                     dy = obj->trans.y_position - sTarget->trans.y_position;
-                    if (first) {
-                    }
-                    if (first) {
-                    }
                     dz = obj->trans.z_position - sTarget->trans.z_position;
-                    if (first) {
-                    }
                     if (dx * dx + dy * dy + dz * dz < 1000000.0f) {
                         if (func_8001B078(sTarget->trans.x_position, sTarget->trans.z_position, 0x800,
                                           &heights) != 0 &&
@@ -180,8 +166,6 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
                             sTarget = NULL;
                         } else {
                             break;
-                        }
-                        if (player) {
                         }
                         continue;
                     }
@@ -195,11 +179,11 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
             } else {
                 sEffectStartX = sTarget->trans.x_position;
                 sEffectStartY = sTarget->trans.y_position + 2000.0f;
-                *(f32 *) ((u32) &sEffectStartZ) = sTarget->trans.z_position;
+                sEffectStartZ = sTarget->trans.z_position;
                 if (sEffect != NULL) {
                     func_80009A04(sEffect, sEffectStartX - sEffect->trans.x_position,
                                   sEffectStartY - sEffect->trans.y_position,
-                                  *(f32 *) ((u32) &sEffectStartZ) - sEffect->trans.z_position);
+                                  sEffectStartZ - sEffect->trans.z_position);
                     sEffect->trans.flags &= ~0x400;
                 }
                 player->attackState = 4;
@@ -210,10 +194,6 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
             }
             break;
         case 4:
-            if (updateRate) {
-            }
-            if (updateRate) {
-            }
             if (sStrikeTimer != 0) {
                 sStrikeTimer -= updateRate;
                 if (sStrikeTimer < 0) {
@@ -221,12 +201,13 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
                 }
                 if (sEffect != NULL) {
                     t = sStrikeTimer / 60.0f;
-                    tx = sTarget->trans.x_position;
-                    ty = sTarget->trans.y_position;
-                    tz = sTarget->trans.z_position;
-                    func_80009A04(sEffect, (tx + (sEffectStartX - tx) * t) - sEffect->trans.x_position,
-                                  (ty + (sEffectStartY - ty) * t) - sEffect->trans.y_position,
-                                  (tz + (sEffectStartZ - tz) * t) - sEffect->trans.z_position);
+                    dx = (sTarget->trans.x_position + (sEffectStartX - sTarget->trans.x_position) * t) -
+                         sEffect->trans.x_position;
+                    dy = (sTarget->trans.y_position + (sEffectStartY - sTarget->trans.y_position) * t) -
+                         sEffect->trans.y_position;
+                    dz = (sTarget->trans.z_position + (sEffectStartZ - sTarget->trans.z_position) * t) -
+                         sEffect->trans.z_position;
+                    func_80009A04(sEffect, dx, dy, dz);
                     sEffect->particleEmittersEnabled = 1;
                     func_8005F5AC(sEffect, updateRate);
                 }
@@ -261,16 +242,6 @@ void func_m029_00000(Object *obj, M029Player *player, s32 updateRate) {
     }
     func_m029_00C34(updateRate);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/modules/m029/ro", func_m029_00000);
-#endif
-
-#ifdef NON_MATCHING
-#define CAMERA_EASE 0.975f
-#else
-/* the .rodata is assembly: the constant through the section's start, as IDO refers to it */
-#define CAMERA_EASE 0.975f
-#endif
 
 /* Starts the camera circling the object */
 void func_m029_0070C(Object *obj) {
@@ -324,7 +295,7 @@ void func_m029_007D4(Object *camera, s32 arg1, s32 updateRate) {
         }
     }
     if (sCutTimer <= 0) {
-        t = 1.0f - func_80049BEC(CAMERA_EASE, updateRate);
+        t = 1.0f - func_80049BEC(0.975f, updateRate);
         sRadius += (100.0f - sRadius) * t;
         sHeight += (180.0f - sHeight) * t;
         sAngleSpeed += updateRate * 31;
@@ -401,7 +372,3 @@ void func_m029_00E98(s32 *a, s32 *b, s32 *c) {
         *c += (s32) ((64 - *c) * sFog);
     }
 }
-
-#ifndef NON_MATCHING
-/* (.rodata: C, and the assembly functions' own from ro/) */
-#endif

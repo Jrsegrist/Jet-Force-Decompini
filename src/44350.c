@@ -323,10 +323,6 @@ extern s16 D_800A31BC[3]; // JFG: the IDs of the looping level sounds (-1: none)
  * the music), then swap the looping level sounds over to the new level's.
  * DKR: level_load (a different order and set of steps)
  */
-#ifdef NON_MATCHING
-/* NON_MATCHING (174 words, from 305, after the empty ifs on always-set values below): register allocation (loop tests, the sound loops' pointers and slot) */
-/* The ROM's length (456 words) comes from two int-cast reads of gCurrentLevelHeader (fogR, unkE4) and the set_fog
-   loop test as `i + 1 <= 4` (i is 0..4, no overflow); aligned distance 190 -> 172. */
 void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
     s32 count;
     s32 offset;
@@ -334,11 +330,9 @@ void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
     s32 i;
     s32 j;
     s32 k;
-    s32 missing;
-    s16 soundID;
+    s32 unused; // an old sound the new level doesn't use
+    s32 missing; // a new sound that isn't playing yet
     s32 slot;
-    UNUSED s32 pad1;
-    UNUSED s32 pad2;
 
     rumble_stop_all(1);
     gTempAssetTable = asset_table_load(0x1E);
@@ -393,14 +387,14 @@ void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
     sequence_start(arg3);
     check_reset_and_halt();
     func_80051EA4();
-    if (gCurrentLevelHeader->fogNear == 0 && gCurrentLevelHeader->fogFar == 0 && (*(LevelHeader **) ((u32) &gCurrentLevelHeader))->fogR == 0 &&
+    if (gCurrentLevelHeader->fogNear == 0 && gCurrentLevelHeader->fogFar == 0 && gCurrentLevelHeader->fogR == 0 &&
         gCurrentLevelHeader->fogG == 0 && gCurrentLevelHeader->fogB == 0) {
         for (i = 0; i < 4; i++) {
             reset_fog(i);
-            if (arg1) {}
+            if (arg1) {} // keeps the loop from being unrolled
         }
     } else {
-        for (i = 0; i + 1 <= 4; i++) {
+        for (i = 0; i < 4; i++) {
             set_fog(i, gCurrentLevelHeader->fogNear, gCurrentLevelHeader->fogFar, gCurrentLevelHeader->fogUnk5E,
                     gCurrentLevelHeader->fogR, gCurrentLevelHeader->fogG, gCurrentLevelHeader->fogB,
                     gCurrentLevelHeader->fogUnk63);
@@ -426,15 +420,13 @@ void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
                       gCurrentLevelHeader->bgColorBlue);
     video_delta_reset();
     level_music_start(1.0f);
-    i = 0;
-    do {
+    for (i = 0; i < 4; i++) {
         set_active_camera(i);
         cam_set_fov(gCurrentLevelHeader->cameraFOV, 1);
-        i++;
-    } while (i < 4);
+    }
     set_active_camera(0);
     if (gCurrentLevelHeader->unkE4 == -1) {
-        (*(LevelHeader **) ((u32) &gCurrentLevelHeader))->unkE4 = 0;
+        gCurrentLevelHeader->unkE4 = 0;
     } else {
         gCurrentLevelHeader->unkE4 = (s32) get_misc_asset(gCurrentLevelHeader->unkE4);
     }
@@ -457,16 +449,16 @@ void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
     check_reset_and_halt();
     runlink_module_release(0x18);
     runlink_module_release(0x1E);
-    for (i = 0; i < 3; i++) {
-        missing = TRUE;
-        for (j = 0; j < 3; j++) {
-            if (gCurrentLevelHeader->sounds[j] == D_800A31BC[i]) {
-                missing = FALSE;
+    for (j = 0; j < 3; j++) {
+        unused = TRUE;
+        for (k = 0; k < 3; k++) {
+            if (gCurrentLevelHeader->sounds[k] == D_800A31BC[j]) {
+                unused = FALSE;
             }
         }
-        if (missing && D_800A31B0[i] != 0) {
-            D_800A31BC[i] = -1;
-            sound_stop((struct ALSoundState *) D_800A31B0[i]);
+        if (unused && (struct ALSoundState *) D_800A31B0[j] != NULL) {
+            D_800A31BC[j] = -1;
+            sound_stop((struct ALSoundState *) D_800A31B0[j]);
         }
     }
     if (func_80054530() == 0) {
@@ -474,26 +466,23 @@ void level_load(s32 level, s32 arg1, UNUSED s32 arg2, s32 arg3) {
         gCurrentLevelHeader->fogFar = 920;
     }
     for (j = 0; j < 3; j++) {
-        soundID = gCurrentLevelHeader->sounds[j];
         missing = TRUE;
-        if (soundID != -1) {
+        if (gCurrentLevelHeader->sounds[j] != -1) {
             for (k = 0; k < 3; k++) {
-                if (soundID == D_800A31BC[k]) {
+                if (missing) {} // always set; it gives the flag the ROM's register
+                if (gCurrentLevelHeader->sounds[j] == D_800A31BC[k]) {
                     missing = FALSE;
                 } else if (D_800A31BC[k] == -1) {
-                    slot = k;
+                    slot = k; // a free one (with none free, slot keeps its old value, or none, as in the ROM)
                 }
             }
             if (missing) {
-                sound_play(soundID, &D_800A31B0[slot]);
+                sound_play(gCurrentLevelHeader->sounds[j], &D_800A31B0[slot]);
                 D_800A31BC[slot] = gCurrentLevelHeader->sounds[j];
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/44350", func_80043E3C);
-#endif
 
 /* JFG: start the current level's music (if it isn't already playing) (0x8004455C). */
 void level_music_start(f32 tempo) {

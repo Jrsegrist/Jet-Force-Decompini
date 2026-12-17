@@ -3888,11 +3888,7 @@ INCLUDE_ASM("asm/nonmatchings/7A7D0", func_8007FC0C);
 #endif
 void func_80048B60(f32 *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
-#ifdef NON_MATCHING
 /**
- * NON_MATCHING: i lives on the stack for the whole loop (the target keeps it in a3 and spills it only around the
- * triangle loop), which renumbers the temporaries. 135 aligned diffs at the ROM's length and frame (0xB0, with
- * the pad after mtx; 139 at frame 0xA8).
  * JFG: build the object edge list from the entries, as track_edges_build does for the level: an object entry
  * selects the object (its current model and transform), a triangle entry adds the model triangle's marked
  * edges, transformed to world space (zero-length edges are skipped), up to the level header's limit.
@@ -3906,11 +3902,13 @@ void func_800805F4(void) {
     UNUSED s32 pad2[3];
     LevelHeader *level;
     f32 *mtx;
-    UNUSED s32 pad3[2];
+    UNUSED s32 pad3[3];
     s32 i;
     s32 j;
     s32 k;
     s32 bit;
+    s32 batch;
+    s32 entry;
     s32 tri;
     Triangle7E *triangle;
     Vertex7E *verts;
@@ -3924,20 +3922,22 @@ void func_800805F4(void) {
     level = level_header();
     D_80104804 = 0;
     for (i = 0; i < D_801047F0; i++) {
-        if (D_801047F4[i] > 0) {
-            obj = EDGE_ENTRY_OBJ(D_801047F4[i]);
+        entry = D_801047F4[i];
+        if (entry > 0) {
+            obj = EDGE_ENTRY_OBJ(entry);
             model = obj->modelInstances[obj->data->modelIndex];
             header = model->header;
-            if (model->edges == NULL) {
-                edges = header->edges;
-            } else {
+            if (model->edges != NULL) {
                 edges = model->edges;
+            } else {
+                edges = header->edges;
             }
             mtx = obj->data->mtx2[obj->data->mtxIndex][0];
         } else {
+            batch = D_801047F8[i];
             tri = D_801047FC[i];
             triangle = &header->triangles[tri];
-            verts = &model->vertices[header->batches[D_801047F8[i]].verticesOffset];
+            verts = &model->vertices[header->batches[batch].verticesOffset];
             for (j = 0; j < 3; j++) {
                 bit = 1 << j;
                 if (edges->edgeFlags[tri] & bit) {
@@ -3959,8 +3959,8 @@ void func_800805F4(void) {
                         edge->dirY = dy / edge->length;
                         edge->dirZ = dz / edge->length;
                         edge->obj = obj;
-                        edge->unk2E = 0;
                         edge->batch = D_801047F8[i];
+                        edge->unk2E = 0;
                         if (header->triangles[tri].flags & (bit << 2)) {
                             edge->unk2E = 1;
                         }
@@ -3974,9 +3974,6 @@ void func_800805F4(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/7A7D0", func_800805F4);
-#endif
 
 /* JFG: what func_800809F4 fills in (12D50.c's TrackLineHit, 0x2C bytes) */
 typedef struct ObjLineHit7E {
@@ -4294,16 +4291,12 @@ typedef struct EdgeHit7E {
     /* 0x1C */ Plane7E *plane; // the plane of the edge's triangle
 } EdgeHit7E;
 
-#ifdef NON_MATCHING
 /**
  * JFG: the object twin of func_80019888: the first object edge (among the entries' triangle edges marked in
  * edgeFlags >> 3) that the line from..to, taken into the object's space by its inverse transform, passes through,
  * taking each edge as a wall 10 units high: its ends, the crossing point along it and its triangle's plane go to
  * out, the object to outObj. Returns 1 or -1 for the side the line crosses from, 0 if none. As in the ROM, the
  * object values are only set by an earlier object entry.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (408 words, 0x158), 279 aligned
- * diffs: the t-registers from the loop top on and the FP temporaries of the triangle code (the ROM's 0.0/1.0
- * constants are f22/f24, here f24/f26, and t / d is in f0 there).
  */
 s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
     s32 result;
@@ -4324,7 +4317,7 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
     f32 a[3];
     f32 b[3];
     f32 e[3];
-    s32 batch;
+    UNUSED s32 pad0;
     Triangle7E *triangle;
     Vertex7E *verts;
     u8 flags;
@@ -4355,14 +4348,14 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
             dir[1] = q[1] - p[1];
             dir[2] = q[2] - p[2];
         } else {
-            batch = D_801047F8[i];
+            k = D_801047F8[i];
             tri = D_801047FC[i];
             triangle = &header->triangles[tri];
-            verts = &model->vertices[header->batches[batch].verticesOffset];
-            flags = (u32) edges->edgeFlags[tri] >> 3;
-            j = 0;
+            verts = &model->vertices[header->batches[k].verticesOffset];
+            flags = edges->edgeFlags[tri];
+            flags = (u32) flags >> 3;
             if (flags & 7) {
-                for (; j < 3; j++) {
+                for (j = 0; j < 3; j++) {
                     if (flags & (1 << j)) {
                         k = j + 1;
                         if (k >= 3) {
@@ -4387,24 +4380,25 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
                         n[2] = v[0] * e[1] - v[1] * e[0];
                         d = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2];
                         if (d != 0.0f) {
-                            side = 1;
                             if (d < 0.0f) {
                                 side = -1;
+                            } else {
+                                side = 1;
                             }
-                            v[0] = n[0] * (a[0] - p[0]);
-                            v[1] = n[1] * (a[1] - p[1]);
-                            v[2] = n[2] * (a[2] - p[2]);
+                            v[0] = (a[0] - p[0]) * n[0];
+                            v[1] = (a[1] - p[1]) * n[1];
+                            v[2] = (a[2] - p[2]) * n[2];
                             t = (v[0] + v[1] + v[2]) / d;
                             if (t >= 0.0f && t <= 1.0f) {
-                                v[0] = dir[0] * t + p[0];
-                                v[1] = dir[1] * t + p[1];
-                                v[2] = dir[2] * t + p[2];
+                                v[0] = p[0] + dir[0] * t;
+                                v[1] = p[1] + dir[1] * t;
+                                v[2] = p[2] + dir[2] * t;
                                 d = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-                                v[0] = e[0] * (v[0] - a[0]);
-                                v[1] = e[1] * (v[1] - a[1]);
-                                v[2] = e[2] * (v[2] - a[2]);
-                                t = v[0] + v[1] + v[2];
-                                if (t / d >= 0.0f && t / d <= 1.0f) {
+                                v[0] = (v[0] - a[0]) * e[0];
+                                v[1] = (v[1] - a[1]) * e[1];
+                                v[2] = (v[2] - a[2]) * e[2];
+                                t = (v[0] + v[1] + v[2]) / d;
+                                if (t >= 0.0f && (v[0] + v[1] + v[2]) / d <= 1.0f) {
                                     result = side;
                                     out->x0 = a[0];
                                     out->y0 = a[1];
@@ -4412,8 +4406,9 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
                                     out->x1 = b[0];
                                     out->y1 = b[1];
                                     out->z1 = b[2];
-                                    out->plane = &edges->planes[edges->records[tri].plane];
-                                    out->along = t / d;
+                                    // the mask changes nothing on a u16, but the ROM's register order needs it
+                                    out->plane = edges->planes + (edges->records[tri].plane & 0xFFFF);
+                                    out->along = t;
                                     *outObj = obj;
                                 }
                             }
@@ -4425,16 +4420,9 @@ s32 func_80081658(f32 *from, f32 *to, EdgeHit7E *out, Obj7E **outObj) {
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/7A7D0", func_80081658);
-#endif
 
-#ifdef NON_MATCHING
 /* JFG: find the object edge (flag bits 3-5 of its triangle) that continues the line: one ending at
-   the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1.
-   NON_MATCHING: the right length and stack; 8 aligned rows (from 65 with obj->data in its own local,
-   both index tables read before the pointers, the unsigned shift, and per-edge scalar copies of the ends
-   as in track_edge_find_next): tri, the batch index and the edge byte sit in v0/a0/a2 (target a0/a2/v0). */
+   the line's start (line[6] < 0.5) or starting at its end; copies its ends to out and returns 1. */
 s32 func_80081CB8(f32 *line, f32 *out) {
     s32 found;
     s32 i;
@@ -4444,7 +4432,7 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     Obj7EModel *model;
     ModelEdges7E *edges;
     Obj7E *obj;
-    s32 tri;
+    UNUSED s32 pad0;
     s32 start[3];
     s32 end[3];
     Triangle7E *triangle;
@@ -4479,11 +4467,12 @@ s32 func_80081CB8(f32 *line, f32 *out) {
                 edges = header->edges;
             }
         } else {
-            tri = D_801047FC[i];
-            k = D_801047F8[i];
-            triangle = &header->triangles[tri];
-            verts = &model->vertices[header->batches[k].verticesOffset];
-            flags = (u32) edges->edgeFlags[tri] >> 3;
+            j = D_801047F8[i];
+            k = D_801047FC[i];
+            triangle = &header->triangles[k];
+            verts = &model->vertices[header->batches[j].verticesOffset];
+            flags = edges->edgeFlags[k];
+            flags = (u32) flags >> 3;
             if (flags & 7) {
                 for (j = 0; j < 3; j++) {
                     if (flags & (1 << j)) {
@@ -4525,9 +4514,6 @@ s32 func_80081CB8(f32 *line, f32 *out) {
     }
     return found;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/7A7D0", func_80081CB8);
-#endif
 
 /* JFG: every moving type-0x5B object (other than self) that is moving down and whose box overlaps
  * the box spanned by a and b gets state->unk0 = -32000 and flag bit 0 cleared. */

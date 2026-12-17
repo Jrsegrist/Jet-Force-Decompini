@@ -1703,8 +1703,8 @@ typedef struct ObjectModel53 {
 #ifdef NON_MATCHING
 /* JFG: set up the object's point states (one per model point, 40 more for type 0xE6) after the
    block's 0x44-byte head; returns the size used.
-   NON_MATCHING: ROM length, 49 aligned rows, registers only: the ROM keeps points in t9, b in v0 (ours t1)
-   and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
+   NON_MATCHING: ROM length, 28 aligned rows (49 before points was taken first in each part), registers only: the
+   ROM keeps points in t9, b in v0 and the walking pointer in a3 in both parts. b is the block again (set just before the first loop, and read
    back from obj->unk4C for the second part). */
 s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     s32 size;
@@ -1716,7 +1716,7 @@ s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     obj->unk4C = block;
     size = 0x44;
     if (obj->header->unk1E == 0) {
-        points = (ObjectPoint *) ((u8 *) block + 0x44);
+        points = (ObjectPoint *) ((u8 *) block + size);
         model = obj->attachments[0]->model;
         if (model->numPoints > 0) {
             block->count = model->numPoints;
@@ -1743,9 +1743,8 @@ s32 func_80007528(Object *obj, ObjectPoints *block, s32 type) {
     }
     if (type == 0xE6) {
         b = obj->unk4C;
-        points = (ObjectPoint *) ((u8 *) b + size);
         b->count = 40;
-        b->points = points;
+        b->points = points = (ObjectPoint *) ((u8 *) block + size);
         size += b->count * 0x34;
         for (i = 0; i < b->count; i++) {
             points[i].unk0 = 0;
@@ -3601,17 +3600,12 @@ void draw_tint_pair_off(void);
 void *level_colour_cycles_get(void);
 void get_fog_settings(s32 playerID, s16 *near, s16 *far, s16 *unk, u8 *r, u8 *g, u8 *b, u8 *unk2);
 
-#ifdef NON_MATCHING
 /**
  * JFG: DKR's render_3d_billboard, extended: object 0xA3 goes to a module; a negative scale flips the sprite (flag
  * 0x20000000); object 0x18 is drawn by a module with a flash fog while module 2 is loaded and the object's fog bits
  * are set; objects 0x91, 0x86, 0x3D (by setup player), 0x26 (sprite flag 0x200), 0x39 (its level entry's colour
  * cycles) and 0x3A get a tint pair instead of the prim/env colours; a second module pass for object 0x18.
- * NON_MATCHING: a first body written from the ROM, at the ROM's length and frame (495 words, 0xB8, every stack slot
- * right), 119 aligned diffs: the display-list temporaries are in v1 (ROM v0) and the tint flag in t0 (ROM t1: the
- * ROM gives t0 to the alpha byte passed to the module), and a few constants are hoisted differently (the alpha
- * clamp's 255, the 0xFB000000 commands).
- * Not portable as is: the level entry (an s32 field) is read as a pointer.
+ * The level entry (an s32 field) is read as a pointer: for a 32-bit host only.
  */
 void func_8000B46C(Object *obj) {
     s32 flags;
@@ -3633,16 +3627,18 @@ void func_8000B46C(Object *obj) {
     u8 unk2;
     LevelColourCycle *col1;
     LevelColourCycle *col2;
-    UNUSED u8 pad[0x14];
+    u8 *data;
+    u8 *data2;
+    UNUSED u8 pad[0xC];
 
     tinted = FALSE;
     if (obj->behaviorId == 0xA3) {
         func_80054530(&gObjectCurrDisplayList, &gObjectCurrMatrix, &gObjectCurrVertexList, obj);
         return;
     }
+    flags = obj->trans.flags | 8;
     intensity = 255;
     hasPrimCol = FALSE;
-    flags = obj->trans.flags | 8;
     hasEnvCol = FALSE;
     if (obj->trans.scale < 0.0f) {
         flags |= 0x20000000;
@@ -3679,6 +3675,7 @@ void func_8000B46C(Object *obj) {
                 gMoveWd(gObjectCurrDisplayList++, G_MW_FOG, G_MWO_FOG, (0x500 << 16) | 0x500);
                 func_80054530(obj, &gObjectCurrDisplayList, &gObjectCurrMatrix, &gObjectCurrVertexList, sprite, flags,
                               alpha, 1);
+                if (flags) {} // always set (|= 8 above); it ends the block here, as the ROM's registers need
                 gDPSetFogColor(gObjectCurrDisplayList++, r, g, b, 255);
                 gSPFogPosition(gObjectCurrDisplayList++, near, far);
                 racer->fogFlags = 0;
@@ -3734,14 +3731,19 @@ void func_8000B46C(Object *obj) {
             gDPSetPrimColor(gObjectCurrDisplayList++, 0, 0, 255, 255, 255, 255);
         }
         if (hasEnvCol) {
-            gDPSetEnvColor(gObjectCurrDisplayList++, shade[4], shade[5], shade[6], shade[7]);
+            // gDPSetEnvColor of shade[4..7], the bytes in another order
+            gDPSetColor(gObjectCurrDisplayList++, G_SETENVCOLOR,
+                        _SHIFTL(shade[5], 16, 8) | _SHIFTL(shade[6], 8, 8) | _SHIFTL(shade[7], 0, 8) |
+                            _SHIFTL(shade[4], 24, 8));
         } else {
             gDPSetEnvColor(gObjectCurrDisplayList++, 255, 255, 255, 0);
         }
     }
     render_sprite_billboard(&gObjectCurrDisplayList, &gObjectCurrMatrix, &gObjectCurrVertexList, obj, sprite, flags, alpha);
     if (obj->behaviorId == 0x18) {
-        if (*(u16 *) ((u8 *) (*(Object **) ((u8 *) obj->racer + 0x24))->racer + 0x2C) == 0xE6) {
+        data = (u8 *) obj->racer;
+        data2 = (u8 *) (*(Object **) (data + 0x24))->racer;
+        if (*(u16 *) (data2 + 0x2C) == 0xE6) {
             func_80054530(obj, &gObjectCurrDisplayList, &gObjectCurrMatrix, &gObjectCurrVertexList, sprite, flags,
                           (u8) alpha, 0);
         }
@@ -3756,9 +3758,6 @@ void func_8000B46C(Object *obj) {
         gDPSetEnvColor(gObjectCurrDisplayList++, 255, 255, 255, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/53C0", func_8000B46C);
-#endif
 
 extern s16 D_800A0BD8[]; // JFG: the type 0x33 object IDs that take the point's position, -1 ends
 s32 func_8003B740(Object *obj, Object_Racer *racer);
