@@ -18,7 +18,7 @@
  * committed.  The module sections still in assembly are filled from the ROM at
  * each install (module_data_load), and the module data in C goes back to its
  * initial values (module_cdata_reset).  Calls between modules go through
- * generated guards (port_rl_guard).  Still to do: slots. */
+ * generated guards (port_rl_guard). */
 #include "plat.h"
 
 typedef struct {
@@ -57,6 +57,9 @@ extern PortModuleSlot D_800FEAD8[16];
 extern s32 gForcedColourTag2;
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 void mempool_free(void *data);
+s32 mempool_free_timer_get(void);
+void mempool_free_timer(s32 state);
+void *mempool_alloc_fixed(s32 size, u8 *address, u32 colourTag);
 
 static const void *module_fn(u32 sym) {
     u32 i;
@@ -261,13 +264,50 @@ static PortModuleSlot *slot_of(s32 module) {
     return NULL;
 }
 
-/* 51AD0.c's runlink_module_run: the module's run entry (its shutdown work when it is released) */
+/* 51AD0.c's runlink_module_load_from_slot.  The pause screen moves modules into slots: their code's memory goes
+ * back to the heap, their data, bss and relocations stay where they are.  Loading one back reads its code again
+ * and relocates it from the relocations kept in the block; the host's blocks hold no relocations (and need none),
+ * so here it is the original's heap steps and bookkeeping alone.  The module's data is not read again: it keeps
+ * what the module left in it, as on the N64, and its init entry does not run. */
+void runlink_module_load_from_slot(s32 module) {
+    PortModuleEntry *entry = &gRunlinkModules[module];
+    PortModuleSlot *slot = slot_of(module);
+    s32 timer;
+    if (slot == NULL) return;
+    timer = mempool_free_timer_get();
+    mempool_free_timer(0);
+    mempool_free((void *) (slot->unk0 + entry->unk8));
+    mempool_free_timer(timer);
+    entry->unk0 = (s32) mempool_alloc_fixed(entry->unk8 + entry->unkC + entry->unk10 + entry->relocSize,
+                                            (u8 *) slot->unk0, 0x7F7F7FFF);
+    if (entry->unk0 == 0) {
+        host_log("trace: vi %u module %03d: not loaded back from its slot (its memory is taken)\n",
+                 (unsigned) plat_vi_count, (int) module);
+        return;
+    }
+    if (entry->unk16) { /* the buffer for the extra relocations, for the heap's sake */
+        void *extra = mempool_alloc_safe(entry->unk16, 0x7F7F7FFF);
+        if (extra == NULL) {
+            mempool_free((void *) entry->unk0);
+            return;
+        }
+        timer = mempool_free_timer_get();
+        mempool_free_timer(0);
+        mempool_free(extra);
+        mempool_free_timer(timer);
+    }
+    slot->module = 0xFFB;
+    host_log("trace: vi %u module %03d loaded back from its slot: block %08X\n", (unsigned) plat_vi_count,
+             (int) module, (unsigned) entry->unk0);
+}
+
+/* 51AD0.c's runlink_module_run: the module's run entry (its shutdown work when it is released), the module first
+ * loaded back if it is in a slot */
 void runlink_module_run(s32 module) {
     PortModuleEntry *entry = &gRunlinkModules[module];
     const void *f;
     if (entry->runOffset == -1) return;
-    if (entry->unk0 == 0 && slot_of(module) != NULL)
-        host_fatal("module %03d: run entry while it is in a slot (not done yet)", (int) module);
+    if (entry->unk0 == 0) runlink_module_load_from_slot(module);
     if (entry->unk0 == 0) return;
     f = module_fn((u32) module << 20 | (u32) entry->runOffset);
     if (f == NULL) host_fatal("module %03d: its run entry +0x%X has no C", (int) module, (unsigned) entry->runOffset);

@@ -80,7 +80,7 @@ LDFLAGS = ["-Wl,--image-base,0x40000000", "-Wl,--disable-dynamicbase", "-Wl,--la
 # definitions the platform replaces that their own file also calls: made weak in that file (a forced
 # `#pragma weak`), so every call, the file's own included, reaches the platform's (the others are renamed)
 WEAK = {"src/51AD0.c": ["runlink_module_install", "runlink_module_run", "runlink_module_release",
-                        "runlink_module_unload"]}
+                        "runlink_module_unload", "runlink_module_load_from_slot"]}
 
 MAIN_VRAM, MAIN_ROM = 0x80000400, 0x1000
 RDRAM = (0x80000000, 0x80800000)
