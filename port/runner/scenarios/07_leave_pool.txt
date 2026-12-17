@@ -15,6 +15,7 @@ retraces = 26314
 window   = fast
 picture  = n64           # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt
+extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 # RETRACE  [label]      [compare [TOLERANCE]]  [dark]

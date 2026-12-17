@@ -16,6 +16,7 @@ retraces = 22000
 window   = fast
 input    = juno_first_level.txt
 picture  = n64          # the game's own picture: the same on every run
+extra    = --toggle1 0    # player 1's controller option off (docs/port.md stage 3zk)
 
 [checkpoints]
 15150      Juno on the bridge           compare
