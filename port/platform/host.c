@@ -593,12 +593,17 @@ static void usage(void) {
            "  --dump-dir DIR      where (default: frames)\n"
            "  --hidden     keep the window off the screen (no taskbar button, no focus); pictures still saved\n"
            "  --record FILE       write controller 1 to FILE at every change (\"@READ BUTTONS X Y\"; F12: a checkpoint)\n"
-           "  --watchdog N        end the run when nothing progresses for N seconds (default 8; 0: never)\n");
+           "  --watchdog N        end the run when nothing progresses for N seconds (default 8; 0: never)\n"
+           "  --toggle1 N         player 1's controller option in the default settings (0 or 1; the ROM's is 1)\n");
     ExitProcess(1);
 }
 
+/* the default settings (main data: 59060.c's settings block, whose bytes 0x75-0x78 are the players' on/off controller
+   options, options_player_toggle_get) */
+extern unsigned char D_800A34AC[];
+
 int main(int argc, char **argv) {
-    int i, window = 0, gfx_given = 0;
+    int i, window = 0, gfx_given = 0, toggle1 = -1;
     setvbuf(stdout, NULL, _IONBF, 0);
     SetUnhandledExceptionFilter(on_fault);
     host_opts.max_vis = 3600;
@@ -627,6 +632,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--hidden")) SetEnvironmentVariableA("JFG_WINDOW", "hidden");
         else if (!strcmp(argv[i], "--record") && i + 1 < argc) SetEnvironmentVariableA("JFG_RECORD", argv[++i]);
         else if (!strcmp(argv[i], "--watchdog") && i + 1 < argc) g_watchdog_secs = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--toggle1") && i + 1 < argc) toggle1 = opt_num(argv[++i]) & 1;
         else if (!strcmp(argv[i], "-v")) host_verbose++;
         else if (argv[i][0] == '-') usage();
         else host_opts.rom_path = argv[i];
@@ -638,6 +644,7 @@ int main(int argc, char **argv) {
                     DUPLICATE_SAME_ACCESS);
     map_n64();
     load_image();
+    if (toggle1 >= 0) D_800A34AC[0x75] = toggle1;
     seed_boot_words();
     if (window) {
         if (!gfx_given) host_opts.gfx_after = 0;

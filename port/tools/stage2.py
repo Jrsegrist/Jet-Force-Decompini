@@ -237,6 +237,12 @@ WIDTH_OVERRIDES = {
     "D_800A68F8": "1",
     "D_800A6904": "1",
     "D_800A6918": "1",
+    # the saved settings' defaults (59060.c D_800FF318, copied as 32 words when nothing is saved; its names there):
+    # 25 record words, the characters' word, the u16 team modes and two u8 mode masks, four bytes (flags, 0x6D,
+    # gLanguage, gOptionScreenOffset), two u16 volumes, then bytes (sound mode, four player toggles, unlock bits). As
+    # words the screen offset came out -112 for 0, the sound mode 1 for 0, players 3 and 4's toggles 0 for 1, and the
+    # game modes to pick from (0x6B, m062) none for 2.
+    "D_800A34AC": "4444444444444444444444444 4 2 11 1111 22 111111111111",
 }
 
 # module data still in assembly whose widths the %lo scan gets wrong (module_blobs; record patterns as above, by
@@ -367,18 +373,53 @@ MODULE_WIDTH_OVERRIDES = {
 #   vertices (Vertex, 10 bytes, at 0x1134, read by the RSP), reached only by address, so they were words: the quad's
 #   corners read (-256, 256, -1) (-1, 0, 256) ... for the ROM's (256, -256, 0) (256, 256, 0) ..., and each shard
 #   took another shard's corners. (The module's number, a word, is between them.)
+# The modules no scenario had run by round 120, read against their C (whose matched functions read what the ROM reads)
+# and their data.s. All of these were words unless said otherwise:
+# m007 (the hint pages): the pages' boxes (s8, hint_boxes_fill) and the two texts of pages without one (bytes).
+# m009 (the map screen): the marker's 2 triangles; its s8 corners and the discs' u8 shades; the s16 image lists, dots
+#   and rectangles; the icons (M009Icon, 0x30 bytes: the f32 at 0x1C), the places (M009Place, 0xC: the f32 at 4), the
+#   s16 levels per world and the paths (M009Link, 0x14); the s16 at 4918.
+# m018 (the front end): the box's display list (words, loaded as halfwords), the character screen's items (M018Pair: an
+#   s32 text, two bytes, an s16; loaded as bytes) and the f32 at 67B8 (bytes too).
+# m022 (the training tasks): the ranks' and items' texts (s16), the tasks' goals (M022Goals, 0x40 bytes), the
+#   transition after the one it starts (no reader found) and the marker's level entry (s16 x5).
+# m028 (a beam): the rings' f32 widths were loaded as halfwords (the s16 pair after them has the same name in the C),
+#   and that pair, one value per kind, as words.
+# m031 (a race): the pick-ups per race, the s16 text positions, the u8 colours, the s16 sounds, the speed gauge's boxes
+#   (59060.c MenuBox: s16 x4 and a colour) and the last picture's offset (the others' two halves are equal).
+# m068 (a boss): its two trails' s16 parameters after their pointers, the u8 ground kinds (halfwords), and the core's 7
+#   vertices and 6 triangles: rl_m068_12630's pattern covered them until the C named 12650, 12674 and 126C0.
+# m069 (a multiplayer game): the shot's hit sounds (u16 x3 per weapon kind, as main's D_800A1850) and the s16 text
+#   positions. (The s32 hit particles before the sounds are words.)
+# m080: 8 triangles and 6 corners (s16 x3).
+# m143: the picture copied in once and the parts' s8 points (bytes).
+# Left as they are, as nothing reads them: m142's part names and m004's file names for debug_trace_add (text, words).
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
     "m087": [(0x1224, 0x1384, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20), (0x1390, 0x14B0, "1111 2 1 1 4 2 2 4 4 4 2 2", 0x20)],
-    "m022": [(0x33FC, 0x3404, "1111 22", 8)],
+    "m022": [(0x3214, 0x3240, "2", 2), (0x3240, 0x33C0, "2 11" + "112" * 6 + "2112" * 5 + "222", 0x40),
+             (0x33FC, 0x340C, "1111 22", 8), (0x3444, 0x3450, "2", 2)],
     "m032": [(0x31C4, 0x31CC, "1111 22", 8)],
-    "m068": [(0x12500, 0x12508, "1111 22", 8)],
+    "m068": [(0x124CC, 0x124EC, "44 2222", 0x10), (0x12500, 0x12508, "1111 22", 8), (0x125D0, 0x125D4, "1", 1),
+             (0x12674, 0x126C0, _M014_V * 7 + "222", 0x4C), (0x126C0, 0x12720, _M014_T, 0x10)],
     "m126": [(0x1254, 0x125C, "1111 22", 8)],
     "m047": [(0x25A0, 0x25D0, "2", 2)],
     "m135": [(0x29D0, 0x2A68, "1111 4", 8)],
     "m006": [(0x1AC0, 0x1AF4, "1", 1)],
     "m101": [(0x1040, 0x1130, "1", 1), (0x1134, 0x115C, _M014_V, 10)],
+    "m007": [(0x2960, 0x2A20, "1", 1)],
+    "m009": [(0x43A0, 0x43C0, _M014_T, 0x10), (0x43C0, 0x43F8, "1", 1), (0x43F8, 0x448C, "2", 2),
+             (0x448C, 0x469C, "22 11 22 11 2222 1111 1111 4 22222222", 0x30), (0x469C, 0x475C, "1111 4 22", 0xC),
+             (0x475C, 0x47DC, "2", 2), (0x47DC, 0x4908, "1111 22222222", 0x14), (0x4918, 0x491C, "2", 2)],
+    "m018": [(0x6670, 0x6680, "4", 4), (0x6774, 0x67B4, "4 11 2", 8), (0x67B8, 0x67BC, "4", 4)],
+    "m028": [(0x1BB0, 0x1BD8, "4", 4), (0x1BD8, 0x1BDC, "2", 2)],
+    "m031": [(0x3D8C, 0x3DFC, "2", 2), (0x3E18, 0x3E28, "1", 1), (0x3E28, 0x3EC8, "2", 2), (0x3ED8, 0x3F48, "2", 2),
+             (0x3F50, 0x3F70, "2", 2), (0x404C, 0x4050, "2", 2), (0x40FC, 0x4108, "2", 2),
+             (0x4158, 0x4338, _M014_BOX, 0xC)],
+    "m069": [(0x1C60, 0x1CC0, "2", 2), (0x1D58, 0x1DD0, "2", 2)],
+    "m080": [(0x1490, 0x1510, _M014_T, 0x10), (0x1510, 0x1534, "2", 2)],
+    "m143": [(0x2BC0, 0x2F64, "1", 1)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):
@@ -607,6 +648,17 @@ def nm_body_aliases():
     return out
 
 
+def offset_names():
+    """name -> (variable, offset) from undefined_syms.us.txt's `name = variable + offset;` lines"""
+    out = {}
+    with open("undefined_syms.us.txt", encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"\s*(\w+)\s*=\s*([A-Za-z_]\w*)\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*;", line)
+            if m:
+                out[m.group(1)] = (m.group(2), int(m.group(3), 0))
+    return out
+
+
 def resolve(out, undefined, native, elf, modmap, text_end, img_end):
     """stage 1's rules (stage1.resolve), for i686 names, with main's data told from its code by address"""
     by_name, _ = elf_syms(elf)
@@ -615,11 +667,17 @@ def resolve(out, undefined, native, elf, modmap, text_end, img_end):
         if s["name"] in native and s["shndx"] != 0:
             addr_native.setdefault(s["value"], s["name"])
     nm_alias = nm_body_aliases()
+    inside = offset_names()
     dec = collections.OrderedDict()
     blobs = collections.OrderedDict()
     for name in sorted(undefined):
         if nm_alias.get(name) in native:
             dec[name] = ("alias", nm_alias[name])
+            continue
+        if name in inside and inside[name][0] in native:
+            # a place inside a variable the C defines (gOptionMusicVolume = D_800FF318 + 0x72): the same place in the
+            # host's variable. At its N64 address it was separate, zeroed memory: the saved settings were never seen
+            dec[name] = ("offset",) + inside[name]
             continue
         s = by_name.get(name)
         if s is not None:
@@ -683,6 +741,8 @@ def resolve(out, undefined, native, elf, modmap, text_end, img_end):
         for name, d in dec.items():
             if d[0] == "alias":
                 f.write("%s%s = %s%s;\n" % (PFX, name, PFX, d[1]))
+            elif d[0] == "offset":
+                f.write("%s%s = %s%s + 0x%X;\n" % (PFX, name, PFX, d[1], d[2]))
             elif d[0] == "abs":
                 f.write("%s%s = 0x%08X;\n" % (PFX, name, d[1]))
             elif d[0] == "blob":

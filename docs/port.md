@@ -1337,5 +1337,62 @@ read.
      with jumps, the five healths (2727 to 9127), back down, the five flyers from the arena (down by 142546, the
      door opens) and out: level 241 loads at about 142880 with Juno at 9127 health and 283 rounds. Its checkpoint at
      141140 has the panes in view. Scenarios 01-27 are as before.
+   **Stage 3zk** (round 120): level 241, the saved settings, the widths of modules no scenario runs, out to level 130,
+   and scenario 29.
+   - Level 241 (mapped as before, from a run copy's logs) is one hall (x -1620..1900, z -820..640) and, the first time
+     Juno comes, a dead end:
+     - Starts: -1464,18,-65 (from level 129), 484,47,-790 and 1729,18,-52. Exits: -1632,120,-83 back to level 129;
+       1943,110,-70 to level 84, behind a door at 1903,54,-64 that stays shut until game flag 0 is set; 477,156,-775 to
+       level 122, behind a pane (behaviour 49) at 477,58,-757 that shots don't break and an animation path moves.
+     - Seven people (id 79) in alcoves, who don't attack. No pickups. Nothing there hurts her.
+     - A target (id 494, module 93) at -1280,225,-648 sets game flag 0x18 when shot, and nine triggers (module 94) each
+       stop an animation path at a flag: 0x18-0x1F paths 0, 3, 4, 7, 1, 6, 5, 8, and flag 0 path 2. The other seven
+       targets are in levels 129 (0x1A at -1163,341,379, 0x1C at 1151,903,-876), 37 (0x19 at 253,542,-1527), 39 (0x1B at
+       424,70,2718, 0x1E at 336,-431,1689, 0x1F at 385,1009,-433) and 40 (0x1D at -324,139,446).
+     - Its modules: 003 004 006 010 012 013 014 016 024 026 030 036 047 071 081 093 094 098 111 133 136 137 154 156.
+       Only 094 is new; its .data is words only.
+   - **Port fault fixed: the saved settings were never read.** undefined_syms.us.txt names nine places inside 59060.c's
+     settings block as `name = D_800FF318 + offset` (the language, the screen offset, the sound and music volumes, the
+     sound mode, the players' controller options, the unlock bits). The C defines D_800FF318, so on the host it is a
+     variable of the exe, but stage2 put the nine names at their N64 addresses: separate memory, all zero. A run copy
+     logged the game setting its music volume to 0 at retrace 57 with 256 in the block. stage2 now puts such a name inside
+     the host's variable (its stub count has `offset 9`). A check by address over all 1337 names stage2 leaves at an N64
+     address found no others inside a variable of the C.
+     - **The block's defaults** (D_800A34AC, copied when nothing is saved) were read as words only; they now have the
+       ROM's widths (25 record words, a word, a halfword, six bytes, two halfwords, bytes).
+     - What changes: the volumes are the ROM's (full, not 0), and player 1's controller option
+       (options_player_toggle_get) is the ROM's default, on. That option changes how she aims and moves (2BAA0.c), so every input
+       recorded before this stage plays differently from level 92 on: with it on, scenarios 06-28 fail from 18400 on. The
+       exe has a new option, `--toggle1 N`, that sets it in the defaults, as a player could in the options menu;
+       scenarios 06-29 use `extra = --toggle1 0`. With it they play as recorded. A normal run has the ROM's default.
+   - **Width audit: the modules no scenario runs.** The differences the audit listed were read against the matched C and
+     the modules' data.s, and these are settled in `MODULE_REGION_WIDTHS` (the comment there lists each table): 007, 009,
+     022, 028, 031, 068, 069, 080, 143 and three places left in 018. Left: 037 (its tables are C data on the host),
+     061 and 067 (the audit's declarations are raw bytes, read through casts), and names only debug_trace_add reads.
+     - One of them shows in the scenarios: 018's 0x6670 is the display list of the box behind talk text, loaded as
+       halfwords. With it the dark see-through box is drawn, and a stray shape at 240,38 is gone. Every picture with
+       such text changes in the same rectangle (x 88-303, y 15-110): 06 at 15600, 08 at 27438, 09 at 36978 and 16 at
+       56250 need blessing again, and 17 at 59336, where the text is fading, changes within the limit. In 06, 09 and 17
+       see-through things outside the box (the weapon panel, a character) also differ by a few colour steps either way.
+   - Out of level 241: back to level 129, up the belt and to the top terrace. Its north wall (z 435) has module 101's
+     three panes; four pistol hits (1024) break one, and the corridor behind leads to level 134. The shards come out as
+     the ROM's triangles, which proves stage 3zj's other table in a run. Standing in the terrace's middle (x above about
+     -1800) she is in view of the two throwers below it.
+     - Level 134 is a corridor (y 363) round three sides of a square from 502,-2731 to 491,-5240, with nothing in it.
+     - It leads to the beams over level 39 (y 448, mostly 64 or 128 wide): down x -1620, east along z 1504, down x 496 and
+       east at z 2272 to the exit at 1237,551,2262. At a run she slides about 100 units past a corner, into the pit.
+     - Level 130 is a tunnel about 8000 long with three troops (id 79, 1024 health each, 256 a hit) homed at
+       4,0,-492, -1065,0,-984 and -3361,0,-3291, and a door at -2409,0,-2226 that opens by itself. It ends in a ring-shaped
+       chamber. The exit to level 131 (-2148,33,-6332) is down a passage south of it that is 48 high: Juno stops at its
+       mouth, beside a sign and a machine (ids 478 and 426). Nine pickups (id 580) lie in the ring.
+     - First ever there: modules 119 (those pickups), 139 (the list of things enemies go for) and 151 (a spider).
+       Each one's .data is one word, its module number; they read no table and no entry bytes. No fault.
+   - **The byte-of-a-word sweep.** src/ was searched for C that reads part of a wider value (round 119's two faults were
+     of that kind). Modules 010, 094 and 106 are fixed (3141395). Five more are proposed to the lead as diffs, none in this
+     stage: the aim lock (2BAA0.c and modules 13-17 and 53: proved in a run from 45305, and only seen with player 1's
+     option off), the settings' flag byte and the race records, the way points' flags (51AD0.c, module 3), a line's alpha
+     (5DA60.c) and the players' colours in module 69. The rest is harmless or listed as not proved.
+   - New scenario 29 (from 28's end, read 69200, to retrace 152800): the target, the pane, levels 134 and 39, and level
+     130 to its south chamber, with Juno at 8103 health and 221 rounds. Scenarios 01-28 play as before.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
