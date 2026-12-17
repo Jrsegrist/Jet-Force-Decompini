@@ -396,9 +396,8 @@ void troop_member_colours_get(ColourObject *obj, u8 *r, u8 *g, u8 *b) {
 }
 
 /* JFG: a way-point of the troop paths (0x34 bytes) */
-#ifdef PORT_HOST
-/* Port: the flags are the low six bits of the ROM's word, where module 154 writes them as a bit-field; the host's
-   bit-field is the word's top six bits. */
+/* The flags are the low six bits of the word at 0x14, a bit-field as module 154 writes them (M154Node.flags); on the
+   host the same bit-field is the word's top six bits, where the host build of module 154 writes them. */
 typedef struct TroopWaypoint {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -410,18 +409,6 @@ typedef struct TroopWaypoint {
     /* 0x19 */ u8 chance; // JFG: percent
     /* 0x1A */ u8 pad1A[0x34 - 0x1A];
 } TroopWaypoint;
-#else
-typedef struct TroopWaypoint {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ u8 padC[0x14 - 0xC];
-    /* 0x14 */ s32 flags;
-    /* 0x18 */ u8 type;
-    /* 0x19 */ u8 chance; // JFG: percent
-    /* 0x1A */ u8 pad1A[0x34 - 0x1A];
-} TroopWaypoint;
-#endif
 
 /* JFG: the position of the object a troop member follows */
 typedef struct TroopTarget {
@@ -468,46 +455,54 @@ s32 rand_range(s32 min, s32 max);
 s32 func_80049C84(f32 x, f32 z);
 s32 func_80049D80(s16 a, s16 b);
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: registers: the first points value in a2 (ROM v1); the ROM keeps the unmasked previous point for the
-   inner way-point index (shifts, not multu) and computes from/prev before the branch */
 /* JFG: move the current troop member on to way-point `point`: keep the previous one, its start and end points, the
    step for its speed, and face it (mode 0x15) unless it is waiting. Returns 0 if it was already there. */
+/* The four empty tests read cur and prev, both set on every path before them; they give IDO's register order (the
+   reloaded points in a3, its half-word in a0). */
 s32 troop_member_waypoint_set(u8 point) {
     TroopTarget *target;
     TroopWaypoint *cur;
-    s16 points;
     s16 diff;
     f32 x;
     f32 y;
     f32 z;
     f32 dist;
+    TroopWaypoint *wp;
+    s16 points;
     s32 idx;
-    u8 prev;
+    s32 prev;
     s32 from;
+    u32 hi;
 
-    points = MEMBER->points;
     target = MEMBER->target;
     cur = &D_800FEA9C[idx = point];
+    points = MEMBER->points;
     if (point == (points & 0xFF)) {
         return 0;
     }
     MEMBER->points = points << 8;
-    MEMBER->points |= point;
-    prev = (u16) MEMBER->points >> 8;
-    from = MEMBER->points & 0xFF;
+    if (cur) {} // fakematch
+    MEMBER->points |= idx;
+    from = MEMBER->points;
+    prev = (u8) ((u16) from >> 8);
+    if (prev) {} // fakematch
+    hi = (u16) from >> 8;
+    from &= 0xFF;
     if (cur->type == 5) {
-        if (D_800FEA9C[prev].type == 5) {
+        wp = &D_800FEA9C[hi];
+        if (wp->type == 5) {
             MEMBER->mode = 0x20;
         } else {
             MEMBER->mode = 0x1D;
         }
     }
     if (prev) {
+        if (prev) {} // fakematch
         x = D_800FEA9C[from].x;
         y = D_800FEA9C[from].y;
         z = D_800FEA9C[from].z;
     } else {
+        if (prev) {} // fakematch
         x = MEMBER->target->x;
         y = MEMBER->target->y;
         z = MEMBER->target->z;
@@ -536,7 +531,8 @@ s32 troop_member_waypoint_set(u8 point) {
     }
     if (MEMBER->mode != 0x1D && MEMBER->unk0 >= 2) {
         MEMBER->angle = func_80049C84(target->x - cur->x, target->z - cur->z);
-        diff = (s16) func_80049D80(*D_800FEA10, MEMBER->angle) >> 9;
+        diff = func_80049D80(*D_800FEA10, MEMBER->angle);
+        diff >>= 9;
         if (diff < 0) {
             diff = -diff;
         }
@@ -550,9 +546,6 @@ s32 troop_member_waypoint_set(u8 point) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/51AD0", func_80051880);
-#endif
 
 /* JFG: a troop leader's state (behaviour 0x17) */
 typedef struct LeaderState2 {
