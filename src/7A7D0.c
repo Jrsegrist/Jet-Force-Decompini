@@ -2030,11 +2030,13 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
 
 /**
  * NON_MATCHING: a first body written from the ROM: the ROM's length and frame (642 words, 0x158) with every declared
- * slot, 204 aligned rows differ (registers: the box loop's end pointer is rebuilt in the loop where the ROM keeps it
- * in a1, which moves every later t-register by one; n/obj in s5/s4, the ROM s4/s5; FP temporaries). The box test is a
- * do/while (the ROM's index starts as a constant), and the sort's flag lives in k. The sort's inner loop is written
+ * slot, 60 aligned rows differ (R124, from 204; R123's annealed body with its no-op initialisers, casts and most empty
+ * tests dropped). Left: the ROM keeps &dir (sp + 0x13C) in fp for the calls and owner in s7 (ours rebuilds &dir at
+ * each call, owner in fp), so found/setMin take s6/s7 where the ROM has s0/s6; a few FP temporaries. The box test is
+ * a do/while (the ROM's index starts as a constant), and the sort's flag lives in k. The sort's inner loop is written
  * `while (TRUE) { ...; if (j == last) break; }`: as a for or do/while IDO unrolls it (817 words).
- * Checked equal to the ROM by simulation (round 76).
+ * Checked equal to the ROM by simulation (round 76); the R124 body only respells it (operand order, the swap values
+ * through r, the record copies' order, the sort's j reset at its top) and adds two empty tests.
  * NOT PORTABLE: noLineHits is the second bit from the top of the sphere's flag word (IDO's bitfield order).
  * JFG: the swept sphere (query->unk24; query->unk28 as its half height) from query->start to query->end against
  * the hit sets of count objects from objs (not self; and not type 1 objects when self is of type 2): a set whose
@@ -2069,12 +2071,12 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
     f32 dx;
     f32 t;
     f32 t2;
+    s32 j;
     f32 dz;
     CollisionSphere *sphere;
     s32 k;
-    s32 found;
+    s32 found = 0; /* 0 here only for the empty test before the sort (every object may be skipped) */
     s32 plane;
-    s32 j;
     s32 last;
     UNUSED s32 pad;
     LineObjHit *rec;
@@ -2089,64 +2091,64 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
     len = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2];
     if (0.0f < len) {
         len = sqrtf(len);
-        dir[0] /= len;
+        dir[0] = dir[0] / len;
         dir[1] /= len;
-        dir[2] /= len;
+        dir[2] = dir[2] / len;
+        n = 0;
     } else {
         return 0;
     }
-    n = 0;
     boxMin[0] = query->start.x;
     boxMin[1] = query->start.y;
     boxMin[2] = query->start.z;
     boxMax[0] = query->end.x;
     boxMax[1] = query->end.y;
     boxMax[2] = query->end.z;
-    if (boxMax[0] < boxMin[0]) {
-        dist = boxMin[0];
+    if (boxMin[0] > boxMax[0]) {
+        r = boxMin[0];
         boxMin[0] = boxMax[0];
-        boxMax[0] = dist;
+        boxMax[0] = r;
     }
     if (boxMax[1] < boxMin[1]) {
-        dist = boxMin[1];
+        r = boxMin[1];
         boxMin[1] = boxMax[1];
-        boxMax[1] = dist;
+        boxMax[1] = r;
     }
     if (boxMax[2] < boxMin[2]) {
-        dist = boxMin[2];
+        r = boxMin[2];
         boxMin[2] = boxMax[2];
-        boxMax[2] = dist;
+        boxMax[2] = r;
     }
     boxMin[0] -= query->unk24;
     boxMin[1] -= query->unk28;
     boxMin[2] -= query->unk24;
-    boxMax[0] += query->unk24;
-    boxMax[1] += query->unk28;
-    boxMax[2] += query->unk24;
+    boxMax[0] = query->unk24 + boxMax[0];
+    boxMax[1] = boxMax[1] + query->unk28;
+    boxMax[2] = boxMax[2] + query->unk24;
     axis[0] = 0.0f;
     axis[2] = 0.0f;
     skipType = -1;
-    axis[1] = 1.0f;
-    if (self != NULL && self->type == 2) {
+    axis[1] = 1;
+    if (self && 2 == self->type) {
         skipType = 1;
     }
     *hitObj = (CollObj *) D_80104808;
     do {
         obj = *objs++;
         set = (SphereSet *) obj->interactObj;
-        if (obj != self && skipType != obj->type) {
+        if (obj != self && obj->type != skipType) {
             found = TRUE;
             setMin[0] = set->pos.x - set->radius;
             setMin[1] = set->pos.y - set->radius2;
             setMin[2] = set->pos.z - set->radius;
             setMax[0] = set->pos.x + set->radius;
             setMax[1] = set->pos.y + set->radius2;
-            setMax[2] = set->pos.z + set->radius;
             k = 0;
+            setMax[2] = set->pos.z + set->radius;
             do {
                 if (boxMin[k] < setMin[k] && boxMax[k] < setMin[k]) {
                     found = FALSE;
-                } else if (setMax[k] < boxMin[k] && setMax[k] < boxMax[k]) {
+                } else if (setMax[k] < boxMin[k] && boxMax[k] > setMax[k]) {
                     found = FALSE;
                 }
                 k++;
@@ -2154,7 +2156,7 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
             if (found) {
                 r = query->unk24 + set->radius;
                 found = FALSE;
-                if (set->unk30 == 2) {
+                if (2 == set->unk30) {
                     base[0] = set->pos.x;
                     base[1] = set->pos.y - set->radius2 - query->unk28;
                     base[2] = set->pos.z;
@@ -2171,22 +2173,21 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
                         }
                     } else {
                         plane = FALSE;
-                        if (query->start.y <= base[1] && base[1] < query->end.y) {
+                        if (base[1] >= query->start.y && query->end.y > base[1]) {
                             d = base[1];
                             plane = TRUE;
                             ny = -1.0f;
-                        } else if (top <= query->start.y && query->end.y < top) {
+                        } else if (query->start.y >= top && query->end.y < top) {
+                            ny = 1;
                             d = -top;
                             plane = TRUE;
-                            ny = 1.0f;
                         }
                         if (plane) {
-                            d0 = query->start.y * ny + d;
-                            d1 = query->end.y * ny + d;
-                            t = d0 / (d0 - d1) * len;
+                            d0 = ny * query->start.y + d;
+                            t = d0 / (d0 - (d1 = ny * query->end.y + d)) * len;
                             hitX = dir[0] * t + query->start.x;
                             hitY = dir[1] * t + query->start.y;
-                            hitZ = dir[2] * t + query->start.z;
+                            hitZ = dir[2] * t + (*query).start.z; /* `(*query).`: the ROM's load order */
                             dx = hitX - set->pos.x;
                             dz = hitZ - set->pos.z;
                             if (dx * dx + dz * dz <= r * r) {
@@ -2196,41 +2197,42 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
                     }
                     if (!found && func_80018024(&query->start.x, dir, base, axis, r, &t, &t2)) {
                         hitX = dir[0] * t + query->start.x;
-                        hitY = dir[1] * t + query->start.y;
+                        hitY = t * dir[1] + query->start.y;
                         hitZ = dir[2] * t + query->start.z;
-                        if (base[1] <= hitY && hitY <= top && 0.0f <= t && t <= len) {
+                        if (base[1] <= hitY && hitY <= top && t >= 0.0f && len >= t) {
                             found = TRUE;
                         }
                     }
-                } else if (set->unk30 == 1 && func_800183D4(&query->start.x, dir, &set->pos.x, r, &t, &t2)) {
-                    hitX = dir[0] * t + query->start.x;
+                } else if (1 == set->unk30 && func_800183D4(&query->start.x, dir, &set->pos.x, r, &t, &t2)) {
+                    hitX = t * dir[0] + query->start.x;
                     hitY = dir[1] * t + query->start.y;
-                    hitZ = dir[2] * t + query->start.z;
-                    if ((0.0f <= t && t <= len) || (t < 0.0f && 0.0f < t2)) {
+                    hitZ = t * dir[2] + query->start.z;
+                    if ((0.0f <= t && len >= t) || (t < 0.0f && 0.0f < t2)) {
                         found = TRUE;
                     }
                 }
-                if (found && set->count == 0) {
+                if (found && !set->count) {
+                    D_80104808[n].dist2 = t * t;
                     D_80104808[n].obj = obj;
                     D_80104808[n].set = set;
                     D_80104808[n].part = set;
                     D_80104808[n].pos.x = hitX;
-                    D_80104808[n].dist2 = t * t;
                     D_80104808[n].pos.y = hitY;
                     D_80104808[n].pos.z = hitZ;
                     n++;
                     if (owner) {
                         set->unk3C = owner;
-                        set->unkA |= 0x40;
+                        set->unkA = 0x40 | set->unkA;
                     }
-                } else if (found && set->count != 0) {
+                } else if (found && set->count) {
                     sphere = set->spheres;
                     k = 0;
                     do {
                         if (!sphere->noLineHits &&
-                            func_800183D4(&query->start.x, dir, &sphere->pos.x, query->unk24 + sphere->radius, &t,
+                            func_800183D4(&query->start.x, dir, &sphere->pos.x, r = query->unk24 + sphere->radius, &t,
                                           &t2) &&
-                            ((0.0f <= t && t <= len) || (t < 0.0f && 0.0f < t2))) {
+                            ((t >= 0.0f && len >= t) || (0 > t && t2 > 0.0f))) {
+                            if (n) {} /* empty test (n is always set): splits the block */
                             hitX = dir[0] * t + query->start.x;
                             hitY = dir[1] * t + query->start.y;
                             hitZ = dir[2] * t + query->start.z;
@@ -2243,50 +2245,49 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
                             D_80104808[n].pos.z = hitZ;
                             n++;
                             if (owner) {
-                                sphere->flags |= 0x40;
+                                sphere->flags = sphere->flags | 0x40;
                                 set->unk3C = owner;
-                                set->unkA |= 0x20;
+                                set->unkA = 0x20 | set->unkA;
                             }
                         }
                         k++;
                         sphere++;
-                    } while (k < set->count && n < 40);
+                    } while (k < set->count && 40 > n);
                 }
             }
         }
-    } while (--count > 0 && n < 40);
+    } while (0 < --count && n < 40);
     /* bubble sort, nearest first */
-    last = n - 1;
-    j = 0;
     do {
-        k = TRUE; /* the sorted flag: the ROM keeps it in the sphere counter's register */
-        if (last > 0) {
+        j = 0;
+        if (found) {} /* empty test (found is initialised): keeps it live to here, as the ROM's registers show */
+        k = TRUE;
+        if ((last = n - 1) > 0) {
             rec = D_80104808;
             while (TRUE) {
                 j++;
-                dist = rec[0].dist2;
-                if (rec[1].dist2 < dist) {
+                if ((dist = rec[0].dist2) > rec[1].dist2) {
                     obj = rec[0].obj;
                     set = rec[0].set;
                     sphere = rec[0].part;
                     hitX = rec[0].pos.x;
                     hitY = rec[0].pos.y;
                     hitZ = rec[0].pos.z;
-                    k = FALSE;
                     rec[0].obj = rec[1].obj;
                     rec[0].set = rec[1].set;
                     rec[0].part = rec[1].part;
-                    rec[0].dist2 = rec[1].dist2;
+                    rec[0].pos.z = rec[1].pos.z;
                     rec[0].pos.x = rec[1].pos.x;
                     rec[0].pos.y = rec[1].pos.y;
-                    rec[0].pos.z = rec[1].pos.z;
-                    rec[1].dist2 = dist;
-                    rec[1].obj = obj;
-                    rec[1].set = set;
-                    rec[1].part = sphere;
-                    rec[1].pos.x = hitX;
                     rec[1].pos.y = hitY;
                     rec[1].pos.z = hitZ;
+                    rec[1].obj = obj;
+                    rec[1].set = set;
+                    rec[0].dist2 = rec[1].dist2;
+                    rec[1].part = sphere;
+                    rec[1].dist2 = dist;
+                    rec[1].pos.x = hitX;
+                    k = FALSE;
                 }
                 rec++;
                 if (j == last) {
@@ -2294,7 +2295,6 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
                 }
             }
         }
-        j = 0;
     } while (!k);
     return n;
 }

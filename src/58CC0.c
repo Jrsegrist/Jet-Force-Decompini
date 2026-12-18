@@ -193,13 +193,7 @@ UNUSED u32 screenimage_load(s32 screenIndex) {
         gImmp1(pkt, G_RDPHALF_CONT, (_SHIFTL(dsdx, 16, 16) | _SHIFTL(dtdy, 0, 16)));                 \
     }
 /* DKR include/f3ddkr.h: G_DMADL (7) runs numberOfCommands commands from address. */
-#define gDkrDmaDisplayList(pkt, address, numberOfCommands)                                           \
-    {                                                                                                \
-        Gfx *_g = (Gfx *) (pkt);                                                                     \
-        _g->words.w0 = (_SHIFTL(7, 24, 8) | _SHIFTL((numberOfCommands), 16, 8) |                      \
-                        _SHIFTL((numberOfCommands * 8), 0, 16));                                     \
-        _g->words.w1 = (unsigned int) (address);                                                     \
-    }
+#include "dkr_dmadl.h"
 #define SCREEN_WIDTH 320
 #define SCREEN_HEIGHT 240
 extern Gfx D_800A4F20[]; // JFG: render modes for an unscaled screen

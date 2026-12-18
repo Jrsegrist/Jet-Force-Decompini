@@ -187,30 +187,37 @@ void func_m049_001C8(M049Shadow *s) {
 
 #ifdef NON_MATCHING
 
-/* (the empty ifs test values set on every path: they only steer the register allocation) */
+/*
+ * NON_MATCHING: 24 aligned rows (R124, from 38), the ROM's length, frame and every stack slot. The ROM keeps
+ * numSpheres in v0 for the test, the guard and the first loop's bound; ours copies it (t0), so the first loop's
+ * counter and the shadow pointer take other registers. i is the first loop's counter and then each sphere's radius
+ * (both s32), z the clear count and the second loop's counter, j/n the sphere's x/z centre; x and radius are unused
+ * words of the ROM's frame. The empty `if (i) {}` tests the loop counter (always set) and only steers the register
+ * allocation.
+ */
 s32 func_m049_00204(Object *obj) {
     M049Model *model;
     M049ModelHeader *hdr;
-    M049Shadow *s;
-    s32 *p;
     s32 n;
-    f32 x0;
-    f32 z0;
+    f32 dz;
+    s32 *p;
+    M049Shadow *s;
     f32 minX;
     f32 maxX;
-    f32 minZ;
-    f32 maxZ;
+    f32 x0;
     f32 dx;
+    f32 maxZ;
+    f32 z0;
     f32 pixelScale;
-    f32 dz;
+    f32 minZ;
+    UNUSED u16 x;
+    UNUSED s32 radius;
     f32 size;
-    f32 diff;
-    s32 radius;
     s32 j;
-    s32 i;
-    s32 x;
     s32 z;
-    s32 pad[3];
+    f32 diff;
+    s32 i;
+    s32 pad[2];
 
     model =((M049Model **) obj->modelInstances)[obj->modelIndex];
     if (model->animated) {
@@ -218,35 +225,37 @@ s32 func_m049_00204(Object *obj) {
     }
     hdr = model->header;
     s = SHADOW_DATA(obj)->shadow;
-    s->frame ^= 1;
+    s->frame = 1 ^ s->frame;
     s->current = s->textures[s->frame];
     sWidth = s->width;
     sHeight = s->height;
-    p = (s32 *) ((u8 *) s->current + 0x20);
-    n = (sWidth >> 3) * sHeight;
-    while (n--) {
+    p = (s32 *) (0x20 + (u8 *) s->current);
+    z = (sWidth >> 3) * sHeight;
+    while (z--) {
         *p++ = 0;
     }
     x0 = obj->trans.x_position;
     z0 = obj->trans.z_position;
     if (hdr->numSpheres) {
-        if (n) {}
-        minZ = minX = 32000.0f;
-        maxZ = maxX = -32000.0f;
-        for (j = 0; j < hdr->numSpheres; j++) {
-            if (j) {}
-            size = hdr->spheres[j].radius * obj->trans.scale;
-            dx = model->positions[j].x - x0;
-            dz = model->positions[j].z - z0;
+        minX = 32000.0f;
+        minZ = 32000.0f;
+        i = 0;
+        maxZ = maxX = -32000.f;
+        for (; i < hdr->numSpheres; i++) {
+            dx = model->positions[i].x - x0;
+            size = hdr->spheres[i].radius * obj->trans.scale;
+            dz = model->positions[i].z - z0;
             if (maxX < dx + size) {
-                maxX = dx + size;
+                maxX = size;
+                maxX = dx + maxX;
             }
             if (dx - size < minX) {
-                if (model) {}
+                if (i) {}
                 minX = dx - size;
             }
             if (maxZ < dz + size) {
-                maxZ = dz + size;
+                maxZ = size;
+                maxZ = dz + maxZ;
             }
             if (dz - size < minZ) {
                 minZ = dz - size;
@@ -264,38 +273,39 @@ s32 func_m049_00204(Object *obj) {
         if (maxZ < minZ) {
             maxZ = minZ;
         }
-        if (maxZ < maxX) {
-            size = maxX + 2.0f;
+        if (maxX > maxZ) {
+            size = maxX;
+            size += 2.f;
         } else {
-            size = maxZ + 2.0f;
+            size = maxZ + 2;
         }
         size += size;
         diff = 100.0f / s->size * size;
         diff -= 100.0f;
-        if (diff > -5.0f && diff < 5.0f) {
+        if (diff > -5 && diff < 5) {
             size = s->size;
         } else {
             s->size = size;
         }
         s->scale = 0.05f * size;
-        pixelScale = 64.0f / size;
+        pixelScale = 64;
+        pixelScale /= size;
     }
     sHalfWidth = sWidth >> 1;
     sHalfHeight = sHeight >> 1;
     sPixels = (u8 *) s->current + 0x20;
-    for (i = 0; i < hdr->numSpheres; i++) {
-        dx = model->positions[i].x;
-        dx -= x0;
+    z = 0;
+    for (; z < hdr->numSpheres; z++) {
+        dx = model->positions[z].x;
+        dx = dx - x0;
         dx *= pixelScale;
-        dz = model->positions[i].z;
-        dz -= z0;
+        dz = model->positions[z].z;
+        dz = dz - z0;
         dz *= pixelScale;
-        radius = hdr->spheres[i].radius * obj->trans.scale * pixelScale;
-        x = dx;
-        if (-sHalfWidth - radius < x && x < sHalfWidth + radius) {
-            z = dz;
-            if (-sHalfHeight - radius < z && z < sHalfHeight + radius) {
-                func_m049_0069C(x, z, radius);
+        j = dx;
+        if (-sHalfWidth - (i = obj->trans.scale * hdr->spheres[z].radius * pixelScale) < j && j < sHalfWidth + i) {
+            if (-sHalfHeight - i < (n = dz) && n < sHalfHeight + i) {
+                func_m049_0069C(j, n, i);
             }
         }
     }
