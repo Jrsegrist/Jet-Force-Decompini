@@ -237,6 +237,11 @@ WIDTH_OVERRIDES = {
     "D_800A68F8": "1",
     "D_800A6904": "1",
     "D_800A6918": "1",
+    # func_8006E188's marker shapes for line types 4-7: s8 (dx, dy) pairs, read only through `pat` (lb 0 and lb 1)
+    "D_800A6968": "1",
+    "D_800A698C": "1",
+    "D_800A69AC": "1",
+    "D_800A69CC": "1",
     # the saved settings' defaults (59060.c D_800FF318, copied as 32 words when nothing is saved; its names there):
     # 25 record words, the characters' word, the u16 team modes and two u8 mode masks, four bytes (flags, 0x6D,
     # gLanguage, gOptionScreenOffset), two u16 volumes, then bytes (sound mode, four player toggles, unlock bits). As

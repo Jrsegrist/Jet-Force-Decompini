@@ -18,6 +18,7 @@
 # Juno is south-west of it 13 reads later, and the scenario ends at read 22040.
 # Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
 # C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route.
+# Round 122 (port122): the first checkpoint moved from 46070 to 45840, where the ant is in view.
 
 title    = The forest part: two ants shot down, along the path to the crate, to 47120 retraces
 retraces = 47120
@@ -26,7 +27,7 @@ picture  = n64          # the game's own picture: the same on every run
 input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt
 
 [checkpoints]
-46070      the ants                             compare
+45840      the ants                             compare
 46620      the path west after them             compare
 46920      by the crate                         compare
 47120      Juno south-west of the crate         compare

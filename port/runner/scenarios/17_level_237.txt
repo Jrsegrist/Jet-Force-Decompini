@@ -16,6 +16,7 @@
 # Made again in round 121 (port121) with the ROM's default controller option (1: jump C-up, next weapon B, crouch
 # C-down; before, `extra = --toggle1 0`) and the aim lock's fix (docs/port.md stage 3zl). The same route; back at the
 # key door at about retrace 59583 with 3083 health and weapon 2's 100 rounds (to read 28274).
+# Round 122 (port122): the chest's checkpoint moved from 59210 to 59200, where its text box is still shown.
 
 title    = Level 237: the enemy shot down, the chest's weapon, back out through the exit
 retraces = 59886
@@ -27,6 +28,6 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 58376      firing at the enemy                  compare
 58600      south past the crates                compare
 58960      the chest                            compare
-59210      the chest opened                     compare
+59200      the chest opened                     compare
 59390      back north                           compare
 59836      back at the key door                 compare

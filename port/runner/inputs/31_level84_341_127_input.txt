@@ -1,0 +1,12 @@
+# 31_level84_341_127: controller 1 after 07-28's and 30's inputs (which this scenario plays first). Worked out with
+# the run-copy autopilot (port122, round 122) and kept as plain input: from level 84's start, south to the exit beside
+# the pod, then A on the end-of-area screen; nothing after.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+73811  stick -10 80
+73830  stick up
+73842  stick -10 80 for 14
+73857  stick up
+73863  stick 10 80 for 5
+74108  A for 6
+74360  A for 6
+74612  A for 6
