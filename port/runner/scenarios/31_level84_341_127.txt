@@ -1,0 +1,18 @@
+# Level 84's pod: from scenario 30's end (Juno at level 84's start, 5504 health). She walks to the exit at
+# -33,-1168,-3402 beside the pod (no flag needed); the first use of it ends the area: the end-of-area statistics
+# screen, which waits for A or Start. Then level 341's sequence 1 (the pod leaves; it sets game flag 0x60) and level
+# 127, the character room, where the scenario ends. Its input was worked out with the run-copy autopilot (round 122)
+# and kept as plain input. See docs/port.md stage 3zm. The format: docs/runner.md.
+
+title    = Level 84's pod, the end-of-area screen, level 341's scene and the character room
+retraces = 156500
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt
+
+[checkpoints]
+153500     the end-of-area screen                     compare
+154200     level 341, the pod                         compare
+154900     level 341, the pod leaving                 compare
+155700     level 127, the character room              compare
+156400     level 127, the character display           compare

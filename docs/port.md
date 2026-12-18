@@ -1422,7 +1422,8 @@ read.
      - Over the alcove's sill (z -751, too steep to walk: a jump) the exit leads into the story: levels 378, 379, 344,
        380, 345, 380, about 4300 retraces, then back to the alcove at 484,47,-790. Flag 0 is set by then: the door at
        1903,54,-64 opens, and level 84, a hangar with a pod, loads.
-     - The exit's table entry names level 122; the game goes to 378 instead on this visit.
+     - The exit's table entry names level 122 in its low byte; its high byte (entry byte 0xB) is 1, so the level is
+       0x17A = 378 (corrected in stage 3zm: no other choice is made on this visit).
      - New in a run: only module 048 (the afterimage effect, in levels 344 and 345). Its data is C data on the host, with
        one byte read as a byte; it reads no table and no entry bytes.
    - New scenario 30 (from **28's** end, not 29's, which is a dead end; read 69640, to retrace 153100): the target, the
@@ -1434,5 +1435,43 @@ read.
        differ (largest 33 of 255); with a test build whose seed leaves out the draw's number, none do.
      - It is not a port fault. A picture with see-through things may change by such steps whenever a draw before them
        comes or goes.
+   **Stage 3zm** (round 122): level 84's pod and what follows it, the pause screen's slots, level 130's way to 131.
+   - **Level 84** (a hangar) has two exits. One at -11,-1035,-4099 goes back to level 241 (entrance 5). The other, at
+     -33,-1168,-3402 beside the pod, has radius 238, needs no flag and no direction. Its entry names level 0x155 = 341,
+     sequence 1, and region 5: the first use goes to level 341 and marks region 5 done for this character; later uses go
+     straight to the end of the area. The pod itself (behaviour 95, module 073) only draws its engines' glow: no trigger,
+     no flag.
+     - The first use ends the area: the end-of-area statistics screen comes up over level 84 and waits for A or Start.
+     - Level 341's sequence 1 (about 26 s, the pod leaving) sets game flag 0x60. Then, unless flags 0x5A, 0x5B and 0x5C are
+       all set (level 212), the game goes to level 127 in mode 5: the character room, with the selected character's
+       display (module 041) beside a walking figure.
+     - With flag 0x60 set, the next load gives character 1 level 135 next (a 43.5 s scene, then level 158).
+     - A pressed in the room (from retrace 155894 on) changed nothing up to retrace 167000 in a run. How the room is left
+       is still open.
+   - **Port fault fixed: closing the pause screen faulted.** Opening it (Start) moves modules 003, 004, 008, 013, 014 and
+     016 into slots (runlink_module_move_to_slot: their code's memory is freed, their data, bss and relocations stay) and
+     loads 018, 019, 020 and 038 over their code. Closing it, module 012 calls runlink_slots_unload_all, and 51AD0.c's
+     runlink_module_load_from_slot reads each module's code again and walks the relocations in its block. The host's
+     blocks hold no relocations, so the walk read a garbage symbol index and faulted in runlink_reloc_target (read of
+     0x80CE6600 at retrace 154136). runlink.c now has its own runlink_module_load_from_slot (made weak in 51AD0.c by
+     stage2.py's WEAK list): the original's heap steps (the slot's copy freed with the free timer off, the whole block
+     taken again at the same address, the extra relocations' buffer taken and freed) and bookkeeping, with no relocation,
+     no data reset and no init entry, as the ROM keeps a slotted module's data. A slotted module's run entry loads it back
+     first, as the ROM's runlink_module_run does. In a run the six modules come back at retrace 155168 with no fault.
+   - **Widths.** Modules new to a run: 018 (settled in round 120), 019, 020 and 038 (C data, read at its own types; 020's
+     entry bytes through its entry view), 041 and 135 (the character room; 135's entry views and .data runs were already
+     there), 022, 064, 088 and 118 (level 131). One fault, from mt122: func_8006E188's marker shapes for line types 4-7
+     (D_800A6968, D_800A698C, D_800A69AC, D_800A69CC) were guessed as words; the matched code reads them only as s8 pairs
+     through `pat` (`lb 0`, `lb 1`), and the ROM's bytes are small signed pairs (1 3 0 2 ...). They are bytes now.
+   - **Level 130's way on.** Its id 426 is a weapon chest (module 082, kind 8: weapon 14), opened with A from its front;
+     id 478 is a static prop that wants nothing. The passage south of the chamber (x -2186..-2122, z -5210 to about
+     -6175) is 48 high: standing Juno is 53, crouched 39, crawling 26, so any character crawls through crouched (C-down).
+     The exit to level 131 (-2148,33,-6332) needs no flag. Level 131 is a robot section (modules 118 and 088).
+   - Correction to stage 3zl: the exit's level is 0x17A (above); there was no choice made on that visit.
+   - New scenarios: 31 (from 30's end, to retrace 156500): the exit beside the pod, the end-of-area screen, level 341's
+     scene and the character room. 32 (from 28's end, 29's route, to retrace 157200): Start and Start in level 130's
+     south chamber (the pause screen, the slot fix), then the crawl down the passage to level 131.
+   - Scenario 11's first checkpoint is at 45840 (the ant in view; was 46070) and 17's chest at 59200 (its text box shown;
+     was 59210).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

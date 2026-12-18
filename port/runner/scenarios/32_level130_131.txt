@@ -1,0 +1,18 @@
+# Level 130's pause screen and the passage to level 131: from scenario 28's end, scenario 29's route to level 130's
+# south chamber, then Start opens the pause screen and Start closes it, which loads the modules the pause screen had
+# moved into slots back (docs/port.md stage 3zm: that faulted before). Juno crouches (C-down) and crawls down the
+# 48-high passage to level 131, a robot section. Its input was worked out with the run-copy autopilot (round 122) and
+# kept as plain input. See docs/port.md stage 3zm. The format: docs/runner.md.
+
+title    = Level 130's pause screen and the low passage to level 131
+retraces = 157200
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 32_level130_131_input.txt
+
+[checkpoints]
+153760     level 130, the south chamber               compare
+154900     the pause screen                           compare
+155500     the pause screen closed                    compare
+156300     in the passage, crawling                   compare
+157100     level 131, Juno at the start               compare
