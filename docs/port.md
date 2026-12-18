@@ -1473,5 +1473,43 @@ read.
      south chamber (the pause screen, the slot fix), then the crawl down the passage to level 131.
    - Scenario 11's first checkpoint is at 45840 (the ant in view; was 46070) and 17's chest at 59200 (its text box shown;
      was 59210).
+   **Stage 3zn** (round 123): out of level 127 (the character room), Vela's start (levels 66, 67, 4), scenario 33.
+   - **How level 127 is left.** Level 341's sequence ends with level 127 in menu mode 5; mode 5's menu set is module 058
+     (59060.c's menu_set_open, menu_set_results and menu_set_close send mode 5 to func_m058_00000, 00134 and 00894).
+     The room's camera is module 135's behaviour 0x46 (func_m135_002BC):
+     - L, R or the stick turn it between the characters on show (a target shows only while its flag in
+       rl_m135_02A78 is set and the one in rl_m135_02A84 is not). A zooms onto the one shown (camera flag 2); B takes
+       the zoom back. A again (flag 2 set) chooses it (flag 4) and plays its chosen animation.
+     - With flag 4 set, module 058 waits 480 frames, or less if A is pressed on a later frame, fades out for 80 frames
+       and calls level_goto with the chosen character's next level (character {1, 0, 2, 0}[target], mode 16). B in the
+       room (not zoomed) goes back to the first unlocked level when D_800FF311 is set.
+     - Round 122's run pressed A once after the room had loaded (two of its presses came before it): that was the
+       zoom, never the choice. Three presses (zoom, choose, go) leave the room; the character shown first is Vela.
+   - **Vela's start.** The room's level_goto leads to level 66 (a 38 s scene round a ship in space; its sequence ends with
+     command 0x7A to level 67), not to level 135 as stage 3zm guessed from the next-level table.
+     - Level 67 is a round hall. Vela starts on its centre pad (-334,-756,155) with the pistol (100 rounds) and 8704
+       health; a talk follows (A pages it on, about twenty presses). The pad lies 59 units below its rim (y -698): a jump
+       (C-up) gets onto it. The ring rises to y -677; the gallery with the three doors is at y -541, and the only stairs
+       up are under the centre door (x -300 to -150, z 1050 to 1200; the slopes by the side doors are too steep).
+     - Exits: 667,-475,1310 to level 4 behind a door that needs nothing; -1147,-487,1318 to level 51 (entrance 3) and
+       -227,-478,1332 to level 74, both behind doors that need item 5.
+     - Level 4 is a ring-shaped station: a gallery at y 570 along its north side, floors falling to y -48 in the south,
+       and a balcony at y 700 round the south edge. Exits: back to 67 by the start, to level 5 by the gallery's east door
+       (1208,568,926: item 3, group 5) and at 2624,-1,-351 (door at 2632,-48,-406: group 2, troop 18's five members of
+       768), to level 69 at -2651,60,-385 (door at -2644,-48,-412: group 1, troop 19's three), and to levels 5 and 69
+       from the balcony (doors needing nothing).
+   - **Widths.** Module 015 (Vela's control, the twin of Juno's 016) runs for the first time. All its data is C, read
+     at its own types; its host forms (the flag word's halves and bytes, PART_BYTES4 for the part sets' words) are the
+     same five PORT_HOST blocks as 016's and 017's. No other module is new to a run: levels 66, 67 and 4 use modules
+     the scenarios have run before. No port fault was found.
+   - The split of 69050.c (its code from 0x8006EDF0 on is now 6F9F0.c) moved none of the code the port's comments
+     name: FadeTransition, the ripple views and ScreenLine are still in 69050.c.
+   - Runs that stop writing: twice (rounds 122 and 123) a run-copy run's output stopped in the middle of a line during
+     a burst of diagnostic lines just after the boot, with no watchdog line (the exe's host_log is a plain write to
+     stdout, so when the pipe stops draining the game thread waits in it, and the watchdog's own message waits behind
+     it). The cause of the stall was not found. The runner is not exposed to the wait: run_exe reads the output on its
+     own thread and stops a run whose retrace lines stop for `hang` seconds, whatever stopped them.
+   - New scenario 33 (from 31's end, to retrace 163600): the room left as Vela, level 66's scene, level 67's talk,
+     the jump, the stairs and the door, and level 4's start.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
