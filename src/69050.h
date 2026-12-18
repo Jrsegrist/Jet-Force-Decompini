@@ -16,13 +16,7 @@ typedef struct RippleTexture {
 } RippleTexture;
 
 /* DKR f3ddkr.h: runs a display list of numberOfCommands commands */
-#define gDkrDmaDisplayList(pkt, address, numberOfCommands)                                           \
-    {                                                                                                \
-        Gfx *_g = (Gfx *) (pkt);                                                                     \
-        _g->words.w0 = (_SHIFTL(7, 24, 8) | _SHIFTL((numberOfCommands), 16, 8) |                      \
-                        _SHIFTL((numberOfCommands * 8), 0, 16));                                     \
-        _g->words.w1 = (unsigned int) (address);                                                     \
-    }
+#include "dkr_dmadl.h"
 
 void rendermode_reset(Gfx **dList);
 void mempool_free(void *data);

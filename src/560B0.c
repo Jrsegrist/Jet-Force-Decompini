@@ -432,13 +432,7 @@ typedef struct MaterialMode {
     /* 0x0C */ u32 bits;
 } MaterialMode;
 
-#define gDkrDmaDisplayList(pkt, address, numberOfCommands)                                           \
-    {                                                                                                \
-        Gfx *_g = (Gfx *) (pkt);                                                                     \
-        _g->words.w0 = (_SHIFTL(7, 24, 8) | _SHIFTL((numberOfCommands), 16, 8) |                      \
-                        _SHIFTL((numberOfCommands * 8), 0, 16));                                     \
-        _g->words.w1 = (unsigned int) (address);                                                     \
-    }
+#include "dkr_dmadl.h"
 
 extern MaterialMode D_800A48E0[]; // textured
 extern MaterialMode D_800A4BE0[]; // untextured

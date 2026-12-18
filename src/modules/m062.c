@@ -140,15 +140,7 @@ void func_m062_00000(void) {
 }
 
 /* DKR's gDkrDmaDisplayList (f3ddkr.h): runs a display list of numberOfCommands commands */
-#define G_DMADL 0x07
-#define gDkrDmaDisplayList(pkt, address, numberOfCommands)                         \
-    {                                                                              \
-        Gfx *_g = (Gfx *) (pkt);                                                   \
-                                                                                   \
-        _g->words.w0 = (_SHIFTL(G_DMADL, 24, 8) | _SHIFTL((numberOfCommands), 16, 8) | \
-                        _SHIFTL((numberOfCommands * 8), 0, 16));                   \
-        _g->words.w1 = (unsigned int) (address);                                   \
-    }
+#include "dkr_dmadl.h"
 
 /* The page's 3D model (the box of rows), as used here: its vertices, lights and vertex batches */
 typedef struct M062Vertex {

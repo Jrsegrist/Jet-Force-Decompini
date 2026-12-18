@@ -349,13 +349,7 @@ extern s32 gTexBGShiftX;
 extern Gfx dRaceFinishBackgroundSettings[];
 
 /* DKR include/f3ddkr.h: G_DMADL (7) runs numberOfCommands commands from address. */
-#define gDkrDmaDisplayList(pkt, address, numberOfCommands)                                           \
-    {                                                                                                \
-        Gfx *_g = (Gfx *) (pkt);                                                                     \
-        _g->words.w0 = (_SHIFTL(0x07, 24, 8) | _SHIFTL((numberOfCommands), 16, 8) |                 \
-                        _SHIFTL((numberOfCommands * 8), 0, 16));                                     \
-        _g->words.w1 = (unsigned int) (address);                                                     \
-    }
+#include "dkr_dmadl.h"
 
 /* The texture rectangle in the older microcode's form (RDPHALF_2, RDPHALF_CONT) */
 #define gSPTextureRectangleOld(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy)                    \
