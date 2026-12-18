@@ -1,0 +1,114 @@
+# 33_level127_67_4: controller 1 after 07-28's, 30's and 31's inputs (which this scenario plays first). Worked out
+# with the run-copy autopilot (port123, round 123) and kept as plain input: in level 127 A (the camera zooms onto the
+# character shown), A (chosen), A (go at once); in level 67 A twenty times through the talk, then a jump from the pad
+# onto its rim, the stairs to the gallery and the open door to level 4.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+75192  A for 6
+75324  A for 6
+75456  A for 6
+76788  A for 6
+76848  A for 6
+76908  A for 6
+76968  A for 6
+77028  A for 6
+77088  A for 6
+77148  A for 6
+77208  A for 6
+77268  A for 6
+77328  A for 6
+77388  A for 6
+77448  A for 6
+77508  A for 6
+77568  A for 6
+77628  A for 6
+77688  A for 6
+77748  A for 6
+77808  A for 6
+77868  A for 6
+77928  A for 6
+78108  stick 50 60
+78114  stick 50 70
+78116  stick 40 70
+78125  stick 30 70
+78133  stick 30 80
+78136  stick 20 80
+78150  stick 10 80
+78184  stick 20 80 for 6
+78191  stick 50 70
+78192  CUP stick 50 60
+78195  stick 50 60
+78200  stick 50 70
+78202  stick 40 70
+78216  CUP stick 40 70 for 1
+78218  stick 70 30
+78225  stick 70 40
+78232  stick 70 50
+78233  stick 60 50
+78237  stick 60 60
+78239  stick 50 60
+78244  stick 50 70
+78245  stick 40 70
+78250  stick 30 70 for 2
+78253  stick -50 60
+78256  stick -60 60
+78259  stick -60 50
+78265  stick -60 60
+78269  stick -50 60
+78277  stick -50 70
+78278  stick -40 70 for 6
+78285  stick left
+78293  stick -80 10
+78297  stick -80 20
+78301  stick -80 30
+78302  stick -70 30
+78305  stick -70 40
+78309  stick -70 50
+78310  stick -60 50
+78313  stick -60 60
+78315  stick -50 60
+78321  stick -50 70
+78322  stick -40 70
+78328  stick -30 70
+78332  stick -30 80
+78334  stick -20 80
+78339  stick -10 80
+78344  stick up
+78349  stick 10 80
+78354  stick 20 80
+78359  stick 30 80
+78361  stick 30 70
+78366  stick 40 70
+78370  stick 50 70
+78371  stick 50 60
+78374  stick 60 50
+78377  stick 70 40
+78379  stick 70 30
+78380  stick 80 30
+78381  stick 80 20
+78383  stick 80 10
+78387  stick right
+78397  stick 80 10
+78403  stick 80 20
+78410  stick 80 30
+78413  stick 70 30
+78421  stick 80 30
+78426  stick 80 20
+78450  stick 80 30
+78458  stick 80 20
+78476  stick 80 30
+78484  stick 80 20
+78503  stick 80 30
+78511  stick 80 20
+78529  stick 80 30
+78537  stick 80 20
+78555  stick 80 30
+78563  stick 80 20
+78581  stick 80 30
+78586  stick -20 80
+78595  stick -10 80
+78607  stick up
+78636  stick -10 80 for 11
+78648  stick 10 80
+78654  stick 20 80
+78661  stick 30 80
+78662  stick 30 70 for 1
