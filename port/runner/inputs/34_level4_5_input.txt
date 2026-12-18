@@ -1,0 +1,740 @@
+# 34_level4_5: controller 1 after 07-28's, 30's, 31's and 33's inputs (which this scenario plays first). Worked out
+# with the run-copy autopilot (port123, round 123) and kept as plain input: along level 4's gallery, down to the
+# troops firing (Z) as they come, then east along the floor to the door and the exit to level 5.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+79000  stick 10 80
+79025  stick 20 80 for 10
+79036  stick 10 80
+79077  stick 20 80 for 14
+79092  stick 20 80
+79101  stick 10 80
+79136  stick 20 80 for 13
+79150  stick 30 70
+79157  stick 30 80
+79162  stick 20 80
+79175  stick 10 80 for 44
+79220  stick 30 70
+79231  stick 30 80
+79236  stick 20 80
+79249  stick 10 80
+79285  stick 20 80 for 2
+79288  Z stick -80 -10
+79290  stick -80 -10
+79294  stick left
+79296  Z stick left
+79299  Z stick -80 10
+79302  stick -80 10
+79303  stick -80 20
+79305  stick -80 30
+79306  stick -70 30
+79308  Z stick -70 40
+79311  Z stick -60 50
+79314  stick -60 60
+79315  stick -50 60
+79319  stick -50 70
+79320  Z stick -40 70
+79324  Z stick -30 70
+79326  stick -30 70
+79328  stick -30 80
+79329  stick -20 80
+79332  Z stick -20 80
+79337  Z stick -10 80
+79338  stick -10 80
+79344  Z stick -10 80
+79349  Z stick -10 50
+79350  stick -10 50
+79353  stick 0 50
+79356  Z stick 0 50
+79359  Z stick -10 50
+79362  stick -10 50
+79366  stick 0 50
+79368  Z stick 0 50
+79369  Z stick 10 50
+79374  stick 10 50
+79380  Z stick 10 50
+79383  Z stick 20 50
+79386  stick 20 50
+79390  stick 20 40
+79392  Z stick 20 40
+79397  Z stick 20 50
+79398  stick 20 50
+79400  stick 20 40
+79404  Z stick 20 40
+79410  stick 20 40
+79416  Z stick 20 40
+79422  stick 20 40
+79428  Z stick 20 40
+79431  Z stick 20 50
+79434  stick 20 40
+79440  Z stick 30 40
+79441  Z stick 20 40
+79446  stick 20 40
+79452  Z stick 20 40
+79455  Z stick 20 50
+79458  stick 20 50
+79464  Z stick 20 50
+79465  Z stick 20 40
+79470  stick 20 40
+79476  Z stick 20 40
+79482  stick 20 40
+79488  Z stick 20 40
+79494  stick 20 40
+79500  Z stick 20 40
+79503  Z stick 30 40
+79506  stick 30 40
+79510  stick 20 40
+79512  Z stick 20 40
+79517  Z stick 20 50
+79518  stick 20 50
+79523  stick 20 40
+79524  Z stick 20 40
+79529  Z stick 30 40
+79530  stick 30 40
+79536  Z stick 30 40
+79540  Z stick 20 40
+79542  stick 20 40
+79548  Z stick 20 40
+79549  Z stick 20 50
+79553  Z stick 20 40
+79554  stick 20 40
+79560  Z stick 20 40
+79564  Z stick 30 40
+79566  stick 30 -40
+79567  stick -10 -50
+79569  stick -20 -50
+79570  stick -20 -40
+79571  stick -30 -40
+79572  Z stick -30 -40
+79573  Z stick -40 -30
+79574  Z stick -40 -20
+79575  Z stick -50 -20
+79576  Z stick -50 -10
+79577  Z stick -50 0
+79578  stick -50 10
+79579  stick -50 20
+79580  stick -40 30
+79582  stick -30 40
+79583  stick -20 40
+79584  Z stick -20 50
+79585  Z stick -10 50
+79586  Z stick 0 50
+79587  Z stick 10 50
+79588  Z stick 20 40
+79589  Z stick 30 40
+79590  stick 40 30
+79591  stick 40 20
+79592  stick 50 10
+79593  stick 50 0
+79594  stick 50 -10
+79595  stick 50 -20
+79596  Z stick 40 -20
+79597  Z stick 40 -30
+79598  Z stick 30 -40
+79599  Z stick 20 -40
+79600  Z stick 20 -50
+79601  Z stick 10 -50
+79602  stick 0 -50
+79603  stick -10 -50
+79604  stick -20 -50
+79605  stick -20 -40
+79606  stick -30 -40
+79607  stick -40 -30
+79608  Z stick -40 -30
+79609  Z stick -50 -20
+79610  Z stick -50 -10
+79611  Z stick -50 0
+79612  Z stick -50 10
+79613  Z stick -50 20
+79614  stick -40 20
+79615  stick -40 30
+79616  stick -70 50
+79617  stick -60 50
+79620  Z stick -60 50
+79622  Z stick -60 60
+79623  Z stick -50 60
+79626  stick -50 70
+79627  stick -40 70
+79631  stick -30 70
+79632  Z stick -30 70
+79634  Z stick -30 80
+79635  Z stick -20 80
+79638  stick -20 80
+79644  Z stick -20 80
+79650  stick -20 80
+79654  stick -30 80
+79656  Z stick -30 80
+79658  Z stick -30 70
+79662  stick -30 70
+79668  Z stick -30 70
+79669  Z stick -40 70
+79674  stick -40 70
+79680  Z stick -40 70
+79686  stick -40 70
+79689  stick -50 70
+79692  Z stick -50 60
+79698  stick -50 60
+79704  Z stick -50 60
+79710  stick -50 60
+79716  Z stick -50 60
+79719  Z stick -60 60
+79722  stick -60 60
+79728  Z stick -60 60
+79730  Z stick -60 50
+79734  stick -60 50
+79740  Z stick -60 50
+79746  stick -60 50
+79752  Z stick -60 50
+79758  stick 20 80
+79763  stick 10 80
+79764  Z stick 10 80
+79770  stick 10 80
+79775  stick 20 80
+79776  Z stick 20 80
+79777  Z stick -70 40
+79779  Z stick -70 30
+79782  stick -70 30
+79784  stick 20 80
+79788  Z stick 20 80
+79794  stick 20 80
+79797  stick 10 80
+79800  Z stick 10 80
+79806  stick 10 80
+79812  Z stick 10 80
+79818  stick 10 80
+79824  Z stick 10 80
+79830  stick 10 80
+79836  Z stick 10 80
+79837  Z stick 10 50
+79842  stick 10 50
+79848  Z stick 10 50
+79854  stick 10 50
+79859  stick 20 40
+79860  Z stick 10 -50
+79861  Z stick 0 -50
+79866  stick 0 -50
+79872  Z stick 0 -50
+79875  Z stick 50 -10
+79878  stick 50 -10
+79881  stick 50 0
+79884  Z stick 50 0
+79885  Z stick 50 10
+79888  Z stick 50 20
+79890  stick 40 30
+79892  stick 30 40
+79893  stick 20 40
+79894  stick 10 50
+79895  stick -10 50
+79896  Z stick -30 40
+79897  Z stick -40 20
+79898  Z stick -50 10
+79899  Z stick -50 -10
+79900  Z stick -50 -20
+79901  Z stick -40 -30
+79902  stick -30 -40
+79904  stick -20 -50
+79905  stick -10 -50
+79906  stick 0 -50
+79908  Z stick 10 -50
+79909  Z stick 20 -50
+79910  Z stick 30 -40
+79912  Z stick 40 -30
+79914  stick 50 -20
+79915  stick 50 -10
+79917  stick 50 0
+79918  stick 50 10
+79919  stick 50 20
+79920  Z stick 40 30
+79921  Z stick 30 40
+79923  Z stick 20 50
+79924  Z stick -50 -70
+79926  stick -40 -70
+79932  Z stick -40 -70
+79938  stick -40 -70
+79942  stick -50 -70
+79943  stick -50 -60
+79944  Z stick -50 -60
+79946  Z stick -60 -60
+79947  Z stick -60 -50
+79950  stick -70 -40
+79952  stick -70 -30
+79953  stick -80 -30
+79954  stick -80 -20
+79955  stick -80 -10
+79956  Z stick left
+79957  Z stick -80 10
+79960  Z stick -80 20
+79962  stick -80 20
+79964  stick -80 30
+79968  Z stick -70 30
+79972  Z stick -70 40
+79974  stick -70 40
+79977  stick -70 50
+79978  stick -60 50
+79980  Z stick -60 50
+79982  Z stick -30 40
+79986  stick -20 40
+79987  stick -20 50
+79988  stick -10 50
+79990  stick 0 50
+79991  stick 10 50
+79992  Z stick 20 40
+79993  Z stick 30 40
+79995  Z stick 40 30
+79997  Z stick 50 20
+79998  stick 50 10
+80000  stick -40 30
+80001  stick -40 20
+80002  stick -50 20
+80004  Z stick -50 20
+80005  Z stick -50 10
+80010  stick -50 10
+80011  stick -50 0
+80016  Z stick -50 0
+80022  stick -50 0
+80028  Z stick -50 0
+80034  stick -50 0
+80040  Z stick -50 0
+80046  stick -50 0
+80048  stick -50 10
+80051  stick -10 50
+80052  Z stick 50 0
+80053  Z stick 50 -10
+80055  Z stick 50 -20
+80057  Z stick 40 -20
+80058  stick 40 -20
+80059  stick 40 -30
+80064  Z stick 40 -30
+80070  stick 40 -30
+80076  Z stick 40 -30
+80082  stick 40 -30
+80083  stick 40 -20
+80085  stick 50 -20
+80088  Z stick 50 -20
+80089  Z stick 50 -10
+80091  Z stick -30 40
+80092  Z stick -50 20
+80093  Z stick -50 10
+80094  stick -50 0
+80097  stick -50 -10
+80100  Z stick -50 -10
+80102  Z stick -50 -20
+80106  stick -50 -20
+80107  stick -50 -10
+80112  Z stick -50 0
+80114  Z stick -50 10
+80115  Z stick -50 20
+80116  Z stick -80 -30
+80118  stick -80 -20
+80121  stick -80 -10
+80123  stick left
+80124  Z stick left
+80126  Z stick -80 10
+80129  Z stick -80 20
+80130  stick -80 20
+80135  stick -80 30
+80136  Z stick -80 30
+80137  Z stick -70 30
+80142  stick -70 40
+80148  Z stick -70 40
+80150  Z stick -70 50
+80151  Z stick -60 50
+80154  stick -60 50
+80156  stick -60 60
+80158  stick -50 60
+80159  stick -30 40
+80160  Z stick -30 40
+80163  Z stick -20 40
+80164  Z stick -20 50
+80165  Z stick -10 50
+80166  stick -10 50
+80167  stick 0 50
+80168  stick 20 50
+80170  stick 20 40
+80171  stick 30 40
+80172  Z stick 40 20
+80173  Z stick 50 0
+80174  Z stick 50 -20
+80175  Z stick 40 -30
+80176  Z stick 30 -40
+80178  stick 20 -40
+80179  stick 20 -50
+80181  stick 10 -50
+80184  Z stick 10 -50
+80185  Z stick 10 -80
+80190  stick 20 -80
+80196  Z stick 20 -80
+80197  Z stick 30 -80
+80199  Z stick 30 -70
+80202  stick 40 -70
+80206  stick 50 -70
+80207  stick 50 -60
+80208  Z stick 30 -40
+80209  Z stick 40 -40
+80210  Z stick 40 -30
+80212  Z stick 40 -20
+80213  Z stick 50 -20
+80214  stick 50 -10
+80216  stick 50 0
+80217  stick 50 10
+80219  stick 50 20
+80220  Z stick 40 20
+80221  Z stick 40 30
+80223  Z stick 30 40
+80224  Z stick 20 40
+80225  Z stick 20 50
+80226  stick 20 50
+80228  stick 10 50
+80232  Z stick 10 50
+80238  stick 10 50
+80244  Z stick 10 50
+80246  Z stick 0 50
+80250  stick 0 50
+80254  stick -10 50
+80256  Z stick -10 50
+80257  Z stick -30 40
+80258  Z stick -30 -40
+80259  Z stick -10 -50
+80261  Z stick 0 -50
+80262  stick 10 -50
+80264  stick 20 -50
+80265  stick 30 -40
+80267  stick 40 -30
+80268  Z stick 40 -30
+80269  Z stick 50 -20
+80270  Z stick 50 -10
+80272  Z stick 50 0
+80273  Z stick 50 10
+80274  stick 50 20
+80275  stick 40 20
+80276  stick 40 30
+80277  stick 30 40
+80279  stick 20 50
+80280  Z stick 10 50
+80281  Z stick -10 50
+80282  Z stick -20 50
+80283  Z stick -30 40
+80284  Z stick -40 40
+80285  Z stick -40 30
+80286  stick -50 20
+80287  stick -50 10
+80288  stick -50 -10
+80289  stick -50 -20
+80290  stick -40 -20
+80291  stick -40 -30
+80292  Z stick -30 -40
+80294  Z stick -20 -50
+80295  Z stick -10 -50
+80296  Z stick 0 -50
+80297  Z stick 10 -50
+80298  stick 10 -50
+80299  stick 20 -50
+80300  stick 30 -40
+80302  stick 40 -30
+80303  stick -20 -80
+80304  Z stick -20 -80
+80310  stick -20 -80
+80312  stick -30 -70
+80314  stick -40 -70
+80315  stick -50 -70
+80316  Z stick -50 -60
+80317  Z stick -60 -50
+80319  Z stick -70 -40
+80320  Z stick -70 -30
+80321  Z stick -80 -20
+80322  stick -80 -10
+80323  stick -80 10
+80324  stick -80 20
+80325  stick -70 30
+80326  stick -70 40
+80327  stick -60 50
+80328  Z stick -50 60
+80329  Z stick -40 70
+80331  Z stick -30 70
+80332  Z stick -30 80
+80333  Z stick -20 80
+80334  stick -20 80
+80336  stick -10 80
+80338  stick 0 50
+80340  Z stick 0 50
+80346  stick 0 50
+80352  Z stick 0 50
+80358  stick 0 50
+80363  stick 10 50
+80364  Z stick 10 50
+80367  Z stick 30 40
+80368  Z stick 50 -20
+80369  Z stick 20 -50
+80370  stick 10 -50
+80371  stick 0 -50
+80372  stick -10 -50
+80374  stick -20 -50
+80375  stick -30 -40
+80376  Z stick -30 -40
+80377  Z stick -40 -30
+80379  Z stick -50 -20
+80380  Z stick -50 -10
+80382  stick -50 0
+80383  stick -50 10
+80385  stick -50 20
+80386  stick -40 30
+80388  Z stick -30 40
+80389  Z stick -20 50
+80390  Z stick -10 50
+80391  Z stick 0 50
+80392  Z stick 10 50
+80393  Z stick 20 50
+80394  stick 30 40
+80395  stick 40 30
+80396  stick 40 20
+80397  stick 50 10
+80398  stick 50 0
+80399  stick 50 -10
+80400  Z stick 50 -20
+80401  Z stick 40 -20
+80402  Z stick 40 -30
+80403  Z stick 30 -40
+80404  Z stick 20 -40
+80405  Z stick 10 -50
+80406  stick -50 -60
+80409  stick -50 -70
+80412  Z stick -40 -70
+80413  Z stick -30 -70
+80418  stick -30 -70
+80420  stick -30 -80
+80424  Z stick -20 -80
+80430  stick -20 -80
+80435  stick -10 -80
+80436  Z stick -10 -80
+80439  Z stick down
+80442  stick 10 -80
+80445  stick 20 -80
+80447  stick 30 -80
+80448  Z stick 30 -70
+80449  Z stick 40 -70
+80453  Z stick 50 -70
+80454  stick 50 -60
+80456  stick 60 -60
+80457  stick 60 -50
+80458  stick 70 -40
+80459  stick 70 -30
+80460  Z stick 80 -20
+80461  Z stick 80 -10
+80462  Z stick 80 10
+80463  Z stick 80 20
+80464  Z stick 40 20
+80465  Z stick 40 30
+80466  stick 40 30
+80467  stick 30 40
+80469  stick 20 50
+80471  stick 10 50
+80472  Z stick 10 50
+80473  Z stick 0 50
+80476  Z stick -10 50
+80478  stick -10 50
+80480  stick -20 50
+80483  stick -20 40
+80484  Z stick -30 40
+80486  Z stick -40 30
+80487  Z stick -50 20
+80488  Z stick -50 -10
+80489  Z stick -40 -30
+80490  stick -20 -50
+80491  stick -10 -50
+80492  stick 0 -50
+80493  stick 10 -50
+80494  stick 20 -50
+80495  stick 30 -40
+80496  Z stick 30 -40
+80497  Z stick 40 -30
+80499  Z stick 50 -20
+80500  Z stick 50 -10
+80501  Z stick 50 0
+80502  stick 50 0
+80503  stick 50 10
+80504  stick 50 20
+80505  stick 40 20
+80506  stick 40 30
+80507  stick 30 40
+80508  Z stick 30 40
+80509  Z stick 20 50
+80510  Z stick 10 50
+80511  Z stick 0 50
+80512  Z stick -10 50
+80513  Z stick -20 50
+80514  stick -30 40
+80515  stick -40 30
+80516  stick -40 20
+80517  stick -50 10
+80518  stick -50 0
+80519  stick -50 -10
+80520  Z stick -50 -10
+80521  Z stick -40 -20
+80522  Z stick -40 -30
+80523  Z stick -30 -40
+80525  Z stick -20 -50
+80526  stick -10 -50
+80527  stick 0 -50
+80528  stick 10 -50
+80529  stick 20 -50
+80530  stick 20 -40
+80531  stick 30 -40
+80532  Z stick 40 -30
+80534  Z stick 50 -20
+80535  Z stick 50 -10
+80536  Z stick 80 -20
+80538  stick 80 -20
+80544  Z stick 80 -20
+80550  stick 80 -20
+80556  Z stick 80 -20
+80562  stick 80 -20
+80568  Z stick 80 -20
+80574  stick 80 -20
+80580  Z stick 80 -20
+80586  stick 80 -20
+80592  Z stick 80 -20
+80598  stick 80 -20
+80604  Z stick 80 -20
+80605  Z stick 80 -10
+80609  Z stick right
+80610  stick right
+80612  stick 80 10
+80614  stick 80 20
+80616  Z stick 80 30
+80617  Z stick 70 30
+80618  Z stick 70 40
+80619  Z stick 70 50
+80620  Z stick 60 50
+80621  Z stick 60 60
+80622  stick 50 60
+80624  stick 40 70
+80626  stick 30 70
+80627  stick 30 80
+80628  Z stick 20 80
+80631  Z stick 10 80
+80634  stick 10 80
+80635  stick 0 50
+80640  Z stick 0 50
+80646  stick 0 50
+80648  stick -10 50
+80652  Z stick -10 50
+80653  Z stick -20 50
+80658  stick -20 50
+80664  Z stick -20 50
+80666  Z stick -20 40
+80670  stick -20 40
+80676  Z stick -20 40
+80682  stick -20 40
+80688  Z stick -20 40
+80694  stick -20 40
+80700  Z stick -20 40
+80701  Z stick -20 50
+80702  Z stick -20 40
+80706  stick -20 40
+80711  stick -20 50
+80712  Z stick -20 50
+80717  Z stick -20 40
+80718  stick -20 40
+80724  Z stick -30 40
+80729  Z stick -40 30
+80730  stick -50 10
+80731  stick -20 -50
+80732  stick 10 -50
+80733  stick 20 -50
+80734  stick 20 -40
+80735  stick 30 -40
+80736  Z stick 40 -40
+80737  Z stick 40 -30
+80738  Z stick 40 -20
+80739  Z stick 50 -20
+80740  Z stick 50 -10
+80741  Z stick 50 0
+80742  stick 50 10
+80743  stick 50 20
+80744  stick 40 20
+80745  stick 40 30
+80746  stick 30 40
+80748  Z stick 20 50
+80749  Z stick 10 50
+80751  Z stick 0 50
+80753  Z stick -10 50
+80754  stick -20 50
+80755  stick -30 40
+80757  stick -40 30
+80758  stick -50 20
+80759  stick -50 10
+80760  Z stick -50 -10
+80761  Z stick -50 -20
+80762  Z stick -40 -30
+80763  Z stick -30 -40
+80764  Z stick -20 -40
+80765  Z stick -10 -50
+80766  stick 0 -50
+80767  stick 10 -50
+80768  stick 20 -50
+80769  stick 20 -40
+80770  stick 30 -40
+80771  stick 40 -30
+80772  Z stick 40 -30
+80773  Z stick 50 -20
+80774  Z stick 50 -10
+80775  Z stick 50 0
+80777  Z stick 50 10
+80778  stick 50 20
+80779  stick 40 30
+80780  stick 20 -80
+80784  Z stick 20 -80
+80788  stick -80 -30
+80842  stick -80 -20
+80843  stick -80 -30
+80849  stick -80 -20
+80854  stick -80 -10
+80856  stick left
+80859  stick -80 10
+80861  stick -80 20
+80863  stick -70 30
+80865  stick -70 40
+80867  stick -70 50
+80868  stick -60 50
+80870  stick -60 60
+80871  stick -50 60
+80874  stick -50 70
+80875  stick -40 70
+80879  stick -30 70
+80884  stick -30 80
+80886  stick -20 80
+80896  stick -10 80
+80923  stick -20 80 for 2
+80926  stick 60 50
+80938  stick 60 60
+80941  stick 60 50
+80942  stick 60 60
+80947  stick 50 60
+80953  stick 40 70
+80958  stick 30 70
+80963  stick 30 80
+80966  stick 20 80
+81010  stick 10 80
+81011  stick 20 80
+81015  stick 10 80
+81021  stick 20 80
+81031  stick 10 80
+81036  stick 20 80
+81095  stick 30 80
+81100  stick 30 70
+81111  stick 40 70
+81120  stick 50 70
+81121  stick 50 60
+81126  stick 60 60
+81128  stick 60 50
+81132  stick 70 50
+81133  stick 70 40
+81137  stick 70 30
+81139  stick 80 30
+81141  stick 80 20
+81146  stick 80 10
+81165  stick 80 20
+81225  stick 80 10
+81227  stick -30 80
+81233  stick -20 80
+81242  stick -10 80
+81266  stick -20 80 for 11

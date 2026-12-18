@@ -1,0 +1,20 @@
+# Level 4's troops and the way to level 5: from scenario 33's end (Vela at level 4's start, 8704 health). She walks
+# east along the gallery (y 570) and down into the station's bowl, where two troops come at her: troop 19 (three
+# members of 768, group 1) and troop 18 (five, group 2). Firing as they come, she finishes both; each opens its
+# group's door (to level 69 in the west, to level 5 in the east). She walks east along the floor through the door at
+# 2632,-48,-406 to the exit to level 5. Its input was worked out with the run-copy autopilot (round 123) and kept as
+# plain input. See docs/port.md stage 3zn. The format: docs/runner.md.
+
+title    = Level 4's two troops and the east door to level 5
+retraces = 168800
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt
+
+[checkpoints]
+164500     level 4, down from the gallery             compare
+165100     level 4, the troops                        compare
+165700     level 4, the fight on the floor            compare
+167200     level 4, both troops done                  compare
+167800     level 4, the east door                     compare
+168700     level 5, Vela at the start                 compare
