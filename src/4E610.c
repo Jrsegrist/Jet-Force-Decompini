@@ -571,9 +571,10 @@ extern Gfx D_800A3828[][2]; // DKR: dTextureRectangleScaledOpa
 extern Gfx D_800A3868[][2]; // DKR: dTextureRectangleScaledXlu
 
 #ifdef NON_MATCHING
-/* NON_MATCHING: 221 rows, 433/437 words (R107: only lry zeroed; zeroing neither gives the ROM's loop-entry loads of
- * lrx/lry from their homes, at 223 rows and 434 words). Left: the ROM rematerialises 0x80000000 at each use where ours keeps it in $ra, so every loop
- * register is one off; the ROM keeps a dead `move a2, zero` before the loop. */
+/* NON_MATCHING: 7 rows, ROM length and frame. The DMA command is written as in func_8004EDBC (command copy and
+ * count on one line, both declared first) and the flip flags are tested at each use (the ROM's frame has no words
+ * for bFlipX/bFlipY). Left: in the loop preheader the ROM computes flags & 0x2000 before the element pointer copy,
+ * so two spill slots at the set_animated_texture_header call are swapped. */
 /*
  * Renders one or more textures directly on screen, scaled, in a primitive colour (flags 0x1000 and 0x2000 flip
  * them in x and y).
@@ -582,11 +583,11 @@ extern Gfx D_800A3868[][2]; // DKR: dTextureRectangleScaledXlu
  */
 void func_8004F02C(Gfx **dList, TexturedRect *element, f32 xPos, f32 yPos, f32 xScale, f32 yScale, u32 colour,
                    s32 flags) {
+    s32 count;
+    Gfx *cmd;
     RectTexture *tex;
     Gfx *dmaDlist;
     s32 i;
-    s32 bFlipX;
-    s32 bFlipY;
     s32 s;
     s32 width = 0;
     s32 height = 0;
@@ -600,57 +601,53 @@ void func_8004F02C(Gfx **dList, TexturedRect *element, f32 xPos, f32 yPos, f32 x
     s32 xPos4x;
     s32 yPos4x;
     Gfx *gfx;
-    s32 count;
 
     gfx = *dList;
     fb_size(&width, &height);
     height *= 4;
     width *= 4;
     if ((colour & 0xFF) == 0xFF) {
-        dmaDlist = D_800A3828[flags & 0xFF];
+        dmaDlist = D_800A3828[(u8) flags & 0xFF];
     } else {
-        dmaDlist = D_800A3868[flags & 0xFF];
+        dmaDlist = D_800A3868[(u8) flags & 0xFF];
     }
     gSPDisplayList(gfx++, D_800A37F0);
     gDkrDmaDisplayList(gfx++, OS_K0_TO_PHYSICAL(dmaDlist), 2);
     gDPSetPrimColorRGBA(gfx++, colour);
-    bFlipX = flags & 0x1000;
-    bFlipY = flags & 0x2000;
     xScale *= 4;
     yScale *= 4;
     xPos4x = xPos * 4;
     yPos4x = yPos * 4;
-    lry = 0; /* dead (set before every use), but it moves registers towards the ROM's */
     for (i = 0; (tex = element[i].tex); i++) {
-        if (!bFlipX) {
+        if (!(flags & 0x1000)) {
             ulx = (s32) (element[i].x * xScale) + xPos4x;
         } else {
             lrx = xPos4x - (s32) (element[i].x * xScale);
             ulx = lrx - (s32) (tex->width * xScale);
         }
-        if (!bFlipY) {
+        if (!(flags & 0x2000)) {
             uly = (s32) (element[i].y * yScale) + yPos4x;
         } else {
             lry = yPos4x - (s32) (element[i].y * yScale);
             uly = lry - (s32) (tex->height * yScale);
         }
         if (ulx < width && uly < height) {
-            if (!bFlipX) {
+            if (!(flags & 0x1000)) {
                 lrx = (s32) (tex->width * xScale) + ulx;
             }
-            if (!bFlipY) {
+            if (!(flags & 0x2000)) {
                 lry = (s32) (tex->height * yScale) + uly;
             }
             if (lrx > 0 && lry > 0 && ulx < lrx && uly < lry) {
                 dsdx = ((tex->width - 1) << 12) / (lrx - ulx);
-                if (bFlipX) {
+                if (flags & 0x1000) {
                     s = (tex->width - 1) << 5;
                     dsdx = -dsdx;
                 } else {
                     s = 0;
                 }
                 dtdy = ((tex->height - 1) << 12) / (lry - uly);
-                if (bFlipY) {
+                if (flags & 0x2000) {
                     t = (tex->height - 1) << 5;
                     dtdy = -dtdy;
                 } else {
@@ -668,9 +665,8 @@ void func_8004F02C(Gfx **dList, TexturedRect *element, f32 xPos, f32 yPos, f32 x
                 gfx->words.w0 = dmaDlist->words.w0;
                 gfx->words.w1 = (u32) set_animated_texture_header(tex, element[i].frame) + 0x80000000;
                 gfx++;
-                count = tex->numberOfCommands - 1;
                 dmaDlist++;
-                gDkrDmaDisplayList(gfx++, (u32) dmaDlist + 0x80000000, count);
+                cmd = gfx++; count = tex->numberOfCommands - 1; gDkrDmaDisplayList(cmd, (u32) dmaDlist + 0x80000000, count);
                 gSPTextureRectangleOld(gfx++, ulx, uly, lrx, lry, 0, s, t, dsdx, dtdy);
             }
         }
