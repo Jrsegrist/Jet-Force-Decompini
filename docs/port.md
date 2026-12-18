@@ -1519,5 +1519,50 @@ read.
      the jump, the stairs and the door, and level 4's start. Its input ends at read 79000, where 34's begins.
    - New scenario 34 (from 33's end, to retrace 168800): level 4's gallery, the two troops, the east door and level
      5's start.
+
+   **Stage 3zo** (round 124): level 5's ways on, level 4's gallery door, the output stall, scenario 35.
+   - **Level 5.** Vela starts at entrance 1 (-1266,-446,-1820) in a low corridor (y -478 to -440) along the level's
+     south side. From the level's map entries:
+     - The exit to level 7 (2646,132,-251) is behind the door at 2567,79,-278 (item 1, group 1). Group 1 is troop 21
+       (home 186,-294,-884, four members), so the door opens when that troop is done.
+     - The exit to level 10's entrance 0 (2688,-404,-1771), at the corridor's east end, is behind the door at
+       2674,-491,-1798 (item 1, group 2). Group 2 is held by a module 125 target switch at 2620,-382,-1591.
+     - The exit to level 10's entrance 1 (2505,363,-2206) is behind an open door (item 0) on an upper corridor
+       (y about 294). No floor was found that connects it with the low corridor: the steps under it end at y -165.
+     - The doors back to level 4 include the west one at -1394,79,-323, which needs item 3.
+   - **The switch.** Module 125's timer counts down while 0 < hp < max and refills hp when it runs out; hits do not
+     restart it. With 12 x 256 hp, the switch needs twelve pistol hits within about 122 retraces. Aimed runs (the
+     autopilot aiming from the racer's own aim angles) hit it only about once per 40 retraces, three hits before
+     each refill. So the pistol, as the runs fired it, could not open group 2's door. The refill is the module's own
+     rule (its code is the ROM's); no port fault was found in it. Whether another weapon is meant for it is open.
+   - **The way north.** The level's floor triangles show that the "steps" north of the corridor at x -300 to -100
+     and x 1200 to 1400 are a 127-unit ledge (y -431 to -304 at z -1530) under a 52-degree ramp. A run there
+     bounced at the ledge. The walkable way is the gentle ramp at x 200 to 360: y -430 at z -1540, -298 at z -900
+     (troop 21's home), -107 at z 0. From there a floor runs east along z 0 to x 2400 and south up to the y 80 floor
+     with the level-7 door.
+   - **Troop 21.** Its members fire at Vela from across the level (shots from 600 or more units away). Aimed runs from
+     three stands on the ramp killed none of them: no member's object flag (ids 0 to 3 of level 5's region) was ever
+     set. Vela died at about retrace 173200, and the level restarted. The way to level 7 stays shut.
+   - **A countdown that is not a way on.** At a level change or restart, the dying level's teardown unlinks every
+     troop member. The last member unlinked (func_m003_098A0, with all members spawned) calls func_m003_09840 with
+     flag 0x10, which counts its group down on the old door object, and that object is freed next. So the logs of a
+     restart show troop 21 "done" and its door's count at 0 even though no member died. The reloaded level's door
+     is shut again. This is the game's own order (the same code); level 4 (region 0) and level 5 (region 1) reserve
+     separate object-flag ids, and the ids do not overlap.
+   - **Level 4's gallery east door** (1208,568,926: item 3, group 5). Behaviour 7's update (25A70.c func_80025A08)
+     keeps a door locked while its item is non-zero. It unlocks when obj_group_countdown brings its group's count to
+     0, or (for item 2 or more) when the player has item (item - 2), checked by character_has_item. No object in
+     level 4 holds group 5 (troops 18, 19 and 20 are groups 2, 1 and 0, and there is no module 125), so the door
+     needs item 1, a key. The only key object of that kind (module 108: key = type - 600) is in level 59, which is
+     reached from levels 58, 60, 316 and 317; module 007's hint action 0 also gives item 1. Not reached in a run.
+   - **The output stall.** Sixteen boots to retrace 400 with the burst of diagnostic lines (six one after another and
+     five pairs started together) gave no stall, and all their output was identical. The stall could not be made
+     again, so no change to host_log could be proved, and none was made. The runner already stops a run whose
+     retrace lines stop (stage 3zn).
+   - **Widths.** No module, level kind or effect is new to a run: level 5 installs only modules that earlier
+     scenarios have run, and no port fault was found.
+   - The live DLL (port/live) is unchanged since commit 3ccd77f; the round's runs use round 123's build of it.
+   - New scenario 35 (from 34's input end, to retrace 172600): level 5's low corridor east, the ramp north, and the
+     fight with troop 21's fire from three stands on the ramp. Its input ends at read 83600.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

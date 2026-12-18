@@ -1,0 +1,20 @@
+# Level 5's ramp and troop 21: from scenario 34's input end (read 81278, Vela at level 5's start, 6400 health;
+# scenario 34's last checkpoint is at 168700). She walks east along the low corridor (y -478 to -440) to x 300, then
+# north up the gentle ramp there (y -430 at z -1540 to -218 at z -535; the steps at x -200 and 1200 are a 127-unit
+# ledge). Troop 21 (group 1, its home on the ramp at 186,-294,-884) fires at her from across the level; she aims at
+# the nearest member (R held) and fires from three stands, but kills none, and ends at about 1150 health. Its input
+# was worked out with the run-copy autopilot (round 124) and kept as plain input. See docs/port.md stage 3zo. The
+# format: docs/runner.md.
+
+title    = Level 5: the low corridor, the ramp and troop 21's fire
+retraces = 172600
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 35_level5_ramp_input.txt
+
+[checkpoints]
+168900     level 5, on the ramp, aiming               compare
+169800     level 5, still aiming from the ramp        compare
+170600     level 5, at the troop's home               compare
+171900     level 5, higher up the ramp                compare
+172500     level 5, aiming from the top               compare
