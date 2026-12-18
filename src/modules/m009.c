@@ -396,12 +396,10 @@ void func_m009_039F0(void);
    so the shift stays in range) */
 #define M009_BIT(n) (1 << (n))
 
-/* Display-list addresses are 32-bit words; a host build converts through an integer of pointer size. */
-#ifdef PORT_HOST
-#define M009_ADDR(p) ((u32) (__UINTPTR_TYPE__) (p))
-#else
-#define M009_ADDR(p) ((u32) (p))
-#endif
+/* Display-list addresses are 32-bit words. The pointer goes through size_t (pointer-sized on every build: 32 bits
+   under IDO, the host's own width on a port build) before it is narrowed, so one spelling serves both compilers and
+   no pointer is cast straight to a narrower integer. */
+#define M009_ADDR(p) ((u32) (size_t) (p))
 
 /*
  * NON_MATCHING: a first body, written from the ROM's assembly and checked against it by simulation.

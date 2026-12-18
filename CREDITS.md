@@ -249,7 +249,7 @@ From the Diddy Kong Racing decompilation (CC0), adapted to JFG:
 | `src/audio_spatial.c` | audspat_update_all (JFG: points only, the pan from the world position, grouped points); the "OUT OF AUDIO POINTS" report in audspat_point_create |
 | `src/audiomgr.c` | the three stubbed reports of __amHandleDoneMsg, __amDMA and __clearAudioDMA |
 | `src/font.c` | render_text_string (JP version, JFG variant); fontCreateDisplayList (NON_MATCHING) (helper ma15h1) |
-| `src/rcp_dkr.c` | texrect_draw_scaled, as the NON_MATCHING body of JFG's func_8004F02C |
+| `src/rcp_dkr.c` | texrect_draw_scaled, as JFG's func_8004F02C (matching since round 125: DKR's declarations and its bFlipX/bFlipY locals) |
 | `src/tracks.c` | check_if_in_draw_range, as the NON_MATCHING body of JFG's func_80015ED8 |
 | `src/main.c` | the stack check of the idle thread, with its stubbed report (boot.c) |
 | `src/camera.c` | the stubbed reports of cam_set_layout, set_active_camera, set_ortho_matrix_height, render_ortho_triangle_image, mtx_cam_push |
