@@ -274,7 +274,9 @@ void func_m121_00438(Object *obj) {
  * the shard flies off along the triangle's normal at a random speed.
  */
 #ifdef NON_MATCHING
-/* equivalent; ROM length and frame, register allocation differs (the corner loads' order and the normal's FP temps).
+/* equivalent; ROM length and frame, register allocation differs (80 aligned rows): the ROM keeps the second corner
+ * in callee-saved f26-f30 and the third in stack words (stored, then reloaded), ours the edge differences in f26-f30.
+ * The corner loads in the order x3, y2, z2, x2, z3, y3 and each end command stored w1 first come closest.
  * The last vertex command's (s32) cast gives its 0x0FFFFFFF mask a constant of its own, so IDO no longer keeps
  * the mask in a register across the batch's commands (the ROM rebuilds it with lui/ori at each use); the value
  * is the same either way, as the mask clears the sign bit. */
@@ -436,11 +438,11 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 oy = verts[-3].y;
                 oz = verts[-3].z;
                 x3 = verts[-1].x;
-                y3 = verts[-1].y;
-                z3 = verts[-1].z;
-                x2 = verts[-2].x;
                 y2 = verts[-2].y;
                 z2 = verts[-2].z;
+                x2 = verts[-2].x;
+                z3 = verts[-1].z;
+                y3 = verts[-1].y;
                 nx = (y2 - oy) * (z3 - z2) - (z2 - oz) * (y3 - y2);
                 ny = (z2 - oz) * (x3 - x2) - (x2 - ox) * (z3 - z2);
                 nz = (x2 - ox) * (y3 - y2) - (y2 - oy) * (x3 - x2);
@@ -488,11 +490,11 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
         batch++;
     }
     src = gfx++;
+    src->words.w1 = 0;
     src->words.w0 = 0xE7000000;
-    src->words.w1 = 0;
     src = gfx++;
-    src->words.w0 = 0xB8000000;
     src->words.w1 = 0;
+    src->words.w0 = 0xB8000000;
     count = gfx - start;
     gfx = *dl = func_8004A60C(count * sizeof(Gfx), 0xFF0000FF);
     if (gfx != NULL) {
