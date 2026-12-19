@@ -2030,8 +2030,10 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
 
 /**
  * NON_MATCHING: a first body written from the ROM: the ROM's length and frame (642 words, 0x158) with every declared
- * slot, 60 aligned rows differ (R124, from 204; R123's annealed body with its no-op initialisers, casts and most empty
- * tests dropped). Left: the ROM keeps &dir (sp + 0x13C) in fp for the calls and owner in s7 (ours rebuilds &dir at
+ * slot, 54 aligned rows differ (R126: an empty test of owner at the top of the box test, from 60; R124, from 204;
+ * R123's annealed body with its no-op initialisers, casts and most empty tests dropped). R126 left: one saved
+ * register (ours s6 where the ROM has s0, 13 rows), the plane block's f8/f10 swap, fp/s6 (3 rows).
+ * R124 left: the ROM keeps &dir (sp + 0x13C) in fp for the calls and owner in s7 (ours rebuilds &dir at
  * each call, owner in fp), so found/setMin take s6/s7 where the ROM has s0/s6; a few FP temporaries. The box test is
  * a do/while (the ROM's index starts as a constant), and the sort's flag lives in k. The sort's inner loop is written
  * `while (TRUE) { ...; if (j == last) break; }`: as a for or do/while IDO unrolls it (817 words).
@@ -2146,6 +2148,7 @@ s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, Coll
             k = 0;
             setMax[2] = set->pos.z + set->radius;
             do {
+                if (owner) {} /* empty test (owner is a parameter): moves the saved registers toward the ROM's */
                 if (boxMin[k] < setMin[k] && boxMax[k] < setMin[k]) {
                     found = FALSE;
                 } else if (setMax[k] < boxMin[k] && boxMax[k] > setMax[k]) {
