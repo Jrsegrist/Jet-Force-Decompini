@@ -1625,5 +1625,34 @@ read.
      effect was seen; no port fault was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
    - New scenario 37 (from 36's input end, to retrace 188000): back west to level 5, its trench, ramp and steps to
      the deck, and both weapon-2 pickups (100 rounds). Its input ends at read 91200.
+
+   **Stage 3zr** (round 127): troop 10's shields beaten from in front, level 10's east door, level 8, scenario 38.
+   - **What passes a shield.** In func_8007A534 (7A7D0.c) a shot that meets a sphere with no line hits, or whose
+     damage byte is 0, stops there if it is type 0xA2 or 0xA3 while the target has health; any other type goes on
+     to the damage step, where the byte (0 %) makes the damage 0 and the shot is spent. So no line shot passes a
+     shield. Zone damage (func_80029CFC, 291B0.c: explosions, barrels) reaches behaviour-24 members through
+     obj_apply_damage with no sphere test, but the only bomb (weapon 8) is in level 67's chest, behind level 4's
+     item-5 door. Item 5 (character item 3) is not a key object: no level map has a type-603 key.
+   - **The upper corridors** do not go round troop 10. Levels 69 and 10 share one corridor plan (floor 166 below,
+     447 to 463 above, not joined). The upper network (level 4's balcony, level 5's, 69's and 10's upper corridors,
+     levels 8, 103, 51 and 52) is entered only beyond troop 10 (level 8) or through item-5 doors, and no level on
+     the way has a lift (behaviour 49) or other mover.
+   - **Level 7** (behind level 5's deck door at 2567, troop 21's group): exits to level 11 (door 732, item 1) and
+     back to level 5's entrance 3; two troops. Level 11 leads on to levels 50 (item 0) and 91 (item 3). Not needed.
+   - **Under the shield.** A kind-156 member's seven spheres (a run-copy dump): the shield (radius 31) sits 31 in
+     front, 55 up; the two leg spheres (radius 12) sit 2 in front, 12 to each side, 15 up, below the shield's
+     bottom (24 up at its front). A shot from in front at 120 to 160 units, aimed at a leg, passes under it: weapon
+     2 kills a member in about ten shots (2560 health, 256 a hit). The third member stands on a floor 21
+     higher; from the lower floor at 1420 to 1470,-3375 the shot
+     to its legs is near level and clears both the lip and the shield. A killed member drops a 50-round weapon-2
+     pickup. The members turn to face Vela but never move.
+   - **The restart.** After a death the game waits for a button (Z here) before the level restarts, with 8704
+     health, the troop whole and one continue fewer. So she stands under their fire first, dies with the 3328
+     health she came with, and fights from the restart.
+   - **Widths.** Levels 10 and 8 install no module that earlier scenarios have not run, and no new level kind or
+     effect was seen; level 8 draws normally. No port fault was found. The live DLL (port/live) is unchanged since
+     commit 3ccd77f.
+   - New scenario 38 (from 37's input end, to retrace 195600): back to level 10, the death and restart, the three
+     members, the east door and level 8's entrance 0. Its input ends at read 95000.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
