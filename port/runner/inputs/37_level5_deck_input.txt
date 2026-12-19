@@ -1,0 +1,266 @@
+# 37_level5_deck: controller 1 after 07-28's, 30's, 31's, 33's, 34's and 36's inputs (which this scenario plays
+# first). Worked out with the run-copy autopilot (port126, round 126) and kept as plain input: level 10's west exit
+# back to level 5, out of the trench (C-up taps, the jump), west along the low walkway, up the ramp at x 250, east
+# along the floor at z 120, C-up taps up the steps at x 2300 to the deck, and its two weapon-2 pickups.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+89612  stick down
+89616  stick -10 -80
+89624  stick down for 19
+89644  stick down
+89647  stick -10 -80
+89660  stick -20 -80 for 2
+90023  stick -70 40
+90024  CUP stick -70 40
+90027  stick -70 40
+90038  stick -70 50
+90040  stick -60 50
+90048  CUP stick -60 50 for 1
+90050  CUP stick -10 80
+90051  stick -10 80
+90052  stick up
+90056  stick 10 80
+90060  stick 20 80
+90065  stick 30 80
+90066  stick 30 70
+90067  stick 40 70 for 1
+90069  stick 40 70
+90078  stick 30 70
+90085  stick 30 80
+90088  stick 20 80
+90102  stick 10 80
+90140  stick up
+90173  stick 10 80
+90180  stick up
+90192  stick 10 80
+90201  stick up
+90211  stick 10 80 for 20
+90232  stick -10 80
+90260  stick up
+90283  stick -10 80
+90294  stick up
+90304  stick -10 80 for 14
+90319  stick -80 10
+90329  stick -80 20
+90333  stick -80 30
+90334  stick -70 30
+90337  stick -70 40
+90342  stick -60 50
+90346  stick -60 60
+90348  stick -50 60
+90353  stick -40 70
+90358  stick -30 70
+90362  stick -30 80 for 1
+90364  stick -10 80
+90368  stick up
+90388  stick 10 80 for 8
+90397  stick -10 80
+90399  stick -20 80
+90411  stick -10 80
+90417  stick -20 80
+90424  stick -30 80
+90425  stick -30 70
+90427  stick -40 70
+90432  stick -50 70
+90434  stick -50 60
+90439  stick -50 70
+90440  stick -40 70
+90449  stick -30 70
+90455  stick -30 80
+90458  stick -20 80 for 13
+90472  stick -10 80
+90480  stick up
+90504  stick -10 80 for 17
+90522  stick up for 43
+90566  stick -30 80
+90567  stick -30 70
+90588  stick -40 70 for 1
+90590  stick -80 20
+90595  stick -80 30
+90597  stick -70 30
+90600  stick -70 40
+90606  stick -70 50
+90607  stick -60 50
+90614  stick -60 60
+90616  stick -50 60
+90623  stick -50 70
+90624  stick -40 70
+90632  stick -30 70
+90638  stick -30 80
+90641  stick -20 80
+90654  stick -10 80
+90690  stick up for 55
+90746  stick up
+90773  stick -10 80
+90778  stick up
+90842  stick -10 80
+90852  stick up
+90861  stick -10 80 for 16
+90878  stick up
+90888  CUP stick up
+90891  stick up
+90901  stick 10 80 for 8
+90910  stick -70 40
+90911  stick -70 30
+90912  CUP stick -70 30
+90913  CUP stick -80 30
+90915  stick -80 20
+90926  stick -80 10 for 4
+90931  stick -70 40
+90932  stick -60 50
+90936  CUP stick -60 60
+90937  CUP stick -50 60
+90939  stick -50 60
+90941  stick -50 70
+90942  stick -40 70
+90951  stick -30 70
+90957  stick -30 80
+90959  stick -20 80
+90960  CUP stick -20 80 for 1
+90962  stick -30 80
+90965  stick -20 80
+90986  stick -10 80 for 1
+90988  stick -10 80
+91016  stick -20 80 for 2
+91019  stick 80 30
+91020  stick 80 20
+91021  stick 80 10
+91022  stick right
+91023  stick 80 -10
+91024  stick 80 -20
+91025  stick 80 -30
+91026  stick 70 -30
+91027  stick 70 -40
+91028  stick 60 -50
+91029  stick 60 -60
+91030  stick 50 -60
+91031  stick 40 -70
+91032  stick 30 -70
+91033  stick 20 -80
+91034  stick 10 -80
+91035  stick -10 -80
+91036  stick -20 -80
+91037  stick -40 -70
+91038  stick -50 -60
+91039  stick -70 -40
+91040  stick -80 -30
+91041  stick -80 -10
+91042  stick -80 10
+91043  stick -80 30
+91044  stick -70 40
+91045  stick -60 50
+91046  stick -50 60
+91047  stick -30 70
+91048  stick -20 80
+91049  stick up
+91050  stick 20 80
+91051  stick 30 70
+91052  stick 50 60
+91053  stick 60 50
+91054  stick 70 40
+91055  stick 80 30
+91056  stick 80 10
+91057  stick right
+91058  stick 80 -20
+91059  stick 70 -30
+91060  stick 70 -40
+91061  stick 60 -50
+91062  stick 50 -60
+91063  stick 40 -70
+91064  stick 30 -80
+91065  stick 10 -80
+91066  stick down
+91067  stick -10 -80
+91068  stick -20 -80
+91069  stick -40 -70
+91070  stick -50 -60
+91071  stick -60 -60
+91072  stick -70 -50
+91073  stick -70 -30
+91074  stick -80 -20
+91075  stick -80 -10
+91076  stick -80 10
+91077  stick -80 20
+91078  stick -70 40
+91079  stick -60 50
+91080  stick -50 60
+91081  stick -40 70
+91082  stick -20 80
+91083  stick up
+91084  stick 20 80
+91085  stick 30 70
+91086  stick 50 60
+91087  stick 60 50
+91088  stick 70 40
+91089  stick 80 20
+91090  stick right
+91091  stick 80 -10
+91092  stick 80 -30
+91093  stick 70 -40
+91094  stick 60 -50
+91095  stick 50 -60
+91096  stick 40 -70
+91097  stick 30 -70
+91098  stick 20 -80
+91099  stick 10 -80
+91100  stick down
+91101  stick -20 -80
+91102  stick -30 -70
+91103  stick -40 -70
+91104  stick -50 -60
+91105  stick -60 -50
+91106  stick -70 -40
+91107  stick -70 -30
+91108  stick -80 -10
+91109  stick left
+91110  stick -80 10
+91111  stick -70 30
+91112  stick -70 40
+91113  stick -60 60
+91114  stick -40 70
+91115  stick -30 70
+91116  stick -10 80
+91117  stick 10 80
+91118  stick 20 80
+91119  stick 40 70
+91120  stick 80 -30
+91121  stick 70 -30
+91122  stick 70 -40
+91123  stick 60 -50
+91125  stick 50 -60
+91127  stick 40 -70
+91129  stick 30 -70
+91130  stick 20 -80
+91132  stick 10 -80
+91134  stick down
+91136  stick -10 -80
+91137  stick -20 -80
+91139  stick -30 -70
+91140  stick -40 -70
+91141  stick -50 -60
+91142  stick -60 -50 for 1
+91144  stick 20 -80
+91148  stick 30 -80
+91149  stick 30 -70
+91152  stick 40 -70
+91156  stick 50 -60
+91159  stick 60 -60
+91160  stick 60 -50
+91162  stick 70 -40
+91164  stick 80 -30
+91165  stick 80 -20 for 1
+91167  stick right
+91168  stick 80 10
+91170  stick 80 20
+91171  stick 80 30
+91172  stick 70 30
+91173  stick 70 40
+91175  stick 60 50
+91177  stick 50 60
+91179  stick 50 70
+91180  stick 40 70
+91182  stick 30 70
+91184  stick 20 80
+91187  stick 10 80
+91189  stick up
+91192  stick -10 80 for 1
+91194  stick 30 70 for 6

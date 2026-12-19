@@ -1594,5 +1594,36 @@ read.
      effect was seen; no port fault was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
    - New scenario 36 (from 34's input end, to retrace 185100): back through level 4 to level 69's chest, weapon 2,
      level 5's switch and door, level 10. Its input ends at read 89600.
+
+   **Stage 3zq** (round 126): level 10's shield troop, back to level 5's deck for weapon 2's rounds, scenario 37.
+   - **Level 10** (from its map). Entrances 0 (-467,177,-3414, lower west), 1 (-420,460,-3777, upper west), 2 and 3
+     (east). The lower corridor (floor 166) and the upper corridor (447 to 455) are not joined by any floor. Exits:
+     lower west to level 5 (entrance 4), lower east (1843,242,-3405) to level 8 entrance 0 behind the door at
+     1831,166,-3411 (item 1, group 1), upper east to level 8 entrance 1 and upper west to level 5's upper corridor
+     (both doors item 0). Troop 10 (home 971,176,-3411, kind 156) holds group 1 with three members (2560 health
+     each) standing across the lower corridor at x 1530 to 1558; troop 9 (kind 286, one member) is in the upper
+     corridor. No module is new to a run.
+   - **Shields.** Kind 156's members carry shields. A member's collision set has seven spheres whose damage-pass
+     byte (sphere 0x2F, from the model point's 0x06 by func_80007528) is 0x64 for six and 0 for the shield. In
+     func_8007A534 a type-0xA2 shot that meets a sphere whose byte is 0 stops there with no damage. Both the pistol
+     and weapon 2 fire type 0xA2, so shots from in front stop on the shields: a run with weapon 2 and 100 rounds,
+     firing from x 1445 to 1514, did no damage to any member, and Vela died under their fire within 350 retraces. Only
+     shots from beside or between them reach a body sphere (a pistol run got 5 hits in 80 retraces), not enough
+     for 30 hits before she dies. Their spheres (radius 50) close the corridor from z -3281 to -3497, and the south
+     strip's overhang leaves no headroom past them. This is the game's own rule, not a port fault.
+   - **Restarts keep rounds.** A death restarts the level (continues 1, region 8, saved level 67) with 8704 health;
+     the pistol is refilled to 100 and weapon 2 keeps the rounds it had.
+   - **Level 5's deck.** Three weapon-2 pickups (module 072, 50 rounds each, at most 100) lie on the y 80 deck near
+     2450,80,-660. From entrance 4 (the trench, y -478) jumps (C-up) get Vela out, west along the low walkway, up
+     the ramp at x 250 (the block at x 446 to 704, z 0 to -300, stops the way east at y -26), east along the floor
+     at z 120, and at x 2300 jumps take her up the steps (-120, -61 at z 50 to 100, -3 at z 0 to -100) to the
+     deck (z -150 on). The deck is not joined to level 5's upper corridor (y about 300, z -2170 to -2390, x -1479
+     to 2647), which runs between level 4 (entrance 5) and level 10's entrance 1; its ends are the only ways into
+     it. So the way round troop 10 is level 10's upper corridor, reached through level 4 (stage 3zp: its balcony from
+     level 69's upper corridor) or level 8 from another side. Not reached in a run.
+   - **Widths.** Levels 10 and 5 install no module that earlier scenarios have not run, and no new level kind or
+     effect was seen; no port fault was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
+   - New scenario 37 (from 36's input end, to retrace 188000): back west to level 5, its trench, ramp and steps to
+     the deck, and both weapon-2 pickups (100 rounds). Its input ends at read 91200.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
