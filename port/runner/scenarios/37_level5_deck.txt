@@ -1,0 +1,22 @@
+# Level 5's deck: from scenario 36's input end (read 89600, Vela at level 10's entrance 0, weapon 2 empty, the pistol
+# with 76 rounds; scenario 36's last checkpoint is at 184800). Level 10's three troop members east of the start carry
+# shields that stop every type-0xA2 shot (the pistol's and weapon 2's alike) at a sphere whose damage byte is 0, so
+# she goes back west to level 5 (entrance 4) for rounds: out of the trench, west along the low walkway, up the ramp at
+# x 250, east along the floor at z 120 and up the steps at x 2300 to the deck at y 80, where two weapon-2 pickups give
+# 50 rounds each (100, the most). Its input was worked out with the run-copy autopilot (round 126) and kept as plain
+# input. See docs/port.md stage 3zq. The format: docs/runner.md.
+
+title    = Level 5's deck and weapon 2's rounds
+retraces = 188000
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt
+
+[checkpoints]
+184900     level 5, entrance 4 again                  compare
+185600     level 5, the low walkway                   compare
+186500     level 5, the ramp at x 250                 compare
+187000     level 5, the floor at z 120                compare
+187300     level 5, the steps to the deck             compare
+187540     level 5, the deck: weapon 2 full           compare
+188000     level 5, the deck                          compare
