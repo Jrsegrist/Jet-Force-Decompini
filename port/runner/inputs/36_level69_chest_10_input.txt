@@ -1,0 +1,672 @@
+# 36_level69_chest_10: controller 1 after 07-28's, 30's, 31's, 33's and 34's inputs (which this scenario plays first).
+# Worked out with the run-copy autopilot (port125, round 125) and kept as plain input: level 5's west exit back to
+# level 4, round the bowl to its west door, level 69's lower corridor, the weapon-2 chest (A), back through level 4 to
+# level 5, B for weapon 2, aiming and firing (R held, Z) at the target switch, then the door east to level 10.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+81278  stick 20 -80
+81284  stick 30 -80
+81286  stick 20 -80
+81297  stick 10 -80
+81304  stick 20 -80
+81315  stick 10 -80
+81319  stick 20 -80
+81333  stick 30 -80
+81334  stick 30 -70
+81337  stick 40 -70 for 2
+81340  stick 50 -60
+81343  stick 60 -60
+81344  stick 60 -50
+81346  stick 70 -50
+81347  stick 70 -40
+81349  stick 70 -30
+81350  stick 80 -30
+81351  stick 80 -20
+81352  stick 80 -10
+81354  stick right
+81355  stick 80 10
+81356  stick 80 20
+81357  stick 70 30 for 1
+81719  stick 20 80
+81732  stick 10 80
+81749  stick 20 80 for 10
+81760  stick up
+81789  stick 10 80
+81809  stick 20 80
+81832  stick 30 80
+81838  stick 30 70
+81853  stick 40 70
+81872  stick 50 70
+81875  stick 50 60
+81892  stick 60 60
+81898  stick 60 50
+81915  stick 70 50
+81918  stick 70 40
+81943  stick 70 30
+81977  stick 80 30
+81992  stick 80 20
+82013  stick 80 30
+82021  stick 80 20
+82039  stick 80 30
+82047  stick 80 20
+82061  stick -10 80
+82072  stick up
+82086  stick 10 80
+82136  stick 20 80
+82157  stick 30 80
+82161  stick 30 70
+82174  stick 40 70
+82188  stick 50 70
+82190  stick 50 60
+82201  stick 60 60
+82206  stick 60 50
+82217  stick 70 50
+82219  stick 70 40
+82237  stick 70 30
+82259  stick 80 30
+82270  stick 80 20
+82291  stick 80 30
+82299  stick 80 20
+82317  stick 80 30
+82325  stick 80 20
+82344  stick 80 30
+82352  stick 80 20
+82362  stick -20 80
+82372  stick -10 80
+82384  stick up
+82483  stick 10 80
+82500  stick 20 80
+82512  stick 30 80
+82514  stick 30 70
+82520  stick 40 70
+82525  stick 50 70
+82526  stick 50 60
+82530  stick 60 60
+82532  stick 60 50
+82535  stick 70 50
+82536  stick 70 40
+82540  stick 70 30
+82544  stick 80 30
+82545  stick 80 20
+82582  stick 80 30
+82595  stick 80 20
+82608  stick 80 30
+82619  stick 80 20
+82631  stick 80 30
+82642  stick 80 20
+82654  stick 80 30
+82663  stick -40 70
+82668  stick -30 70
+82673  stick -30 80
+82675  stick -20 80
+82690  stick -10 80
+82744  stick -20 80 for 3
+82748  stick 10 80
+82786  stick up
+82800  stick 10 80
+82813  stick 20 80
+82821  stick 30 80
+82823  stick 30 70
+82827  stick 40 70
+82832  stick 50 70
+82833  stick 50 60
+82837  stick 60 60
+82838  stick 60 50
+82842  stick 70 40
+82846  stick 70 30
+82851  stick 80 30
+82853  stick 80 20
+82868  stick 80 30
+82874  stick 70 30
+82959  stick 80 30
+83049  stick -30 80
+83054  stick -20 80
+83061  stick -10 80
+83077  stick up
+83139  stick 10 80
+83157  stick 20 80
+83177  stick 30 80
+83183  stick 30 70
+83196  stick 40 70
+83210  stick 50 70
+83212  stick 50 60
+83225  stick 60 60
+83229  stick 60 50
+83246  stick 70 50
+83247  stick 70 40
+83266  stick 70 30
+83291  stick 80 30
+83304  stick 80 20
+83319  stick 80 30
+83329  stick 80 20
+83343  stick 80 30
+83350  stick -10 80
+83356  stick up
+83365  stick 10 80
+83391  stick 20 80
+83436  stick 30 80
+83446  stick 30 70
+83460  stick 40 70
+83474  stick 50 70
+83476  stick 50 60
+83490  stick 60 60
+83495  stick 60 50
+83522  stick 70 50
+83525  stick 70 40
+83555  stick 70 30
+83615  stick 80 30
+83643  stick 80 20
+83651  stick -30 70
+83656  stick -30 80
+83658  stick -20 80
+83666  stick -10 80
+83709  stick up
+83725  stick -10 80
+83737  stick up
+83745  stick -10 80 for 7
+83753  stick -10 80
+83771  stick -20 80
+83779  stick -10 80
+83788  stick -20 80 for 5
+83794  stick -10 80
+83797  stick up for 6
+84164  stick up for 70
+84235  stick up for 74
+84310  stick up
+84316  stick 10 80 for 18
+84335  stick right
+84336  stick 80 -10
+84337  stick 80 -20
+84339  stick 70 -30
+84340  stick 70 -40
+84342  stick 60 -50
+84343  stick 60 -60
+84344  stick 50 -60
+84352  stick 60 -60
+84354  stick 60 -50
+84356  stick 70 -40 for 1
+84358  stick 80 -10
+84359  stick right
+84360  CUP stick right
+84363  stick 80 10
+84366  stick 80 20
+84368  stick 80 30
+84369  stick 70 30
+84370  stick 70 40
+84372  stick 70 50
+84373  stick 60 50
+84374  stick 60 60
+84375  stick 50 60 for 1
+84377  stick 35 45
+84378  stick 30 45
+84379  stick 20 30
+84380  stick 15 30
+84382  stick 10 35
+84384  stick 5 35
+84385  stick 0 35 for 1
+84393  stick -25 -25
+84394  stick -20 -25
+84395  stick -20 -30
+84397  stick -15 -30
+84398  stick -15 -35
+84399  stick -10 -35
+84400  stick -5 -35
+84401  stick 0 -35
+84402  stick 5 -35
+84404  stick 10 -35
+84405  stick 15 -30
+84406  stick 20 -30
+84407  stick 25 -25
+84408  stick 25 -20
+84409  stick 30 -15
+84410  stick 35 -10
+84411  stick 35 -5
+84412  stick 35 0
+84413  stick 35 10
+84414  stick 30 15
+84415  stick 30 20
+84416  stick 20 25
+84417  stick 15 30
+84418  stick 5 35
+84419  stick 0 35
+84420  stick -10 35
+84421  stick -15 30
+84422  stick -20 25
+84423  stick -25 20
+84424  stick -30 15
+84425  stick -35 10
+84426  stick -35 5
+84427  stick -35 -5
+84428  stick -35 -10
+84429  stick -30 -15
+84430  stick -30 -20
+84431  stick -25 -25
+84432  stick -20 -30
+84433  stick -15 -30
+84434  stick -10 -35
+84435  stick -5 -35
+84436  stick 5 -35
+84437  stick 10 -35
+84438  stick 15 -30
+84439  stick 20 -30
+84440  stick 25 -25
+84441  stick 30 -20
+84442  stick 30 -15
+84443  stick 35 -10
+84444  stick 35 0
+84445  stick 35 5
+84446  stick 35 10
+84447  stick 30 15
+84448  stick 25 20
+84449  stick 20 25
+84450  stick 15 30
+84451  stick 10 35
+84452  stick 5 35
+84453  stick -5 35
+84454  stick -10 35
+84455  stick -15 30
+84456  stick -20 25
+84457  stick -25 20
+84458  stick -30 15
+84459  stick -35 10
+84460  stick -35 5
+84461  stick -35 -5
+84462  stick -35 -10
+84463  stick -30 -15
+84464  stick -30 -20
+84465  stick -25 -25
+84466  stick -20 -30
+84467  stick -15 -30
+84468  stick -10 -35
+84469  stick 0 -35
+84470  stick 5 -35
+84471  stick 10 -35
+84472  stick 15 -30
+84473  stick 20 -30
+84474  stick 25 -25
+84475  stick 30 -20
+84476  stick 35 -15
+84477  stick 35 -5
+84478  stick 35 0
+84479  stick 35 5
+84480  stick 35 10
+84481  stick 30 20
+84482  stick 25 25
+84483  stick 20 30
+84484  stick 15 30
+84485  stick 10 35
+84486  stick 0 35
+84487  stick -5 35
+84488  stick -10 35
+84489  stick -20 30
+84490  stick -25 25
+84491  stick -30 20
+84492  stick -30 15
+84493  stick -35 10
+84494  stick -35 0
+84495  stick -35 -5
+84496  stick -35 -10
+84497  stick -30 -15
+84498  stick -25 -20
+84499  stick -20 -25
+84500  stick -15 -30
+84501  stick -10 -35
+84502  stick -5 -35
+84503  stick 0 -35
+84504  stick 5 -35
+84505  stick 10 -35
+84506  stick 15 -30
+84507  stick 20 -25
+84508  stick 25 -25
+84509  stick 30 -20
+84510  stick 35 -10
+84511  stick 35 -5
+84512  stick 35 0
+84513  stick 35 5
+84514  stick 35 15
+84515  stick 30 20
+84516  stick 25 25
+84517  stick 20 30
+84518  stick 15 30
+84519  stick 5 35
+84520  stick 0 35
+84521  stick -5 35
+84522  stick -15 30
+84523  stick -20 30
+84524  stick -25 25
+84525  stick -30 20
+84526  stick -35 15
+84527  stick -35 5
+84528  stick -35 0
+84529  stick -35 -5
+84530  stick -35 -15
+84531  stick -30 -20
+84532  stick -25 -25
+84533  stick -20 -30
+84534  stick -15 -30
+84535  stick -10 -35
+84536  stick -5 -35
+84537  stick 0 -35
+84538  stick 10 -35
+84539  stick 15 -30
+84540  stick 20 -30
+84541  stick 25 -25
+84542  stick 30 -20
+84543  stick 30 -15
+84544  stick 35 -10
+84545  stick 35 -5
+84546  stick 35 5
+84547  stick 35 10
+84548  stick 30 15
+84549  stick 25 20
+84550  stick 20 25
+84551  stick 15 30
+84552  stick 10 35
+84553  stick 5 35
+84554  stick -5 35
+84555  stick -10 35
+84556  stick -15 30
+84557  stick -20 25
+84558  stick -25 20
+84559  stick -30 15
+84560  stick -35 10
+84561  stick -35 5
+84562  stick -35 0
+84563  stick -35 -10
+84564  stick -30 -15
+84565  stick -30 -20
+84566  stick -25 -25
+84567  stick -20 -30
+84568  stick -15 -30
+84569  stick -10 -35
+84570  stick 0 -35
+84571  stick 5 -35
+84572  stick 10 -35
+84573  stick 15 -30
+84574  stick 20 -30
+84575  stick 25 -25 for 1
+84577  stick -45 35
+84578  stick -40 35
+84580  stick -40 40
+84581  stick -35 40
+84582  stick -35 45
+84583  stick -30 45
+84584  stick -25 50
+84586  stick -20 50
+84587  stick -15 55
+84588  stick -10 55
+84589  stick -5 55
+84590  stick 0 35
+84592  stick 5 35
+84594  stick 10 35
+84595  stick 15 30
+84597  stick 20 30
+84598  stick 25 25 for 5
+84611  stick -30 -15
+84615  stick -30 -20
+84619  stick -30 -15 for 5
+84630  stick 15 30
+84632  stick 20 30
+84636  stick 20 25
+84637  stick 20 30
+84641  stick 15 30 for 1
+84648  stick -35 -10
+84651  stick -30 -15
+84657  stick -35 -15
+84658  stick -35 -10 for 1
+84665  stick 15 35
+84666  stick 15 30
+84667  stick 20 30 for 2
+84680  A for 4
+84720  A for 4
+84760  A for 4
+84800  A for 4
+84840  A for 4
+84880  A for 4
+84920  A for 4
+84960  A for 4
+85091  B for 6
+85223  stick left
+85230  stick -80 10
+85233  stick -80 20
+85235  stick -80 30
+85236  stick -70 30
+85237  stick -70 40 for 4
+85242  stick -30 70
+85244  stick -30 80
+85245  stick -20 80
+85247  stick -10 80
+85251  stick up
+85254  stick 10 80
+85257  stick 20 80
+85260  stick 30 70 for 1
+85262  stick left
+85273  stick -80 10
+85277  stick -80 20
+85281  stick -80 30
+85282  stick -70 30
+85284  stick -70 40
+85288  stick -70 50
+85289  stick -60 50
+85293  stick -60 60
+85295  stick -50 60
+85300  stick -50 70
+85301  stick -40 70
+85307  stick -30 70
+85313  stick -30 80
+85315  stick -20 80
+85328  stick -10 80
+85366  stick up
+85391  stick -10 80
+85402  stick up
+85411  stick -10 80 for 13
+85425  stick up
+85426  stick 10 80
+85442  stick 20 80 for 1
+85804  stick -20 80
+85831  stick -30 80
+85833  stick -30 70 for 2
+85836  stick -10 80
+85848  stick up
+85858  stick -10 80
+85880  stick -20 80
+85905  stick -30 80
+85912  stick -30 70
+85927  stick -40 70
+85947  stick -50 70
+85949  stick -50 60
+85967  stick -60 60
+85973  stick -60 50
+85990  stick -70 50
+85992  stick -70 40
+86018  stick -70 30
+86049  stick -80 30
+86063  stick -80 20
+86084  stick -80 30
+86090  stick -80 20
+86106  stick -80 30
+86112  stick -80 20
+86128  stick -80 30
+86135  stick -80 20
+86137  stick 10 80
+86148  stick up
+86161  stick -10 80
+86212  stick -20 80
+86232  stick -30 80
+86237  stick -30 70
+86250  stick -40 70
+86264  stick -50 70
+86266  stick -50 60
+86277  stick -60 60
+86281  stick -60 50
+86293  stick -70 50
+86295  stick -70 40
+86313  stick -70 30
+86335  stick -80 30
+86346  stick -80 20
+86369  stick -80 30
+86377  stick -80 20
+86395  stick -80 30
+86403  stick -80 20
+86421  stick -80 30
+86429  stick -80 20
+86438  stick 20 80
+86448  stick 10 80
+86460  stick up
+86559  stick -10 80
+86576  stick -20 80
+86588  stick -30 80
+86590  stick -30 70
+86596  stick -40 70
+86601  stick -50 70
+86602  stick -50 60
+86606  stick -60 60
+86608  stick -60 50
+86611  stick -70 50
+86612  stick -70 40
+86616  stick -70 30
+86619  stick -80 30
+86621  stick -80 20
+86659  stick -80 30
+86673  stick -80 20
+86687  stick -80 30
+86699  stick -80 20
+86712  stick -80 30
+86724  stick -80 20
+86736  stick -80 30
+86739  stick 40 70
+86744  stick 30 70
+86749  stick 30 80
+86751  stick 20 80
+86766  stick 10 80
+86820  stick 20 80 for 3
+86824  stick -10 80
+86858  stick up
+86873  stick -10 80
+86889  stick -20 80
+86897  stick -30 80
+86899  stick -30 70
+86903  stick -40 70
+86908  stick -50 70
+86909  stick -50 60
+86913  stick -60 60
+86914  stick -60 50
+86918  stick -70 50
+86919  stick -70 40
+86923  stick -70 30
+86927  stick -80 30
+86929  stick -80 20
+86946  stick -80 30
+86951  stick -70 30
+86992  stick -80 30
+87032  stick -80 20
+87036  stick -80 30
+87096  stick -80 20
+87100  stick -80 30
+87125  stick 30 80
+87130  stick 20 80
+87137  stick 10 80
+87153  stick up
+87215  stick -10 80
+87233  stick -20 80
+87253  stick -30 80
+87259  stick -30 70
+87272  stick -40 70
+87287  stick -50 70
+87289  stick -50 60
+87301  stick -60 60
+87305  stick -60 50
+87322  stick -70 50
+87323  stick -70 40
+87342  stick -70 30
+87367  stick -80 30
+87380  stick -80 20
+87395  stick -80 30
+87405  stick -80 20
+87418  stick -80 30
+87426  stick 10 80
+87432  stick up
+87441  stick -10 80
+87467  stick -20 80
+87512  stick -30 80
+87522  stick -30 70
+87536  stick -40 70
+87549  stick -50 70
+87552  stick -50 60
+87566  stick -60 60
+87571  stick -60 50
+87598  stick -70 50
+87601  stick -70 40
+87631  stick -70 30
+87691  stick -80 30
+87718  stick -80 20
+87725  stick -80 30
+87727  stick 30 70
+87732  stick 30 80
+87734  stick 20 80
+87742  stick 10 80
+87785  stick up
+87802  stick 10 80
+87816  stick up
+87823  stick 10 80 for 5
+87829  stick 20 80
+87857  stick 10 80
+87872  stick 20 80 for 5
+87878  stick -10 80 for 2
+88241  stick 80 -10
+88245  stick 80 -20
+88249  stick 80 -10
+88264  stick right
+88266  stick 80 10
+88268  stick 80 20
+88270  stick 70 30
+88272  stick 70 40
+88274  stick 60 50 for 1
+88276  stick -50 60
+88277  stick -60 60
+88278  stick -60 50
+88296  stick -60 60
+88299  stick -50 60
+88306  stick -50 70
+88307  stick -40 70
+88314  stick -30 70
+88318  stick -30 80 for 2
+88321  stick -20 80
+88327  stick -10 80
+88360  stick up
+88397  stick -10 80
+88406  stick up
+88420  stick -10 80
+88434  stick up
+88440  stick -10 80 for 4
+88445  stick up
+88523  stick 10 80
+88531  stick up
+88543  stick 10 80
+88557  stick up
+88564  stick 10 80 for 4
+88569  stick up
+88618  stick -10 80
+88624  stick up
+88644  stick -10 80
+88651  stick up
+88664  stick -10 80
+88676  stick up
+88683  stick -10 80 for 9
+88693  stick 10 80 for 43
+88737  B for 6
+88749  Z+R
+88752  Z+R stick 3 -12
+88757  Z+R stick 4 -12
+88766  Z+R stick 4 -13
+88767  Z+R stick 5 -13
+88949  Z+R stick 14 -12
+89149  Z+R stick -4 -13
+89349  stick -30 70
+89363  stick -30 80
+89366  stick -20 80
+89376  stick -10 80 for 14
+89391  stick -50 60
+89393  stick -60 60
+89395  stick -60 50
+89400  stick -70 50
+89401  stick -70 40 for 3

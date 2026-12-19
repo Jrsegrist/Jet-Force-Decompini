@@ -1564,5 +1564,35 @@ read.
    - The live DLL (port/live) is unchanged since commit 3ccd77f; the round's runs use round 123's build of it.
    - New scenario 35 (from 34's input end, to retrace 172600): level 5's low corridor east, the ramp north, and the
      fight with troop 21's fire from three stands on the ramp. Its input ends at read 83600.
+
+   **Stage 3zp** (round 125): weapon 2 from level 69's chest, level 5's switch, level 10, scenario 36.
+   - **Weapons.** At level 5's start Vela owns only weapon 0 (the pistol, 76 rounds). The weapon table (0x30 bytes
+     an entry at 0x800A1490) gives the pistol strength 1 and cooldown 12; weapon 2 strength 1, cooldown 4 and no
+     heat; weapon 8 (a thrown bomb, object 0x72, behaviour 155, module 102) strength 10. Ammo pickups (module 072)
+     only add rounds to a weapon already owned. Weapons come from chests (module 082, the kind picks the weapon):
+     level 67 has a kind-5 chest (weapon 8), level 69 a kind-2 chest (weapon 2) at 311,186,-3613.
+   - **Why the pistol cannot open the switch.** In func_80037550 (2BAA0.c) weapon 0 fires only while its heat (an
+     8-bit racer field) is below 0xD3; each shot adds 0x2A and the heat falls by one a retrace. So after six quick
+     shots it fires once per 42 retraces: within module 125's 124-retrace timer at most 8 of the 12 hits it needs.
+     A run with the pistol measured exactly that (8 hits, then the refill). So the switch is meant for a faster
+     weapon, and the nearest is weapon 2 in level 69.
+   - **The way to it.** Level 4's door back to level 67 needs item 5, so level 67's chest is out of reach. From
+     level 5's west exit (to level 4 entrance 4), round level 4's bowl to its open west door (troop 19 done), into
+     level 69 (entrance 0). Its lower corridor (floor 166) ends in a 22-unit lip up to the chest's room (floor 186);
+     a jump takes it. A chest opens on A when the player stands within the view's radius of a point 33 units in
+     front of it, facing it. The opening holds the player until A, B or Start is pressed (module 082's phase 3).
+   - **The upper corridor** of level 5 (y about 300, with the open door to level 10's entrance 1) starts at level
+     5's entrance 2, which is reached only from level 4's balcony (y about 700); the balcony is reached from level
+     69's upper corridor or level 5's upper corridor, not from level 4's bowl. It was not needed.
+   - **Troop fire** (module 003): a member fires only while it sees its target: within its home's range, within its
+     view angle, and with nothing on the line between them (collision_line_test_objects); a shooting animation
+     with a firing part also needs 275 to 1200 units. Cover is anything on that line.
+   - **The switch with weapon 2.** With B (next weapon) weapon 2 is in hand; from 2411,-448,-1633 the switch took
+     twelve hits in 52 retraces, group 2's count reached 0, the door at 2674,-491,-1798 opened, and the exit took
+     Vela to level 10's entrance 0. Level 10 draws normally.
+   - **Widths.** Levels 69 and 10 install no module that earlier scenarios have not run, and no new level kind or
+     effect was seen; no port fault was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
+   - New scenario 36 (from 34's input end, to retrace 185100): back through level 4 to level 69's chest, weapon 2,
+     level 5's switch and door, level 10. Its input ends at read 89600.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

@@ -1,0 +1,26 @@
+# Level 69's chest and level 5's switch: from scenario 34's input end (read 81278, Vela at level 5's start, 6400
+# health, the pistol only; scenario 34's last checkpoint is at 168700). The pistol cannot open level 5's target switch
+# (its heat limit allows 8 hits of the 12 within the switch's timer), so she goes back west to level 4 (entrance 4),
+# round the bowl's south side to the open west door, into level 69 (entrance 0), west along its lower corridor and up
+# the lip into the chest's room. The chest (kind 2) gives weapon 2 with 100 rounds. Back east to level 4 (entrance 1),
+# round the bowl to level 5's start, east along the low corridor; with weapon 2 in hand (B) she fires at the switch
+# from 2411,-448,-1633: twelve hits in 52 retraces, group 2's count reaches 0, the door at 2674,-491,-1798 opens, and
+# the exit takes her to level 10 (entrance 0). Its input was worked out with the run-copy autopilot (round 125) and
+# kept as plain input. See docs/port.md stage 3zp. The format: docs/runner.md.
+
+title    = Level 69's chest, level 5's switch and level 10
+retraces = 185100
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt
+
+[checkpoints]
+170000     level 4, round the bowl's south side       compare
+173600     level 69, the lower corridor               compare
+175300     level 69, the chest open                   compare
+176800     level 4 again, from level 69               compare
+179000     level 4, round the bowl east               compare
+181700     level 5's start again                      compare
+183030     level 5, weapon 2 at the switch            compare
+184000     level 5, the switch done                   compare
+184800     level 10, entrance 0                       compare
