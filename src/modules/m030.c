@@ -386,7 +386,7 @@ INCLUDE_ASM("asm/nonmatchings/modules/m030", func_m030_00288);
 
 
 #ifdef NON_MATCHING
-/* frame and register allocation (the ROM spills j * 14 and keeps the out pointers in s2/s4) */
+/* register allocation (the ROM spills j * 14, keeps the out pointers in s2/s4 and reloads -1 at each compare) */
 /* Links each triangle to the triangles on its edges and numbers the edge planes */
 static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *hit) {
     s32 n;
@@ -400,9 +400,9 @@ static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *h
     s32 r;
     s32 m;
     u16 self;
-    u16 other;
     s32 outEdge;
     s32 outBatch;
+    u16 other;
     s32 numPlanes;
 
     n = 0;
