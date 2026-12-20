@@ -3362,9 +3362,10 @@ void render_sprite_billboard_at(Gfx **dList, Mtx **mtx, Vertex **verts, void *sp
 #ifdef NON_MATCHING
 /**
  * A few objects use unconventional means to render. They are handled here (DKR render_3d_misc; JFG's types).
- * NON_MATCHING (353 words, from 474, after the empty ifs on always-set values below): the right frame and stack slots (pad: unused words in the target's frame); s0/s1 swapped
- * (the target keeps the display list's address in s0, the texture in s1), the display-list pointer in v1
- * (target v0) with w0 stored first, and 4 words shorter.
+ * NON_MATCHING (21 aligned rows, ROM length and frame): only the strip loop's constants differ in register
+ * (the target keeps 3 in s1 and D_800A0A10 in ra, every other loop constant one t-register higher). The
+ * empty ifs test strip and tex, which are set on every path that reaches them; each line join is one line
+ * of the target's schedule.
  */
 void func_8000AA34(Object *obj) {
     StripData *strip;
@@ -3374,7 +3375,8 @@ void func_8000AA34(Object *obj) {
     u8 *verts;
     u8 *tris;
     s32 i;
-    UNUSED s32 pad[15];
+    s32 j;
+    UNUSED s32 pad[14];
     void *tex;
     Vec3f a;
     Vec3f b;
@@ -3399,6 +3401,7 @@ void func_8000AA34(Object *obj) {
             break;
         case 152:
             strip = (StripData *) obj->racer;
+            if (strip) {}
             if (strip->visible) {
                 verts = strip->verts;
                 tex = obj->header->assets[0];
@@ -3406,32 +3409,28 @@ void func_8000AA34(Object *obj) {
                 mtx_cam_push(&gObjectCurrDisplayList, &gObjectCurrMatrix, obj, 1.0f, 0.0f);
                 func_80055C00(&gObjectCurrDisplayList, tex, 0x206, 0);
                 gfx = gObjectCurrDisplayList++;
-                gfx->words.w0 = 0xFA000000;
-                gfx->words.w1 = 0xFFFFFFC0;
+                gfx->words.w0 = 0xFA000000; gfx->words.w1 = 0xFFFFFFC0;
                 gfx = gObjectCurrDisplayList++;
                 gfx->words.w0 = 0xFB000000;
                 gfx->words.w1 = D_800A0A10[strip->colourIndex][0];
-                for (i = 0; i != 3; i++) {
+                for (j = 0; j != 3; j++) {
                     gfx = gObjectCurrDisplayList++;
-                    gfx->words.w0 = ((((u32) verts + 0x80000000) & 6) | 0x90) << 16 | 0x040000BC;
-                    gfx->words.w1 = (u32) verts + 0x80000000;
+                    if (tex) {}
+                    gfx->words.w0 = (4 << 24) | (((((u32) verts + 0x80000000) & 6) | 0x90) & 0xFF) << 16 | 0xBC; gfx->words.w1 = (u32) verts + 0x80000000;
                     gfx = gObjectCurrDisplayList++;
-                    gfx->words.w0 = 0x05F10100;
-                    gfx->words.w1 = (u32) tris + 0x80000000;
+                    gfx->words.w0 = 0x05F10100; gfx->words.w1 = (u32) tris + 0x80000000;
                     verts += 0xB4;
                     tris += 0x100;
                     gfx = gObjectCurrDisplayList++;
-                    gfx->words.w0 = ((((u32) verts + 0x80000000) & 6) | 0x90) << 16 | 0x040000BC;
-                    gfx->words.w1 = (u32) verts + 0x80000000;
+                    gfx->words.w0 = (4 << 24) | (((((u32) verts + 0x80000000) & 6) | 0x90) & 0xFF) << 16 | 0xBC; gfx->words.w1 = (u32) verts + 0x80000000;
                     gfx = gObjectCurrDisplayList++;
-                    gfx->words.w0 = 0x05F10100;
-                    gfx->words.w1 = (u32) tris + 0x80000000;
+                    gfx->words.w0 = 0x05F10100; gfx->words.w1 = (u32) tris + 0x80000000;
                     verts += 0xB4;
                     tris += 0x100;
-                    if (i == 0) {
+                    if (j == 0) {
                         gfx = gObjectCurrDisplayList++;
-                        gfx->words.w0 = 0xE7000000;
                         gfx->words.w1 = 0;
+                        gfx->words.w0 = 0xE7000000;
                         gfx = gObjectCurrDisplayList++;
                         gfx->words.w0 = 0xFB000000;
                         gfx->words.w1 = D_800A0A10[strip->colourIndex][1];
@@ -3440,8 +3439,8 @@ void func_8000AA34(Object *obj) {
                 func_80041DC0(&gObjectCurrDisplayList);
                 if (strip->showSprite) {
                     gfx = gObjectCurrDisplayList++;
-                    gfx->words.w0 = 0xE7000000;
                     gfx->words.w1 = 0;
+                    gfx->words.w0 = 0xE7000000;
                     gfx = gObjectCurrDisplayList++;
                     gfx->words.w0 = 0xFA000000;
                     gfx->words.w1 = 0xFFFFFFC0;
@@ -3462,10 +3461,10 @@ void func_8000AA34(Object *obj) {
                 func_800079B8(obj);
                 break;
             }
+            i = 5;
             if (chain->target->behaviorId == 0x18) {
                 func_80054530(chain->target);
             }
-            i = 5;
             while (i--) {
                 if (func_80054530(chain->target, chain->joints[i], &a.x, &a.y, &a.z) &&
                     func_80054530(chain->target, chain->joints[i + 1], &b.x, &b.y, &b.z)) {
@@ -3486,7 +3485,6 @@ void func_8000AA34(Object *obj) {
                 obj->trans.scale = obj->header->scale * flap->scale;
                 render_misc_model(obj, &flap->vertices[flap->frame * 6], 6, flap->tris, 8, flap->texture, 10, 0, 1.0f,
                                   (s32) (flap->grey * 255) >> 8, (s32) (flap->alpha * 255) >> 8);
-                if (flap) {}
             } else {
                 render_misc_model(obj, &flap->vertices[flap->frame * 6], 6, flap->tris, 8, flap->texture, 10, 0, 1.0f,
                                   255, 255);
