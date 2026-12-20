@@ -149,6 +149,7 @@ void camera_follow_update(Attachment *target, ObjectTransform *cam, s32 updateRa
  * JFG: like camera_follow_update, but the camera stays within sideLimit to the side of the follow
  * point and within angleRange of its angle. Logic is believed right; the frame matches (two unused words after
  * yaw, as in the ROM's slots), but the ROM keeps side/limit/sinA/cosA in memory and saves only f20.
+ * The ROM computes the inner square root once, before the dx < 0 test, and rotates through two temps.
  */
 f32 func_80049C34(s16 angle);
 f32 func_80049C30(s16 angle);
@@ -194,10 +195,10 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
     if (((CameraFollow *) D_800FB080)->sideLimit != 0.0f) {
         sinA = func_80049C34(((CameraFollow *) D_800FB080)->angle);
         cosA = func_80049C30(((CameraFollow *) D_800FB080)->angle);
-        dx = x - ((CameraFollow *) D_800FB080)->x;
-        dz = z - ((CameraFollow *) D_800FB080)->z;
-        side = (dx * sinA) + (dz * cosA);
-        dx = (dx * cosA) - (dz * sinA);
+        nx = x - ((CameraFollow *) D_800FB080)->x;
+        nz = z - ((CameraFollow *) D_800FB080)->z;
+        dx = (nx * cosA) - (nz * sinA);
+        side = (nx * sinA) + (nz * cosA);
         limit = -((CameraFollow *) D_800FB080)->sideLimit;
         if (dx < limit) {
             dx = limit;
@@ -211,10 +212,11 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
         }
         if (dz < ((CameraFollow *) D_800FB080)->distance) {
             if (((CameraFollow *) D_800FB080)->distance < sqrtf((dx * dx) + (side * side))) {
+                dz = sqrtf((((CameraFollow *) D_800FB080)->distance * ((CameraFollow *) D_800FB080)->distance) - (dz * dz));
                 if (dx < 0.0f) {
-                    dx += sqrtf((((CameraFollow *) D_800FB080)->distance * ((CameraFollow *) D_800FB080)->distance) - (dz * dz));
+                    dx += dz;
                 } else {
-                    dx -= sqrtf((((CameraFollow *) D_800FB080)->distance * ((CameraFollow *) D_800FB080)->distance) - (dz * dz));
+                    dx -= dz;
                 }
             } else {
                 dx = 0.0f;
