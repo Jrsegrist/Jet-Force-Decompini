@@ -1,0 +1,766 @@
+# 40_level5_troop21_level7: controller 1 after 07-28's, 30's, 31's, 33's, 34's and 36-39's inputs (which this scenario
+# plays first). Worked out with the run-copy autopilot (port128, round 128) and kept as plain input: north through
+# level 5 to the deck and its weapon-2 pickup, back down to the ramp, weapon 3 and then the game's own aim at troop
+# 21's members until all are down, north again to the deck and through its door to level 7.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+98000  stick 10 80
+98005  stick up
+98017  stick 10 80
+98027  stick up
+98036  stick 10 80 for 16
+98053  stick -10 80
+98078  stick up
+98103  stick -10 80
+98113  stick up
+98123  stick -10 80 for 17
+98141  stick -80 10
+98151  stick -80 20
+98155  stick -80 30
+98156  stick -70 30
+98159  stick -70 40
+98164  stick -70 50
+98165  stick -60 50
+98169  stick -60 60
+98170  stick -50 60
+98175  stick -50 70
+98176  stick -40 70
+98180  stick -30 70
+98184  stick -30 80 for 1
+98186  stick -10 80
+98189  stick up
+98206  stick 10 80 for 12
+98219  stick -10 80
+98221  stick -20 80
+98235  stick -10 80
+98240  stick -20 80
+98245  stick -30 80
+98246  stick -30 70
+98248  stick -40 70
+98250  stick -50 70
+98251  stick -50 60
+98255  stick -60 60
+98258  stick -60 50
+98260  stick -60 60
+98262  stick -50 60
+98265  stick -50 70
+98266  stick -40 70
+98271  stick -30 70
+98276  stick -30 80
+98278  stick -20 80
+98290  stick -10 80 for 2
+98293  stick -10 80
+98329  stick up
+98337  stick -10 80 for 6
+98344  stick up for 43
+98388  stick -30 70
+98401  stick -40 70 for 10
+98412  stick -80 20
+98416  stick -80 30
+98417  stick -70 30
+98421  stick -70 40
+98427  stick -70 50
+98428  stick -60 50
+98434  stick -60 60
+98437  stick -50 60
+98444  stick -50 70
+98445  stick -40 70
+98452  stick -30 70
+98459  stick -30 80
+98462  stick -20 80
+98474  stick -10 80
+98512  stick up for 55
+98568  stick up
+98596  stick -10 80
+98601  stick up
+98664  stick -10 80
+98674  stick up
+98683  stick -10 80 for 17
+98701  stick up
+98712  CUP stick up
+98715  stick up
+98720  stick 10 80 for 13
+98734  stick -70 40
+98735  stick -70 30
+98736  CUP stick -70 30
+98737  CUP stick -80 30
+98738  CUP stick -80 20
+98739  stick -80 20
+98750  stick -80 10 for 4
+98755  stick -70 40
+98756  stick -60 50
+98760  CUP stick -60 60
+98761  CUP stick -50 60
+98763  stick -50 60
+98765  stick -50 70
+98766  stick -40 70
+98775  stick -30 70
+98782  stick -30 80
+98784  CUP stick -20 80 for 1
+98786  stick -30 80
+98789  stick -20 80
+98808  stick -10 80 for 3
+98812  stick -10 80
+98837  stick -20 80 for 6
+98844  stick 80 20
+98845  stick right
+98846  stick 80 -10
+98848  stick 80 -20
+98849  stick 70 -30
+98850  stick 70 -40
+98852  stick 60 -50
+98853  stick 60 -60
+98854  stick 50 -60
+98855  stick 40 -70
+98856  stick 30 -70
+98857  stick 20 -80
+98858  stick 10 -80
+98859  stick -10 -80
+98860  stick -20 -80
+98861  stick -30 -70
+98862  stick -50 -70
+98863  stick -60 -50
+98864  stick -70 -40
+98865  stick -80 -30
+98866  stick -80 -10
+98867  stick left
+98868  stick -80 20
+98869  stick -70 40
+98870  stick -60 50
+98871  stick -50 60
+98872  stick -40 70
+98873  stick -20 80
+98874  stick up
+98875  stick 10 80
+98876  stick 30 70
+98877  stick 50 70
+98878  stick 60 50
+98879  stick 70 40
+98880  stick 80 30
+98881  stick 80 10
+98882  stick right
+98883  stick 80 -20
+98884  stick 70 -30
+98885  stick 70 -40
+98886  stick 60 -50
+98887  stick 50 -60
+98888  stick 40 -70
+98889  stick 30 -80
+98890  stick 10 -80
+98891  stick down
+98892  stick -10 -80
+98893  stick -20 -80
+98894  stick -30 -70
+98895  stick -40 -70
+98896  stick -50 -60
+98897  stick -60 -50
+98898  stick -70 -40
+98899  stick -80 -20
+98900  stick -80 -10
+98901  stick left
+98902  stick -80 20
+98903  stick -70 30
+98904  stick -70 50
+98905  stick -60 60
+98906  stick -40 70
+98907  stick -30 80
+98908  stick -10 80
+98909  stick 10 80
+98910  stick 30 80
+98911  stick 40 70
+98912  stick 60 60
+98913  stick 70 40
+98914  stick 80 30
+98915  stick 80 10
+98916  stick right
+98917  stick 80 -20
+98918  stick 70 -30
+98919  stick 70 -50
+98920  stick 60 -60
+98921  stick 50 -60
+98922  stick 40 -70
+98923  stick 20 -80
+98924  stick 10 -80
+98925  stick down
+98926  stick -10 -80
+98927  stick -20 -80
+98928  stick -40 -70
+98929  stick -50 -70
+98930  stick -60 -60
+98931  stick -60 -50
+98932  stick -70 -40
+98933  stick -80 -20
+98934  stick -80 -10
+98935  stick -80 10
+98936  stick -80 20
+98937  stick -70 30
+98938  stick -60 50
+98939  stick -50 60
+98940  stick -40 70
+98941  stick -20 80
+98942  stick up
+98943  stick 10 80
+98944  stick 30 70
+98945  stick 80 -20
+98946  stick 70 -30
+98947  stick 70 -40
+98949  stick 60 -50
+98950  stick 60 -60
+98951  stick 50 -60
+98952  stick 40 -70
+98954  stick 30 -70
+98955  stick 30 -80
+98956  stick 20 -80
+98958  stick 10 -80
+98959  stick down
+98961  stick -10 -80
+98962  stick -20 -80
+98964  stick -30 -70
+98965  stick -40 -70
+98966  stick -50 -60
+98967  stick -60 -50
+98968  stick -70 -40 for 1
+98970  stick 20 -80
+98973  stick 30 -80
+98974  stick 30 -70
+98977  stick 40 -70
+98981  stick 50 -70
+98982  stick 50 -60
+98984  stick 60 -60
+98985  stick 60 -50
+98987  stick 70 -40
+98989  stick 70 -30
+98990  stick 80 -20
+98991  stick 80 -10 for 1
+98993  stick right
+98995  stick 80 10
+98996  stick 80 20
+98998  stick 70 30
+99000  stick 70 40
+99002  stick 60 50
+99004  stick 50 60
+99006  stick 50 70
+99007  stick 40 70
+99009  stick 30 70
+99011  stick 30 80
+99012  stick 20 80
+99014  stick 10 80
+99017  stick up for 1
+99019  stick 30 70 for 25
+99045  stick 40 70
+99056  stick 30 70 for 7
+99064  stick 80 20
+99066  stick 80 10
+99072  stick 80 20
+99075  stick 80 30
+99076  stick 70 30
+99079  stick 70 40
+99083  stick 70 50
+99084  stick 60 50
+99088  stick 60 60
+99090  stick 50 60
+99094  stick 50 70 for 1
+99096  stick 40 70
+99100  stick 30 70
+99104  stick 30 80
+99105  stick 20 80
+99115  stick 10 80
+99151  stick up
+99236  stick 10 80 for 4
+99241  stick up
+99336  stick -10 80 for 20
+99357  stick 70 40
+99358  stick 70 30
+99367  stick 70 40
+99375  stick 70 50
+99376  stick 60 50
+99382  stick 60 60
+99384  stick 50 60 for 1
+99386  B for 6
+99398  Z stick 60 -60
+99401  Z stick 60 -50
+99402  stick 60 -50
+99407  stick 70 -50
+99408  Z stick 70 -40
+99413  Z stick 70 -30
+99414  stick 70 -30
+99416  stick 80 -30
+99417  stick 80 -20
+99420  Z stick 80 -10
+99423  Z stick right
+99426  stick 80 10
+99429  stick 80 20
+99432  Z stick 80 20
+99433  Z stick 80 30
+99436  Z stick 70 30
+99438  stick 70 30
+99444  Z stick 70 30
+99450  stick 70 30
+99456  Z stick 70 30
+99462  stick 70 30
+99468  Z stick 70 30
+99474  stick 80 30
+99475  stick 80 20
+99479  stick 80 10
+99480  Z stick 80 10
+99486  stick 80 10
+99491  stick 80 20
+99492  Z stick 80 20
+99498  stick 80 20
+99504  Z stick 80 20
+99507  Z stick 80 30
+99510  stick 80 30
+99512  stick 70 30
+99516  Z stick 70 30
+99522  stick 70 30
+99527  stick 70 40
+99528  Z stick 70 40
+99534  stick 70 50
+99535  stick 60 50
+99539  stick 60 60
+99540  Z stick 50 60
+99544  Z stick 50 70
+99545  Z stick 40 70
+99546  stick 40 70
+99551  stick 30 70
+99552  Z stick 30 70
+99558  stick 30 80
+99560  stick 20 50
+99561  stick 10 50
+99564  Z stick 10 50
+99570  stick 10 50
+99575  stick 20 50
+99576  Z stick 10 50
+99582  stick 10 50
+99588  Z stick 10 50
+99591  Z stick 0 50
+99592  Z stick -10 50
+99593  Z stick -20 50
+99594  stick -20 50
+99600  Z stick -10 50
+99606  stick -10 50
+99612  Z stick -20 50
+99618  stick -20 50
+99624  Z stick -20 50
+99630  stick -20 50
+99636  Z stick -20 50
+99639  Z stick -10 50
+99642  stick -10 50
+99648  Z stick 0 50
+99649  Z stick 20 40
+99650  Z stick 10 -50
+99653  Z stick 40 30
+99654  stick 50 20
+99655  stick 50 10
+99657  stick 50 0
+99658  stick 50 -10
+99659  stick 40 -30
+99660  Z stick 0 -50
+99661  Z stick -30 -40
+99662  Z stick -40 -30
+99664  Z stick -50 -20
+99665  Z stick -50 -10
+99666  stick -50 0
+99667  stick -50 10
+99668  stick -50 20
+99669  stick -40 30
+99670  stick -50 -10
+99671  stick -50 0
+99672  Z stick -50 10
+99673  Z stick -50 20
+99674  Z stick -40 30
+99675  Z stick -20 50
+99676  Z stick 0 50
+99677  Z stick 20 40
+99678  stick 30 40
+99679  stick 40 30
+99680  stick 50 20
+99681  stick 50 10
+99682  stick 50 0
+99683  stick 50 -10
+99684  Z stick 50 -20
+99685  Z stick 40 -30
+99687  Z stick 30 -40
+99688  Z stick 50 -10
+99690  stick 50 -20
+99691  stick 40 -30
+99692  stick 30 -40
+99693  stick 10 -50
+99694  stick -20 -50
+99695  stick -30 -40
+99696  Z stick -40 -30
+99697  Z stick -50 -20
+99698  Z stick -50 -10
+99699  Z stick -50 0
+99700  Z stick -50 10
+99701  Z stick -50 20
+99702  stick -40 20
+99703  stick -50 -10
+99704  stick -30 40
+99706  stick -20 50
+99707  stick -10 50
+99708  Z stick 0 50
+99710  Z stick 10 50
+99711  Z stick 20 50
+99712  Z stick 30 40
+99714  stick 40 30
+99715  stick 50 20
+99716  stick 50 10
+99717  stick 50 0
+99719  stick 50 -10
+99720  Z stick 40 -20
+99721  Z stick 40 -30
+99722  Z stick 30 -40
+99724  Z stick -20 80
+99726  stick -20 80
+99727  stick -30 80
+99729  stick -30 70
+99732  Z stick -30 70
+99733  Z stick -40 70
+99738  stick -40 70
+99744  Z stick -40 70
+99747  Z stick -30 70
+99750  stick -30 70
+99755  stick -30 80
+99756  Z stick -30 80
+99758  Z stick -20 80
+99762  stick -20 80
+99768  Z stick -20 80
+99772  Z stick -10 80
+99774  stick -10 80
+99780  Z stick -10 80
+99786  stick -10 80
+99792  Z stick up
+99798  stick up
+99804  Z stick 10 80
+99810  stick 10 80
+99815  stick 20 80
+99816  Z stick 20 80
+99822  stick 20 80
+99828  Z stick 20 80
+99834  stick 20 80
+99840  Z stick 20 80
+99846  stick 20 80
+99852  Z stick 20 80
+99858  stick 20 80
+99864  Z stick 20 80
+99870  stick 20 80
+99876  Z stick 20 80
+99882  stick 20 80
+99888  Z stick 20 80
+99894  stick 20 80
+99900  Z stick 20 80
+99906  stick 20 80
+99912  Z stick 20 80
+99918  stick 20 80
+99924  Z stick 20 80
+99930  stick 20 80
+99936  Z stick 20 80
+99942  stick 20 80
+99948  Z stick 20 80
+99954  stick 20 80
+99960  Z stick 20 80
+99966  stick 20 80
+99972  Z stick 20 80
+99978  stick 20 80
+99984  Z stick 20 80
+99990  stick 20 80
+99996  Z stick 20 80
+100002 stick 20 80
+100008 Z stick 20 80
+100014 stick 20 80
+100020 Z stick 20 80
+100026 stick 20 80
+100032 Z stick 20 80
+100038 stick 20 80
+100044 Z stick 20 80
+100050 stick 20 80
+100056 Z stick 20 80
+100062 stick 20 80
+100068 Z stick 20 80
+100074 stick 20 80
+100080 Z stick 20 80
+100084 Z stick 30 80
+100085 Z stick 30 70
+100086 stick 30 70
+100089 stick 40 70
+100092 Z stick 40 70
+100095 Z stick 50 70
+100096 Z stick 50 60
+100098 stick 50 60
+100101 stick 60 60
+100103 stick 60 50
+100104 Z stick 60 50
+100108 Z stick 70 50
+100110 stick 70 40
+100116 Z stick 70 40
+100122 stick 70 40
+100128 Z stick 70 40
+100130 Z stick 70 30
+100134 stick 70 30
+100135 stick 80 30
+100136 stick 80 20
+100138 stick 50 10
+100140 Z stick 50 0
+100146 stick 50 0
+100152 Z stick 50 0
+100153 Z stick 50 10
+100158 stick 50 10
+100161 stick 50 20
+100163 stick 40 20
+100164 Z stick 40 20
+100166 Z stick 40 30
+100170 stick 40 30
+100176 Z stick 40 30
+100182 stick 40 30
+100188 Z stick 40 30
+100194 stick 40 30
+100197 stick 0 50
+100198 stick -40 -30
+100200 Z stick -40 -30
+100206 stick -40 -30
+100212 Z stick -40 -30
+100218 stick -40 -30
+100224 Z stick -40 -30
+100230 stick -40 -30
+100232 stick -30 -40
+100233 stick 50 0
+100234 stick 50 20
+100236 Z stick 40 30
+100238 Z stick 30 40
+100239 Z stick 20 40
+100240 Z stick 10 50
+100242 stick 0 50
+100243 stick -10 50
+100244 stick -20 50
+100245 stick -30 40
+100247 stick -40 30
+100248 Z stick -40 20
+100249 Z stick -50 10
+100251 Z stick -50 0
+100252 Z stick -50 -10
+100253 Z stick -50 -20
+100254 stick -40 -30
+100256 stick -30 -40
+100257 stick -20 -40
+100258 stick -20 -50
+100259 stick -10 -50
+100260 Z stick 0 -50
+100261 Z stick 10 -50
+100262 Z stick 20 -50
+100263 Z stick 30 -40
+100265 Z stick 40 -30
+100266 stick -60 -50
+100271 stick -70 -50
+100272 Z stick -70 -40
+100277 Z stick -70 -30
+100278 stick -70 -30
+100279 stick -80 -30
+100280 stick -80 -20
+100282 stick -80 -10
+100284 Z stick left
+100286 Z stick -80 10
+100288 Z stick -80 20
+100290 stick -80 30
+100291 stick -70 30
+100292 stick -70 40
+100295 stick -60 50
+100296 Z stick -60 50
+100298 Z stick -60 60
+100299 Z stick -50 60
+100302 stick -50 60
+100303 stick -40 70
+100308 Z stick -40 70
+100309 Z stick -30 70
+100314 stick -30 80
+100316 stick -20 80
+100320 Z stick -20 80
+100326 stick -20 80
+100328 stick -10 80
+100332 Z stick -10 80
+100338 stick -10 80
+100344 Z stick -10 80
+100350 stick -10 80
+100356 Z stick -10 80
+100362 stick -10 80
+100368 Z stick -10 80
+100370 Z stick up
+100374 stick up
+100380 Z stick up
+100386 stick up
+100389 stick -10 80
+100392 Z stick -10 80
+100398 stick -10 80
+100402 stick up
+100404 Z stick up
+100408 Z stick 0 50
+100410 stick 0 50
+100416 Z stick 0 50
+100418 Z stick -10 50
+100422 stick -10 50
+100427 stick -20 50
+100428 Z stick -30 40
+100429 Z stick -50 0
+100430 Z stick -20 -40
+100431 Z stick -10 -50
+100432 Z stick 0 -50
+100433 Z stick 10 -50
+100434 stick 10 -50
+100435 stick 20 -50
+100436 stick 30 -40
+100438 stick 40 -30
+100440 Z stick 50 -20
+100442 Z stick 50 -10
+100443 Z stick 50 0
+100444 Z stick 50 10
+100446 stick 50 20
+100447 stick 40 30
+100449 stick 30 40
+100450 stick 20 50
+100451 stick 10 50
+100452 Z stick 0 50
+100453 Z stick -10 50
+100454 Z stick -20 50
+100455 Z stick -30 40
+100456 Z stick -40 30
+100458 stick -50 20
+100459 stick -50 10
+100460 stick -50 -10
+100462 stick -40 -20
+100463 stick -40 -30
+100464 Z stick -30 -40
+100465 Z stick -20 -40
+100466 Z stick -20 -50
+100467 Z stick -10 -50
+100468 Z stick 0 -50
+100469 Z stick 10 -50
+100470 stick 10 -50
+100471 stick 20 -40 for 1
+100476 Z for 6
+100488 Z for 6
+100500 Z for 6
+100512 Z for 6
+100524 Z for 6
+100536 Z for 6
+100548 Z for 6
+100560 Z for 6
+100572 Z for 6
+100584 Z for 6
+100596 Z for 6
+100608 Z for 6
+100620 Z for 6
+100632 Z for 6
+100644 Z for 6
+100656 Z for 6
+100668 Z for 6
+100680 Z for 6
+100692 Z for 6
+100704 Z for 6
+100716 Z for 6
+100728 Z for 6
+100740 Z for 6
+100752 Z for 6
+100764 Z for 6
+100776 Z for 6
+100788 Z for 6
+100800 Z for 6
+100812 Z for 6
+100824 Z for 6
+100836 Z for 6
+100848 Z for 6
+100860 Z for 6
+100872 Z for 6
+100884 Z for 6
+100896 Z
+100898 stick -70 -40
+100908 stick -70 -30
+100912 stick -80 -30
+100913 stick -80 -20
+100918 stick -80 -10
+100921 stick left
+100924 stick -80 10
+100926 stick -80 20
+100928 stick -80 30
+100929 stick -70 30
+100930 stick -70 40
+100932 stick -70 50
+100933 stick -60 50
+100935 stick -60 60
+100936 stick -50 60
+100939 stick -50 70
+100940 stick -40 70
+100944 stick -30 70
+100949 stick -30 80
+100951 stick -20 80
+100961 stick -10 80 for 7
+100969 stick -40 70
+100973 stick -30 70
+100981 stick -30 80
+100984 stick -20 80
+100998 stick -10 80
+101019 stick up
+101042 stick 10 80
+101070 stick 20 80
+101079 stick 10 80
+101086 stick 20 80 for 3
+101090 stick -80 20
+101100 stick -80 30
+101101 stick -70 30
+101104 stick -70 40
+101109 stick -60 50
+101114 stick -60 60
+101116 stick -50 60
+101121 stick -50 70
+101122 stick -40 70
+101128 stick -30 70
+101133 stick -30 80
+101136 stick -20 80
+101147 stick -10 80 for 10
+101158 stick -40 70
+101167 stick -30 70
+101174 stick -30 80
+101177 stick -20 80
+101191 stick -10 80
+101215 stick up
+101243 stick -10 80
+101251 stick up
+101262 stick -10 80
+101275 stick up
+101282 stick -10 80 for 8
+101291 stick up
+101304 CUP stick up
+101307 stick up
+101319 stick 10 80 for 6
+101326 stick -70 40
+101327 stick -70 30
+101328 CUP stick -70 30
+101329 CUP stick -80 30
+101331 stick -80 20
+101342 stick -80 10 for 4
+101347 stick -70 40
+101348 stick -60 50
+101352 CUP stick -60 60
+101353 CUP stick -50 60
+101355 stick -50 60
+101357 stick -50 70
+101358 stick -40 70
+101367 stick -30 70
+101373 stick -30 80
+101375 stick -20 80
+101376 CUP stick -20 80 for 1
+101378 stick 50 60
+101379 stick 60 60
+101380 stick 60 50
+101382 stick 70 40
+101385 stick 70 30
+101386 stick 80 30
+101387 stick 80 20
+101389 stick 80 10
+101390 stick right
+101391 stick 80 -10 for 1
+101393 stick 80 20
+101394 stick 80 30
+101395 stick 70 30
+101399 stick 70 40
+101405 stick 60 50
+101410 stick 60 60
+101411 stick 50 60 for 1
