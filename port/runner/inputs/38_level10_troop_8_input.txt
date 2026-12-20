@@ -1,0 +1,481 @@
+# 38_level10_troop_8: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36's and 37's inputs (which this scenario
+# plays first). Worked out with the run-copy autopilot (port126 and port127, rounds 126 and 127) and kept as plain
+# input: from level 5's deck back down and west to level 10, a stand in front of troop 10 until Vela dies and Z
+# restarts the level with full health, then weapon 2 (R held, Z taps) at each member's leg spheres from in front of
+# it, under its shield, and east through the opened door to level 8.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+91200  stick 30 70
+91212  stick 30 80 for 7
+91220  stick 40 70
+91223  stick 30 70 for 14
+91238  stick 80 20
+91240  stick 80 10
+91245  stick 80 20
+91249  stick 80 30
+91250  stick 70 30
+91253  stick 70 40
+91257  stick 70 50
+91258  stick 60 50
+91263  stick 60 60
+91265  stick 50 60 for 4
+91270  stick 40 70
+91274  stick 30 70
+91278  stick 30 80
+91280  stick 20 80
+91290  stick 10 80
+91326  stick up
+91409  stick 10 80 for 5
+91415  stick up
+91511  stick -10 80 for 19
+91531  stick 70 40
+91532  stick 70 30
+91542  stick 70 40
+91550  stick 70 50
+91551  stick 60 50
+91557  stick 60 60 for 2
+91560  stick 60 50
+91563  stick 60 60
+91566  stick 50 60
+91572  stick 50 70
+91573  stick 40 70
+91580  stick 30 70
+91586  stick 30 80
+91589  stick 20 80
+91599  stick 10 80 for 4
+91604  stick 10 80
+91649  stick 20 80 for 5
+91655  stick up
+91682  stick -10 80 for 3
+91686  stick 10 80
+91704  stick 20 80 for 13
+91718  stick up
+91719  stick -10 80
+91756  stick -20 80 for 5
+91762  stick 80 10
+91764  stick right
+91767  stick 80 10
+91772  stick 80 20
+91775  stick 80 30
+91776  stick 70 30
+91779  stick 70 40
+91789  stick 70 50
+91790  stick 60 50
+91795  stick 60 60
+91799  stick 50 60
+91812  stick 50 70
+91814  stick 40 70
+91838  stick 30 70
+91876  stick 40 70
+91894  stick 50 70
+91895  stick 50 60
+91903  stick 60 60
+91905  stick 60 50
+91910  stick 70 50
+91911  stick 70 40
+91917  stick 70 30
+91920  stick 80 30
+91922  stick 80 20
+91933  stick 80 10
+91945  stick 80 20
+91979  stick 80 10
+91985  stick 80 20
+92013  stick 80 10
+92019  stick 80 20
+92048  stick 80 10
+92054  stick 80 20
+92083  stick 80 10
+92089  stick 80 20
+92118  stick 80 10
+92124  stick 80 20
+92152  stick 80 10
+92158  stick 80 20
+92163  stick -10 80
+92172  stick up
+92186  stick 10 80
+92329  stick 20 80
+92362  stick 30 80
+92366  stick 30 70
+92374  stick 40 70
+92382  stick 50 70
+92383  stick 50 60
+92388  stick 60 60
+92390  stick 60 50
+92394  stick 70 50
+92395  stick 70 40
+92400  stick 70 30
+92404  stick 80 30
+92406  stick 80 20
+92470  stick 80 30
+92478  stick 80 20
+92498  stick 80 30
+92505  stick 80 20
+92523  stick 80 30
+92530  stick 80 20
+92549  stick 80 30
+92556  stick 80 20
+92564  stick up
+92573  stick 10 80
+92582  stick 20 80
+92602  stick 30 80
+92608  stick 30 70
+92621  stick 40 70
+92631  stick 50 70
+92633  stick 50 60
+92640  stick 60 60
+92643  stick 60 50
+92649  stick 70 50
+92650  stick 70 40
+92657  stick 70 30
+92663  stick 80 30
+92667  stick 80 20
+92828  stick 80 30
+92832  stick 80 20
+92865  stick -10 80
+92876  stick up
+92889  stick 10 80 for 36
+92926  stick -60 50
+92927  stick -70 40
+92929  stick -70 30
+92930  stick -80 30
+92931  stick -80 20
+92933  stick -80 10
+92935  stick left
+92936  stick -80 -10
+92937  stick -80 -20
+92938  stick -80 -30 for 1
+93000  stick up
+93061  stick 10 80 for 5
+93067  stick up
+93092  stick 10 80 for 75
+93168  stick -10 80
+93197  stick up
+93215  stick -10 80
+93227  stick up
+93235  stick -10 80 for 7
+93781  Z for 6
+93793  Z for 6
+93805  Z for 6
+93817  Z for 6
+93829  Z for 6
+93841  Z for 6
+93853  stick up
+93914  stick 10 80 for 5
+93920  stick up
+93945  stick 10 80 for 75
+94021  stick -10 80
+94044  stick up
+94062  stick -10 80
+94073  stick up
+94081  stick -10 80 for 8
+94090  stick up for 12
+94103  R
+94104  Z+R
+94106  R stick 9 14
+94107  R stick 10 14
+94108  Z+R stick 10 15
+94110  R stick 11 16
+94112  Z+R stick 11 16
+94113  Z+R stick 11 17
+94114  R stick 12 17
+94116  Z+R stick 12 18
+94118  R stick 12 18
+94120  Z+R stick 13 19
+94122  R stick 13 19
+94124  Z+R stick 13 19
+94126  R stick 13 19
+94127  R stick 13 20
+94128  Z+R stick 13 20
+94130  R stick 14 20
+94132  Z+R stick 14 20
+94134  R stick 14 20
+94136  Z+R stick 14 20
+94138  R stick 14 20
+94140  Z+R stick 14 20
+94142  R stick 14 20
+94144  Z+R stick 14 20
+94146  R stick 14 20
+94148  Z+R stick 14 20
+94150  R stick 14 20
+94152  Z+R stick 14 20
+94154  R stick 14 20
+94156  Z+R stick 14 20
+94158  R stick 14 20
+94160  Z+R stick 14 20
+94162  R stick 14 20
+94164  Z+R stick 14 20
+94166  R stick 14 20
+94168  Z+R stick 14 20
+94170  R stick 14 20
+94172  Z+R stick 14 20
+94174  R stick 14 20
+94176  Z+R stick 14 20
+94178  R stick 14 20
+94180  Z+R stick 14 20
+94182  R stick 14 20
+94184  Z+R stick 14 20
+94186  R stick 14 20
+94188  Z+R stick 14 20
+94190  R stick 14 20
+94192  Z+R stick 14 20
+94194  R stick 14 20
+94196  Z+R stick 14 20
+94198  R stick 14 20
+94200  Z+R stick 14 20
+94202  R stick 14 20
+94203  stick -30 -70
+94221  stick -40 -70
+94230  stick -50 -70
+94231  stick -50 -60
+94235  stick -60 -60
+94236  stick -60 -50 for 1
+94238  stick up
+94239  stick 10 80
+94240  stick 20 80
+94241  stick 40 70
+94242  stick 50 60
+94243  stick 60 60
+94244  stick 70 50
+94245  stick 70 40 for 9
+94255  R
+94256  Z+R
+94258  R stick 14 15
+94260  Z+R stick 14 15
+94261  Z+R stick 15 16
+94262  R stick 15 16
+94264  Z+R stick 15 16
+94266  R stick 15 16
+94267  R stick 15 17
+94268  Z+R stick 15 17
+94269  Z+R stick 16 17
+94270  R stick 16 17
+94272  Z+R stick 16 17
+94274  R stick 16 17
+94276  Z+R stick 16 17
+94278  R stick 16 18
+94280  Z+R stick 16 18
+94282  R stick 16 18
+94284  Z+R stick 16 18
+94286  R stick 16 18
+94288  Z+R stick 16 18
+94290  R stick 16 18
+94292  Z+R stick 16 18
+94294  R stick 16 18
+94296  Z+R stick 16 18
+94298  R stick 16 18
+94300  Z+R stick 16 18
+94302  R stick 16 18
+94304  Z+R stick 16 18
+94306  R stick 16 18
+94308  Z+R stick 16 18
+94310  R stick 16 18
+94312  Z+R stick 16 18
+94314  R stick 16 18
+94316  Z+R stick 16 18
+94318  R stick 16 18
+94320  Z+R stick 16 18
+94322  R stick 16 18
+94324  Z+R stick 16 18
+94326  R stick 16 18
+94328  Z+R stick 16 18
+94330  R stick 16 18
+94332  Z+R stick 16 18
+94334  R stick 16 18
+94336  Z+R stick 16 18
+94338  R stick 16 18
+94340  Z+R stick 16 18
+94342  R stick 16 18
+94344  Z+R stick 16 18
+94346  R stick 16 18
+94348  Z+R stick 16 18
+94350  R stick 16 18
+94352  Z+R stick 16 18
+94354  R stick 16 18
+94355  stick 70 30
+94361  stick 80 30
+94363  stick 80 20
+94370  stick 80 10 for 2
+94373  stick 10 80
+94374  stick up
+94375  stick -10 80
+94377  stick -20 80
+94378  stick -30 70
+94379  stick -40 70
+94380  stick -50 70
+94381  stick -50 60 for 6
+94388  Z+R
+94390  R
+94391  R stick 52 9
+94392  Z+R stick 52 10
+94394  R stick 52 10
+94396  Z+R stick 52 9
+94398  R stick 52 9
+94400  Z+R stick 52 9
+94402  R stick 38 9
+94403  R stick 37 9
+94404  Z+R stick 36 9
+94405  Z+R stick 35 9
+94406  R stick 35 9
+94407  R stick 34 9
+94408  Z+R stick 34 9
+94410  R stick 34 9
+94412  Z+R stick 34 9
+94413  Z+R stick 33 9
+94414  R stick 33 9
+94416  Z+R stick 33 9
+94418  R stick 33 9
+94420  Z+R stick 33 9
+94422  R stick 33 9
+94424  Z+R stick 33 9
+94426  R stick 33 9
+94427  R stick 32 9
+94428  Z+R stick 30 8
+94429  Z+R stick 28 8
+94430  R stick 27 7
+94431  R stick 26 7
+94432  Z+R stick 25 7
+94434  R stick 24 6
+94435  R stick 23 6
+94436  Z+R stick 23 6
+94438  R stick 22 6
+94440  Z+R stick 22 6
+94441  Z+R stick 21 6
+94442  R stick 21 6
+94444  Z+R stick 21 6
+94446  R stick 21 6
+94447  R stick 20 5
+94448  Z+R stick 20 5
+94450  R stick 20 5
+94452  Z+R stick 20 5
+94454  R stick 20 5
+94456  Z+R stick 20 5
+94458  R stick 20 5
+94460  Z+R stick 20 5
+94462  R stick 20 5
+94464  Z+R stick 20 5
+94466  R stick 20 5
+94468  Z+R stick 20 5
+94470  R stick 20 5
+94472  Z+R stick 20 5
+94474  R stick 20 5
+94476  Z+R stick 20 5
+94478  R stick 20 5
+94480  Z+R stick 20 5
+94482  R stick 20 5
+94484  Z+R stick 20 5
+94486  R stick 20 5
+94488  Z+R stick 20 5
+94490  R stick 20 5
+94492  Z+R stick 20 5
+94494  R stick 20 5
+94496  Z+R stick 20 5
+94498  R stick 20 5
+94500  Z+R stick 20 5
+94502  R stick 20 5
+94504  Z+R stick 20 5
+94506  R stick 20 5
+94508  Z+R stick 20 5
+94510  R stick 20 5
+94512  Z+R stick 20 5
+94514  R stick 20 5
+94516  Z+R stick 20 5
+94518  R stick 20 5
+94520  Z+R stick 20 5
+94522  R stick 20 5
+94524  Z+R stick 20 5
+94526  R stick 20 5
+94528  Z+R stick 20 5
+94530  R stick 20 5
+94532  Z+R stick 20 5
+94534  R stick 20 5
+94536  Z+R stick 20 5
+94538  stick -10 80 for 13
+94552  Z+R
+94554  R
+94555  R stick 53 9
+94556  Z+R stick 54 9
+94557  Z+R stick 55 9
+94558  R stick 55 9
+94559  R stick 55 8
+94560  Z+R stick 55 8
+94562  R stick 55 8
+94564  Z+R stick 55 8
+94565  Z+R stick 54 8
+94566  R stick 54 8
+94567  R stick 54 7
+94568  Z+R stick 53 7
+94570  R stick 53 7
+94571  R stick 52 7
+94572  Z+R stick 52 7
+94574  R stick 51 7
+94575  R stick 37 7
+94576  Z+R stick 36 7
+94577  Z+R stick 35 7
+94578  R stick 34 7
+94579  R stick 33 7
+94580  Z+R stick 33 7
+94582  R stick 32 7
+94584  Z+R stick 32 7
+94586  R stick 32 7
+94588  Z+R stick 32 7
+94590  R stick 32 7
+94592  Z+R stick 32 7
+94594  R stick 32 7
+94596  Z+R stick 32 7
+94598  R stick 32 7
+94600  Z+R stick 32 7
+94602  R stick 32 7
+94604  Z+R stick 32 7
+94606  R stick 32 7
+94608  Z+R stick 32 7
+94610  R stick 32 7
+94612  Z+R stick 32 7
+94614  R stick 32 7
+94616  Z+R stick 32 7
+94618  R stick 32 7
+94620  Z+R stick 32 7
+94622  R stick 32 7
+94624  Z+R stick 32 7
+94626  R stick 32 7
+94628  Z+R stick 32 7
+94630  R stick 32 7
+94632  Z+R stick 32 7
+94634  R stick 32 7
+94636  Z+R stick 32 7
+94638  R stick 32 7
+94640  Z+R stick 32 7
+94642  R stick 32 7
+94644  Z+R stick 32 7
+94646  R stick 32 7
+94648  Z+R stick 32 7
+94650  R stick 32 7
+94652  Z+R stick 32 7
+94654  R stick 32 7
+94656  Z+R stick 32 7
+94658  R stick 32 7
+94660  Z+R stick 32 7
+94662  R stick 32 7
+94664  Z+R stick 32 7
+94666  R stick 32 7
+94668  Z+R stick 32 7
+94670  R stick 32 7
+94672  Z+R stick 32 7
+94674  R stick 32 7
+94676  Z+R stick 32 7
+94678  R stick 32 7
+94680  Z+R stick 32 7
+94682  R stick 32 7
+94684  Z+R stick 32 7
+94686  R stick 32 7
+94688  Z+R stick 32 7
+94690  R stick 32 7
+94692  Z+R stick 32 7
+94694  R stick 32 7
+94696  Z+R stick 32 7
+94698  R stick 32 7
+94700  Z+R stick 32 7
+94702  stick -40 70
+94713  stick -30 70
+94721  stick -30 80
+94723  stick -20 80
+94734  stick -10 80 for 6
+94741  stick up for 18

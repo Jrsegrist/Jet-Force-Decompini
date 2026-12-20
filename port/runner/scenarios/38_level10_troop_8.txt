@@ -1,0 +1,27 @@
+# Level 10's shield troop and level 8: from scenario 37's input end (read 91200, Vela on level 5's deck with 100
+# weapon-2 rounds; scenario 37's last checkpoint is at 188000). She goes back to level 10 (entrance 0) and stands in
+# front of troop 10's three members until they kill her; Z restarts the level with 8704 health (weapon 2 keeps its
+# rounds). A member's shield sphere (damage byte 0) stops every type-0xA2 shot, but its two leg spheres lie under the
+# shield: weapon 2 aimed at them from in front, at 120 to 160 units, kills each member in about ten shots (2560
+# health, 256 a hit). With all three dead, group 1's door at 1831,166,-3411 opens and the east exit takes her to level
+# 8 (entrance 0). Its input was worked out with the run-copy autopilot (round 127) and kept as plain input. See
+# docs/port.md stage 3zr. The format: docs/runner.md.
+
+title    = Level 10's shield troop and level 8
+retraces = 195600
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt
+
+[checkpoints]
+188600     level 5, west along the floor              compare
+189400     level 5, the trench                        compare
+191400     level 10, entrance 0                       compare
+192400     level 10, under troop 10's fire            compare
+193100     level 10, the restart                      compare
+193780     level 10, the middle member hit            compare
+194120     level 10, the south member hit             compare
+194340     level 10, the north member hit             compare
+194960     level 10, the east door open               compare
+195100     level 8, entrance 0                        compare
+195600     level 8                                    compare
