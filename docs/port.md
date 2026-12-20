@@ -1654,5 +1654,32 @@ read.
      commit 3ccd77f.
    - New scenario 38 (from 37's input end, to retrace 195600): back to level 10, the death and restart, the three
      members, the east door and level 8's entrance 0. Its input ends at read 95000.
+
+   **Stage 3zs** (round 128): level 8's speaker and chest, troop 21, level 7, scenarios 39 and 40.
+   - **Level 8's lower floor** is a trench (floor 21) running from the east door to the west door, crossed by a
+     walkway at 47; the north floor holds the speaker and a chest, the south floor a pickup. Its only ways on are
+     back to level 10 and the west door to level 89, which needs character item 2 (door item 4: a key found only in
+     level 205). The upper walk (653) is not joined to the lower floor. No troop, no hits on Vela.
+   - **The speaker** (module 032, behaviour 90) is active while she lacks character item 1; it starts its talk by
+     itself when she comes near, and with A through the talk its hint (module 007, action 0) gives item 1 in a box
+     that waits for A. Item 1 is door item 3: level 5's west door, level 4's gallery east door, level 11's door to
+     level 91.
+   - **The chest** (module 082, kind 0) gives weapon 3 (strength 5, ten rounds) when A is pressed 33 units south of
+     it facing north; its box closes with A. The south floor's pickup (type 0xE7) raises weapon 2's capacity from
+     100 to 150.
+   - **Item 5** (character item 3, which level 4's door to 67 and the west doors of levels 51 and 69 need) comes only
+     from a kind-6 chest, and the only one is in level 170.
+   - **Troop 21** (level 5's deck door at 2567): four members of 2048 health that roam the lower floor and fire a
+     spinning shot (module 131). Weapon 2 from far mostly misses; weapon 3 at close range, then the game's own aim
+     (a walk at the nearest member with Z taps) beats all four. A killed member drops weapon-2 rounds. With the
+     group's count at 0 the deck door opens, and the exit behind it leads to level 7's entrance 0.
+   - **Widths.** Module 131 is the only module new to the scenario set (level 8 and level 7's load install none):
+     its setup, state and shot structs hold 32-bit words and pointers, the transform is 0x18 bytes on both builds,
+     and its hit buffer already overlays the host HitResult's extra word. No new level kind or effect was seen. No
+     port fault was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
+   - New scenario 39 (from 38's input end, to retrace 201600): level 8's speaker, chest and pickup, then back east
+     through level 10 to level 5. Its input ends at read 98000.
+   - New scenario 40 (from 39's input end, to retrace 208500): level 5's deck pickup, troop 21, the deck door and
+     level 7's entrance 0. Its input ends at read 101500.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

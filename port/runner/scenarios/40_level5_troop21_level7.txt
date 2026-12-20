@@ -1,0 +1,24 @@
+# Troop 21 and level 7: from scenario 39's input end (read 98000, Vela in level 5 near entrance 4 with 5120 health,
+# weapon 3 with 10 rounds, weapon 2 empty with capacity 150). North to the deck's weapon-2 pickup (50 rounds), back to
+# the ramp's foot, B for weapon 3 and then the game's own aim (a walk at the nearest member with Z taps): weapon 3
+# hits at close range, then weapon 2 (killed members drop rounds). Troop 21's four members (2048 health each) fire
+# spinning shots (module 131, new to the scenario set). With all four down the deck door at 2567 opens (its group
+# count reaches 0); she goes through it to level 7's entrance 0 (loaded at retrace 208316), with 1920 health. Its
+# input was worked out with the run-copy autopilot (round 128) and kept as plain input. See docs/port.md stage 3zs.
+# The format: docs/runner.md.
+
+title    = Level 5's troop 21 and the way to level 7
+retraces = 208500
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt
+
+[checkpoints]
+202600     level 5, the north path                    compare
+203200     level 5, the deck's pickup                 compare
+204400     level 5, weapon 3 at troop 21              compare
+205000     level 5, troop 21's fight                  compare
+206400     level 5, troop 21 beaten                   compare
+207600     level 5, back north                        compare
+208200     level 5, the deck door                     compare
+208500     level 7, entrance 0                        compare

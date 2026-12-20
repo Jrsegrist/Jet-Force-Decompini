@@ -1,0 +1,340 @@
+# 39_level8_key_chest: controller 1 after 07-28's, 30's, 31's, 33's, 34's and 36-38's inputs (which this scenario
+# plays first). Worked out with the run-copy autopilot (port128, round 128) and kept as plain input: across level 8's
+# trench and walkway to the speaker, A through the talk and the item box, the chest from the south (A, then A again to
+# close its box), the south floor to the capacity pickup, east along the trench to the exit, and west through level
+# 10's lower corridor to level 5.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+95000  stick 10 80
+95023  stick up
+95061  stick 10 80
+95067  stick up
+95085  stick 10 80
+95093  stick up
+95105  stick 10 80
+95121  stick up
+95126  stick 10 80 for 1
+95128  stick left
+95138  stick -80 10
+95142  stick -80 20
+95146  stick -80 30
+95147  stick -70 30
+95150  stick -70 40
+95154  stick -60 50
+95158  stick -60 60
+95160  stick -50 60
+95164  stick -50 70
+95165  stick -40 70
+95169  stick -30 70
+95171  stick -30 80
+95172  stick -20 80 for 1
+95174  A for 6
+95186  A for 6
+95198  A for 6
+95210  A for 6
+95222  A for 6
+95234  A for 6
+95246  A for 6
+95258  A for 6
+95270  A for 6
+95282  A for 6
+95294  A for 6
+95306  A for 6
+95318  A for 6
+95330  A for 6
+95342  A for 6
+95354  A for 6
+95366  A for 6
+95378  A for 6
+95390  A for 6
+95402  A for 6
+95414  A for 6
+95426  A for 6
+95438  A for 6
+95450  A for 6
+95462  A for 6
+95474  A for 6
+95486  A for 6
+95498  A for 6
+95510  A for 6
+95522  A for 6
+95534  A for 6
+95546  A for 6
+95558  A for 6
+95570  A for 6
+95582  A for 6
+95594  A for 6
+95606  A for 6
+95618  A for 6
+95630  A for 6
+95642  A for 6
+95654  A for 6
+95666  A for 6
+95678  A for 6
+95690  A for 6
+95702  A for 6
+95714  A for 6
+95726  A for 6
+95738  A for 6
+95750  A for 6
+95762  A for 6
+95774  A for 6
+95786  A for 6
+95798  A for 6
+95810  A for 6
+95822  A for 6
+95834  A for 6
+95846  A for 6
+95858  A for 6
+95870  A for 6
+95882  A for 6
+95894  A for 6
+95906  A for 6
+95918  A for 6
+95930  A for 6
+95942  A for 6
+95954  A for 6
+95966  A for 6
+95978  A for 6
+95990  A for 6
+96002  A for 6
+96014  A for 6
+96026  A for 6
+96038  A for 6
+96050  A for 6
+96062  A for 6
+96194  A for 6
+96206  stick 60 -50
+96216  stick 70 -40
+96222  stick 70 -30
+96225  stick 80 -30
+96226  stick 80 -20
+96229  stick 80 -10
+96231  stick right
+96233  stick 80 10
+96235  stick 80 20
+96237  stick 80 30
+96238  stick 70 30
+96239  stick 70 40
+96242  stick 60 50
+96244  stick 60 60
+96246  stick 50 60
+96249  stick 50 70
+96250  stick 40 70
+96255  stick 30 70
+96261  stick 30 80
+96264  stick 20 80
+96275  stick 10 80
+96276  stick 20 80
+96286  stick 10 80
+96315  stick 20 80 for 7
+96323  stick -50 60
+96334  stick -50 70
+96336  stick -40 70
+96344  stick -30 70
+96352  stick -30 80
+96355  stick -20 80
+96368  stick -10 80 for 7
+96376  stick -60 55
+96378  stick -60 50
+96379  stick -65 50
+96382  stick -65 45
+96384  stick -45 30
+96387  stick -45 35
+96393  stick -25 20 for 5
+96406  stick 0 35 for 1
+96408  A for 6
+96540  A for 6
+96612  A for 6
+96648  stick -20 -80
+96653  stick -30 -80
+96656  stick -20 -80
+96670  stick -30 -80
+96672  stick -30 -70
+96675  stick -40 -70
+96679  stick -50 -70
+96680  stick -50 -60
+96683  stick -60 -60
+96684  stick -60 -50
+96686  stick -70 -50
+96687  stick -70 -40
+96689  stick -70 -30
+96690  stick -80 -30
+96691  stick -80 -20
+96693  stick -80 -10
+96695  stick left
+96696  stick -80 10
+96698  stick -80 20
+96700  stick -70 30
+96702  stick -70 40
+96704  stick -60 50
+96706  stick -60 60
+96707  stick -50 60
+96709  stick -50 70
+96710  stick -40 70
+96713  stick -30 70
+96716  stick -30 80
+96717  stick -20 80
+96721  stick -10 80
+96725  stick up for 1
+96727  stick 30 70
+96729  stick 40 70
+96737  stick 30 70
+96746  stick 30 80
+96750  stick 20 80
+96763  stick 10 80
+96779  stick up
+96794  stick -10 80
+96810  stick -20 80
+96820  stick -10 80
+96862  stick -20 80 for 8
+96871  stick -80 20
+96874  stick -80 10
+96876  stick -80 20
+96884  stick -80 30
+96885  stick -70 30
+96888  stick -70 40
+96893  stick -70 50
+96894  stick -60 50
+96898  stick -60 60
+96900  stick -50 60
+96903  stick -50 70
+96904  stick -40 70 for 1
+96906  stick -30 70
+96907  stick -30 80
+96908  stick -20 80
+96915  stick -10 80
+96944  stick up for 4
+96949  stick right
+96952  stick 80 -10
+96954  stick right
+96960  stick 80 10
+96965  stick 80 20
+96968  stick 80 30
+96969  stick 70 30
+96972  stick 70 40
+96976  stick 70 50
+96977  stick 60 50
+96981  stick 60 60
+96982  stick 50 60
+96986  stick 50 70
+96987  stick 40 70
+96990  stick 30 70 for 2
+96993  stick -40 70
+96995  stick -50 60 for 28
+97024  stick -60 50
+97026  stick -70 50
+97029  stick -70 40 for 6
+97036  stick 40 -70
+97040  stick 30 -70
+97042  stick 30 -80
+97045  stick 30 -70
+97074  stick 40 -70
+97080  stick 50 -70
+97081  stick 50 -60
+97083  stick 60 -60
+97084  stick 60 -50
+97085  stick 70 -50
+97086  stick 70 -40
+97087  stick 70 -30
+97088  stick 80 -20
+97089  stick 80 -10
+97090  stick 80 10
+97091  stick 80 20
+97092  stick 70 30
+97093  stick 70 40
+97094  stick 60 50
+97095  stick 50 60
+97096  stick 40 70
+97098  stick 30 70
+97099  stick 20 80
+97101  stick 10 80
+97102  stick up
+97104  stick -10 80
+97106  stick -20 80
+97108  stick -30 80
+97109  stick -30 70
+97110  stick -40 70 for 1
+97112  stick 80 10
+97115  stick right
+97120  stick 80 10
+97125  stick 80 20
+97130  stick 80 30
+97131  stick 70 30
+97134  stick 70 40
+97138  stick 60 50
+97142  stick 60 60
+97144  stick 50 60
+97148  stick 50 70
+97149  stick 40 70
+97154  stick 30 70
+97159  stick 30 80
+97160  stick 20 80 for 4
+97165  stick -80 20
+97167  stick -80 10
+97170  stick left
+97178  stick -80 -10
+97185  stick -80 -20 for 2
+97188  stick -70 -40
+97190  stick -70 -30
+97193  stick -80 -30
+97194  stick -80 -20
+97197  stick -80 -10
+97201  stick left
+97204  stick -80 10
+97207  stick -80 20
+97211  stick -80 30
+97212  stick -70 30
+97214  stick -70 40
+97218  stick -70 50
+97219  stick -60 50
+97223  stick -60 60
+97224  stick -50 60
+97229  stick -50 70
+97230  stick -40 70
+97236  stick -30 70
+97241  stick -30 80
+97243  stick -20 80
+97254  stick -10 80 for 10
+97265  stick -10 80
+97302  stick up
+97314  stick -10 80 for 9
+97384  stick up
+97428  stick -10 80 for 22
+97451  stick up
+97485  stick 10 80
+97493  stick up
+97505  stick 10 80 for 20
+97526  stick up
+97568  stick -10 80
+97614  stick -20 80
+97623  stick -10 80
+97631  stick -20 80 for 3
+97635  stick up
+97638  stick 10 80
+97652  stick up
+97679  stick 10 80
+97687  stick up
+97700  stick 10 80
+97713  stick up
+97720  stick 10 80 for 7
+97848  CUP stick -70 40
+97851  stick -70 40
+97860  stick -70 50
+97862  stick -60 50
+97872  CUP stick -60 50
+97873  CUP stick -60 60 for 1
+97875  stick -10 80
+97876  stick up
+97878  stick 10 80
+97880  stick 20 80
+97883  stick 30 70
+97885  stick 40 70
+97888  stick 50 60
+97890  stick 60 50 for 1
+97892  stick 40 70
+97899  stick 30 70
+97906  stick 30 80
+97908  stick 20 80
+97922  stick 10 80
+97963  stick up
+97998  stick 10 80 for 2
