@@ -1,0 +1,28 @@
+# Level 7's two troops and level 11: from scenario 40's input end (read 101500, Vela at level 7's entrance 0 with 1920
+# health, 66 pistol rounds, weapons 2 and 3 empty). Level 7 is a round hall; troop 22 (five members of 768 on the
+# floor, group 1: the west door 732 to level 11) and troop 23 (ten flyers of 512 hovering at y 153) wear her down from
+# across it. First life: jumps (A) onto the crate with weapon 2's rounds (50) and the crate with a health (+256), the
+# pistol refill by the entrance, and a wait until she dies; Z restarts the level (the region's last continue) with
+# 8704 health and the pistol full, weapon 2 keeping its rounds and the crate's rounds back (100). Second life: the
+# same pickups, B for weapon 2, and the aim at troop 22's nearest member from the refill: troop 22 is done at about
+# 210500 (the door's count reaches 0) and troop 23 at about 211000, with 4096 health left. Then west through the hall,
+# by the health crate at 2014,-501 (4352), and through the open door to level 11's entrance 0 (loaded at retrace
+# 211826). Its input was worked out with the run-copy autopilot (round 129) and kept as plain input. See docs/port.md
+# stage 3zt. The format: docs/runner.md.
+
+title    = Level 7's troops 22 and 23, the way to level 11
+retraces = 212000
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt
+
+[checkpoints]
+208560     level 7, on weapon 2's crate               compare
+208800     level 7, the health crate                  compare
+209400     level 7, restarted                         compare
+209800     level 7, the pickups again                 compare
+210400     level 7, weapon 2 at troop 22              compare
+211000     level 7, both troops down                  compare
+211400     level 7, a health crate                    compare
+211700     level 7, west to door 732                  compare
+212000     level 11, entrance 0                       compare
