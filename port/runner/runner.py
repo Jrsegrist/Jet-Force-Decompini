@@ -5,6 +5,8 @@
     python3 port/runner/runner.py NAME [NAME ...]  run only these (file names without .txt, or a unique start)
     python3 port/runner/runner.py --bless [NAME]   run, then keep the checkpoint pictures as the references
     python3 port/runner/runner.py bless [NAME]     keep the last run's pictures as the references (no new run)
+    python3 port/runner/runner.py --shared [NAME ...]  the same, sharing runs where that is proved safe
+    python3 port/runner/runner.py chains [NAME ...]    which scenarios --shared would run in one run, and why not
     python3 port/runner/runner.py list             list the scenarios
     python3 port/runner/runner.py convert FILE     print a stage-2 --input file in the runner's input format
     python3 port/runner/runner.py record NAME [--from SCENARIO]
@@ -20,6 +22,7 @@ outside the repository (--out; by default JFGPortBuild\\runner in your Windows h
 are made from your ROM and must never be committed.
 """
 import argparse
+import bisect
 import glob
 import html
 import json
@@ -182,26 +185,29 @@ def events_to_raw(events):
     """the events as stage-2 --input lines: one `@READ BUTTONS X Y` at every change"""
     evs = sorted(enumerate(events), key=lambda e: (e[1]["at"], e[0]))
     starts = sorted(set(e["at"] for _, e in evs))
+    # `nothing` (and a stage-2 line, which sets the whole state) ends everything active when it starts: each line
+    # ends at the first such line after it (in (read, order)), if that comes before its own end
+    cutters = [(e["at"], order) for order, e in evs if e["nothing"] or e["absolute"]]
     ivs = []
     for order, e in evs:
         if e["len"] is not None:
             end = e["at"] + e["len"]
         else:
-            later = [s for s in starts if s > e["at"]]
-            end = later[0] if later else None
+            i = bisect.bisect_right(starts, e["at"])
+            end = starts[i] if i < len(starts) else None
+        j = bisect.bisect_right(cutters, (e["at"], order))
+        if j < len(cutters) and (end is None or end > cutters[j][0]):
+            end = cutters[j][0]
         ivs.append({"start": e["at"], "end": end, "order": order, "e": e})
-    # `nothing` (and a stage-2 line, which sets the whole state) ends everything active when it starts
-    for iv in ivs:
-        e = iv["e"]
-        if e["nothing"] or e["absolute"]:
-            for other in ivs:
-                if other is not iv and other["start"] <= iv["start"] and (other["end"] is None or other["end"] > iv["start"]):
-                    if (other["start"], other["order"]) < (iv["start"], iv["order"]):
-                        other["end"] = iv["start"]
     points = sorted(set([0] + [iv["start"] for iv in ivs] + [iv["end"] for iv in ivs if iv["end"] is not None]))
     out, last = [], None
+    active, k = [], 0
     for p in points:
-        active = [iv for iv in ivs if iv["start"] <= p and (iv["end"] is None or iv["end"] > p)]
+        # (ivs are in start order; a line that has ended never starts again)
+        while k < len(ivs) and ivs[k]["start"] <= p:
+            active.append(ivs[k])
+            k += 1
+        active = [iv for iv in active if iv["end"] is None or iv["end"] > p]
         b = 0
         stick = (0, 0)
         best = None
@@ -607,8 +613,9 @@ def window_env(sc, args):
     return {}
 
 
-def run_exe(cmd, logpath, sc, env=None):
-    """run, watching the retrace count; returns (exit code or None, why it was stopped, last retrace)"""
+def run_exe(cmd, logpath, sc, env=None, marks=None):
+    """run, watching the retrace count; returns (exit code or None, why it was stopped, last retrace).  `marks`
+    ({retrace: None}) gets the seconds at which the run first reached each of its retraces."""
     state = {"vi": 0, "last": time.time(), "lines": 0}
     lock = threading.Lock()
     t0 = time.time()
@@ -627,6 +634,8 @@ def run_exe(cmd, logpath, sc, env=None):
                         if state["vi"] < v <= state["vi"] + VI_MAX_STEP:
                             state["vi"] = v
                             state["last"] = time.time()
+                            for k in [k for k, t in (marks or {}).items() if t is None and k <= v]:
+                                marks[k] = state["last"] - t0
         th = threading.Thread(target=reader, daemon=True)
         th.start()
         stopped = None
@@ -728,19 +737,33 @@ def check_picture(sc, cp, frames, refs, img_dir):
     return res
 
 
-def run_scenario(sc, args, out, img_dir):
+def raw_input_lines(sc):
+    """the scenario's input as stage-2 --input lines (events_to_raw, kept: it is slow on long inputs)"""
+    if "_raw" not in sc:
+        sc["_raw"] = events_to_raw(sc["events"]) if sc["events"] else []
+    return sc["_raw"]
+
+
+def prepare_run_dir(sc, out):
+    """the scenario's run folder with its frames folder emptied and its input written; (frames, input or None)"""
     run_dir = os.path.join(out, "runs", sc["name"])
     frames = os.path.join(run_dir, "frames")
     os.makedirs(frames, exist_ok=True)
     for old in glob.glob(os.path.join(frames, "jfg_*.png")):
         os.remove(old)
-    input_w = None
+    inp = None
     if sc["events"]:
         inp = os.path.join(run_dir, "input.txt")
         with open(inp, "w") as f:
             f.write("# made by port/runner/runner.py from %s\n" % os.path.basename(sc["path"]))
-            f.write("\n".join(events_to_raw(sc["events"])) + "\n")
-        input_w = wslpath("-w", inp)
+            f.write("\n".join(raw_input_lines(sc)) + "\n")
+    return frames, inp
+
+
+def run_scenario(sc, args, out, img_dir):
+    run_dir = os.path.join(out, "runs", sc["name"])
+    frames, inp = prepare_run_dir(sc, out)
+    input_w = wslpath("-w", inp) if inp else None
     cmd = [EXE] + exe_args(sc, wslpath("-w", os.path.realpath(args.rom)), input_w, wslpath("-w", frames))
     logpath = os.path.join(run_dir, "log.txt")
     wenv = window_env(sc, args)
@@ -751,6 +774,20 @@ def run_scenario(sc, args, out, img_dir):
     secs = time.time() - t0
     with open(logpath, encoding="utf-8", errors="replace") as f:
         text = f.read()
+    warns = []
+    m = UNLOADED_RE.search(text)
+    if m and int(m.group(1)):
+        warns.append("%s triangles named a vertex slot no G_VTX of their task loaded (a data width? the log's "
+                     "`live: task` lines give the triangle lists' addresses)" % m.group(1))
+    return judge_run(sc, out, img_dir, {"rc": rc, "stopped": stopped, "vi": vi, "secs": secs, "text": text,
+                                         "log": logpath, "frames": frames, "window": window, "warns": warns})
+
+
+def judge_run(sc, out, img_dir, run):
+    """the scenario's result from its run (exit code, how it was stopped, retraces reached, time, log text,
+    pictures); prints the result line and writes result.json"""
+    rc, stopped, vi, secs, text = run["rc"], run["stopped"], run["vi"], run["secs"], run["text"]
+    frames, logpath, window, warns = run["frames"], run["log"], run["window"], run["warns"]
     lines = text.splitlines()
     fails = []
     if stopped:
@@ -775,22 +812,273 @@ def run_scenario(sc, args, out, img_dir):
     bad = [c for c in cps if c["status"] == "fail"]
     if bad:
         fails.append("%d of %d checkpoints failed" % (len(bad), len(cps)))
-    warns = []
-    m = UNLOADED_RE.search(text)
-    if m and int(m.group(1)):
-        warns.append("%s triangles named a vertex slot no G_VTX of their task loaded (a data width? the log's "
-                     "`live: task` lines give the triangle lists' addresses)" % m.group(1))
     tail = lines[-40:] if fails else []
     where = name_addresses("\n".join(tail)) if fails and os.path.exists(EXE) else []
     status = "fail" if fails else ("warn" if warns or any(c["status"] == "warn" for c in cps) else "pass")
     result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "warns": warns, "seconds": secs,
               "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": window, "checkpoints": cps,
-              "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames}
-    with open(os.path.join(run_dir, "result.json"), "w") as f:
+              "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames,
+              "shared": run.get("shared")}
+    with open(os.path.join(out, "runs", sc["name"], "result.json"), "w") as f:
         json.dump(result, f, indent=1)
     print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails + warns))
                                             if fails or warns else ""), flush=True)
     return result
+
+
+# ---- shared runs (--shared) -----------------------------------------------------------------------------------
+# A scenario whose input is the start of a longer scenario's input is that scenario's run up to its own last retrace,
+# as long as the game sees the same controller at every read before then.  --shared runs each such group (a chain)
+# once, as its longest member, saves every member's checkpoint pictures in that one run, and judges each member as
+# if it had run alone.  docs/runner.md, "Shared runs", gives the rule; here is how it is checked:
+# - before the run (plan_chains): the same settings the game can see, the member's input files (and [input] lines)
+#   the start of the longer one's, and no earlier log showing the rule broken;
+# - after the run (shared_verdict): the controller states of both inputs are compared read by read; from the first
+#   read where they differ (D), the longer one's input must come only after the member's last retrace.  The exe logs
+#   `trace: vi V controller read R` at every change of the buttons, and reads only go forward in time, so a logged
+#   read R <= D at retrace V > the member's end proves read D came later still.  Without such a line the member is
+#   run alone, as without --shared.
+
+READ_LOG_RE = re.compile(r"^trace: vi (\d+) controller read (\d+):", re.M)
+VERTEX_LOG_RE = re.compile(r"^live: task \d+: triangle \d+ of the list at \w+ .* names vertex", re.M)
+MAX_DUMPS = 256             # the exe keeps at most 256 --dump-frames retraces (port/platform/host.c)
+NO_DIVERGENCE = None        # first_difference(): the two inputs agree at every read
+
+
+def input_sources(sc):
+    """the scenario's input files and [input] lines, in order"""
+    s = [("file", x.strip()) for x in (sc["input"] or "").split(",") if x.strip()]
+    return s + [("line", ln.split("#", 1)[0].strip()) for ln, _ in sc["input_lines"]]
+
+
+def game_settings(sc):
+    """everything about a run besides its input and length that reaches the exe (or picks the picture checked)"""
+    return (sc["window"], sc["picture"], sc["audio"], tuple(sc["extra"].split()), bool(sc["events"]))
+
+
+def input_states(sc):
+    """controller 1 as the exe sees it: [(read, (buttons, x, y))] at every change (before the first: nothing)"""
+    if "_states" not in sc:
+        st = []
+        for ln in raw_input_lines(sc):
+            p, b, x, y = ln[1:].split()
+            st.append((int(p), (int(b, 16), int(x), int(y))))
+        sc["_states"] = st
+    return sc["_states"]
+
+
+def first_difference(a, b):
+    """the first read at which the two scenarios' controller states differ, or NO_DIVERGENCE"""
+    sa, sb = input_states(a), input_states(b)
+    ia = ib = 0
+    ca = cb = (0, 0, 0)
+    for p in sorted(set([0] + [r for r, _ in sa] + [r for r, _ in sb])):
+        while ia < len(sa) and sa[ia][0] <= p:
+            ca = sa[ia][1]
+            ia += 1
+        while ib < len(sb) and sb[ib][0] <= p:
+            cb = sb[ib][1]
+            ib += 1
+        if ca != cb:
+            return p
+    return NO_DIVERGENCE
+
+
+def read_times(text):
+    """(read, retrace) of every controller read the log names (the exe logs each change of the buttons)"""
+    return [(int(m.group(2)), int(m.group(1))) for m in READ_LOG_RE.finditer(text)]
+
+
+def shared_verdict(times, d, end):
+    """whether read d comes after retrace `end`, by these (read, retrace) pairs: ("proven" | "broken" | "unknown" |
+    "no data", why)"""
+    if d is NO_DIVERGENCE:
+        return "proven", "the same controller at every read"
+    before = [(v, r) for r, v in times if r <= d]
+    after = [(v, r) for r, v in times if r >= d]
+    if before and max(before)[0] > end:
+        v, r = max(before)
+        return "proven", "read %d (input differs from read %d) came at retrace %d, after %d" % (r, d, v, end)
+    if after and min(after)[0] <= end:
+        v, r = min(after)
+        return "broken", "the input differs from read %d, and read %d came at retrace %d, by %d" % (d, r, v, end)
+    if after:
+        return "unknown", "the input differs from read %d, and no logged read shows whether it came after retrace %d" % (
+            d, end)
+    return "no data", "no logged read at or past %d" % d
+
+
+def logged_times(out, name, cache):
+    if name not in cache:
+        p = os.path.join(out, "runs", name, "log.txt")
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                cache[name] = read_times(f.read())
+        except OSError:
+            cache[name] = []
+    return cache[name]
+
+
+def can_ride(sc, head, out, cache):
+    """None if sc may ride in head's run (as far as is known before the run), else why not"""
+    if game_settings(sc) != game_settings(head):
+        return "other settings (window, picture, audio or extra)"
+    src, hsrc = input_sources(sc), input_sources(head)
+    if hsrc[:len(src)] != src:
+        return "its input files are not the start of %s's" % head["name"]
+    d = first_difference(sc, head)
+    if d is NO_DIVERGENCE:
+        return None
+    # The member's own last log can show the rule broken (up to read d both runs are the same game, so a read at or
+    # past d logged by its end means read d came by then); only the longer one's last log can show it kept.
+    own, why = shared_verdict(logged_times(out, sc["name"], cache), d, sc["retraces"])
+    if own == "broken":
+        return "its own last log: %s" % why
+    verdict, why = shared_verdict(logged_times(out, head["name"], cache), d, sc["retraces"])
+    if verdict != "proven":
+        return "%s's last log: %s" % (head["name"], why if verdict != "no data" else "none, or not that far")
+    return None
+
+
+def plan_chains(scs, out):
+    """the scenarios in chains: [{"head": longest, "members": [the others riding in its run]}] in file order of the
+    heads, and the notes on pairs refused"""
+    cache, chains, notes = {}, [], []
+    for sc in sorted(scs, key=lambda s: (-s["retraces"], s["name"])):
+        placed, refused = False, None
+        for ch in chains if sc["window"] != "watch" else []:
+            head = ch["head"]
+            why = can_ride(sc, head, out, cache) if head["window"] != "watch" else "a watched run"
+            dumps = set(c["at"] for s in [head] + ch["members"] + [sc] for c in s["checkpoints"])
+            if why is None and len(dumps) > MAX_DUMPS:
+                why = "more than %d checkpoints in one run" % MAX_DUMPS
+            if why is None:
+                ch["members"].append(sc)
+                placed = True
+                break
+            if game_settings(sc) == game_settings(head) and \
+                    input_sources(head)[:len(input_sources(sc))] == input_sources(sc):
+                refused = "%s runs alone, not in %s's run: %s" % (sc["name"], head["name"], why)
+        if not placed:
+            chains.append({"head": sc, "members": []})
+            if refused:
+                notes.append(refused)   # (the shortest longer run it could have ridden in)
+    for ch in chains:
+        ch["members"].sort(key=lambda s: s["name"])
+    chains.sort(key=lambda ch: ch["head"]["name"])
+    return chains, notes
+
+
+def log_until(text, end):
+    """the log's lines up to the first that shows a retrace past `end`"""
+    keep = []
+    for line in text.splitlines(True):
+        m = VI_RE.match(line)
+        if m and int(next(g for g in m.groups() if g)) > end:
+            break
+        keep.append(line)
+    return "".join(keep)
+
+
+def run_chain(ch, args, out, img_dir):
+    """one shared run: the results of the members it could judge, and [(scenario, why)] to run alone"""
+    head, members = ch["head"], ch["members"]
+    everyone = [head] + members
+    shared = os.path.join(out, "runs", "_shared")
+    if os.path.isdir(shared):
+        shutil.rmtree(shared)
+    frames = os.path.join(shared, "frames")
+    os.makedirs(frames)
+    inputs = {s["name"]: prepare_run_dir(s, out) for s in everyone}
+    run_sc = dict(head)
+    run_sc["checkpoints"] = [{"at": a} for a in sorted(set(c["at"] for s in everyone for c in s["checkpoints"]))]
+    inp = inputs[head["name"]][1]
+    cmd = [EXE] + exe_args(run_sc, wslpath("-w", os.path.realpath(args.rom)), wslpath("-w", inp) if inp else None,
+                           wslpath("-w", frames))
+    logpath = os.path.join(shared, "log.txt")
+    wenv = window_env(head, args)
+    window = head["window"] + (" (hidden)" if wenv else "")
+    print("shared: %s's run (%d retraces) carries %s" % (head["name"], head["retraces"],
+                                                         ", ".join(s["name"] for s in members)), flush=True)
+    marks = {s["retraces"]: None for s in everyone}
+    t0 = time.time()
+    rc, stopped, vi = run_exe(cmd, logpath, head, exe_env(wenv), marks)
+    secs = time.time() - t0
+    with open(logpath, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    times = read_times(text)
+    clean = rc == 0 and not stopped
+    results, alone = [], []
+    for s in everyone:
+        run_dir = os.path.join(out, "runs", s["name"])
+        for c in s["checkpoints"]:
+            for kind in ("n64", "window"):
+                src = os.path.join(frames, "jfg_%06d_%s.png" % (c["at"], kind))
+                if os.path.exists(src):
+                    shutil.copy2(src, inputs[s["name"]][0])
+        if s is head:
+            shutil.copy2(logpath, os.path.join(run_dir, "log.txt"))
+            warns = []
+            m = UNLOADED_RE.search(text)
+            if m and int(m.group(1)):
+                warns.append("%s triangles named a vertex slot no G_VTX of their task loaded (a data width? the log's "
+                             "`live: task` lines give the triangle lists' addresses)" % m.group(1))
+            print("run: %s (%d retraces, window %s; the shared run)" % (s["name"], s["retraces"], window), flush=True)
+            results.append(judge_run(s, out, img_dir, {
+                "rc": rc, "stopped": stopped, "vi": vi, "secs": secs, "text": text, "warns": warns,
+                "log": os.path.join(run_dir, "log.txt"), "frames": inputs[s["name"]][0], "window": window,
+                "shared": head["name"]}))
+            continue
+        end = s["retraces"]
+        if not (vi > end or (vi >= end and clean)):
+            alone.append((s, "the shared run ended at retrace %d" % vi))
+            continue
+        verdict, why = shared_verdict(times, first_difference(s, head), end)
+        if verdict != "proven":
+            alone.append((s, why))
+            continue
+        part = log_until(text, end)
+        own_log = os.path.join(run_dir, "log.txt")
+        with open(own_log, "w", encoding="utf-8") as f:
+            f.write("# [runner] %s rode in %s's shared run (runner.py --shared): its log up to retrace %d. %s.\n" % (
+                s["name"], head["name"], end, why))
+            f.write(part)
+        warns = []
+        n = len(VERTEX_LOG_RE.findall(part))
+        if n:
+            warns.append("triangles in %d list(s) named a vertex slot no G_VTX of their task loaded (a data width? the "
+                         "log's `live: task` lines give the triangle lists' addresses)" % n)
+        reached = marks.get(end)
+        fails_time = reached is not None and reached > s["time_limit"]
+        print("run: %s (%d retraces, window %s; in %s's shared run)" % (s["name"], end, window, head["name"]),
+              flush=True)
+        results.append(judge_run(s, out, img_dir, {
+            "rc": None if fails_time else 0,
+            "stopped": "time limit: the shared run reached retrace %d after %d s (time_limit %d)" % (
+                end, reached, s["time_limit"]) if fails_time else None,
+            "vi": end, "secs": reached if reached is not None else secs, "text": part, "warns": warns, "log": own_log,
+            "frames": inputs[s["name"]][0], "window": window, "shared": head["name"]}))
+    shutil.rmtree(shared)
+    return results, alone
+
+
+def run_shared(scs, args, out, img_dir):
+    """--shared: every chain once, then whatever its run couldn't judge alone; the results in file order"""
+    chains, notes = plan_chains(scs, out)
+    for n in notes:
+        print("shared: %s" % n, flush=True)
+    by_name = {}
+    for ch in chains:
+        if not ch["members"]:
+            by_name[ch["head"]["name"]] = run_scenario(ch["head"], args, out, img_dir)
+            continue
+        results, alone = run_chain(ch, args, out, img_dir)
+        for r in results:
+            by_name[r["name"]] = r
+        for s, why in alone:
+            print("shared: %s runs alone: %s" % (s["name"], why), flush=True)
+            by_name[s["name"]] = run_scenario(s, args, out, img_dir)
+    return [by_name[sc["name"]] for sc in scs]
 
 
 # ---- recording ----------------------------------------------------------------------------------------------
@@ -1002,6 +1290,9 @@ def write_report(out, results, info):
                  'pictures checked: %s &middot; <a href="%s">full log</a></p>' % (
                      e(r["name"]), r["reached"], r["retraces"], fmt_secs(r["seconds"]), e(r["window"]),
                      "the window's" if r["picture"] == "window" else "the game's own (n64)", e(rel(r["log"], rep))))
+        if r.get("shared") and r["shared"] != r["name"]:
+            h.append('<p class="meta">Run inside %s\'s run (--shared): the same input up to retrace %d.</p>' % (
+                e(r["shared"]), r["retraces"]))
         if r["fails"]:
             h.append('<ul class="why">%s</ul>' % "".join("<li>%s</li>" % e(f) for f in r["fails"]))
         if r.get("warns"):
@@ -1093,6 +1384,9 @@ def main():
                     help="the window's DLL: build it when its sources changed (auto), only copy it, or always build")
     ap.add_argument("--live-dir", help="the DLL's build folder (default: JFGPortBuild in your Windows home folder)")
     ap.add_argument("--no-open", action="store_true", help="don't open the report in the browser")
+    ap.add_argument("--shared", action="store_true",
+                    help="run a scenario inside a longer one's run when that is proved to be the same game up to its end "
+                         "(docs/runner.md, \"Shared runs\"); `chains` lists what would share")
     args = ap.parse_args()
     names = args.names
 
@@ -1127,6 +1421,19 @@ def main():
         print("runner: --out must be on a Windows drive (/mnt/c/...), so the exe can write its pictures there")
         return 2
     os.makedirs(out, exist_ok=True)
+
+    if names[:1] == ["chains"]:
+        try:
+            chains, notes = plan_chains([read_scenario(f) for f in find_scenarios(names[1:])], out)
+        except ScenarioError as err:
+            print("runner: %s" % err)
+            return 2
+        for ch in chains:
+            print("%-28s %s" % (ch["head"]["name"], ("carries " + ", ".join(s["name"] for s in ch["members"]))
+                                if ch["members"] else "alone"))
+        for n in notes:
+            print("  %s" % n)
+        return 0
 
     if names[:1] == ["bless"]:
         res = last_results(out, names[1:])
@@ -1187,6 +1494,8 @@ def main():
         info["build_error"] = err
     elif not os.path.exists(EXE):
         info["build_error"] = "no exe at %s" % EXE
+    elif args.shared:
+        results = run_shared(scs, args, out, img_dir)
     else:
         for sc in scs:
             results.append(run_scenario(sc, args, out, img_dir))
