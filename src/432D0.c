@@ -147,11 +147,12 @@ void camera_follow_update(Attachment *target, ObjectTransform *cam, s32 updateRa
 #ifdef NON_MATCHING
 /*
  * JFG: like camera_follow_update, but the camera stays within sideLimit to the side of the follow
- * point and within angleRange of its angle. Logic is believed right. ROM length and frame; 50 rows differ
- * (R130): the side value is written out at each use (the ROM's uopt temps at 0x30/0x2C), the final view
- * angle has its own word (viewYaw, the ROM's 0x88), and the `if (cam) {}` / `if (target) {}` lines (both
- * parameters, always set) only shift register priority. Left: one FPR in the side reload, the ny/nx/nz order,
- * posFactor kept in f14 (the ROM reloads it), and the first yaw's register.
+ * point and within angleRange of its angle. Logic is believed right. ROM length and frame; 36 rows differ
+ * (R131): the final view angle has its own word (viewYaw, the ROM's 0x88); posFactor is written through
+ * `(&posFactor)[0]` once, which keeps it in its stack word (the ROM reloads it at each use); the
+ * `if (cam) {}` line (a parameter, always set) only shifts register priority. Left: the ROM loads the yaw
+ * call's two D_800FB080 fields as plain temps, in argument order (ours keeps them in f0/f2), and the float
+ * temps after it follow.
  */
 f32 func_80049C34(s16 angle);
 f32 func_80049C30(s16 angle);
@@ -185,14 +186,13 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
     posFactor = 1.0f;
     angleFactor = 1.0f;
     if (smooth) {
-        posFactor = 1.0f - func_80049BEC(0.9f, updateRate);
+        (&posFactor)[0] = 1.0f - func_80049BEC(0.9f, updateRate);
         angleFactor = 1.0f - func_80049BEC(0.9375f, updateRate);
     }
     target->offset[0] = ((CameraFollow *) D_800FB080)->offset[0];
     target->offset[1] = ((CameraFollow *) D_800FB080)->offset[1];
     target->offset[2] = ((CameraFollow *) D_800FB080)->offset[2];
     transform_offset_world_pos(target, &x, &y, &z);
-    if (target) {}
     tx = ((CameraFollow *) D_800FB080)->x;
     tz = ((CameraFollow *) D_800FB080)->z;
     if (((CameraFollow *) D_800FB080)->sideLimit != 0.0f) {
@@ -208,9 +208,9 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
         if (((CameraFollow *) D_800FB080)->sideLimit < dx) {
             dx = ((CameraFollow *) D_800FB080)->sideLimit;
         }
-        dist = (dx * dx) + (((nx * sinA) + (nz * cosA)) * ((nx * sinA) + (nz * cosA)));
-        if (((nx * sinA) + (nz * cosA)) < 0.0f) {
-            dz = -((nx * sinA) + (nz * cosA));
+        dist = (dx * dx) + (dz * dz);
+        if (dz < 0.0f) {
+            dz = -dz;
         }
         if (dz < ((CameraFollow *) D_800FB080)->distance) {
             if (((CameraFollow *) D_800FB080)->distance < sqrtf(dist)) {
@@ -235,8 +235,8 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
         dx *= ((CameraFollow *) D_800FB080)->distance / dist;
         dz *= ((CameraFollow *) D_800FB080)->distance / dist;
     }
-    ny = ((CameraFollow *) D_800FB080)->height + y;
     nx = x + dx;
+    ny = ((CameraFollow *) D_800FB080)->height + y;
     nz = z + dz;
     if (cam) {}
     yaw = (s16) (func_80049C84(((CameraFollow *) D_800FB080)->x - nx, ((CameraFollow *) D_800FB080)->z - nz) - ((CameraFollow *) D_800FB080)->angle);
@@ -250,7 +250,6 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
     cam->x_position += (nx - cam->x_position) * posFactor;
     cam->y_position += (ny - cam->y_position) * posFactor;
     cam->z_position += (nz - cam->z_position) * posFactor;
-    if (cam) {}
     dx = cam->x_position - x;
     dy = cam->y_position - y;
     dz = cam->z_position - z;
