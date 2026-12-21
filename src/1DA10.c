@@ -1740,7 +1740,8 @@ s32 func_8001FA24(ShadowBuild *shadow, ShadowParams *params, ShadowFlags *arg2) 
             z = z - objZ;
             u = (x * yRotCos) - (z * yRotSin);
             v = (z * yRotCos) + (x * yRotSin);
-            uv[i] = ((s32) ((v + length) * scaleV) & 0xFFFF) | ((s32) (scaleU * (u + width)) << 16);
+            uv[i] = (s32) ((v + length) * scaleV) & 0xFFFF;
+            uv[i] |= (s32) (scaleU * (u + width)) << 16;
         }
         for (i = 1; i < poly->numVerts - 1; i++) {
             tri->flags = 0;
