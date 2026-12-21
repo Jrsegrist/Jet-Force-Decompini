@@ -1619,7 +1619,7 @@ f32 func_80049C30(s32 angle);          // cosine of a 16-bit angle
 f32 func_80049C34(s32 angle);          // sine of a 16-bit angle
 
 #ifdef NON_MATCHING
-/* NON_MATCHING: same shape, other registers: the target's FPRs are zero f20, scaleU/scaleV f22/f24, width/length f26/f28, sin f14, cos f16 (mine width/length f22/f24, sin/cos swapped) and its loop values in t-registers (poly t4, base t5) */
+/* NON_MATCHING: same shape, other registers: the target's FPRs are zero f20, scaleU/scaleV f22/f24, width/length f26/f28, sin f14, cos f16 (mine width/length f22/f24, sin/cos swapped) and its loop values in t-registers (poly t4, base t5); `if (shadow) {}` tests a parameter (always set) and only shifts register priority */
 /* DKR func_8002F440 (tracks.c): turn the clipped shadow polygons into vertices and triangles in the shadow heaps
  * (JFG: an optional angle/opacity override, a flag for an unrotated shadow, packed s32 texture coordinates and
  * the heap limits checked; returns 0 when a heap is full). */
@@ -1666,6 +1666,7 @@ s32 func_8001FA24(ShadowBuild *shadow, ShadowParams *params, ShadowFlags *arg2) 
     }
     width = shadow->width;
     length = shadow->length;
+    if (shadow) {}
     alphaF = 255;
     scaleU = (f32) (shadow->texture->width << 4) / width;
     var_s2 = 25;

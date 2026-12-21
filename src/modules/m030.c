@@ -386,7 +386,9 @@ INCLUDE_ASM("asm/nonmatchings/modules/m030", func_m030_00288);
 
 
 #ifdef NON_MATCHING
-/* register allocation (the ROM spills j * 14, keeps the out pointers in s2/s4 and reloads -1 at each compare) */
+/* register allocation (the ROM spills j * 14, keeps the out pointers in s2/s4 and reloads -1 at each compare);
+ * ROM length and frame. The `if (hit) {}` / `if (model) {}` lines test parameters (always set) and only shift
+ * register priority. */
 /* Links each triangle to the triangles on its edges and numbers the edge planes */
 static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *hit) {
     s32 n;
@@ -416,6 +418,7 @@ static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *h
                 HIT_FLAGS(hit)[j] = 0;
                 for (k = 0; k < 3; k++) {
                     k2 = k + 1;
+                    if (hit) {}
                     if (k2 >= 3) {
                         k2 = 0;
                     }
@@ -451,6 +454,7 @@ static void hit_edges_link(M030ModelInstance *inst, M030Model *model, M030Hit *h
                         k2 = 0;
                     }
                     other = HIT_EDGES(hit)[j].edge[k];
+                    if (model) {}
                     if (other < numPlanes) {
                         if ((model->triangles[j].flags & 1) && (model->triangles[other].flags & 2)) {
                             r = hit_edge_find(inst, model, other,
