@@ -1381,8 +1381,11 @@ extern char D_800AB540[], D_800AB550[], D_800AB560[], D_800AB570[], D_800AB580[]
    flag 8, translucent) between the segments' other batch groups and the modules' effects; 11 module calls.
    Written from the ROM's assembly; the matching build keeps the assembly (its .rodata holds a game string
    that stays out of C). (DKR's render_level_geometry_and_objects plays the same part.)
-   NON_MATCHING: 113 rows (652/652 words; frame 0x110, the ROM's 0x100: the ROM keeps j's spill above segmentIds).
-   The loops step their index where they read the list, as the ROM increments at the loop top. */
+   NON_MATCHING: 52 rows (652/652 words; frame 0x110, the ROM's 0x100: the ROM keeps j's spill above segmentIds;
+   most rows are that frame's stack offsets). The loops step their index where they read the list (or the
+   segment ids, or call get_object), as the ROM increments at the loop top; the gathering loop's start is
+   `i = first` then objCount when D_800A0CD8 is clear (the ROM's delay-slot order). The `if (arg0) {}` in the
+   first shadow loop (a parameter, always set; no code) only shifts register priority. */
 void func_8001448C(s32 arg0, s32 arg1) {
     s32 objCount;
     s32 numberOfSegments;
@@ -1425,15 +1428,19 @@ void func_8001448C(s32 arg0, s32 arg1) {
     track_lighting_update(0, arg1);
     debug_trace_add(D_800F2F70, D_800AB550, 0x650);
     if (D_800A0CD0) {
-        for (i = 0; i < numberOfSegments; i++) {
-            render_level_segment(segmentIds[i], 0);
+        for (i = 0; i < numberOfSegments;) {
+            render_level_segment(segmentIds[i++], 0);
         }
     }
 
     /* the objects to draw */
+    i = first;
+    if (!D_800A0CD8) {
+        i = objCount;
+    }
     count = 0;
-    for (i = D_800A0CD8 ? first : objCount; i < objCount; i++) {
-        obj = get_object(i);
+    for (; i < objCount;) {
+        obj = get_object(i++);
         if (obj == NULL) {
             continue;
         }
@@ -1453,8 +1460,10 @@ void func_8001448C(s32 arg0, s32 arg1) {
             if (obj->objectID == 0x1FB) {
                 render_object(&D_800F2F70, &D_800F2F74, &D_800F2F78, obj);
                 count--;
-                for (j = i; j < count; j++) {
+                j = i;
+                while (j < count) {
                     list[j] = list[j + 1];
+                    j++;
                 }
             } else {
                 i++;
@@ -1474,8 +1483,9 @@ void func_8001448C(s32 arg0, s32 arg1) {
         obj = list[i--];
         shadow = obj->shadow;
         if (shadow != NULL && obj->unk92 == 0) {
-            if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
-                shadow_render(obj, shadow->unk1C);
+            if ((shadow->group & 0x18) && obj->shadow->unk1C != NULL) {
+                if (arg0) {}
+                shadow_render(obj, obj->shadow->unk1C);
             }
             shadow_render(obj, obj->shadow);
         }
@@ -1514,8 +1524,8 @@ void func_8001448C(s32 arg0, s32 arg1) {
                 obj = list[i--];
                 shadow = obj->shadow;
                 if (shadow != NULL && obj->unk92 != 0) {
-                    if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
-                        shadow_render(obj, shadow->unk1C);
+                    if ((shadow->group & 0x18) && obj->shadow->unk1C != NULL) {
+                        shadow_render(obj, obj->shadow->unk1C);
                     }
                     shadow_render(obj, obj->shadow);
                 }
