@@ -189,6 +189,47 @@ compared with theirs; with no reference yet they pass with a note.
 To bless while running: `run_one.bat NAME --bless`. To forget a reference, delete its file from `refs\NAME\`.
 After a change that is meant to change the pictures (a renderer fix, say), check the new pictures and bless again.
 
+## Shared runs (`--shared`)
+
+Most scenarios replay an earlier scenario's input and then some more, so the whole set replays the start of the
+game dozens of times. With `--shared` (`runner.bat --shared`, or `run_all.bat --shared`) a scenario rides inside a
+longer scenario's run when that is **proved** to be the same game up to its own last retrace: the longer run saves the
+pictures of every scenario riding in it, and each one is judged against its own references as if it had run alone.
+The output is the same as without `--shared`: a `run: NAME (...)` line and a `PASS|WARN|FAIL in N s, retrace R` line
+per scenario (the time is when the shared run reached that scenario's last retrace), the same report (each riding
+scenario's box says whose run it was in), and `runs\NAME\` with its pictures, its input and its log (the shared run's
+log up to its last retrace, with a first line saying so).
+
+**The rule.** Scenario A rides in scenario B's run only if the game sees exactly what it would see in A's own run, up
+to A's last retrace:
+
+1. The same settings the exe gets: `window`, `picture`, `audio` and `extra`, and both with input or both without (with
+   no input file the exe takes the window's own input instead).
+2. A's input files (then its `[input]` lines) are the start of B's, in the same order.
+3. The controller is the same at every read that happens before A's last retrace. The runner works out controller 1's
+   state at every read for both scenarios (as the exe will play them: a line without `for` holds until the next line
+   of *all* the files, so A's last line can end earlier in B), and finds the first read D where they differ. Read D
+   must come **after** A's last retrace. Reads are counted from the boot, one per controller read of the game (about
+   one every two retraces in play, fewer during loads), so the retrace a read comes at is only known from a run: the
+   exe logs `trace: vi V controller read R` each time the buttons change, and reads only go forward in time, so a
+   logged read R at or before D that came at retrace V after A's end proves read D came after it too.
+
+The check is made twice. Before a run, from the last logs in `runs\` (B's log must prove 3; A's own log can show it
+broken: a read at or past D logged before A's end); with no such log yet (a new output folder) A runs alone. After
+the run, from the shared run's own log; a scenario it can't prove, or one the run didn't get past (a crash, a hang),
+then runs alone, as without `--shared`. Scenarios whose inputs agree at every read (01 and 02, 04 and 05) always
+share. A run saves at most 256 pictures, so a run carries no more scenarios than that allows; `watch` scenarios
+always run alone.
+
+`runner.bat chains` lists which scenarios would share and, for each one that runs alone though its input is the
+start of a longer one's, why. With today's scenarios most of them can't share: each scenario's input file starts
+where the previous one's input ends, which is some retraces before the previous scenario's run ends, so the next
+input already moves the stick or presses a button before the shorter scenario's last picture (scenario 38's run ends
+at retrace 195600, and scenario 39's input starts at read 95000, which comes at about retrace 195460). A scenario
+whose next input started only after its own last retrace would share. In round 130 the ones that share are 01 (in
+02's run), 04 (in 05's), and 09 and 27 (each proved by a button press at its next input's first read, logged after
+its end).
+
 ## Good to know
 
 - The runner uses its own copy of the exe (`build\port\runner` in the repository), so it doesn't disturb other
