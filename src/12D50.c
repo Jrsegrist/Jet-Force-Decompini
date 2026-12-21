@@ -1381,7 +1381,7 @@ extern char D_800AB540[], D_800AB550[], D_800AB560[], D_800AB570[], D_800AB580[]
    flag 8, translucent) between the segments' other batch groups and the modules' effects; 11 module calls.
    Written from the ROM's assembly; the matching build keeps the assembly (its .rodata holds a game string
    that stays out of C). (DKR's render_level_geometry_and_objects plays the same part.)
-   NON_MATCHING: 56 rows (652/652 words; frame 0x110, the ROM's 0x100: the ROM keeps j's spill above segmentIds;
+   NON_MATCHING: 52 rows (652/652 words; frame 0x110, the ROM's 0x100: the ROM keeps j's spill above segmentIds;
    most rows are that frame's stack offsets). The loops step their index where they read the list (or the
    segment ids, or call get_object), as the ROM increments at the loop top; the gathering loop's start is
    `i = first` then objCount when D_800A0CD8 is clear (the ROM's delay-slot order). The `if (arg0) {}` in the
@@ -1483,9 +1483,9 @@ void func_8001448C(s32 arg0, s32 arg1) {
         obj = list[i--];
         shadow = obj->shadow;
         if (shadow != NULL && obj->unk92 == 0) {
-            if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
+            if ((shadow->group & 0x18) && obj->shadow->unk1C != NULL) {
                 if (arg0) {}
-                shadow_render(obj, shadow->unk1C);
+                shadow_render(obj, obj->shadow->unk1C);
             }
             shadow_render(obj, obj->shadow);
         }
@@ -1524,8 +1524,8 @@ void func_8001448C(s32 arg0, s32 arg1) {
                 obj = list[i--];
                 shadow = obj->shadow;
                 if (shadow != NULL && obj->unk92 != 0) {
-                    if ((shadow->group & 0x18) && shadow->unk1C != NULL) {
-                        shadow_render(obj, shadow->unk1C);
+                    if ((shadow->group & 0x18) && obj->shadow->unk1C != NULL) {
+                        shadow_render(obj, obj->shadow->unk1C);
                     }
                     shadow_render(obj, obj->shadow);
                 }
