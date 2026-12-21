@@ -1681,5 +1681,36 @@ read.
      through level 10 to level 5. Its input ends at read 98000.
    - New scenario 40 (from 39's input end, to retrace 208500): level 5's deck pickup, troop 21, the deck door and
      level 7's entrance 0. Its input ends at read 101500.
+
+   **Stage 3zt** (round 129): level 7's two troops, a planned restart, level 11's walkways, scenario 41.
+   - **Level 7** is a round hall. Vela comes in at entrance 0 (2782,-20,-393, east) with 1920 health, 66 pistol
+     rounds and weapons 2 and 3 empty. The west door (732,-34,-391: item 1, group 1) leads to level 11; the east
+     door back to level 5. Troop 22 (home 1910,-32,-389, five members of 768 on the floor) holds group 1. Troop 23
+     (home 1821,409,-402, ten flyers of 512 that hover at y 153 over the hall's middle) holds no door. Both fire
+     type-162 shots (256 a hit); standing still at the entrance she is dead by about retrace 209000.
+   - **Pickups.** Crates (behaviour 54) carry weapon 2's rounds (2511,34,-256: 50) and four healths (+256 each);
+     the pistol's refill lies on the floor by the entrance (2649,-498). Jumps (A) get her onto a crate. Each load of
+     the level brought back the weapon-2 crate and the refill; the healths by 2014,-501 and 2565,-470 came back on
+     the next load but gave nothing on the one after.
+   - **The planned restart.** A death and a button press restart the level at entrance 0 with 8704 health, the
+     pistol full and the troops whole; weapon 2 keeps its rounds. It spends the region's last continue (region 8,
+     saved level 67): a second death, in level 7 or 11 (the same region), loads level 67. So the first life fetches
+     weapon 2's rounds, and the second fetches them again (100), then aims at troop 22's nearest member from the
+     refill: troop 22 is done at about 210500 (door 732's count reaches 0) and troop 23 at about 211000, with 4096
+     health left. The troops stay done when the level loads again.
+   - **Level 11.** From entrance 0 (-56,-116,-34) the way to level 91 (door -1921,-141,-77, item 3: Vela has
+     character item 1) and to level 50 runs over narrow walkways at y -141, diagonal strips about 80 wide that join
+     at the points of the behaviour-25 entries (behaviour 26 marks the strips). Below them is a floor at about -462;
+     falling to it kills her. Five troops of three flyers (homes at y 727, z 588 and 760, x -525 to -1263) wake when
+     she comes within about 500 to 600 of a home and drop into a column there, shooting (256 a hit). With the
+     pistol from the walkway's first junction (-297,178) troop 45 was done in about 300 retraces for 5 to 7 hits.
+     With about 4900 health at most from level 7's pickups, five troops cost more than she has,
+     and there is no continue left. Healths elsewhere in the region: three (+1280 each, entry byte 1) in level 4 at
+     about 228,-6,-1947 and a health upgrade (id 233) in level 69 at 1700,186,-3800. Not taken in a run yet.
+   - **Widths.** Levels 7 and 11 install no module that earlier scenarios have not run (level 7's load: 72 modules
+     run before it; 109 and 102 later, both run before), and no new level kind or effect was seen. No port fault
+     was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
+   - New scenario 41 (from 40's input end, to retrace 212000): level 7's first life, the restart, the second life's
+     pickups and the fight, a health crate, door 732 and level 11's entrance 0. Its input ends at read 103280.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
