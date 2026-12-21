@@ -1,0 +1,27 @@
+# Troop 45 and the health upgrade: from scenario 41's input end (read 103280, Vela at level 11's entrance 0 with 4352
+# health, the pistol in hand with 93 rounds, weapon 2 empty). On level 11's walkways she stands at the first junction
+# (-281,171), within 512 of troop 45's home, which wakes it; its three flyers drop into a column and the pistol's aim
+# brings them down (troop 45 done at about 212670, 2688 health left). The troop stays done. Then back out through
+# level 7 (entrance 1 to its east exit), level 5 (the deck, the steps, the floor at z 120, the ramp at x 250, the low
+# corridor west), level 4 (entrance 4, round the bowl's south to the west door) and level 69: from its entrance 0 a
+# jump takes the lip, and the health upgrade at 1700,186,-3800 raises her maximum and fills her health to it (9984, at
+# about 221100). Every level on the way is region 8, so no continue comes back. Worked out with the run-copy autopilot
+# (port130, round 130) and kept as plain input. See docs/port.md stage 3zu. The format: docs/runner.md.
+
+title    = Level 11's troop 45, back to level 69's health upgrade
+retraces = 221400
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt
+
+[checkpoints]
+212600     level 11, troop 45 at the junction         compare
+213200     level 11, troop 45 down                    compare
+213800     level 7, east                              compare
+214600     level 5, the deck                          compare
+215600     level 5, the ramp                          compare
+216200     level 5, the corridor west                 compare
+217000     level 4, the bowl                          compare
+219600     level 4, the bowl's west                   compare
+220800     level 69, entrance 0                       compare
+221300     level 69, the health upgrade               compare

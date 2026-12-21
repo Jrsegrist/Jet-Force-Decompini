@@ -1712,5 +1712,48 @@ read.
      was found. The live DLL (port/live) is unchanged since commit 3ccd77f.
    - New scenario 41 (from 40's input end, to retrace 212000): level 7's first life, the restart, the second life's
      pickups and the fight, a health crate, door 732 and level 11's entrance 0. Its input ends at read 103280.
+
+   **Stage 3zu** (round 130): more health for Vela (level 69's upgrade), level 11's five troops, scenarios 42 and 43.
+   - **Continues** (45750.c). level_load_pending sets D_800A3280 to 2 only when the new level's region (the level
+     header's region, leveltable_region) differs from the current one (D_800FD7A4, not 0 or 0xFF), or after a game
+     over; the same branch saves the level as the region's restart point and calls settings_clear_stats, which
+     clears the region's bits and every object flag. level_next_select spends one continue per restart; with none
+     left it loads the saved level with the game-over flag set, so the region starts over and its troops come back.
+     No item gives a continue. A run copy printed every level's region: levels 4, 5, 7, 8, 10, 11, 50, 67, 69, 70
+     and 91 are all region 8, so no level within reach gives one back.
+   - **Health.** Module 104's kind 0xE9 (a health upgrade, once: a game flag remembers it) adds one upgrade and sets
+     the health to the new maximum, (n * 5 + 4) << 8: for Vela 8704 -> 9984, a full refill. The small healths (+256,
+     size 1 +1280) are freed when taken unless their entry asks for a respawn. So the way to more health is level
+     69's upgrade at 1700,186,-3800, just south of its entrance 0 over a lip that a jump takes.
+   - **The way there and back** from level 11: level 7 (entrance 1 to its east exit), level 5 (the deck, the steps,
+     the floor at z 120, the ramp at x 250, the low corridor west), level 4 (entrance 4, round the bowl's south to
+     the west door) and level 69; back by level 69's east exit to level 4's entrance 1 and round the bowl the other
+     way. No troop is left on the way and no hit is taken. Level 5's three deck pickups (weapon 2, 50 each, taken
+     in earlier scenarios) were there again, and level 7's pistol refill too, so she comes back with 150 and 100
+     rounds.
+   - **Level 11's troops** (module 003, func_m003_148C0, with the home data module 136 builds from the map entry):
+     wake kind 1 (the closest player), a zone at the home's x and z, 832 below it (y about -105), radius 512 in x/z
+     and 176 up and down. So a troop wakes when she comes within 512 of its home anywhere on the walkways, and
+     every junction is within 512 of some home: all five troops (41 -896,588; 45 -525,588; 43 -1263,588; 42
+     -1078,760; 44 -723,760) must be met. Their members drop 800 below the home and fire from there (256 a hit).
+     Woken two at a time at the second and fourth junctions they took her from 9984 to 512 health; from stands
+     chosen inside one home's range and just outside the other's (-438,328 for 44, then the junction for 41;
+     -794,326 for 42, then the junction for 43) only to 5120. (The other troop's members still fired at her at
+     both stands, though she stood 527 and 537 from its home; what woke them was not traced.) Troop 45 (the first
+     junction) is done before the trip, with the pistol, and stays done (its object flag).
+   - **The aim.** The run copy's aim autopilot now skips members whose troop home is still waiting (home byte 0x30
+     = 0) and fires only when it has a target, so no rounds go to sleeping members (round 129's run had emptied
+     weapon 2 on them).
+   - **Level 91** (region 8: no continue). Vela arrives at entrance 0 (3655,83,-958) in a corridor (y 74, x 3600 to
+     3700) running south to z about -1580; the exit to level 70 is at 5122,129,-1363, at the end of another corridor
+     (x 4150 to 5250) reached from the lower floor south of it. A troop of one (kind 120) on a ledge at
+     3132,503,-1552 hits her every few hundred retraces in the corridor. Not played on yet.
+   - **Widths.** Levels 69, 4, 5, 7, 11 and 91 install no module that earlier scenarios have not run, and no new
+     level kind or effect was seen. No port fault was found. The live DLL (port/live) is unchanged since commit
+     3ccd77f.
+   - New scenario 42 (from 41's input end, to retrace 221400): troop 45 from level 11's first junction, then back
+     through levels 7, 5 and 4 to level 69's health upgrade. Its input ends at read 107950.
+   - New scenario 43 (from 42's input end, to retrace 233700): back to level 11 with the pickups, its four troops
+     from four stands, the walkways west and the door to level 91. Its input ends at read 114000.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
