@@ -1619,7 +1619,7 @@ f32 func_80049C30(s32 angle);          // cosine of a 16-bit angle
 f32 func_80049C34(s32 angle);          // sine of a 16-bit angle
 
 #ifdef NON_MATCHING
-/* NON_MATCHING: same shape, other registers: the target's FPRs are zero f20, scaleU/scaleV f22/f24, width/length f26/f28, sin f14, cos f16 (mine width/length f22/f24, sin/cos swapped) and its loop values in t-registers (poly t4, base t5) */
+/* NON_MATCHING: same shape, other registers: the target's FPRs are zero f20, scaleU/scaleV f22/f24, width/length f26/f28, sin f14, cos f16 (mine width/length f22/f24, sin/cos swapped) and its loop values in t-registers (poly t4, base t5); `if (shadow) {}` tests a parameter (always set) and only shifts register priority */
 /* DKR func_8002F440 (tracks.c): turn the clipped shadow polygons into vertices and triangles in the shadow heaps
  * (JFG: an optional angle/opacity override, a flag for an unrotated shadow, packed s32 texture coordinates and
  * the heap limits checked; returns 0 when a heap is full). */
@@ -1666,6 +1666,7 @@ s32 func_8001FA24(ShadowBuild *shadow, ShadowParams *params, ShadowFlags *arg2) 
     }
     width = shadow->width;
     length = shadow->length;
+    if (shadow) {}
     alphaF = 255;
     scaleU = (f32) (shadow->texture->width << 4) / width;
     var_s2 = 25;
@@ -1740,7 +1741,8 @@ s32 func_8001FA24(ShadowBuild *shadow, ShadowParams *params, ShadowFlags *arg2) 
             z = z - objZ;
             u = (x * yRotCos) - (z * yRotSin);
             v = (z * yRotCos) + (x * yRotSin);
-            uv[i] = ((s32) ((v + length) * scaleV) & 0xFFFF) | ((s32) (scaleU * (u + width)) << 16);
+            uv[i] = (s32) ((v + length) * scaleV) & 0xFFFF;
+            uv[i] |= (s32) (scaleU * (u + width)) << 16;
         }
         for (i = 1; i < poly->numVerts - 1; i++) {
             tri->flags = 0;
@@ -1888,8 +1890,9 @@ void func_8004A2FC(MtxF *mtx, f32 *in, f32 *out);                               
 void func_80048B60(MtxF *mtx, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz); // a point by the matrix
 
 #ifdef NON_MATCHING
-/* NON_MATCHING (14 aligned rows, ROM length and frame): IDO's two strength-reduced words (j * 14, i * 16) sit in
- * swapped stack slots (0x84/0x88), and the j * 14 start value is built in v0 where the target uses v1. */
+/* NON_MATCHING (6 aligned rows, ROM length and frame): the j * 14 start value is built in v0 where the target uses
+ * v1. The two `if (obj) {}` lines (obj is a parameter, always set) only shift register priority; they put the two
+ * strength-reduced words (j * 14, i * 16) in the target's stack slots. */
 /*
  * JFG: collect the faces of the object's model that face up (normal y times the scale above 0.5) and overlap the
  * box (x1, z1)-(x2, z2): their three corners go to `out` as shorts (10 per face) and their planes, scaled, to
@@ -1920,6 +1923,7 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
     s32 first;
 
     inst = obj->instances[obj->data->instanceIndex];
+    if (obj) {}
     model = inst->model;
     if (inst->normals != NULL) {
         normalSet = inst->normals;
@@ -1927,6 +1931,7 @@ s32 func_800203C4(HitObj *obj, s16 *out, f32 *planes, f32 x1, f32 z1, f32 x2, f3
         normalSet = model->normals;
     }
     mtx = (MtxF *) ((u8 *) obj->data + (obj->data->matrixIndex << 6));
+    if (obj) {}
     normals = normalSet->normals;
     planesOut = planes;
     dst = out;
