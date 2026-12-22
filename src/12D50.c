@@ -2313,7 +2313,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags);
  * 11 rounds (or when one hit was both a floor/wall and a slope/ceiling kind) every point goes back to prev.
  * Returns the touch masks of every round or-ed, with 0xFFFF0000 (gave up) or 0x11110000 (stuck) added.
  * As in the ROM, best keeps its last value when no touched point's distance is below the start value.
- * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation).
+ * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). ROM length (806 words) and
+ * frame since the empty ifs on flags; 578 aligned rows differ (register allocation).
  */
 s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *offsets, u16 *flags, SweepHit *hits,
                   s32 count, s32 *nearest, f32 *push) {
@@ -2428,7 +2429,9 @@ s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *
                         }
                     }
                 } while (found && !(f & 0x40));
+                if (flags) {} // no code; changes register allocation (flags is the argument, always set)
             }
+            if (flags) {} // no code; changes register allocation (flags is the argument, always set)
             i++;
             bit <<= 1;
         } while (i < count);
@@ -3062,6 +3065,7 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * Returns 1 on a hit.
  * NON_MATCHING: a first body written from the ROM (621 of 628 words, frame 0x2A0 of 0x2A8: every stack slot is the
  * ROM's but the f30/f31 save, as the ROM keeps distTo and t in f20/f22); checked equal to the ROM by simulation.
+ * 416 aligned rows differ.
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3198,7 +3202,9 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         hmask = heights[i];
         planes = seg->planes;
         for (b = 0; b < seg->numberOfBatches; b++) {
+            if (flags) {} // no code; changes register allocation (flags is the argument, always set)
             batchFlags = seg->batches[b].flags;
+            if (flags) {} // no code; changes register allocation (flags is the argument, always set)
             tri = seg->batches[b].facesOffset;
             end = seg->batches[b + 1].facesOffset;
             if ((batchFlags & flags) || (require != 0 && !(batchFlags & require))) {

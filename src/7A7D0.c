@@ -4011,8 +4011,8 @@ s32 line_clip_box(f32 *x0, f32 *y0, f32 *z0, f32 *x1, f32 *y1, f32 *z1, f32 *min
  * batch flags (surface 0xFF). With self set, the object is marked touched and, for self types 0xA2/0x9E/0xA3/0xA8,
  * gets self's unk6 added to its unk130 (in a multiplayer game, a 0xA2 hitting a 0x78 first counts the hit in its
  * owner's 0x76 object). Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (781 of 793 words, frame 0x360 of 0x378; every declared slot sits
- * at the ROM's offset from the frame top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
+ * NON_MATCHING: a first body written from the ROM (782 of 793 words, 612 aligned rows differ, frame 0x360 of
+ * 0x378; every declared slot sits at the ROM's offset from the frame top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
  * values a..d in registers in the edge loop, so t and 0.0f go to f20/f22 (here f12/f20), and the box pointer `next`
  * in t1 spilled around the calls (here s4), which shifts the s-registers of the first loop.
  */
@@ -4117,6 +4117,7 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
                 func_80048B60(mtx, x1, y1, z1, &qx, &qy, &qz);
                 minX = px;
                 minY = py;
+                if (hit) {} // no code; changes register allocation (hit is the argument, always set)
                 minZ = pz;
                 ix1 = qx;
                 iy1 = qy;
@@ -4246,6 +4247,7 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
     }
     if (result) {
         hit->obj = obj;
+        if (hit) {} // no code; changes register allocation (hit is the argument, always set)
         func_80048B60(data->mtx2[data->mtxIndex][0], best[0], best[1], best[2], &hit->pos[0], &hit->pos[1],
                       &hit->pos[2]);
         func_8004A2FC(data->mtx[data->mtxIndex][0], &bestPlane->a, hit->plane);

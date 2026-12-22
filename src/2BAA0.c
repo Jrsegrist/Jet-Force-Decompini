@@ -4213,7 +4213,8 @@ s32 level_id(void);
  * NOT PORTABLE: the excluded object is passed to func_8001CE10 as an s32.
  * (The fully-blocked test covers every 0xFFFF0000 case too, so the second branch never runs; as in the ROM.)
  * First body: 624/601 words, the ROM's frame (the pad fills it); count/result/side get s2/ra/t5 where the ROM
- * has s3/s2/ra, and the last copy loop computes its start from i. Equal to the ROM by simulation.
+ * has s3/s2/ra, and the last copy loop computes its start from i. Equal to the ROM by simulation. 341 aligned
+ * rows differ.
  */
 s32 func_80034BB0(u8 *obj, PointRacer *racer, f32 updateRate) {
     u8 *stoodObj;
@@ -4302,8 +4303,10 @@ s32 func_80034BB0(u8 *obj, PointRacer *racer, f32 updateRate) {
                         racer->platform = hits[i].obj;
                     }
                     if (((hits[i].kind & 2) && (hits[i].kind & 0x10)) || hits[i].unk27 >= 2) {
+                        if (obj) {} // no code; changes register allocation (obj is the argument, always set)
                         if (flags[i] & 0x22) {
                             racer->unk184 = 0;
+                            if (obj) {} // no code; changes register allocation (obj is the argument, always set)
                         }
                     }
                 }
