@@ -1802,5 +1802,53 @@ read.
      124 127 129 132 134 138 141 143 145 146 149 150 153. No fault, no module data word to anything unknown, no
      asset width conflict and no renderer complaint in their logs; 36 modules have still never run. No references
      yet (to be blessed).
+
+   **Stage 3zw** (round 132): level 45 traced, the module data widths of the modules run since round 131, goto with
+   a menu mode, scenarios 47 and 48.
+   - **Level 45's fault is the game's own.** The level's one sequence (0) spawns its path objects through
+     anim_path_spawn_object (76C20.c), which hands spawn_object a 10-byte entry on its stack; path 1's object
+     (behaviour 64) runs func_800275E8 (25A70.c), which reads a target pointer at +0xC and three bytes at +0x10, past
+     the entry. In the ROM's frames (anim_path_spawn_object 0x40 with the entry at sp+0x30; sequence_paths_create 72,
+     s1 saved at 36; sequence_start 24; anim_paths_spawn_all 32) +0xC is the slot of sequence_paths_create's saved s1,
+     which holds level_load's s1, the level header's address, and +0x10 is a0's home. The ROM then reads the header's
+     byte 0x3A (2) and word 0x6C (0x01000100) and loads through 0x01000108: a TLB miss, as the game maps no KUSEG
+     pages (osUnmapTLBAll; only the debug map). The port faults in the same function, on another stale word. No exit
+     in any level's map leads to 45 and no other sequence starts there: the level is not reached in play. goto is
+     not the cause (level_goto also starts sequence 0), so neither the port nor goto is changed.
+   - **m060's lists were words** (stage2.py MODULE_REGION_WIDTHS). spawn_level_replacement (59060.c) reads the
+     replacement lists of m060 (s16 [4]: object, two values) through the table func_m060_00000 returns; as words each
+     entry's object and first value were swapped, no object matched a case, and levels 110, 144, 145, 200, 221, 270,
+     355 and 356 spawned none of their replacements. A run copy's print of the entries, before and after: object 30
+     against 251, 255, 252, 293, 828 and 169. These levels now install m104, m107 and m132 as well. (No scenario
+     reaches them but the new 47.)
+   - **The width audit.** The modules first run in round 131: m031, m067, m068 and m143 had their widths from
+     earlier rounds, m060 is fixed above, m053's .data is read by no code, m065's assembly data is not built (its
+     NON_MATCHING C defines it) and m127's is all zero; the rest have their data in C. Bit-field views
+     (bitfields.py) and call arguments (argcheck.py) show nothing new for them: their flag words are declared in
+     the same order as the views they share (RacerFlags, M003Member, 7A7D0.c's word at 0x30, the troop kinds), so
+     they agree on the host.
+     The boss arenas' entry (behaviour 97, u16 radius at 0xC) was already typed through M068MarkSetup. Of the
+     modules first run in this round, m061's four pictures at 0x3528 (TexturedRect pairs that func_8004F02C reads:
+     s16 x and y at +8) were words; both are -8, so nothing showed, but they are now halves. m009's widths were set
+     before it ran; m017, m037, m040, m051, m052, m059 and m062 have no assembly data.
+   - **goto with a menu mode** (host.c `--goto`, runner.py; docs/runner.md). A fifth field sets the menu mode
+     level_goto stores; the game's own menus change level this way (level_goto(0, 0, 0, 4, ...) for the options
+     page), and menu_set_open (59060.c) opens that mode's set: 4 options, 17 world map, 8 multiplayer set-up, 18-22
+     multiplayer scores, 23 credits (level 360), 3 title.
+   - **New scenarios 47 and 48** (from 08's end, 08's input). 47: level 4 as character 2 (m017, the third
+     character's control), the arenas 181 and 210 as characters 0 and 2 (m051, m052), and level 110 (m060's
+     replacements). 48: the options page, world map, multiplayer set-up, credits, multiplayer scores and title menu
+     by mode (m009, m037, m040, m059, m061, m062). 700 retraces each, a checkpoint 600 after each change. No
+     references yet (to be blessed). The whole set with `--states` (1119 s): 01-46 pass against the lead's
+     references; 47 and 48 run to their ends with no fault and no unknown module call (WARN: no references), and
+     their pictures show each level and menu page drawn.
+   - **Still never run (26).** m021 and m056 are empty. m054 (a craft) has no call site in main's import list and
+     no module names it. Behaviours placed in no level's map and spawned by no code that ran: m066 (114), m070 (118),
+     m079 (16), m080 (22), m083 (164, 165), m084 (113), m089 (37), m092 (77), m096 (89), m099 (21), m121 (36), m122
+     (153), m123 (56). Enemies m144, m147, m148 and m152 come only from m003's troops of their kinds, none of which
+     woke in a scenario. m002 starts when a level header's byte 0xC2 is set (none in the 412-level tour); m044 is
+     installed by m136 for a level's audio lines; m049 is the soft shadow of objects whose shadow asks for it; m011
+     is the path camera of a player state no scenario reaches; m029 is a special attack (m046 starts it); m095 is the
+     flame weapon; m069 is the multiplayer target range (game type 6, chosen in the multiplayer set-up).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

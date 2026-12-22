@@ -820,11 +820,14 @@ unsigned char menu_mode_get(void);
 static void usage(void);
 
 #define GOTO_MAX 1024
-static struct { unsigned vi; int level, entrance, character; } g_goto[GOTO_MAX];
+static struct { unsigned vi; int level, entrance, character, mode; } g_goto[GOTO_MAX];
 static unsigned g_goto_n, g_goto_next;
 static short g_goto_level = -1;         /* (runs with --goto log each level as it begins) */
 
-/* "VI:LEVEL[:ENTRANCE[:CHARACTER]],...": the character by default is the current one */
+/* "VI:LEVEL[:ENTRANCE[:CHARACTER[:MODE]]],...": the character and the menu mode by default are the current ones.  A
+ * menu mode opens that mode's menu set with the level, as the game's own calls do (level_goto(0, 0, 0, 4, ...) for
+ * the options pages, 0x11 for the world map after an exit, 8 for the multiplayer set-up, 0x17 for level 0x168's
+ * credits: 59060.c menu_set_open). */
 static void goto_parse(const char *s) {
     while (*s && g_goto_n < GOTO_MAX) {
         char *end;
@@ -833,8 +836,10 @@ static void goto_parse(const char *s) {
         g_goto[g_goto_n].level = (int) strtol(end + 1, &end, 0);
         g_goto[g_goto_n].entrance = 0;
         g_goto[g_goto_n].character = -1;
+        g_goto[g_goto_n].mode = -1;
         if (*end == ':') g_goto[g_goto_n].entrance = (int) strtol(end + 1, &end, 0);
         if (*end == ':') g_goto[g_goto_n].character = (int) strtol(end + 1, &end, 0);
+        if (*end == ':') g_goto[g_goto_n].mode = (int) strtol(end + 1, &end, 0);
         if (g_goto_n > 0 && g_goto[g_goto_n].vi <= g_goto[g_goto_n - 1].vi) usage();
         g_goto_n++;
         if (*end != ',') break;
@@ -862,7 +867,7 @@ static void goto_point(void) {
     D_800A3254 = 0;
     D_800A3258 = (short) g_goto[g_goto_next].entrance;
     if (g_goto[g_goto_next].character >= 0) D_800A3260 = (short) g_goto[g_goto_next].character;
-    D_800A3264 = menu_mode_get();
+    D_800A3264 = g_goto[g_goto_next].mode >= 0 ? (short) g_goto[g_goto_next].mode : menu_mode_get();
     D_800A3268 = (short) leveltable_region(level);
     D_800A3294 = 1;
     printf("trace: vi %u goto level %d entrance %d character %d (mode %d, region %d)\n", plat_vi_count, level,
@@ -1057,8 +1062,9 @@ static void usage(void) {
            "                      fit this run)\n"
            "  --state-key KEY     a name for the exe, DLL and settings (the runner's hash); a state loads\n"
            "                      only under its own\n"
-           "  --goto VI:LEVEL[:ENTRANCE[:CHARACTER]],...  from retrace VI on, the game's level change to that level\n"
-           "                      (entrance 0 and the current character by default; several, in retrace order)\n");
+           "  --goto VI:LEVEL[:ENTRANCE[:CHARACTER[:MODE]]],...  from retrace VI on, the game's level change to\n"
+           "                      that level (entrance 0, the current character and menu mode by default; several,\n"
+           "                      in retrace order)\n");
     ExitProcess(1);
 }
 

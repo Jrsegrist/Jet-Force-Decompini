@@ -1,0 +1,21 @@
+# Menu sets no played scenario opens, by the game's own level change with a menu mode (`goto`, docs/runner.md), as
+# the game's menus change to them: from 08's end (Juno in the village, 08's input), level 0 with the options page
+# (mode 4), the world map (17) and the multiplayer set-up (8), level 360 with the credits (23), level 0 with the
+# multiplayer scores (18) and the title menu (3), 700 retraces each, no input.
+# Made in round 132 (port132, stage 3zw) to run modules no other scenario runs (docs/port.md): m009, m037, m040,
+# m059, m061 and m062. With --states it starts from 08's saved state.
+
+title    = Goto with menu modes: options, world map, multiplayer, credits, scores, title
+retraces = 39700
+window   = fast
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
+picture  = n64          # the game's own picture: the same on every run
+goto     = 35500 0 0 0 4, 36200 0 0 0 17, 36900 0 0 0 8, 37600 360 0 0 23, 38300 0 0 0 18, 39000 0 0 0 3
+
+[checkpoints]
+36100      options page   compare
+36800      world map   compare
+37500      multiplayer set-up   compare
+38200      credits   compare
+38900      multiplayer scores   compare
+39600      title menu   compare

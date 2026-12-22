@@ -285,13 +285,17 @@ A scenario can change to any level without playing its way there:
 
     goto = 66000 91 0          # from retrace 66000: level 91, entrance 0
 
-`goto = RETRACE LEVEL [ENTRANCE [CHARACTER]]` (several, separated by commas, in retrace order). At the first moment
-from that retrace on when the game has no level change of its own under way, the exe sets the variables the game's
-level change uses (the level, the entrance, the character, the menu mode and the level's region) with a countdown of
-one frame, and the game's own code then stores the player, frees the old level and loads the new one, as after any
-exit. Only the fade and the music's fade are left out. The character is the current one unless given (the game's
-number; the log's `goto` line shows the one used). The exe option is `--goto RETRACE:LEVEL[:ENTRANCE[:CHARACTER]],...`;
-a run with it logs `trace: vi V level N begins` whenever a level starts.
+`goto = RETRACE LEVEL [ENTRANCE [CHARACTER [MODE]]]` (several, separated by commas, in retrace order). At the first
+moment from that retrace on when the game has no level change of its own under way, the exe sets the variables the
+game's level change uses (the level, the entrance, the character, the menu mode and the level's region) with a
+countdown of one frame, and the game's own code then stores the player, frees the old level and loads the new one, as
+after any exit. Only the fade and the music's fade are left out. The character is the current one unless given (the
+game's number; the log's `goto` line shows the one used). The menu mode is the current one unless given; another one
+opens that mode's menu set with the level, as the game's own level changes from the menus do: level 0 with mode 4 is
+the options page, 17 the world map, 8 the multiplayer set-up, 18 the multiplayer scores, and level 360 with mode 23
+the credits (59060.c menu_set_open; mode 16 is play). The exe option is
+`--goto RETRACE:LEVEL[:ENTRANCE[:CHARACTER[:MODE]]],...`; a run with it logs `trace: vi V level N begins` whenever a
+level starts.
 
 Start the scenario from a known state: give it the input of a scenario that ends in play (e.g. `input =` the same
 files as 43) and a goto after that scenario's end. With `--states` it then starts from that scenario's saved state

@@ -1,0 +1,18 @@
+# Characters and levels no played scenario reaches, loaded by the game's own level change (`goto`, docs/runner.md):
+# from 08's end (Juno in the village, 08's input), level 4 as character 2, the boss arenas 181 and 210 as characters
+# 0 and 2, and level 110 (one of the levels whose objects m060's lists replace), 700 retraces each, standing still.
+# Made in round 132 (port132, stage 3zw) to run modules no other scenario runs (docs/port.md): m017, m051, m052,
+# and in level 110 m104, m107 and m132 through m060's lists. With --states it starts from 08's saved state.
+
+title    = Goto with other characters: 4 (character 2), 181 (0), 210 (2), 110
+retraces = 38300
+window   = fast
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
+picture  = n64          # the game's own picture: the same on every run
+goto     = 35500 4 0 2, 36200 181 0 0, 36900 210 0 2, 37600 110 0
+
+[checkpoints]
+36100      level 4, character 2   compare
+36800      level 181, character 0   compare
+37500      level 210, character 2   compare
+38200      level 110   compare
