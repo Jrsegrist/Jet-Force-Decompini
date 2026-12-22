@@ -39,6 +39,9 @@
 #include <SDL_syswm.h>
 
 #include "hle/rt64_application.h"
+#include "hle/rt64_state.h"
+#include "hle/rt64_workload_queue.h"
+#include "render/rt64_framebuffer_renderer.h"
 #include "gbi/rt64_gbi_f3ddkr.h"
 
 #include "jfg_live.h"
@@ -814,6 +817,38 @@ JFG_EXPORT void jfg_live_input(unsigned short *buttons, signed char *x, signed c
     }
     recordRead(*buttons, *x, *y);
     g_reads++;
+}
+
+/* Saved states (port/platform/host.c): RT64 seeds the colour combiner's NOISE input and its random alpha dither
+ * from a count of the frames each of its two framebuffer renderers has drawn (RasterPS.hlsl,
+ * initRand(FrParams.frameCount, ...)): the one drawing into RDRAM (the game's own picture) and the one drawing the
+ * window's.  A run resumed from a state starts the DLL afresh, so the exe keeps the two counts in the state and
+ * gives them back before the first task: without them see-through panels and static textures came out with other
+ * noise than in the run from the boot.  `get` waits until the window's renderer has drawn every task sent. */
+JFG_EXPORT void jfg_live_counters(unsigned *get, const unsigned *set) {
+    if (g_app == nullptr) return;
+    RT64::FramebufferRenderer &rdram = *g_app->state->framebufferRenderer;
+    RT64::WorkloadQueue &queue = *g_app->workloadQueue;
+    if (get != nullptr) {
+        for (int i = 0; i < 5000; i++) {
+            bool idle;
+            {
+                std::unique_lock<std::mutex> lock(queue.cursorMutex);
+                idle = queue.writeCursor == queue.threadCursor;
+            }
+            if (idle) break;
+            Sleep(1);
+        }
+        queue.waitForIdle();
+        get[0] = rdram.frameParams.frameCount;
+        get[1] = queue.framebufferRenderer->frameParams.frameCount;
+    }
+    if (set != nullptr) {
+        queue.waitForIdle();
+        rdram.frameParams.frameCount = set[0];
+        queue.framebufferRenderer->frameParams.frameCount = set[1];
+        logf("live: renderer frame counts %u and %u (from a saved state)\n", set[0], set[1]);
+    }
 }
 
 JFG_EXPORT void jfg_live_end(void) {

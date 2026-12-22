@@ -1755,5 +1755,52 @@ read.
      through levels 7, 5 and 4 to level 69's health upgrade. Its input ends at read 107950.
    - New scenario 43 (from 42's input end, to retrace 233700): back to level 11 with the pickups, its four troops
      from four stands, the walkways west and the door to level 91. Its input ends at read 114000.
+   **Stage 3zv** (round 131): saved states in the runner, level changes by `goto`, main's data words into modules,
+   scenarios 44-46.
+   - **Saved states** (host.c, os_thread.c, stage2.py; docs/runner.md "Saved states"). At an idle moment of the host
+     loop (every game thread switched out) the exe can write the whole machine to a file and a later process of the
+     same exe can go on from there: RDRAM and the RCP's registers (pages not all zero), the writable data of every
+     object but host.o (stage2.py links them between marker objects, state_a.o and state_z.o: .data, .bss and the
+     sorted .data$jfg* sections of the modules' C data; the link map is checked; game, module, libultra and platform
+     objects are built `-fno-common`, so no common symbol lies outside), every game thread's stack and switch record,
+     and the renderer's two frame counts. The game threads now run on the exe's own fibers, with 1 MB stacks at fixed
+     addresses from 0x58000000 (a guard page under each; an asm switch that keeps ebx/esi/edi/ebp, MXCSR and the x87
+     control word, and the TEB's stack fields), so the pointers into them stay valid in the next process. Host-only
+     caches go to `.data$zzhost` (assets.c's width maps; runlink.c's copy of the modules' initial C data, made again
+     before a restore). A state carries a key (the runner's hash of exe, DLLs and settings) and a hash of controller
+     1 at every read before it; a run whose key or input differs refuses it (exit 6).
+   - **The renderer's noise.** A resumed run first drew the see-through weapon panel and the character room's static
+     with other noise: RT64 seeds the combiner's NOISE input and its random dither from each framebuffer renderer's
+     count of frames (RasterPS.hlsl). jfg_live.dll's new `jfg_live_counters` reads the two counts at a save and sets
+     them at a restore (port/live: the DLL is built into JFGPortBuild\ug131).
+   - **The proof.** The whole set with `--states --shared` (one run, round 131): every scenario passed against the
+     lead's references, in 1190 s (the lead's last power-on run of 01-43 the same day: 11838 s of runs, 3.3 hours).
+     Byte for byte against that power-on run's pictures: 514 of 544 the same, all window pictures among them; 30 of
+     the game's own pictures (in 12, 13, 14, 22, 24, 33, 34, 36, 38, 41, 42) differ only in column 319, which the game
+     never draws (1 to 153 pixels: content left there from earlier frames by RT64's copy of the framebuffer, which no
+     state holds). 13 and 34 run from the power-on with this build are byte-identical to the lead's run, so the build
+     changes no picture; the column is the one thing a resumed run still draws differently. Open: the runner keeps
+     the power-on as its default until that is settled.
+   - **Level changes by `goto`** (host.c `--goto`; scenario setting `goto`). From a chosen retrace the exe sets what
+     level_goto sets (level, entrance, character, menu mode, region) with a countdown of one frame, so the game's
+     level_load_pending makes the change; a run with gotos logs each level as it begins. A tour of all 412 levels
+     from 06's input (500 retraces each, no window) listed the modules each one installs.
+   - **Main's data words into modules.** The tour stopped in levels 106, 126, 138, 195, 211, 303 and 382 with
+     "module call from 0x4004EC24: not in the site table" (effect_slot_start, 6F9F0.c). The ROM's import table has
+     three R_MIPS_32 entries for main's data: the effect slots' handlers D_800A6E1C[0..2], pointing into modules
+     151, 143 and 65. The ROM's install applies them, its release points them back at the trap, and
+     runlink_load_target_module installs the module when a caller finds the trap there. The port never wrote them,
+     so a slot's handler was the trap, called from a site the table can't name. Now stage2.py lists the words
+     (`port_rl_words`, from the user's ROM) and runlink.c writes them at install and release, with its own
+     runlink_load_target_module (made weak in 51AD0.c). The seven levels load; module 65 runs for the first time.
+     The whole set's pictures are unchanged.
+   - **Level 45** still faults in func_800275E8 (25A70.c): its entry's target word (+0xC) is 0x51F00000, not an
+     object. Not yet traced: it may be the goto (a level entered without what normally comes before it) or the port.
+   - **New scenarios 44, 45 and 46** (from 08's end, 08's input, Juno standing): 31 levels by goto, 700 retraces
+     each, a checkpoint 600 retraces after each change (n64 pictures). They run 40 modules no other scenario runs:
+     005 023 027 031 039 043 050 053 060 065 067 068 074 075 077 086 090 097 103 106 108 110 113 114 115 116 120
+     124 127 129 132 134 138 141 143 145 146 149 150 153. No fault, no module data word to anything unknown, no
+     asset width conflict and no renderer complaint in their logs; 36 modules have still never run. No references
+     yet (to be blessed).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

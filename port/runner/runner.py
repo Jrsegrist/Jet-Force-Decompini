@@ -24,6 +24,7 @@ are made from your ROM and must never be committed.
 import argparse
 import bisect
 import glob
+import hashlib
 import html
 import json
 import os
@@ -63,6 +64,7 @@ EXIT_MEANING = {
     3: "a fatal error in the platform layer",
     4: "a crash (fault)",
     5: "a hang (the exe's own watchdog: no progress for 8 s)",
+    6: "the saved state did not fit this run (refused: the runner then runs it from the power-on)",
 }
 
 
@@ -269,8 +271,23 @@ def convert_raw(lines):
 
 SETTINGS = {
     "title": str, "retraces": int, "window": str, "hang": int, "time_limit": int, "input": str,
-    "audio": str, "picture": str, "min_lit": float, "tolerance": float, "extra": str,
+    "audio": str, "picture": str, "min_lit": float, "tolerance": float, "extra": str, "goto": str,
 }
+
+
+def read_goto(val, where):
+    """`goto = RETRACE LEVEL [ENTRANCE [CHARACTER]], ...`: the level changes, as the exe's --goto list"""
+    items = []
+    for part in [p.strip() for p in val.split(",") if p.strip()]:
+        toks = part.replace(":", " ").split()
+        if not 2 <= len(toks) <= 4 or not all(is_number(t) for t in toks):
+            raise ScenarioError("%s: goto is `RETRACE LEVEL [ENTRANCE [CHARACTER]]`, several separated by commas"
+                                % where)
+        n = [parse_num(t) for t in toks]
+        if items and n[0] <= items[-1][0]:
+            raise ScenarioError("%s: goto's retraces must go up" % where)
+        items.append(tuple(n))
+    return tuple(items)
 
 
 def read_scenario(path):
@@ -279,7 +296,7 @@ def read_scenario(path):
     name = os.path.splitext(os.path.basename(path))[0]
     sc = {"name": name, "path": path, "title": name, "retraces": None, "window": "fast", "hang": 30,
           "time_limit": None, "input": None, "audio": "on", "picture": "window", "min_lit": 0.5,
-          "tolerance": 3.0, "extra": "", "checkpoints": [], "input_lines": []}
+          "tolerance": 3.0, "extra": "", "goto": "", "checkpoints": [], "input_lines": []}
     section = None
     with open(path, encoding="utf-8") as f:
         lines = f.read().splitlines()
@@ -318,6 +335,7 @@ def read_scenario(path):
         raise ScenarioError("%s: picture is window or n64" % os.path.basename(path))
     if sc["audio"] not in ("on", "off"):
         raise ScenarioError("%s: audio is on or off" % os.path.basename(path))
+    sc["gotos"] = read_goto(sc["goto"], os.path.basename(path))
     for cp in sc["checkpoints"]:
         if cp["at"] > sc["retraces"]:
             raise ScenarioError("%s: checkpoint %d is past the end of the run (retraces = %d)" % (
@@ -590,6 +608,8 @@ def exe_args(sc, rom_w, input_w, frames_w):
         a.append("--no-audio")
     if input_w:
         a += ["--input", input_w]
+    if sc["gotos"]:
+        a += ["--goto", ",".join(":".join(str(v) for v in g) for g in sc["gotos"])]
     a += sc["extra"].split()
     return a
 
@@ -613,10 +633,11 @@ def window_env(sc, args):
     return {}
 
 
-def run_exe(cmd, logpath, sc, env=None, marks=None):
+def run_exe(cmd, logpath, sc, env=None, marks=None, start_vi=0):
     """run, watching the retrace count; returns (exit code or None, why it was stopped, last retrace).  `marks`
-    ({retrace: None}) gets the seconds at which the run first reached each of its retraces."""
-    state = {"vi": 0, "last": time.time(), "lines": 0}
+    ({retrace: None}) gets the seconds at which the run first reached each of its retraces.  A run resumed from a
+    saved state starts at retrace `start_vi`."""
+    state = {"vi": start_vi, "last": time.time(), "lines": 0}
     lock = threading.Lock()
     t0 = time.time()
     with open(logpath, "w", encoding="utf-8", errors="replace") as log:
@@ -646,9 +667,9 @@ def run_exe(cmd, logpath, sc, env=None, marks=None):
                 vi, last = state["vi"], state["last"]
             if now - t0 > sc["time_limit"]:
                 stopped = "time limit: still running after %d s (time_limit)" % sc["time_limit"]
-            elif vi == 0 and now - t0 > sc["hang"] + 90:
+            elif vi == start_vi and now - t0 > sc["hang"] + 90:
                 stopped = "hang: no retrace at all in the first %d s" % (sc["hang"] + 90)
-            elif vi > 0 and now - last > sc["hang"]:
+            elif vi > start_vi and now - last > sc["hang"]:
                 stopped = "hang: no new retrace for %d s (after retrace %d)" % (sc["hang"], vi)
             if stopped:
                 proc.kill()
@@ -769,9 +790,7 @@ def run_scenario(sc, args, out, img_dir):
     wenv = window_env(sc, args)
     window = sc["window"] + (" (hidden)" if wenv else "")
     print("run: %s (%d retraces, window %s)" % (sc["name"], sc["retraces"], window), flush=True)
-    t0 = time.time()
-    rc, stopped, vi = run_exe(cmd, logpath, sc, exe_env(wenv))
-    secs = time.time() - t0
+    rc, stopped, vi, secs, resumed = run_with_states(args, out, [sc], sc, cmd, logpath, wenv, None)
     with open(logpath, encoding="utf-8", errors="replace") as f:
         text = f.read()
     warns = []
@@ -780,7 +799,8 @@ def run_scenario(sc, args, out, img_dir):
         warns.append("%s triangles named a vertex slot no G_VTX of their task loaded (a data width? the log's "
                      "`live: task` lines give the triangle lists' addresses)" % m.group(1))
     return judge_run(sc, out, img_dir, {"rc": rc, "stopped": stopped, "vi": vi, "secs": secs, "text": text,
-                                         "log": logpath, "frames": frames, "window": window, "warns": warns})
+                                         "log": logpath, "frames": frames, "window": window, "warns": warns,
+                                         "resumed": resumed})
 
 
 def judge_run(sc, out, img_dir, run):
@@ -818,12 +838,162 @@ def judge_run(sc, out, img_dir, run):
     result = {"name": sc["name"], "title": sc["title"], "status": status, "fails": fails, "warns": warns, "seconds": secs,
               "retraces": sc["retraces"], "reached": vi, "exit": rc, "window": window, "checkpoints": cps,
               "tail": tail, "where": where, "log": logpath, "picture": sc["picture"], "frames": frames,
-              "shared": run.get("shared")}
+              "shared": run.get("shared"), "resumed": run.get("resumed")}
     with open(os.path.join(out, "runs", sc["name"], "result.json"), "w") as f:
         json.dump(result, f, indent=1)
     print("  %s in %.0f s, retrace %d%s" % (status.upper(), secs, vi, (": " + "; ".join(fails + warns))
                                             if fails or warns else ""), flush=True)
     return result
+
+
+# ---- save states ------------------------------------------------------------------------------------------------
+# A scenario whose input is the start of a longer one's (07's files are the start of 08's ...) is that scenario's game
+# up to the first read where their controllers differ.  So the shorter one's run saves the machine's state
+# (`--state-save`: the exe's latest moment before that read, at most its own end; port/platform/host.c), and the
+# longer one starts from it (`--state-load`) instead of replaying the game from the power-on.  docs/runner.md "Save
+# states".  A state is used only when:
+# - it was made by the same exe and DLLs with the same settings (the key: a hash of them all; the exe checks it);
+# - the controller is the same at every read before the moment saved, in both scenarios' inputs (the runner checks it
+#   with the inputs, the exe again with a hash of the reads it replaced);
+# - the run's first picture comes at least STATE_MARGIN retraces after it (the window's renderer starts afresh with
+#   the resumed run, and draws from the next frame on).
+# Otherwise, or when the exe refuses the state (exit 6), the scenario runs from the power-on.  The states are in the
+# output folder's states\ (one per scenario, the latest): they hold RDRAM, so they are ROM-derived, and never
+# belong in the repository.
+
+STATE_MARGIN = 30
+STATE_SAVED_RE = re.compile(r"^trace: vi \d+ state saved at retrace (\d+) \(read (\d+)\)", re.M)
+STATE_REFUSED_RE = re.compile(r"^state: refused [^\n]*?: ([^\n]*)$", re.M)
+_DIGESTS = {}
+
+
+def states_dir(out):
+    d = os.path.join(out, "states")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def build_digest(sc):
+    """a hash of the exe and, for a run with a window, its DLLs (as built for this run)"""
+    files = [EXE] + ([os.path.join(BUILD, d) for d in LIVE_DLLS] if sc["window"] != "none" else [])
+    k = tuple(files)
+    if k not in _DIGESTS:
+        h = hashlib.sha256()
+        for p in files:
+            with open(p, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+        _DIGESTS[k] = h.hexdigest()
+    return _DIGESTS[k]
+
+
+def state_key(sc):
+    """what a state must have been made with to be used for sc: the exe, the DLLs and the settings the game sees"""
+    return hashlib.sha256((build_digest(sc) + repr(game_settings(sc))).encode()).hexdigest()[:40]
+
+
+def predecessor(b, everyone):
+    """the longest shorter scenario whose input files and lines are the start of b's, with b's settings (or None)"""
+    best = None
+    for a in everyone:
+        if a["name"] == b["name"] or game_settings(a) != game_settings(b) or a["retraces"] >= b["retraces"]:
+            continue
+        if a["gotos"]:                  # (a run with a level change of its own saves no state)
+            continue
+        sa = input_sources(a)
+        if input_sources(b)[:len(sa)] != sa:
+            continue
+        if best is None or (a["retraces"], a["name"]) > (best["retraces"], best["name"]):
+            best = a
+    return best
+
+
+def save_reads(a, everyone):
+    """(whether a's run saves a state, and before which read: None for any): it saves one when a scenario goes on
+    from it, before the first read where any of those differs from it"""
+    succ = [b for b in everyone if (predecessor(b, everyone) or {}).get("name") == a["name"]]
+    if not succ or a["gotos"]:
+        return False, None
+    ds = [d for d in (first_difference(a, b) for b in succ) if d is not NO_DIVERGENCE]
+    return True, (min(ds) if ds else None)
+
+
+def read_state_info(out, name):
+    try:
+        with open(os.path.join(states_dir(out), name + ".json"), encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not os.path.exists(os.path.join(states_dir(out), name + ".state")):
+        return None
+    return info
+
+
+def pick_state(members, everyone, out):
+    """the latest saved state every one of these scenarios (one run) can start from: (scenario name, info) or None"""
+    cps = [c["at"] for m in members for c in m["checkpoints"]]
+    first_cp = min(cps) if cps else None
+    end = min([m["retraces"] for m in members] + [g[0] for m in members for g in m["gotos"]])
+    key = state_key(members[0])
+    best = None
+    for a in everyone:
+        info = read_state_info(out, a["name"])
+        if info is None or info.get("key") != key or info["vi"] >= end:
+            continue
+        if first_cp is not None and info["vi"] + STATE_MARGIN > first_cp:
+            continue
+        diffs = [first_difference(a, m) for m in members]
+        if any(d is not NO_DIVERGENCE and d < info["reads"] for d in diffs):
+            continue
+        if best is None or info["vi"] > best[1]["vi"]:
+            best = (a["name"], info)
+    return best
+
+
+def run_with_states(args, out, members, head, cmd, logpath, wenv, marks):
+    """run cmd (head's run, carrying `members`, head included), from a saved state when one fits, saving one when a
+    scenario goes on from head; (exit code, why stopped, retrace reached, seconds, {"from", "vi"} or None)"""
+    extra, load, tmp, key = [], None, None, None
+    if args.states:
+        key = state_key(head)
+        load = pick_state(members, args.everyone, out)
+        save, d = save_reads(head, args.everyone)
+        if save:
+            tmp = os.path.join(states_dir(out), head["name"] + ".tmp")
+            extra = ["--state-save", wslpath("-w", tmp), "--state-key", key]
+            if d is not None:
+                extra += ["--state-reads", str(d)]
+    while True:
+        c = list(cmd) + extra
+        if load is not None:
+            c += ["--state-load", wslpath("-w", os.path.join(states_dir(out), load[0] + ".state"))]
+            if "--state-key" not in c:
+                c += ["--state-key", key]
+            print("  (from %s's saved state at retrace %d)" % (load[0], load[1]["vi"]), flush=True)
+        t0 = time.time()
+        rc, stopped, vi = run_exe(c, logpath, head, exe_env(wenv), marks, load[1]["vi"] if load else 0)
+        secs = time.time() - t0
+        if load is not None and rc == 6:
+            with open(logpath, encoding="utf-8", errors="replace") as f:
+                m = STATE_REFUSED_RE.search(f.read())
+            print("  (%s's state refused: %s; from the power-on instead)" % (load[0], m.group(1) if m else "?"),
+                  flush=True)
+            load = None
+            continue
+        break
+    if tmp is not None:
+        with open(logpath, encoding="utf-8", errors="replace") as f:
+            m = STATE_SAVED_RE.search(f.read())
+        if rc == 0 and not stopped and m and os.path.exists(tmp):
+            os.replace(tmp, os.path.join(states_dir(out), head["name"] + ".state"))
+            with open(os.path.join(states_dir(out), head["name"] + ".json"), "w", encoding="utf-8") as f:
+                json.dump({"vi": int(m.group(1)), "reads": int(m.group(2)), "key": key,
+                           "from": load[0] if load else None, "when": time.strftime("%Y-%m-%d %H:%M")}, f)
+            print("  (state saved at retrace %s, read %s)" % (m.group(1), m.group(2)), flush=True)
+        elif os.path.exists(tmp):
+            os.remove(tmp)
+    resumed = {"from": load[0], "vi": load[1]["vi"]} if load else None
+    return rc, stopped, vi, secs, resumed
 
 
 # ---- shared runs (--shared) -----------------------------------------------------------------------------------
@@ -842,6 +1012,7 @@ def judge_run(sc, out, img_dir, run):
 READ_LOG_RE = re.compile(r"^trace: vi (\d+) controller read (\d+):", re.M)
 VERTEX_LOG_RE = re.compile(r"^live: task \d+: triangle \d+ of the list at \w+ .* names vertex", re.M)
 MAX_DUMPS = 256             # the exe keeps at most 256 --dump-frames retraces (port/platform/host.c)
+DEFAULT_STATES = False      # --states / --power-on
 NO_DIVERGENCE = None        # first_difference(): the two inputs agree at every read
 
 
@@ -923,6 +1094,8 @@ def can_ride(sc, head, out, cache):
     """None if sc may ride in head's run (as far as is known before the run), else why not"""
     if game_settings(sc) != game_settings(head):
         return "other settings (window, picture, audio or extra)"
+    if [g for g in head["gotos"] if g[0] <= sc["retraces"]] != [g for g in sc["gotos"] if g[0] <= sc["retraces"]]:
+        return "another level change (goto) before its end"
     src, hsrc = input_sources(sc), input_sources(head)
     if hsrc[:len(src)] != src:
         return "its input files are not the start of %s's" % head["name"]
@@ -1001,9 +1174,7 @@ def run_chain(ch, args, out, img_dir):
     print("shared: %s's run (%d retraces) carries %s" % (head["name"], head["retraces"],
                                                          ", ".join(s["name"] for s in members)), flush=True)
     marks = {s["retraces"]: None for s in everyone}
-    t0 = time.time()
-    rc, stopped, vi = run_exe(cmd, logpath, head, exe_env(wenv), marks)
-    secs = time.time() - t0
+    rc, stopped, vi, secs, resumed = run_with_states(args, out, everyone, head, cmd, logpath, wenv, marks)
     with open(logpath, encoding="utf-8", errors="replace") as f:
         text = f.read()
     times = read_times(text)
@@ -1027,7 +1198,7 @@ def run_chain(ch, args, out, img_dir):
             results.append(judge_run(s, out, img_dir, {
                 "rc": rc, "stopped": stopped, "vi": vi, "secs": secs, "text": text, "warns": warns,
                 "log": os.path.join(run_dir, "log.txt"), "frames": inputs[s["name"]][0], "window": window,
-                "shared": head["name"]}))
+                "shared": head["name"], "resumed": resumed}))
             continue
         end = s["retraces"]
         if not (vi > end or (vi >= end and clean)):
@@ -1057,7 +1228,7 @@ def run_chain(ch, args, out, img_dir):
             "stopped": "time limit: the shared run reached retrace %d after %d s (time_limit %d)" % (
                 end, reached, s["time_limit"]) if fails_time else None,
             "vi": end, "secs": reached if reached is not None else secs, "text": part, "warns": warns, "log": own_log,
-            "frames": inputs[s["name"]][0], "window": window, "shared": head["name"]}))
+            "frames": inputs[s["name"]][0], "window": window, "shared": head["name"], "resumed": resumed}))
     shutil.rmtree(shared)
     return results, alone
 
@@ -1172,6 +1343,7 @@ def record(args, out, name, img_dir):
     if args.no_check:
         return 0
     print("record: playing it back once (window hidden) to check it replays", flush=True)
+    args.states = False   # (from the power-on: the check is that the recording replays)
     t0 = time.time()
     result = run_scenario(read_scenario(sc_path), args, out, img_dir)
     info = {"when": time.strftime("%Y-%m-%d %H:%M"), "commit": commit_info(),
@@ -1293,6 +1465,9 @@ def write_report(out, results, info):
         if r.get("shared") and r["shared"] != r["name"]:
             h.append('<p class="meta">Run inside %s\'s run (--shared): the same input up to retrace %d.</p>' % (
                 e(r["shared"]), r["retraces"]))
+        if r.get("resumed"):
+            h.append('<p class="meta">Started from %s\'s saved state at retrace %d (save states: the same game up to '
+                     'there).</p>' % (e(r["resumed"]["from"]), r["resumed"]["vi"]))
         if r["fails"]:
             h.append('<ul class="why">%s</ul>' % "".join("<li>%s</li>" % e(f) for f in r["fails"]))
         if r.get("warns"):
@@ -1387,6 +1562,12 @@ def main():
     ap.add_argument("--shared", action="store_true",
                     help="run a scenario inside a longer one's run when that is proved to be the same game up to its end "
                          "(docs/runner.md, \"Shared runs\"); `chains` lists what would share")
+    ap.add_argument("--states", dest="states", action="store_true", default=DEFAULT_STATES,
+                    help="start each scenario from the saved state of the one its input goes on from, and save one for "
+                         "the next (docs/runner.md, \"Save states\")%s" % (" (the default)" if DEFAULT_STATES else ""))
+    ap.add_argument("--power-on", dest="states", action="store_false",
+                    help="play every scenario from the power-on, saving and using no states%s" % (
+                        "" if DEFAULT_STATES else " (the default)"))
     args = ap.parse_args()
     names = args.names
 
@@ -1469,6 +1650,18 @@ def main():
     except ScenarioError as err:
         print("runner: %s" % err)
         return 2
+    # every scenario (for save states: which one goes on from which), the ones to run among them
+    picked = {sc["name"]: sc for sc in scs}
+    args.everyone = []
+    for f in find_scenarios([]):
+        name = os.path.basename(f)[:-4]
+        if name in picked:
+            args.everyone.append(picked[name])
+            continue
+        try:
+            args.everyone.append(read_scenario(f))
+        except ScenarioError:
+            pass
     if not scs:
         print("runner: no scenarios in %s" % SCENARIOS)
         return 2

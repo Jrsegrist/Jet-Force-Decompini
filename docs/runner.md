@@ -230,6 +230,75 @@ whose next input started only after its own last retrace would share. In round 1
 02's run), 04 (in 05's), and 09 and 27 (each proved by a button press at its next input's first read, logged after
 its end).
 
+## Saved states (`--states`)
+
+Most scenarios replay an earlier scenario's input and then go on, so without help the whole set plays the start of
+the game again for every scenario. With `--states` a scenario's run starts from where the scenario before it left
+off: at the end of a run the exe saves the whole machine (the game's memory, the platform layer's state and every
+game thread's stack) to a file, and the next scenario's exe loads that file instead of booting. `--power-on` runs
+every scenario from the boot, as before.
+
+**Which state a scenario starts from.** Scenario A is B's predecessor when A has the same settings (as for shared
+runs: `window`, `picture`, `audio`, `extra`, input or none), A's input files and lines are the start of B's, and A is
+shorter; of several such scenarios the longest is taken. A's run saves a state when some scenario has A as its
+predecessor: the latest moment before the first controller read where any of those scenarios' inputs differs from
+A's (the runner works out that read from the inputs, as for shared runs), no later than A's end. B starts from the
+latest saved state that
+
+1. was made by the same exe, DLLs and settings (each state carries a key: a hash of all three);
+2. is before B's end and at least 30 retraces before B's first checkpoint (the window's renderer starts afresh with
+   the run, so it gets some retraces before the first picture);
+3. was saved before the first read where B's input differs from the input of the scenario that saved it. The exe
+   checks this again itself: a state holds a hash of the controller at every read before it, and a run whose input
+   differs there refuses the state (exit 6); the runner then runs from the boot.
+
+Otherwise B runs from the boot. A state left by a different build is never used (its key differs), and a scenario
+whose predecessor hasn't run yet in this output folder runs from the boot; so run the scenarios in order (the whole
+set does) for the most benefit.
+
+The report's box for a scenario says which state it started from. The states are in the output folder's `states\`
+(`NAME.state` and `NAME.json`, one per scenario, the latest only). **They hold the game's memory, which comes from
+your ROM: never put them in the repository.**
+
+**Why it gives the same pictures.** A state is taken only at a moment when every game thread is switched out, in
+the host loop between two steps of the virtual clock, and it holds everything the next steps read: RDRAM, the
+RCP's registers, the writable data of every game, library and platform object (the exe links them between two
+marker objects, and `stage2.py` checks from the link map that nothing else is in between), and each game thread's
+stack and saved registers. The threads' stacks are at fixed addresses (the exe makes them itself, at 0x58000000), so
+the pointers into them stay right. With a window it also holds the renderer's two frame counts: RT64 seeds the noise
+of the colour combiner and of its random dither from them, and without them see-through panels and static textures
+came out with other noise. What is left out is what the exe makes again: the rest of the window and its renderer,
+the ROM's file caches, and the options. A run from a state is the same game as the run from the boot from that
+retrace on. Round 131 compared every checkpoint picture of the whole set both ways, byte for byte: all were the same
+except, in 30 of the game's own pictures, a few pixels of the rightmost column, which the game never draws and which
+keeps what the renderer's own copy of the screen left there (docs/port.md, stage 3zv). Every scenario passes either
+way; the whole set took 20 minutes with `--states` and about 3.3 hours without. Until that column is settled the
+default stays `--power-on`.
+
+With `--states`, `--shared` adds little: a scenario that would ride in a longer one's run now starts from its
+predecessor's state anyway, and only scenarios with the very same input (01 in 02's run, 04 in 05's, 08 in 44's)
+still share. It does no harm and stays an option.
+
+## Going to a level (`goto`)
+
+A scenario can change to any level without playing its way there:
+
+    goto = 66000 91 0          # from retrace 66000: level 91, entrance 0
+
+`goto = RETRACE LEVEL [ENTRANCE [CHARACTER]]` (several, separated by commas, in retrace order). At the first moment
+from that retrace on when the game has no level change of its own under way, the exe sets the variables the game's
+level change uses (the level, the entrance, the character, the menu mode and the level's region) with a countdown of
+one frame, and the game's own code then stores the player, frees the old level and loads the new one, as after any
+exit. Only the fade and the music's fade are left out. The character is the current one unless given (the game's
+number; the log's `goto` line shows the one used). The exe option is `--goto RETRACE:LEVEL[:ENTRANCE[:CHARACTER]],...`;
+a run with it logs `trace: vi V level N begins` whenever a level starts.
+
+Start the scenario from a known state: give it the input of a scenario that ends in play (e.g. `input =` the same
+files as 43) and a goto after that scenario's end. With `--states` it then starts from that scenario's saved state
+(a goto scenario never saves a state itself, and a state is used only if it is from before the first goto). A level
+reached this way has the character's health, weapons and game flags of that moment, so things that depend on
+earlier levels (doors, keys, troops) may not be as in a played game.
+
 ## Good to know
 
 - The runner uses its own copy of the exe (`build\port\runner` in the repository), so it doesn't disturb other

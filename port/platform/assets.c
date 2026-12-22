@@ -936,7 +936,8 @@ static const Schema *schema_of(u32 k) {
 }
 
 #define MAX_ASSETS 0x100
-static u8 *g_maps[MAX_ASSETS];
+/* (host memory, built again on demand: kept out of a saved state, host.c) */
+__attribute__((section(".data$zzhost"))) static u8 *g_maps[MAX_ASSETS];
 static u8 g_seen[MAX_ASSETS];
 
 static void report_map(const Walk *w, const char *when) {
