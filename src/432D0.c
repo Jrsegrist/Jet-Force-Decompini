@@ -144,15 +144,12 @@ void camera_follow_update(Attachment *target, ObjectTransform *cam, s32 updateRa
     cam->rotation[2] = angle_lerp(cam->rotation[2], 0, angleFactor);
 }
 
-#ifdef NON_MATCHING
 /*
  * JFG: like camera_follow_update, but the camera stays within sideLimit to the side of the follow
- * point and within angleRange of its angle. Logic is believed right. ROM length and frame; 36 rows differ
- * (R131): the final view angle has its own word (viewYaw, the ROM's 0x88); posFactor is written through
- * `(&posFactor)[0]` once, which keeps it in its stack word (the ROM reloads it at each use); the
- * `if (cam) {}` line (a parameter, always set) only shifts register priority. Left: the ROM loads the yaw
- * call's two D_800FB080 fields as plain temps, in argument order (ours keeps them in f0/f2), and the float
- * temps after it follow.
+ * point and within angleRange of its angle. The final view angle has its own word (viewYaw);
+ * posFactor is written through `(&posFactor)[0]` once, which keeps it in its stack word (the ROM
+ * reloads it at each use). The yaw call's two arguments go through dx and dz, which are dead there
+ * (both are assigned again before their next read).
  */
 f32 func_80049C34(s16 angle);
 f32 func_80049C30(s16 angle);
@@ -238,8 +235,9 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
     nx = x + dx;
     ny = ((CameraFollow *) D_800FB080)->height + y;
     nz = z + dz;
-    if (cam) {}
-    yaw = (s16) (func_80049C84(((CameraFollow *) D_800FB080)->x - nx, ((CameraFollow *) D_800FB080)->z - nz) - ((CameraFollow *) D_800FB080)->angle);
+    dx = ((CameraFollow *) D_800FB080)->x - nx;
+    dz = ((CameraFollow *) D_800FB080)->z - nz;
+    yaw = (s16) (func_80049C84(dx, dz) - ((CameraFollow *) D_800FB080)->angle);
     if (yaw != 0x7FFF && (yaw < -((CameraFollow *) D_800FB080)->angleRange || ((CameraFollow *) D_800FB080)->angleRange < yaw)) {
         nx = tx;
         nz = tz;
@@ -260,9 +258,6 @@ void func_80042A74(Attachment *target, ObjectTransform *cam, s32 updateRate, s32
     cam->rotation[1] = angle_lerp(cam->rotation[1], 0, angleFactor);
     cam->rotation[2] = angle_lerp(cam->rotation[2], 0, angleFactor);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/432D0", func_80042A74);
-#endif
 
 /* JFG: copy the transform of D_800FB084, turned to face the other way. */
 void view_override_copy_reversed(ObjectTransform *trans) {
