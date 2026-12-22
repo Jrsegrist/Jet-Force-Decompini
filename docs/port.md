@@ -1871,6 +1871,16 @@ read.
      both are all C with no assembly data, and their views of module 3's member record (the bits at 25 and 26 of
      its first word, the s16 pair at 0xA8) are declared in the same order as M003Member's, so they agree on the
      host. No references yet (to be blessed).
+   - **Three pictures change with it** (the whole set with `--states`, 1132 s: 01-43, 45, 46 and 48 pass against
+     the lead's references; 49 runs to its end with no fault, WARN: no references): level 181 in 44 and in 47,
+     and level 17 in 44. In level 181 the round-132 port ran m149 (the boss's body) through module 3's table
+     before anything installed it; main's call installed it two retraces later and the install put m149's C data
+     back to its first values (the log's `module 149 C data: ... 7 back to their initial values`), undoing what
+     its code had set. Now module 3's runlink_load_target_module call installs m149 before its first update, as
+     in the ROM (module 3's body update loads the target module, then calls), nothing is undone, and the boss
+     goes on to attack (m120, m010 and m097 install at 36448-36450, which they did not before). The level 17
+     picture comes later in the same run (636 installs against 631). New references for the three are the
+     lead's to bless.
    - **m095 (the flame weapon, weapon 6)**: its pickup (object type 256) is placed only in the maps of levels 111
      and 137, which no scenario reaches and which are not among the multiplayer set-up's arenas (m062's lists).
      A goto there does not give a playable level: 111 places no player (a black picture), and in 137 the
