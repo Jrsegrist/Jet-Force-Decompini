@@ -3693,7 +3693,7 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
 
 /**
  * NON_MATCHING: a first body written from the ROM: the ROM's frame (0x120) and declared slots, 632 of 634 words,
- * 186 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
+ * 170 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
  * byte temp; s-registers obj/i/found/&p are s5/s6/s7/fp in the ROM; FP temporaries).
  * JFG: 12D50's func_80017794 for the object edge list (D_80104800, func_800805F4): sweep a sphere of the given
  * radius from `from` to `to` against each object edge, in the edge's object's space (as func_8007F280 puts `from`
@@ -3742,6 +3742,7 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit7E *hit, f32 radius, u16 flags) {
         if (obj != D_80104800[i].obj) {
             data = D_80104800[i].obj->data;
             model = D_80104800[i].obj->modelInstances[data->modelIndex];
+            if (hit) {} // no code; changes register allocation (hit is the argument, always set)
             obj = D_80104800[i].obj;
             header = model->header;
             if (obj->type == 0x37) {
@@ -4010,8 +4011,8 @@ s32 line_clip_box(f32 *x0, f32 *y0, f32 *z0, f32 *x1, f32 *y1, f32 *z1, f32 *min
  * batch flags (surface 0xFF). With self set, the object is marked touched and, for self types 0xA2/0x9E/0xA3/0xA8,
  * gets self's unk6 added to its unk130 (in a multiplayer game, a 0xA2 hitting a 0x78 first counts the hit in its
  * owner's 0x76 object). Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (781 of 793 words, frame 0x360 of 0x378; every declared slot sits
- * at the ROM's offset from the frame top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
+ * NON_MATCHING: a first body written from the ROM (782 of 793 words, 612 aligned rows differ, frame 0x360 of
+ * 0x378; every declared slot sits at the ROM's offset from the frame top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
  * values a..d in registers in the edge loop, so t and 0.0f go to f20/f22 (here f12/f20), and the box pointer `next`
  * in t1 spilled around the calls (here s4), which shifts the s-registers of the first loop.
  */
@@ -4116,6 +4117,7 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
                 func_80048B60(mtx, x1, y1, z1, &qx, &qy, &qz);
                 minX = px;
                 minY = py;
+                if (hit) {} // no code; changes register allocation (hit is the argument, always set)
                 minZ = pz;
                 ix1 = qx;
                 iy1 = qy;
@@ -4245,6 +4247,7 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
     }
     if (result) {
         hit->obj = obj;
+        if (hit) {} // no code; changes register allocation (hit is the argument, always set)
         func_80048B60(data->mtx2[data->mtxIndex][0], best[0], best[1], best[2], &hit->pos[0], &hit->pos[1],
                       &hit->pos[2]);
         func_8004A2FC(data->mtx[data->mtxIndex][0], &bestPlane->a, hit->plane);

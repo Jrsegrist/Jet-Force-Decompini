@@ -6971,7 +6971,7 @@ static u8 bounce_volume(f32 v) {
 
 /**
  * NON_MATCHING: a first body written from the ROM (hand-written for the port; simulated against the ROM).
- * 765/777 words, frame 0x100/0xF0. notify is set in both arms of the sound test (the ROM sets it again after the
+ * 767/777 words, frame 0x100/0xF0, 489 aligned rows differ. notify is set in both arms of the sound test (the ROM sets it again after the
  * volume call) and the clamps store an int 1 (the ROM loads 1.0f again for the store).
  * JFG: an object that falls and bounces (obj->unk7C). At rest on another object it moves with that object. Else it
  * falls under its gravity (another below the surface, none while sliding), sweeps its collision sphere along the
@@ -7153,6 +7153,7 @@ void func_800104C0(Object *objArg, s32 updateRate) {
                 to[0] = ny * nz - 0.0f * nz;
                 to[1] = nz * nx - nz * nx;
                 to[2] = nx * 0.0f - nx * ny;
+                if (objArg) {} // no code; changes register allocation (objArg is the argument, always set)
                 from[0] = to[1] * nz - ny * to[2];
                 from[1] = to[2] * nx - nz * to[0];
                 from[2] = to[0] * ny - nx * to[1];
