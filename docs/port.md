@@ -1971,5 +1971,32 @@ read.
      crate.
    - **No new scenario; no module runs for the first time** (every module level 70 installs is installed by an
      earlier scenario too). port/live is unchanged, so no DLL build.
+
+   **Stage 4a** (round 136): level 70's twelve flyers, killed from cover with fixed aim points, and its exit to
+   level 170.
+   - **The cover.** The crates are 64-unit boxes (y -32..32) at 1446..1509,-288..-225, 1473..1536,-482..-419,
+     2069..2142,-573..-500 and 2081..2144,-299..-236. A member's sight test (m003 `func_m003_0C324`) is a clear
+     object line from the member to Vela's middle, so the second crate hides her from the formation; her gun is
+     about 10-14 x and 11-12 z off her position and 44 above her feet. A line test of gun to home point against the
+     crates (grown by 4) and of home to her middle gives the spot 1405,-452: hidden from every home, and shots at
+     points 10 above the top layer's homes (y 330) clear the crate's corner. From 1428 the same shots stop on the
+     crate's west face; from 1338 they clear it but a member sees her. Aims at the y 200 and y 80 homes from the
+     spot stop on the crate's top, so those were shot from the crate itself (1500,-446, where its weapon-2 pickup
+     lies), two short trips with no swoop started.
+   - **What the shots do.** Weapon 2's shots (type 162) take 256, two per flyer. With weapon 2 empty she fires the
+     pistol (64 a shot, about one per 42 retraces), which still hits from the spot. While more than two flyers
+     are left the formation refills a free top-layer home from below, so most kills are taken at the y 330 points;
+     a swoop started before she reaches cover or while she is out on the crate still fires its six shots of 256
+     (from wherever the flyer is), which is most of the damage taken: 3584 down to 768 by the eleventh kill. At
+     about 256742 her health goes from 768 to 2048 (the game's own; not traced). The twelfth flyer dies at about
+     256904.
+   - **The exit.** With the troop's members all dead the group door at 2673 opens (count 0 at about 257330); she
+     runs east through it and the exit at 2734,-395 loads level 170 at 257392 (region 8, no continues).
+   - **New scenarios 51 and 52** (51 from 50's input end, read 120466, to retrace 257010, all twelve flyers dead;
+     52 from there to 257700, the open door and level 170). Worked out with the run copy's autopilot (mode 12 aim
+     with one fixed target point per waypoint) in seven stages, each from a state saved at the stage before's last
+     read; the stage logs joined at those reads and played from scenario 50's state with no autopilot reach level
+     170 at 257392 on the same path, with the same hits. No references yet (to be blessed).
+   - No port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

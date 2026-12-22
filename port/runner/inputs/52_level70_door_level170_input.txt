@@ -1,0 +1,27 @@
+# 52_level70_door_level170: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's, 50's and 51's inputs (which
+# this scenario plays first). Worked out with the run-copy autopilot in seven stages from saved states (port136, round
+# 136; fixed aim points per flyer) and kept as plain input. Level 70's opened door and its exit to level 170.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+125790 stick 10 80
+125791 stick -10 80
+125792 stick -20 80
+125793 stick -40 70
+125794 stick -50 60
+125795 stick -70 50 for 1
+125797 stick -70 40
+125805 stick -70 50
+125806 stick -60 50
+125811 stick -60 60
+125813 stick -50 60
+125817 stick -50 70
+125818 stick -40 70
+125824 stick -30 70
+125829 stick -30 80
+125832 stick -20 80
+125844 stick -10 80
+125884 stick up
+125907 stick -10 80
+125918 stick up
+125929 stick -10 80 for 19
+125949 stick up
+125954 stick 10 80 for 15

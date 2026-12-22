@@ -1,0 +1,185 @@
+# 51_level70_flyers: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50's inputs (which this scenario
+# plays first). Worked out with the run-copy autopilot in seven stages from saved states (port136, round 136; fixed
+# aim points per flyer) and kept as plain input. Level 70's twelve flyers from cover behind the crate, with fixed aim
+# points.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+120471 stick -30 70
+120482 stick -30 80
+120489 stick -20 80 for 16
+120506 stick -5 35 for 1
+120512 stick 5 -35
+120517 stick 0 -35
+120520 stick 5 -35
+120532 stick 10 -35
+120541 stick 15 -30 for 2
+120550 stick 5 35
+120553 stick 0 35 for 12
+120701 stick -5 -35 for 19
+120728 stick -10 35
+120729 stick -5 35 for 11
+120741 Z+R
+120744 R stick 63 -53
+120752 R stick 62 -53
+120754 R stick 61 -53
+120755 R stick 60 -52
+120756 R stick 59 -52
+120757 R stick 58 -52
+120759 R stick 57 -52
+120760 R stick 56 -51
+120761 R stick 55 -37
+120762 R stick 55 -36
+120763 R stick 54 -36
+120764 R stick 54 -35
+120765 R stick 53 -35
+120766 R stick 53 -34
+120767 R stick 52 -34
+120769 Z+R stick 52 -34
+120770 Z+R stick 38 -34
+120771 R stick 37 -34
+120772 R stick 35 -34
+120773 R stick 34 -34
+120774 R stick 33 -34
+120776 R stick 32 -34
+120778 Z+R stick 32 -34
+121101 R stick 13 -33
+121108 Z+R stick 13 -33
+121461 R stick -7 -32
+121472 Z+R stick -7 -32
+121821 R stick -28 -30
+121830 Z+R stick -28 -30 for 351
+122182 R stick 12 -33
+122185 R stick 12 -53
+122194 R stick 12 -52
+122199 R stick 12 -38
+122200 Z+R stick 12 -37
+122201 Z+R stick 12 -36
+122203 Z+R stick 12 -35
+122207 Z+R stick 12 -34
+122422 R stick -7 -33
+122430 Z+R stick -7 -33 for 152
+122583 R stick 9 -34
+122586 R stick 9 -53
+122594 R stick 9 -52
+122599 R stick 9 -51
+122600 Z+R stick 9 -38
+122601 Z+R stick 9 -37
+122602 Z+R stick 9 -36
+122603 Z+R stick 9 -35
+122607 Z+R stick 9 -34
+122783 R stick 32 -35
+122792 Z+R stick 32 -35
+122983 R stick 13 -35
+122990 Z+R stick 13 -35
+123183 R stick -7 -33
+123194 Z+R stick -7 -33
+123383 R stick -28 -32
+123392 Z+R stick -28 -32
+123583 R stick 32 -35
+123595 Z+R stick 32 -35
+123783 R stick 13 -35
+123790 Z+R stick 13 -35
+123983 R stick -7 -33
+123994 Z+R stick -7 -33 for 189
+124184 stick 10 80
+124200 CUP stick 10 80
+124203 stick 10 80
+124206 stick up for 3
+124210 B for 6
+124222 Z+R
+124225 R stick 4 -26
+124233 R stick 4 -27
+124236 Z+R stick 4 -27
+124262 R stick 3 -2
+124270 Z+R stick 3 -2
+124322 stick down for 31
+124781 stick -10 80
+124784 stick -20 80
+124787 stick -30 80
+124789 stick -20 80
+124793 stick -10 80
+124800 CUP stick -10 80
+124803 stick -10 80
+124806 stick up
+124814 stick -10 80
+124824 CUP stick -10 80
+124827 stick -10 80 for 6
+124834 Z+R
+124846 R stick 10 -27
+124857 Z+R stick 10 -27
+124864 Z+R stick 10 -28
+124884 R stick 8 -2
+124892 Z+R stick 8 -2
+124944 stick down
+124959 stick -10 -80
+124974 stick -20 -80 for 1
+125501 stick 10 80
+125506 stick 20 80
+125509 stick 10 80
+125513 stick up for 5
+125599 stick 80 -20
+125615 stick 80 -10
+125621 stick right
+125626 stick 80 10
+125629 stick 80 20
+125633 stick 80 30
+125634 stick 70 30
+125636 stick 70 40
+125638 stick 70 50 for 1
+125640 CUP stick -70 -40
+125642 CUP stick -70 -50
+125643 stick -60 -50
+125648 stick -60 -60
+125656 stick -60 -50
+125661 stick -70 -50
+125662 stick -70 -40
+125664 CUP stick -70 -40
+125666 CUP stick -70 -30
+125667 stick -70 -30
+125669 stick -80 -20
+125672 stick -80 -10
+125675 stick left
+125678 stick -80 10 for 2
+125681 Z+R
+125685 R stick 65 -2
+125693 R stick 65 -3
+125695 R stick 65 -4
+125696 R stick 65 -5
+125697 R stick 65 -6
+125698 R stick 65 -8
+125699 R stick 65 -10
+125700 R stick 65 -12
+125701 R stick 65 -14
+125706 R stick 64 -14
+125707 R stick 62 -14
+125708 R stick 61 -14
+125709 R stick 60 -14
+125710 R stick 59 -14
+125711 R stick 58 -14
+125712 R stick 57 -14
+125713 R stick 56 -14
+125714 R stick 55 -14
+125715 R stick 54 -14
+125717 R stick 53 -14
+125718 R stick 52 -14
+125720 Z+R stick 52 -14
+125721 Z+R stick 38 -14
+125722 R stick 36 -14
+125723 R stick 35 -14
+125724 R stick 34 -14
+125725 R stick 33 -14
+125726 R stick 32 -14
+125729 Z+R stick 32 -14
+125730 Z+R stick 31 -14
+125751 stick 40 -70
+125766 stick 50 -70
+125768 stick 50 -60
+125776 stick 60 -60
+125778 stick 60 -50
+125781 stick 70 -50 for 1
+125783 stick 70 30
+125784 stick 70 40
+125785 stick 60 50
+125786 stick 50 60
+125787 stick 40 70
+125788 stick 30 70
+125789 stick 20 80 for 1
