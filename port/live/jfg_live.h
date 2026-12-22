@@ -43,6 +43,8 @@ typedef int (*JfgLiveViFn)(const JfgViRegs *regs, unsigned vi_count);
 /* controller 1 (N64 button bits, stick -80..80) */
 typedef void (*JfgLiveInputFn)(unsigned short *buttons, signed char *stick_x, signed char *stick_y);
 typedef void (*JfgLiveEndFn)(void);
+/* saved states: the renderer's two frame counts (NULL: not wanted); jfg_live_counters, optional */
+typedef void (*JfgLiveCountersFn)(unsigned *get, const unsigned *set);
 
 #ifdef __cplusplus
 }

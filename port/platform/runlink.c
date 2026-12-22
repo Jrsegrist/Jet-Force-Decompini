@@ -34,6 +34,14 @@ extern const PortRlSite port_rl_sites[];
 extern const u32 port_rl_nsites;
 extern const PortRlFn port_rl_fns[];
 extern const u32 port_rl_nfns;
+typedef struct {
+    u32 addr; /* a word of main's data (its N64 address) */
+    u32 sym;  /* the module function it points at: module << 20 | offset */
+    const void *fn;
+} PortRlWord;
+extern const PortRlWord port_rl_words[];
+extern const u32 port_rl_nwords;
+void func_80054530();
 
 /* src/51AD0.c's module table entry (0x20 bytes) */
 typedef struct {
@@ -189,21 +197,27 @@ typedef struct {
 } PortModCData;
 extern const PortModCData port_mod_cdata[];
 extern const unsigned port_mod_ncdata;
-static unsigned char **g_cdata_initial; /* per port_mod_cdata entry: the range's initial bytes */
+/* per port_mod_cdata entry: the range's initial bytes (host memory: kept out of a saved state, host.c, and made
+ * again before one is restored) */
+__attribute__((section(".data$zzhost"))) static unsigned char **g_cdata_initial;
+
+void port_rl_cdata_capture(void) {
+    u32 i;
+    if (g_cdata_initial != NULL) return;
+    g_cdata_initial = host_calloc(port_mod_ncdata * sizeof *g_cdata_initial + 1);
+    for (i = 0; i < port_mod_ncdata; i++) {
+        const PortModCData *d = &port_mod_cdata[i];
+        if (d->end <= d->start || (i > 0 && d->start < port_mod_cdata[i - 1].end))
+            host_fatal("module %03d: its C data bounds are out of order (%p-%p)", (int) d->module,
+                       (void *) d->start, (void *) d->end);
+        g_cdata_initial[i] = host_calloc(d->end - d->start);
+        PORT_MEMCPY(g_cdata_initial[i], d->start, d->end - d->start);
+    }
+}
 
 static void module_cdata_reset(s32 module) {
     u32 i, k, n, changed;
-    if (g_cdata_initial == NULL) {
-        g_cdata_initial = host_calloc(port_mod_ncdata * sizeof *g_cdata_initial + 1);
-        for (i = 0; i < port_mod_ncdata; i++) {
-            const PortModCData *d = &port_mod_cdata[i];
-            if (d->end <= d->start || (i > 0 && d->start < port_mod_cdata[i - 1].end))
-                host_fatal("module %03d: its C data bounds are out of order (%p-%p)", (int) d->module,
-                           (void *) d->start, (void *) d->end);
-            g_cdata_initial[i] = host_calloc(d->end - d->start);
-            PORT_MEMCPY(g_cdata_initial[i], d->start, d->end - d->start);
-        }
-    }
+    port_rl_cdata_capture();
     for (i = 0; i < port_mod_ncdata; i++) {
         const PortModCData *d = &port_mod_cdata[i];
         if (d->module != (unsigned) module) continue;
@@ -214,6 +228,41 @@ static void module_cdata_reset(s32 module) {
             host_log("trace: vi %u module %03d C data: 0x%X bytes, %u back to their initial values\n",
                      (unsigned) plat_vi_count, (int) module, (unsigned) n, (unsigned) changed);
     }
+}
+
+/* Main's data words that point into a module (the ROM's import table, R_MIPS_32 entries: the effect slots' handlers,
+ * 6F9F0.c's D_800A6E1C): the ROM's install applies main's imports of the module, so each such word then holds the
+ * module's function, and its release points them back at the trap (51AD0.c's runlink_load_target_module finds the
+ * word's import and installs the module when a caller finds the trap there).  Here: the function's C, or the trap. */
+static void module_words(s32 module, int installed) {
+    u32 i;
+    for (i = 0; i < port_rl_nwords; i++) {
+        const PortRlWord *w = &port_rl_words[i];
+        u32 *word = (u32 *) w->addr;
+        if ((s32) (w->sym >> 20) != module) continue;
+        if (installed && w->fn == NULL)
+            host_fatal("module %03d: main's data word %08X points at +0x%05X, which has no C function", (int) module,
+                       (unsigned) w->addr, (unsigned) (w->sym & 0xFFFFF));
+        *word = installed ? (u32) w->fn : (u32) func_80054530;
+        host_log("trace: vi %u module %03d: main's data word %08X %s\n", (unsigned) plat_vi_count, (int) module,
+                 (unsigned) w->addr, installed ? "points at its function" : "back at the trap");
+    }
+}
+
+s32 runlink_module_install(s32 module);
+
+/* 51AD0.c's runlink_load_target_module: a word that still holds the trap is looked up among main's imports, and the
+ * module it points into is installed (which writes the word, above); FALSE if the word isn't the trap or isn't an
+ * import.  (The original searches the import table in RDRAM, which the port never relocates from.) */
+s32 runlink_load_target_module(u32 *addr) {
+    u32 i;
+    if (*addr != (u32) func_80054530) return FALSE;
+    for (i = 0; i < port_rl_nwords; i++)
+        if (port_rl_words[i].addr == (u32) addr) {
+            runlink_module_install((s32) (port_rl_words[i].sym >> 20));
+            return TRUE;
+        }
+    return FALSE;
 }
 
 s32 runlink_module_install(s32 module) {
@@ -246,6 +295,7 @@ s32 runlink_module_install(s32 module) {
              entry->initOffset == -1 ? "none" : "yes");
     module_data_load(module);
     module_cdata_reset(module);
+    module_words(module, 1);
     if (entry->initOffset != -1) {
         const void *f = module_fn((u32) module << 20 | (u32) entry->initOffset);
         if (f == NULL) host_fatal("module %03d: its init entry +0x%X has no C", (int) module, (unsigned) entry->initOffset);
@@ -331,6 +381,7 @@ static void release(s32 module, int run) {
     mempool_free((void *) entry->unk0);
     entry->unk0 = 0;
     D_800FEB58[module] = 0;
+    module_words(module, 0);
     host_log("trace: vi %u module %03d released\n", (unsigned) plat_vi_count, (int) module);
 }
 

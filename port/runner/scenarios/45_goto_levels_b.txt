@@ -1,0 +1,24 @@
+# Levels no played scenario reaches, loaded by the game's own level change (`goto`, docs/runner.md): from 08's
+# end (Juno in the village, 08's input), level after level at entrance 0, 700 retraces each, standing still.
+# Made in round 131 (port131, stage 3zv) to run modules no other scenario runs (docs/port.md). With
+# --states it starts from 08's saved state.
+
+title    = Levels by goto: 109, 112, 114, 123, 141, 182, 374, 375, 15, 12, 2
+retraces = 43200
+window   = fast
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
+picture  = n64          # the game's own picture: the same on every run
+goto     = 35500 109 0, 36200 112 0, 36900 114 0, 37600 123 0, 38300 141 0, 39000 182 0, 39700 374 0, 40400 375 0, 41100 15 0, 41800 12 0, 42500 2 0
+
+[checkpoints]
+36100      level 109   compare
+36800      level 112   compare
+37500      level 114   compare
+38200      level 123   compare
+38900      level 141   compare
+39600      level 182   compare
+40300      level 374   compare
+41000      level 375   compare
+41700      level 15   compare
+42400      level 12   compare
+43100      level 2   compare

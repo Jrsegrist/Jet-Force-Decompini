@@ -610,12 +610,11 @@ void plat_timer_fire(void) {
 
 void mainproc(void);
 
-void plat_boot(void) {
-    g_main_fiber = host_fiber_init();
-    plat_event_add(PLAT_VI_PERIOD, PEV_VI, NULL);
-    host_milestone("mainproc");
-    mainproc();
-    host_milestone("mainproc returned; scheduling threads");
+/* host.c: a moment when no game thread runs (every one is switched out, in dispatch_from_thread), where a saved
+ * state can be taken (--state-save) */
+void host_state_point(void);
+
+static void host_loop(void) {
     for (;;) {
         OSThread *next = pop(&g_runq);
         if (next != NULL) {
@@ -626,8 +625,26 @@ void plat_boot(void) {
             host_fiber_switch(h->fiber);
             continue;
         }
+        host_state_point();
         if (!plat_advance()) host_fatal("deadlock: no thread ready and no event pending");
     }
+}
+
+void plat_boot(void) {
+    g_main_fiber = host_fiber_init();
+    plat_event_add(PLAT_VI_PERIOD, PEV_VI, NULL);
+    host_milestone("mainproc");
+    mainproc();
+    host_milestone("mainproc returned; scheduling threads");
+    host_loop();
+}
+
+/* --state-load: everything here and in the game came back from the state (host.c state_load), taken at
+ * host_state_point; the host loop goes on from there */
+void plat_resume(void) {
+    g_main_fiber = host_fiber_init();
+    host_milestone("resumed from a saved state");
+    host_loop();
 }
 
 void plat_report(void) {

@@ -71,8 +71,10 @@ void host_log(const char *fmt, ...) {
 }
 
 static JfgLiveEndFn g_live_end;
+static void state_at_exit(int code);
 
 void host_exit(int code) {
+    state_at_exit(code);
     plat_report();
     if (g_live_end != NULL) {
         JfgLiveEndFn end = g_live_end;
@@ -105,15 +107,90 @@ void host_free(void *p) {
     free(p);
 }
 
-/* ---- fibers (Blast Corps' plat_host.c) ----------------------------------- */
+/* ---- fibers ---------------------------------------------------------------
+ * Each game thread runs on its own host stack, switched cooperatively (os_thread.c decides when).  Blast Corps'
+ * plat_host.c used Windows fibers; here the switch is a few instructions of our own and the stacks sit at fixed
+ * addresses (FIBER_AREA), so that a saved state (below) can put every thread's stack back where it was in a later
+ * process of the same exe: a stack holds return addresses and pointers into itself, into the exe and into RDRAM, all
+ * at the same addresses in every run (the exe has a fixed image base and no ASLR).
+ *
+ * A switch saves the callee-saved registers, MXCSR and the x87 control word on the old stack and loads the new
+ * stack's, and moves the TEB's exception list and stack bounds with it, as SwitchToFiber does.  The game's threads
+ * start with an empty exception list: no game or platform code uses SEH, and a fault on a game thread's stack is
+ * reported by the vectored handler (on_fiber_fault), not by the unhandled-exception filter of the main stack. */
 
-#define FIBER_STACK_RESERVE (1u << 20)
-#define FIBER_STACK_COMMIT (64u << 10)
+#define FIBER_MAX 24
+#define FIBER_STACK (1u << 20)     /* committed at once: no guard-page growth */
+#define FIBER_GUARD 0x1000u        /* a no-access page below each stack: an overflow faults */
+#define FIBER_AREA 0x58000000u     /* FIBER_MAX * (FIBER_STACK + FIBER_GUARD) bytes from here */
 
-typedef struct {
+typedef struct HostFiberRec {
+    unsigned sp;                    /* the stack pointer while switched out */
+    unsigned seh, base, limit, dealloc; /* TEB: exception list, stack base and limit, deallocation stack */
+    int used;
     void (*fn)(void *);
     void *arg;
-} FiberStart;
+} HostFiberRec;
+
+static HostFiberRec g_fibers[FIBER_MAX + 1]; /* [FIBER_MAX]: the main thread's own stack (the host loop) */
+static HostFiberRec *g_fiber_cur;
+static DWORD g_main_tid;
+
+/* host_ctx_switch(&old->sp, new->sp) */
+void host_ctx_switch(unsigned *save_sp, unsigned new_sp);
+__asm__(".text\n"
+        ".globl _host_ctx_switch\n"
+        "_host_ctx_switch:\n"
+        "    movl 4(%esp), %eax\n"
+        "    movl 8(%esp), %edx\n"
+        "    pushl %ebp\n"
+        "    pushl %ebx\n"
+        "    pushl %esi\n"
+        "    pushl %edi\n"
+        "    subl $8, %esp\n"
+        "    stmxcsr (%esp)\n"
+        "    fnstcw 4(%esp)\n"
+        "    movl %esp, (%eax)\n"
+        "    movl %edx, %esp\n"
+        "    ldmxcsr (%esp)\n"
+        "    fldcw 4(%esp)\n"
+        "    addl $8, %esp\n"
+        "    popl %edi\n"
+        "    popl %esi\n"
+        "    popl %ebx\n"
+        "    popl %ebp\n"
+        "    ret\n");
+
+static unsigned teb_get(unsigned off) {
+    unsigned v;
+    __asm__ volatile("movl %%fs:(%1), %0" : "=r"(v) : "r"(off));
+    return v;
+}
+
+static void teb_set(unsigned off, unsigned v) {
+    __asm__ volatile("movl %0, %%fs:(%1)" : : "r"(v), "r"(off) : "memory");
+}
+
+#define TEB_SEH 0x00
+#define TEB_BASE 0x04
+#define TEB_LIMIT 0x08
+#define TEB_DEALLOC 0xE0C
+
+static unsigned fiber_region(int i) {
+    return FIBER_AREA + (unsigned) i * (FIBER_STACK + FIBER_GUARD);
+}
+
+/* the stacks' memory, reserved before anything else can take the addresses (the window's DLLs load later) */
+static void fiber_area_init(void) {
+    unsigned size = FIBER_MAX * (FIBER_STACK + FIBER_GUARD);
+    int i;
+    DWORD old;
+    void *p = VirtualAlloc((void *) (uintptr_t) FIBER_AREA, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (p != (void *) (uintptr_t) FIBER_AREA)
+        host_fatal("can't allocate the threads' stacks at 0x%08X (%lu)", FIBER_AREA, GetLastError());
+    for (i = 0; i < FIBER_MAX; i++)
+        VirtualProtect((void *) (uintptr_t) fiber_region(i), FIBER_GUARD, PAGE_NOACCESS, &old);
+}
 
 /* The N64's FPU state for the game's code (docs/port.md stage 3p).  Every libultra thread starts with FCSR
  * 0x01000800 (osCreateThread's context, osInitialize's __osSetFpcCsr): round to nearest, invalid operations
@@ -129,38 +206,76 @@ static void host_fpu_n64(void) {
     __builtin_ia32_ldmxcsr(m);
 }
 
-static void WINAPI fiber_trampoline(void *p) {
-    FiberStart s = *(FiberStart *) p;
-    free(p);
+/* a new thread's first switch "returns" here (its frame, built by host_fiber_create) */
+static void fiber_entry(HostFiberRec *rec) {
     host_fpu_n64();
-    s.fn(s.arg);
+    rec->fn(rec->arg);
     host_fatal("a fiber returned");
 }
 
+/* the calling (main) thread's own stack as a fiber: the host loop runs there */
 HostFiber host_fiber_init(void) {
-    void *f = ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
-    if (f == NULL) host_fatal("ConvertThreadToFiberEx failed (%lu)", GetLastError());
+    HostFiberRec *m = &g_fibers[FIBER_MAX];
+    m->used = 1;
+    g_fiber_cur = m;
     host_fpu_n64();
-    return f;
+    return m;
 }
 
 HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
-    FiberStart *s = malloc(sizeof *s);
-    void *f;
-    s->fn = fn;
-    s->arg = arg;
-    f = CreateFiberEx(FIBER_STACK_COMMIT, FIBER_STACK_RESERVE, FIBER_FLAG_FLOAT_SWITCH, fiber_trampoline, s);
-    if (f == NULL) host_fatal("CreateFiberEx failed (%lu)", GetLastError());
-    return f;
+    HostFiberRec *rec = NULL;
+    unsigned *sp, top, cw;
+    int i;
+    for (i = 0; i < FIBER_MAX && rec == NULL; i++)
+        if (!g_fibers[i].used) rec = &g_fibers[i];
+    if (rec == NULL) host_fatal("host_fiber_create: more than %d threads", FIBER_MAX);
+    i = (int) (rec - g_fibers);
+    top = fiber_region(i) + FIBER_GUARD + FIBER_STACK;
+    rec->used = 1;
+    rec->fn = fn;
+    rec->arg = arg;
+    rec->seh = 0xFFFFFFFFu;
+    rec->base = top;
+    rec->limit = fiber_region(i) + FIBER_GUARD;
+    rec->dealloc = fiber_region(i);
+    /* what host_ctx_switch pops: MXCSR and the x87 control word, edi esi ebx ebp, then "returns" into fiber_entry
+     * with rec as its argument (behind a dummy return address) */
+    __asm__ volatile("fnstcw %0" : "=m"(cw));
+    sp = (unsigned *) (uintptr_t) (top - 16);
+    *--sp = (unsigned) (uintptr_t) rec;
+    *--sp = 0;
+    *--sp = (unsigned) (uintptr_t) fiber_entry;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = cw & 0xFFFF;
+    *--sp = 0x9F80;
+    rec->sp = (unsigned) (uintptr_t) sp;
+    return rec;
 }
 
 void host_fiber_switch(HostFiber f) {
+    HostFiberRec *to = f, *from = g_fiber_cur;
     InterlockedIncrement(&g_progress);
-    if (f != GetCurrentFiber()) SwitchToFiber(f);
+    if (to == from) return;
+    from->seh = teb_get(TEB_SEH);
+    if (from == &g_fibers[FIBER_MAX]) {
+        from->base = teb_get(TEB_BASE);
+        from->limit = teb_get(TEB_LIMIT);
+        from->dealloc = teb_get(TEB_DEALLOC);
+    }
+    teb_set(TEB_SEH, to->seh);
+    teb_set(TEB_BASE, to->base);
+    teb_set(TEB_LIMIT, to->limit);
+    teb_set(TEB_DEALLOC, to->dealloc);
+    g_fiber_cur = to;
+    host_ctx_switch(&from->sp, to->sp);
 }
 
 void host_fiber_delete(HostFiber f) {
-    if (f != NULL && f != GetCurrentFiber()) DeleteFiber(f);
+    HostFiberRec *rec = f;
+    if (rec != NULL && rec != g_fiber_cur && rec != &g_fibers[FIBER_MAX]) rec->used = 0;
 }
 
 /* ---- faults, the watchdog, traps ------------------------------------------ */
@@ -210,6 +325,31 @@ static LONG WINAPI on_fault(EXCEPTION_POINTERS *e) {
     stack_scan(e->ContextRecord->Esp);
 #endif
     host_exit(4);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+/* A fault on a game thread's stack: those stacks have no exception handler of their own (host_fiber_create), so the
+ * vectored handler reports the faults that are ours: in the exe's code, or on a stack's guard page.  Anything else
+ * (a DLL's own first-chance exceptions) is left to the DLL's handlers. */
+static LONG WINAPI on_fiber_fault(EXCEPTION_POINTERS *e) {
+    extern char __ImageBase;
+    const EXCEPTION_RECORD *r = e->ExceptionRecord;
+    const IMAGE_NT_HEADERS *nt =
+        (const IMAGE_NT_HEADERS *) (&__ImageBase + ((const IMAGE_DOS_HEADER *) &__ImageBase)->e_lfanew);
+    uintptr_t at = (uintptr_t) r->ExceptionAddress, lo = (uintptr_t) &__ImageBase;
+    int fatal = r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_ILLEGAL_INSTRUCTION ||
+                r->ExceptionCode == EXCEPTION_INT_DIVIDE_BY_ZERO || r->ExceptionCode == EXCEPTION_PRIV_INSTRUCTION ||
+                r->ExceptionCode == EXCEPTION_STACK_OVERFLOW || r->ExceptionCode == EXCEPTION_INT_OVERFLOW;
+    uintptr_t data = r->NumberParameters >= 2 ? (uintptr_t) r->ExceptionInformation[1] : 0;
+    int guard = r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && data >= FIBER_AREA &&
+                data < FIBER_AREA + FIBER_MAX * (FIBER_STACK + FIBER_GUARD) &&
+                (data - FIBER_AREA) % (FIBER_STACK + FIBER_GUARD) < FIBER_GUARD;
+    if (GetCurrentThreadId() != g_main_tid || g_fiber_cur == NULL || g_fiber_cur == &g_fibers[FIBER_MAX] || !fatal)
+        return EXCEPTION_CONTINUE_SEARCH;
+    if (guard || (at >= lo && at < lo + nt->OptionalHeader.SizeOfImage)) {
+        if (guard) printf("(a game thread's stack overflowed)\n");
+        return on_fault(e);
+    }
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -516,6 +656,319 @@ void host_input_read(unsigned index, unsigned short *buttons, signed char *x, si
     }
 }
 
+/* ---- saved states (--state-save, --state-load; docs/runner.md "Save states") ----------------------------
+ * The whole machine as the game and the platform layer see it, taken in the host loop while every game thread is
+ * switched out (os_thread.c plat_state_point), so a later process of the same exe can go on from there:
+ *   - RDRAM (8 MB; KSEG1 is the same memory) and the RCP's register block, pages that are all zero left out;
+ *   - the exe's writable data of every object but this file: the game's C data (main, libultra, the modules, their
+ *     blobs of assembly data), the platform layer's (threads, queues, timers, the virtual clock, VI/AI/SI/PI/SP
+ *     state, the controller-read count, recent DMAs) and the generated tables'.  stage2.py links those objects
+ *     between marker objects (port_state_*: their .data, their .bss, and the sorted .data$jfg* sections of the
+ *     modules' C data) and leaves this file, the C runtime and the few host-only caches (.data$zzhost) outside;
+ *   - every game thread's stack from its saved stack pointer up, and its switch record;
+ *   - with a window, the renderer's two frame counts, which seed its noise (jfg_live_counters).
+ * Not in it: this file's options and handles, the rest of the window's DLL (it starts afresh: the runner takes a
+ * state only some retraces before the next picture), and caches rebuilt from the ROM on demand (assets.c's width maps,
+ * runlink.c's copy of the modules' initial C data, made again before the restore).
+ * The file holds RDRAM and the game's data: it is ROM-derived, so it lives in the runner's output folder only. */
+
+extern unsigned char port_state_data_a[], port_state_data_z[], port_state_bss_a[], port_state_bss_z[];
+extern unsigned char port_state_sorted_a[], port_state_sorted_z[];
+extern unsigned plat_vi_count;
+unsigned plat_cont_reads(void);      /* os_hw.c: controller 1 reads so far */
+void port_rl_cdata_capture(void);    /* runlink.c: the modules' initial C data, before anything changes it */
+void plat_resume(void);              /* os_thread.c: the host loop, from a restored state */
+
+#define STATE_MAGIC "JFGSTAT1"
+#define STATE_PAGE 0x1000u
+enum { STATE_MEM = 1, STATE_FIBER = 2, STATE_LIVE = 3 };
+/* the window's DLL: its renderer's frame counts, which seed its noise (jfg_live.h; NULL without a window) */
+static JfgLiveCountersFn g_live_counters;
+
+static const char *g_state_save, *g_state_load, *g_state_key = "";
+static unsigned g_state_reads = 0xFFFFFFFFu; /* --state-reads D: only a moment before read D (all reads before it) */
+static unsigned char *g_snap;
+static unsigned g_snap_len, g_snap_cap, g_snap_vi = 0xFFFFFFFFu, g_snap_reads;
+static int g_snap_written;
+
+static void snap_put(const void *p, unsigned n) {
+    if (g_snap_len + n > g_snap_cap) {
+        unsigned cap = g_snap_cap ? g_snap_cap : (16u << 20);
+        while (cap < g_snap_len + n) cap *= 2;
+        g_snap = realloc(g_snap, cap);
+        if (g_snap == NULL) host_fatal("state: out of memory (%u bytes)", cap);
+        g_snap_cap = cap;
+    }
+    memcpy(g_snap + g_snap_len, p, n);
+    g_snap_len += n;
+}
+
+static void snap_u32(unsigned v) {
+    snap_put(&v, 4);
+}
+
+static void snap_block(unsigned kind, unsigned addr, const void *p, unsigned n) {
+    snap_u32(kind);
+    snap_u32(addr);
+    snap_u32(n);
+    snap_put(p, n);
+}
+
+/* the region's runs of pages that aren't all zero */
+static void snap_pages(unsigned base, unsigned size) {
+    unsigned a = 0;
+    while (a < size) {
+        unsigned b;
+        const unsigned *w = (const unsigned *) (uintptr_t) (base + a);
+        unsigned i, zero = 1;
+        for (i = 0; i < STATE_PAGE / 4 && zero; i++) zero = w[i] == 0;
+        if (zero) {
+            a += STATE_PAGE;
+            continue;
+        }
+        for (b = a + STATE_PAGE; b < size; b += STATE_PAGE) {
+            w = (const unsigned *) (uintptr_t) (base + b);
+            for (i = 0, zero = 1; i < STATE_PAGE / 4 && zero; i++) zero = w[i] == 0;
+            if (zero) break;
+        }
+        snap_block(STATE_MEM, base + a, (const void *) (uintptr_t) (base + a), b - a);
+        a = b;
+    }
+}
+
+/* controller 1 at every read before `reads`, as this run's input plays it: two runs whose hashes agree saw the
+ * same controller up to there (FNV-1a, 64 bits) */
+static unsigned long long input_hash(unsigned reads) {
+    unsigned long long h = 0xCBF29CE484222325ull;
+    unsigned r;
+    for (r = 0; r < reads; r++) {
+        unsigned short b;
+        signed char x, y;
+        unsigned char v[4];
+        int i;
+        host_input_read(r, &b, &x, &y);
+        v[0] = (unsigned char) b, v[1] = (unsigned char) (b >> 8), v[2] = (unsigned char) x, v[3] = (unsigned char) y;
+        for (i = 0; i < 4; i++) h = (h ^ v[i]) * 0x100000001B3ull;
+    }
+    return h;
+}
+
+static void state_snapshot(void) {
+    unsigned long long h = input_hash(plat_cont_reads());
+    char key[64];
+    int i;
+    g_snap_len = 0;
+    snap_put(STATE_MAGIC, 8);
+    memset(key, 0, sizeof key);
+    strncpy(key, g_state_key, sizeof key - 1);
+    snap_put(key, sizeof key);
+    snap_u32(plat_vi_count);
+    snap_u32(plat_cont_reads());
+    snap_put(&h, 8);
+    snap_pages(RDRAM_BASE, RDRAM_SIZE);
+    snap_pages(RCP_BASE, RCP_SIZE);
+    snap_block(STATE_MEM, (unsigned) (uintptr_t) port_state_data_a, port_state_data_a,
+               (unsigned) (port_state_data_z - port_state_data_a));
+    snap_block(STATE_MEM, (unsigned) (uintptr_t) port_state_sorted_a, port_state_sorted_a,
+               (unsigned) (port_state_sorted_z - port_state_sorted_a));
+    snap_block(STATE_MEM, (unsigned) (uintptr_t) port_state_bss_a, port_state_bss_a,
+               (unsigned) (port_state_bss_z - port_state_bss_a));
+    for (i = 0; i < FIBER_MAX; i++) {
+        const HostFiberRec *rec = &g_fibers[i];
+        if (!rec->used) continue;
+        snap_u32(STATE_FIBER);
+        snap_u32((unsigned) i);
+        snap_u32((unsigned) sizeof *rec + (rec->base - rec->sp));
+        snap_put(rec, sizeof *rec);
+        snap_put((const void *) (uintptr_t) rec->sp, rec->base - rec->sp);
+    }
+    if (g_live_counters != NULL) {
+        unsigned c[2];
+        g_live_counters(c, NULL);
+        snap_block(STATE_LIVE, 0, c, sizeof c);
+    }
+    snap_u32(0);
+    g_snap_vi = plat_vi_count;
+    g_snap_reads = plat_cont_reads();
+}
+
+static void state_write(void) {
+    FILE *f;
+    if (g_snap_written || g_snap_len == 0) return;
+    g_snap_written = 1;
+    f = fopen(g_state_save, "wb");
+    if (f == NULL || fwrite(g_snap, 1, g_snap_len, f) != g_snap_len || fclose(f) != 0) {
+        printf("state: could not write %s\n", g_state_save);
+        return;
+    }
+    printf("trace: vi %u state saved at retrace %u (read %u) to %s (%u bytes)\n", plat_vi_count, g_snap_vi,
+           g_snap_reads, g_state_save, g_snap_len);
+}
+
+/* ---- --goto: a level change made the game's own way ----------------------------
+ * At the first idle moment from retrace VI on, the variables level_goto (45750.c) sets for a level change: the level,
+ * the entrance, the character, the menu mode, the level's region, and a countdown of 1, so that the game's
+ * level_load_pending stores the player, frees the old level and loads the new one at its next frame, as after any
+ * exit.  Only level_goto's fade and its music fade are left out (both only change what the change looks like on the
+ * way).  A goto waits while the game has a level change of its own under way. */
+extern short D_800A3250, D_800A3254, D_800A3258, D_800A3260, D_800A3264, D_800A3268;
+extern signed char D_800A3294, D_800A329C;
+extern short gPlayableMapId;            /* the level being played */
+extern long gNumberOfLevelHeaders;
+long leveltable_region(long level);
+unsigned char menu_mode_get(void);
+static void usage(void);
+
+#define GOTO_MAX 1024
+static struct { unsigned vi; int level, entrance, character; } g_goto[GOTO_MAX];
+static unsigned g_goto_n, g_goto_next;
+static short g_goto_level = -1;         /* (runs with --goto log each level as it begins) */
+
+/* "VI:LEVEL[:ENTRANCE[:CHARACTER]],...": the character by default is the current one */
+static void goto_parse(const char *s) {
+    while (*s && g_goto_n < GOTO_MAX) {
+        char *end;
+        g_goto[g_goto_n].vi = (unsigned) strtoul(s, &end, 0);
+        if (*end != ':') usage();
+        g_goto[g_goto_n].level = (int) strtol(end + 1, &end, 0);
+        g_goto[g_goto_n].entrance = 0;
+        g_goto[g_goto_n].character = -1;
+        if (*end == ':') g_goto[g_goto_n].entrance = (int) strtol(end + 1, &end, 0);
+        if (*end == ':') g_goto[g_goto_n].character = (int) strtol(end + 1, &end, 0);
+        if (g_goto_n > 0 && g_goto[g_goto_n].vi <= g_goto[g_goto_n - 1].vi) usage();
+        g_goto_n++;
+        if (*end != ',') break;
+        s = end + 1;
+    }
+}
+
+static void goto_point(void) {
+    int level;
+    if (g_goto_n == 0) return;
+    if (gPlayableMapId != g_goto_level) {
+        g_goto_level = gPlayableMapId;
+        printf("trace: vi %u level %d begins\n", plat_vi_count, (int) g_goto_level);
+    }
+    if (g_goto_next >= g_goto_n || plat_vi_count < g_goto[g_goto_next].vi) return;
+    if (D_800A3294 != 0 || D_800A329C != 0) return;
+    level = g_goto[g_goto_next].level;
+    if (level < 0 || level >= (int) gNumberOfLevelHeaders) {
+        printf("trace: vi %u goto level %d: there is no such level (%ld levels)\n", plat_vi_count, level,
+               (long) gNumberOfLevelHeaders);
+        g_goto_next++;
+        return;
+    }
+    D_800A3250 = (short) level;
+    D_800A3254 = 0;
+    D_800A3258 = (short) g_goto[g_goto_next].entrance;
+    if (g_goto[g_goto_next].character >= 0) D_800A3260 = (short) g_goto[g_goto_next].character;
+    D_800A3264 = menu_mode_get();
+    D_800A3268 = (short) leveltable_region(level);
+    D_800A3294 = 1;
+    printf("trace: vi %u goto level %d entrance %d character %d (mode %d, region %d)\n", plat_vi_count, level,
+           (int) D_800A3258, (int) D_800A3260, (int) D_800A3264, (int) D_800A3268);
+    g_goto_next++;
+}
+
+/* os_thread.c's host loop, whenever no game thread can run (all switched out): a --goto that is due, then the
+ * state: keep the latest moment that is still before read D (one a retrace, from read D on and in the last retraces
+ * of the run), and write it when read D has been made, or at the end of the run */
+void host_state_point(void) {
+    unsigned reads;
+    goto_point();
+    if (g_state_save == NULL || g_snap_written) return;
+    reads = plat_cont_reads();
+    if (reads > g_state_reads) {
+        state_write();
+        return;
+    }
+    if (plat_vi_count == g_snap_vi) return;
+    if (reads == g_state_reads || (host_opts.max_vis && plat_vi_count + 8 >= host_opts.max_vis)) state_snapshot();
+}
+
+/* a run that reached its last retrace: its latest moment before read D */
+static void state_at_exit(int code) {
+    if (code == 0 && g_state_save != NULL) state_write();
+}
+
+static void state_refuse(const char *why) {
+    printf("state: refused %s: %s\n", g_state_load, why);
+    fflush(stdout);
+    ExitProcess(6);
+}
+
+/* --state-load FILE: everything back as it was, then the host loop goes on */
+static void state_load(void) {
+    FILE *f = fopen(g_state_load, "rb");
+    unsigned char *buf, *p, *end;
+    long n;
+    unsigned vi, reads;
+    unsigned long long h;
+    char key[64];
+    if (f == NULL) state_refuse("can't open it");
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    buf = malloc((size_t) n + 1);
+    if (buf == NULL || n < 92 || fread(buf, 1, (size_t) n, f) != (size_t) n) state_refuse("can't read it");
+    fclose(f);
+    end = buf + n;
+    if (memcmp(buf, STATE_MAGIC, 8)) state_refuse("not a state file of this version");
+    memset(key, 0, sizeof key);
+    strncpy(key, g_state_key, sizeof key - 1);
+    if (memcmp(buf + 8, key, sizeof key)) state_refuse("made by another exe, DLL or settings (its key differs)");
+    memcpy(&vi, buf + 72, 4);
+    memcpy(&reads, buf + 76, 4);
+    memcpy(&h, buf + 80, 8);
+    if (host_opts.max_vis && vi >= host_opts.max_vis) state_refuse("it is at or past this run's last retrace");
+    if (input_hash(reads) != h) state_refuse("this run's input differs from the state's before its last read");
+    if (g_goto_n > 0 && g_goto[0].vi <= vi) state_refuse("a --goto at or before its retrace");
+    port_rl_cdata_capture();
+    memset((void *) (uintptr_t) RDRAM_BASE, 0, RDRAM_SIZE);
+    memset((void *) (uintptr_t) RCP_BASE, 0, RCP_SIZE);
+    for (p = buf + 88; p + 4 <= end;) {
+        unsigned kind, addr, len;
+        memcpy(&kind, p, 4);
+        if (kind == 0) break;
+        if (p + 12 > end) state_refuse("cut short");
+        memcpy(&addr, p + 4, 4);
+        memcpy(&len, p + 8, 4);
+        p += 12;
+        if (len > (unsigned) (end - p)) state_refuse("cut short");
+        if (kind == STATE_MEM) {
+            int ok = (addr >= RDRAM_BASE && addr + len <= RDRAM_BASE + RDRAM_SIZE) ||
+                     (addr >= RCP_BASE && addr + len <= RCP_BASE + RCP_SIZE) ||
+                     (addr == (unsigned) (uintptr_t) port_state_data_a &&
+                      len == (unsigned) (port_state_data_z - port_state_data_a)) ||
+                     (addr == (unsigned) (uintptr_t) port_state_sorted_a &&
+                      len == (unsigned) (port_state_sorted_z - port_state_sorted_a)) ||
+                     (addr == (unsigned) (uintptr_t) port_state_bss_a &&
+                      len == (unsigned) (port_state_bss_z - port_state_bss_a));
+            if (!ok) state_refuse("a block that this exe doesn't have");
+            memcpy((void *) (uintptr_t) addr, p, len);
+        } else if (kind == STATE_FIBER) {
+            HostFiberRec *rec;
+            if (addr >= FIBER_MAX || len < sizeof *rec) state_refuse("a bad thread record");
+            rec = &g_fibers[addr];
+            memcpy(rec, p, sizeof *rec);
+            if (rec->base != fiber_region((int) addr) + FIBER_GUARD + FIBER_STACK || rec->sp > rec->base ||
+                rec->base - rec->sp != len - sizeof *rec)
+                state_refuse("a thread's stack is not where this exe keeps it");
+            memcpy((void *) (uintptr_t) rec->sp, p + sizeof *rec, len - sizeof *rec);
+        } else if (kind == STATE_LIVE) {
+            unsigned c[2];
+            if (len != sizeof c) state_refuse("a bad renderer record");
+            memcpy(c, p, sizeof c);
+            if (g_live_counters != NULL) g_live_counters(NULL, c);
+        } else {
+            state_refuse("an unknown block");
+        }
+        p += len;
+    }
+    free(buf);
+    printf("trace: vi %u resumed from a saved state (read %u): %s\n", vi, reads, g_state_load);
+}
+
 /* ---- the windowed build (stage 3a): jfg_live.dll ------------------------------ */
 
 const HostLive *host_live;
@@ -559,6 +1012,7 @@ static void live_start(void) {
     g_live.vi = (int (*)(const HostViRegs *, unsigned)) (void *) GetProcAddress(m, "jfg_live_vi");
     g_live.input = (JfgLiveInputFn) (void *) GetProcAddress(m, "jfg_live_input");
     g_live_end = (JfgLiveEndFn) (void *) GetProcAddress(m, "jfg_live_end");
+    g_live_counters = (JfgLiveCountersFn) (void *) GetProcAddress(m, "jfg_live_counters");
     if (start == NULL || g_live.gfx_task == NULL || g_live.vi == NULL || g_live.input == NULL || g_live_end == NULL)
         host_fatal("--window: %s lacks an entry point", path);
     g_live_cfg.version = JFG_LIVE_VERSION;
@@ -594,7 +1048,17 @@ static void usage(void) {
            "  --hidden     keep the window off the screen (no taskbar button, no focus); pictures still saved\n"
            "  --record FILE       write controller 1 to FILE at every change (\"@READ BUTTONS X Y\"; F12: a checkpoint)\n"
            "  --watchdog N        end the run when nothing progresses for N seconds (default 8; 0: never)\n"
-           "  --toggle1 N         player 1's controller option in the default settings (0 or 1; the ROM's is 1)\n");
+           "  --toggle1 N         player 1's controller option in the default settings (0 or 1; the ROM's is 1)\n"
+           "  --state-save FILE   save the machine's state to FILE: the latest moment before read --state-reads D\n"
+           "                      (default: no limit), no later than the run's end\n"
+           "  --state-reads D     (with --state-save) the first read whose controller may differ in the\n"
+           "                      run that resumes\n"
+           "  --state-load FILE   start from a saved state instead of the power-on (exit 6 if it doesn't\n"
+           "                      fit this run)\n"
+           "  --state-key KEY     a name for the exe, DLL and settings (the runner's hash); a state loads\n"
+           "                      only under its own\n"
+           "  --goto VI:LEVEL[:ENTRANCE[:CHARACTER]],...  from retrace VI on, the game's level change to that level\n"
+           "                      (entrance 0 and the current character by default; several, in retrace order)\n");
     ExitProcess(1);
 }
 
@@ -633,6 +1097,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--record") && i + 1 < argc) SetEnvironmentVariableA("JFG_RECORD", argv[++i]);
         else if (!strcmp(argv[i], "--watchdog") && i + 1 < argc) g_watchdog_secs = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--toggle1") && i + 1 < argc) toggle1 = opt_num(argv[++i]) & 1;
+        else if (!strcmp(argv[i], "--state-save") && i + 1 < argc) g_state_save = argv[++i];
+        else if (!strcmp(argv[i], "--state-reads") && i + 1 < argc) g_state_reads = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--state-load") && i + 1 < argc) g_state_load = argv[++i];
+        else if (!strcmp(argv[i], "--state-key") && i + 1 < argc) g_state_key = argv[++i];
+        else if (!strcmp(argv[i], "--goto") && i + 1 < argc) goto_parse(argv[++i]);
         else if (!strcmp(argv[i], "-v")) host_verbose++;
         else if (argv[i][0] == '-') usage();
         else host_opts.rom_path = argv[i];
@@ -642,6 +1111,9 @@ int main(int argc, char **argv) {
     host_opts.rom = read_rom(host_opts.rom_path, &host_opts.rom_size);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_main_thread, 0, FALSE,
                     DUPLICATE_SAME_ACCESS);
+    g_main_tid = GetCurrentThreadId();
+    AddVectoredExceptionHandler(1, on_fiber_fault);
+    fiber_area_init();
     map_n64();
     load_image();
     if (toggle1 >= 0) D_800A34AC[0x75] = toggle1;
@@ -655,6 +1127,11 @@ int main(int argc, char **argv) {
     }
     /* (after the renderer's start-up, which compiles its shaders) */
     if (g_watchdog_secs != 0) CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+    if (g_state_load != NULL) {
+        state_load();
+        plat_resume();
+        return 0;
+    }
     printf("boot: RDRAM at 0x%08X (+KSEG1), RCP registers at 0x%08X, cartridge at 0x%08X; calling mainproc\n",
            RDRAM_BASE, RCP_BASE, CART_BASE);
     plat_boot();

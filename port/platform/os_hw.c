@@ -377,6 +377,11 @@ void plat_report_cic(void) {
 static unsigned g_cont_reads; /* controller 1 reads so far (the --input file's index) */
 static unsigned short g_cont_last;
 
+/* host.c's saved states: which reads came before the moment saved */
+unsigned plat_cont_reads(void) {
+    return g_cont_reads;
+}
+
 /* A read's answer: libultra's __OSContReadFormat reads the buttons as a u16 field of the PIF buffer (here a
  * native one), then the stick bytes. */
 static void pif_store_pad(u8 *r, unsigned short buttons, signed char x, signed char y) {
