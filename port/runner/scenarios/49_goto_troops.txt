@@ -1,0 +1,17 @@
+# Levels whose maps place troops of kinds no played scenario wakes, loaded by the game's own level change (`goto`,
+# docs/runner.md): from 08's end (Juno in the village, 08's input), level 54 (troops of kind 0x2B: m147), 143 and
+# 273 (kind 0xF5: m148; 273's troops shoot at Juno), 700 retraces each, standing still.
+# Made in round 133 (port133, stage 3zx) to run m148, and m147 by its own install (docs/port.md): module 3 installs
+# them through its body-update table. With --states it starts from 08's saved state.
+
+title    = Goto troop levels: 54, 143, 273
+retraces = 37600
+window   = fast
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt
+picture  = n64          # the game's own picture: the same on every run
+goto     = 35500 54 0, 36200 143 0, 36900 273 0
+
+[checkpoints]
+36100      level 54   compare
+36800      level 143   compare
+37500      level 273   compare

@@ -1850,5 +1850,55 @@ read.
      installed by m136 for a level's audio lines; m049 is the soft shadow of objects whose shadow asks for it; m011
      is the path camera of a player state no scenario reaches; m029 is a special attack (m046 starts it); m095 is the
      flame weapon; m069 is the multiplayer target range (game type 6, chosen in the multiplayer set-up).
+
+   **Stage 3zx** (round 133): module data words to modules not installed, and the never-run modules by name.
+   - **A module's data word to another module's code now follows the ROM's loader** (port/platform/runlink.c).
+     The port resolved every word in a module's data that points at another module's function (an R_MIPS_32
+     relocation of kind 0) to the host function, whether or not that module was installed. The ROM's
+     runlink_reloc_target (51AD0.c) gives such a word the trap address when the target module is not loaded; installing
+     a module re-applies the relocations of every loaded module (and main) that target it; releasing one clears
+     them (an R_MIPS_32 word becomes 0, a jump goes back to the trap). So in the port m003's body-update table
+     (rl_m003_19350, one function per troop body) ran m147's code in level 54 without m147 being installed: no
+     heap block, no reset of its C data. Now a word to a module not installed holds the trap; installing a module
+     fills the words of the loaded modules that point at it (log `trace: vi V module NNN: N data words of module
+     MMM point at it`), releasing it clears them, and runlink_load_target_module also installs a module when the
+     trap was reached through such a word. Main's words go to 0 at a release, as in the ROM (they went back to the
+     trap before). Level 54 now installs m147 when its first troop's body update finds the trap (`3 data words of
+     module 003 point at it`), levels 143 and 273 install m148 the same way (273 also m151 and m141).
+   - **New scenario 49** (from 08's end, 08's input): levels 54 (troops of kind 0x2B, m147), 143 and 273 (kind
+     0xF5, m148; 273's troops shoot at Juno), 700 retraces each, a checkpoint 600 after each change. m148 runs for
+     the first time; m147 is now installed before its code runs (scenario 23 reaches level 54 too). Their data:
+     both are all C with no assembly data, and their views of module 3's member record (the bits at 25 and 26 of
+     its first word, the s16 pair at 0xA8) are declared in the same order as M003Member's, so they agree on the
+     host. No references yet (to be blessed).
+   - **Three pictures change with it** (the whole set with `--states`, 1132 s: 01-43, 45, 46 and 48 pass against
+     the lead's references; 49 runs to its end with no fault, WARN: no references): level 181 in 44 and in 47,
+     and level 17 in 44. In level 181 the round-132 port ran m149 (the boss's body) through module 3's table
+     before anything installed it; main's call installed it two retraces later and the install put m149's C data
+     back to its first values (the log's `module 149 C data: ... 7 back to their initial values`), undoing what
+     its code had set. Now module 3's runlink_load_target_module call installs m149 before its first update, as
+     in the ROM (module 3's body update loads the target module, then calls), nothing is undone, and the boss
+     goes on to attack (m120, m010 and m097 install at 36448-36450, which they did not before). The level 17
+     picture comes later in the same run (636 installs against 631). New references for the three are the
+     lead's to bless.
+   - **m095 (the flame weapon, weapon 6)**: its pickup (object type 256) is placed only in the maps of levels 111
+     and 137, which no scenario reaches and which are not among the multiplayer set-up's arenas (m062's lists).
+     A goto there does not give a playable level: 111 places no player (a black picture), and in 137 the
+     player's hit points read 0 on arrival and the level starts again every 32 retraces. Not traced against the
+     ROM this round (no emulator run): left as found, m095 not run.
+   - **Why the rest stay unreachable**, each checked once against the ROM's tables (the runlink symbol and
+     relocation tables, each level's object maps and the object headers):
+     - m144, m054, m021 and m056: no relocation in main or in any module targets them.
+     - m002: main installs it only when a level header's byte 0xC2 is set (no level has it) and m003 only for a
+       troop whose home kind is 0xE6; m152 is m003's body 19, also kind 0xE6. No map places a troop of kind 0xE6.
+     - m044 (installed by m136 for behaviour 148) and m011 (behaviour 18's init), and the behaviour modules m066
+       (114), m070 (118), m079 (16), m080 (22), m083 (164, 165), m084 (113), m089 (37), m092 (77), m096 (89), m099
+       (21), m121 (36), m122 (153) and m123 (56): no level's map places an object of those behaviours.
+     - m049: drawn for an object whose header byte 0x61 has bit 0x10; no object type has it.
+     - m029: main installs it when the player's byte 0x19D reaches 2, which only m029's own code writes (m046's
+       call is guarded by m029 being loaded).
+     - m069 (game type 6): m062 sets the type from its third mode row, which it offers only when the saved unlock
+       byte 0x6B is set (game flags 0x49-0x4C, set by m022's challenges at rank 4 or more). A fresh save has none,
+       and no scenario's play sets them.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
