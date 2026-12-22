@@ -1839,7 +1839,9 @@ read.
      character's control), the arenas 181 and 210 as characters 0 and 2 (m051, m052), and level 110 (m060's
      replacements). 48: the options page, world map, multiplayer set-up, credits, multiplayer scores and title menu
      by mode (m009, m037, m040, m059, m061, m062). 700 retraces each, a checkpoint 600 after each change. No
-     references yet (to be blessed).
+     references yet (to be blessed). The whole set with `--states` (1119 s): 01-46 pass against the lead's
+     references; 47 and 48 run to their ends with no fault and no unknown module call (WARN: no references), and
+     their pictures show each level and menu page drawn.
    - **Still never run (26).** m021 and m056 are empty. m054 (a craft) has no call site in main's import list and
      no module names it. Behaviours placed in no level's map and spawned by no code that ran: m066 (114), m070 (118),
      m079 (16), m080 (22), m083 (164, 165), m084 (113), m089 (37), m092 (77), m096 (89), m099 (21), m121 (36), m122
