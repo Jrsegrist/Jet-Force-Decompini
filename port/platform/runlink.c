@@ -130,15 +130,85 @@ static u32 runlink_addr(u32 sym) {
     return b != NULL ? (u32) b->blob + off : 0;
 }
 
+/* the module's image in the ROM: the table's offset from the images, made absolute at boot (51AD0.c's install DMAs
+ * from entry->unk4 as it is) */
+static u32 module_image_rom(s32 module) {
+    u32 img = (u32) gRunlinkModules[module].unk4;
+    if (img < port_mod_images_rom) img += port_mod_images_rom;
+    return img;
+}
+
+/* A whole word of a module's data that names a symbol of another module (kind 0, R_MIPS_32), as 51AD0.c's
+ * runlink_reloc_target resolves it: the symbol, or the trap while its module is not loaded (for data symbols too:
+ * the ROM gives every unloaded R_MIPS_32 target the trap).  So a table of functions in another module (module 3's
+ * body updates, sBodyUpdates) holds the trap until that module is installed, and the caller's
+ * runlink_load_target_module installs it, as on the N64. */
+static u32 module_word_target(s32 module, u32 sym, u32 addend) {
+    u32 m = sym >> 20, target;
+    if (m >= 1 && m <= 157 && (s32) m != module && gRunlinkModules[m].unk0 == 0) return (u32) func_80054530;
+    target = runlink_addr(sym);
+    return target != 0 ? target + addend : 0;
+}
+
+/* Calls fn for every whole word in module's data block that its relocation tables fill (both tables), with the
+ * entry's kind, its symbol word and the word's offset in the image */
+typedef void (*ModWordFn)(s32 module, const PortModBlob *b, u32 img, u32 kind, u32 word, u32 off, void *arg);
+static void module_data_words(s32 module, ModWordFn fn, void *arg) {
+    const PortModBlob *b = blob_of((u32) module);
+    PortModuleEntry *entry = &gRunlinkModules[module];
+    u32 img, k, i;
+    if (b == NULL) return;
+    img = module_image_rom(module);
+    for (k = 0; k < 2; k++) {
+        u32 tab = img + b->text + b->data + (k ? entry->relocSize : 0), size = k ? entry->unk16 : entry->relocSize;
+        for (i = 0; i + 8 <= size; i += 8) {
+            u32 word = rom_be32(tab + i), info = rom_be32(tab + i + 4), off = info >> 8;
+            if (((info >> 4) & 15) != 2 || off < b->text || off + 4 > b->text + b->data) continue;
+            fn(module, b, img, info & 15, word, off, arg);
+        }
+    }
+}
+
+typedef struct {
+    s32 target;    /* the module being installed or released */
+    int installed; /* 1: point the words at it; 0: clear them (the ROM's release writes 0 to an R_MIPS_32) */
+    u32 count;
+} WordsArg;
+
+static void relink_word(s32 module, const PortModBlob *b, u32 img, u32 kind, u32 word, u32 off, void *arg) {
+    WordsArg *a = arg;
+    u32 s;
+    if (kind != 0) return;
+    s = rom_be32(port_mod_symtab_rom + 4 * word);
+    if ((s32) (s >> 20) != a->target) return;
+    *(u32 *) (b->blob + off) = a->installed ? module_word_target(module, s, rom_be32(img + off)) : 0;
+    a->count++;
+}
+
+/* 51AD0.c's install and release also walk every other loaded module's relocations: an install points the loaded
+ * modules' references to the new module at it, a release points them at the trap (calls) or 0 (whole words).  Here
+ * only the whole words of the modules' data in assembly need it (module C reaches other modules through guards). */
+static void module_words_of_others(s32 module, int installed) {
+    s32 i;
+    WordsArg a;
+    a.target = module;
+    a.installed = installed;
+    for (i = 1; i <= 157; i++) {
+        if (i == module || gRunlinkModules[i].unk0 == 0) continue;
+        a.count = 0;
+        module_data_words(i, relink_word, &a);
+        if (a.count)
+            host_log("trace: vi %u module %03d: %u data words of module %03d %s\n", (unsigned) plat_vi_count,
+                     (int) module, (unsigned) a.count, (int) i, installed ? "point at it" : "cleared");
+    }
+}
+
 static void module_data_load(s32 module) {
     const PortModBlob *b = blob_of((u32) module);
     PortModuleEntry *entry = &gRunlinkModules[module];
-    u32 img, i, k, unresolved = 0, applied = 0;
+    u32 img, i, k, unresolved = 0, applied = 0, traps = 0;
     if (b == NULL) return;
-    /* the image's ROM offset: the table's offset from the images, made absolute at boot (51AD0.c's install
-     * DMAs from entry->unk4 as it is) */
-    img = (u32) entry->unk4;
-    if (img < port_mod_images_rom) img += port_mod_images_rom;
+    img = module_image_rom(module);
     if (b->text != (u32) entry->unk8 || b->data != (u32) entry->unkC || img + b->text + b->data > host_opts.rom_size)
         host_fatal("module %03d: the ROM's image (text 0x%X, data 0x%X) is not the build's", (int) module,
                    (unsigned) entry->unk8, (unsigned) entry->unkC);
@@ -170,17 +240,30 @@ static void module_data_load(s32 module) {
             if ((info & 15) == 1) {
                 target = runlink_addr((u32) module << 20 | (word + *p)); /* a section start + the offset */
             } else if ((info & 15) == 0) {
-                u32 s = rom_be32(port_mod_symtab_rom + 4 * word);
-                target = runlink_addr(s);
-                if (target != 0) target += *p;
+                target = module_word_target(module, rom_be32(port_mod_symtab_rom + 4 * word), *p);
+                traps += target == (u32) func_80054530;
             }
             if (target == 0) unresolved++;
             *p = target;
             applied++;
         }
     }
-    host_log("trace: vi %u module %03d data: 0x%X bytes from the ROM, %u pointers (%u to nothing known: 0)\n",
-             (unsigned) plat_vi_count, (int) module, (unsigned) b->data, (unsigned) applied, (unsigned) unresolved);
+    host_log("trace: vi %u module %03d data: 0x%X bytes from the ROM, %u pointers (%u to nothing known: 0; %u to the "
+             "trap)\n", (unsigned) plat_vi_count, (int) module, (unsigned) b->data, (unsigned) applied,
+             (unsigned) unresolved, (unsigned) traps);
+}
+
+typedef struct {
+    u32 addr;  /* the word looked for */
+    s32 found; /* the module its relocation names, -1 if none */
+} FindArg;
+
+static void find_word(s32 module, const PortModBlob *b, u32 img, u32 kind, u32 word, u32 off, void *arg) {
+    FindArg *a = arg;
+    (void) module, (void) img;
+    if (a->found >= 0 || (u32) (b->blob + off) != a->addr) return;
+    if (kind == 0) a->found = (s32) (rom_be32(port_mod_symtab_rom + 4 * word) >> 20);
+    else a->found = module; /* a word into its own module (loaded) */
 }
 
 /* ---- module data in C ---------------------------------------------------------
@@ -243,26 +326,35 @@ static void module_words(s32 module, int installed) {
         if (installed && w->fn == NULL)
             host_fatal("module %03d: main's data word %08X points at +0x%05X, which has no C function", (int) module,
                        (unsigned) w->addr, (unsigned) (w->sym & 0xFFFFF));
-        *word = installed ? (u32) w->fn : (u32) func_80054530;
+        *word = installed ? (u32) w->fn : 0; /* the ROM's release and unload write 0 to an R_MIPS_32 */
         host_log("trace: vi %u module %03d: main's data word %08X %s\n", (unsigned) plat_vi_count, (int) module,
-                 (unsigned) w->addr, installed ? "points at its function" : "back at the trap");
+                 (unsigned) w->addr, installed ? "points at its function" : "cleared");
     }
 }
 
 s32 runlink_module_install(s32 module);
 
-/* 51AD0.c's runlink_load_target_module: a word that still holds the trap is looked up among main's imports, and the
- * module it points into is installed (which writes the word, above); FALSE if the word isn't the trap or isn't an
- * import.  (The original searches the import table in RDRAM, which the port never relocates from.) */
+/* 51AD0.c's runlink_load_target_module: a word that still holds the trap is looked up among main's imports, then
+ * among the loaded modules' data words, and the module it points into is installed (which writes the word, above);
+ * FALSE if the word isn't the trap or no relocation fills it.  (The original searches the relocation tables in
+ * RDRAM, which the port never relocates from.) */
 s32 runlink_load_target_module(u32 *addr) {
     u32 i;
+    s32 m;
+    FindArg a;
     if (*addr != (u32) func_80054530) return FALSE;
     for (i = 0; i < port_rl_nwords; i++)
         if (port_rl_words[i].addr == (u32) addr) {
             runlink_module_install((s32) (port_rl_words[i].sym >> 20));
             return TRUE;
         }
-    return FALSE;
+    a.addr = (u32) addr;
+    a.found = -1;
+    for (m = 1; m <= 157 && a.found < 0; m++)
+        if (gRunlinkModules[m].unk0 != 0) module_data_words(m, find_word, &a);
+    if (a.found < 0) return FALSE;
+    if (a.found >= 1 && a.found <= 157) runlink_module_install(a.found);
+    return TRUE;
 }
 
 s32 runlink_module_install(s32 module) {
@@ -296,6 +388,7 @@ s32 runlink_module_install(s32 module) {
     module_data_load(module);
     module_cdata_reset(module);
     module_words(module, 1);
+    module_words_of_others(module, 1);
     if (entry->initOffset != -1) {
         const void *f = module_fn((u32) module << 20 | (u32) entry->initOffset);
         if (f == NULL) host_fatal("module %03d: its init entry +0x%X has no C", (int) module, (unsigned) entry->initOffset);
@@ -365,8 +458,9 @@ void runlink_module_run(s32 module) {
 }
 
 /* runlink_module_release / _unload: the original's bookkeeping (run entry, block freed, entry and timer
- * cleared); there is nothing to re-point at the trap, since nothing was relocated */
-static void release(s32 module, int run) {
+ * cleared), main's data words to the module cleared, and with a release (not an unload, which walks only main's
+ * relocations) the loaded modules' data words to it too; the code needs nothing, since nothing was relocated */
+static void release(s32 module, int run, int others) {
     PortModuleEntry *entry = &gRunlinkModules[module];
     PortModuleSlot *slot;
     if (run) runlink_module_run(module);
@@ -382,15 +476,16 @@ static void release(s32 module, int run) {
     entry->unk0 = 0;
     D_800FEB58[module] = 0;
     module_words(module, 0);
+    if (others) module_words_of_others(module, 0);
     host_log("trace: vi %u module %03d released\n", (unsigned) plat_vi_count, (int) module);
 }
 
 void runlink_module_release(s32 module) {
-    release(module, D_800A38F0 == 0);
+    release(module, D_800A38F0 == 0, 1);
 }
 
 void runlink_module_unload(s32 module) {
-    release(module, 1);
+    release(module, 1, 0);
 }
 
 /* the trap's lookup: the call site's target, its module installed; 0 if that fails */
