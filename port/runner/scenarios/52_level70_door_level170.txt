@@ -1,0 +1,14 @@
+# Level 70 from scenario 51's end (read 125790), all twelve flyers dead: the group door at 2673 opens (about 257330),
+# she runs east through it to the exit at 2734,-395 and level 170 loads at about 257392. Worked out with the run-copy
+# autopilot in seven stages from saved states (port136, round 136; fixed aim points per flyer) and kept as plain
+# input. See docs/port.md stage 4a. The format: docs/runner.md.
+
+title    = Level 70: through the opened door to level 170
+retraces = 257700
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt, 52_level70_door_level170_input.txt
+
+[checkpoints]
+257340     level 70, the open exit door               compare
+257700     level 170                                  compare

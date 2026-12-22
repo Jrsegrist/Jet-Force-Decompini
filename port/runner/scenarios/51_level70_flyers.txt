@@ -1,0 +1,21 @@
+# Level 70 from scenario 50's end (read 120466, Vela at entrance 0 with 3584 health). She stands a moment, runs east
+# to the crate at 1505,-450 and stops behind it (1405,-452), where no new swoop starts. From there weapon 2's shots at
+# fixed points over the flyers' home points (y 330) clear the crate and take the top layer, the formation refilling
+# its free homes from below; two trips onto the crate (its weapon-2 pickup, then shots at the lower homes) and the
+# pickup at 1405,-220 give the rounds for the rest. The twelfth flyer dies at about 256904. Worked out with the
+# run-copy autopilot in seven stages from saved states (port136, round 136; fixed aim points per flyer) and kept as
+# plain input. See docs/port.md stage 4a. The format: docs/runner.md.
+
+title    = Level 70: its twelve flyers, from behind the crate
+retraces = 257010
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt
+
+[checkpoints]
+246700     level 70, behind the crate                 compare
+249800     level 70, the top layer's shots            compare
+253800     level 70, two flyers left                  compare
+254200     level 70, on the crate                     compare
+255500     level 70, the last flyer                   compare
+257010     level 70, all twelve flyers down           compare
