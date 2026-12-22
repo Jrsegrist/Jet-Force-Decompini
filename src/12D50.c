@@ -2694,9 +2694,9 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
  * as in func_80017094 (flag 1 puts `to` at the contact centre instead). hit gets the squared distance to the
  * contact, the normal, the kind (unk25), the edge's batch surface type and flags, and the edge's unk2E (unk26).
  * Returns 1 on a hit.
- * NON_MATCHING: 550 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
- * spill slots); checked equal to the ROM by simulation. Left: FP registers in the cylinder test (the ROM's second
- * dx is f2, ours f14), 176 aligned rows.
+ * NON_MATCHING: 551 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
+ * spill slots); checked equal to the ROM by simulation. Left: FP registers (the ROM's dx is f2, ours f14), the ROM
+ * keeping `in` and edge->segment in registers, 85 aligned rows.
  */
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     s32 i;
@@ -2729,6 +2729,7 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     dz = to[2] - from[2];
     len = dx * dx + dy * dy + dz * dz;
     if (len > 0.0f) {
+        if (flags) {} // no code; changes register allocation (flags is the argument, always set)
         len = sqrtf(len);
         dir[0] = dx / len;
         dir[1] = dy / len;
@@ -2740,6 +2741,7 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     for (i = 0; i < D_800F33B4; i++) {
         edge = &D_800F33B0[i];
         if (func_80018024(from, dir, &edge->x0, &edge->dirX, radius, &in, &out) && in >= 0.0f && in <= len) {
+            if (hit) {} // no code; changes register allocation (hit is the argument, always set)
             px = dir[0] * in + from[0];
             py = dir[1] * in + from[1];
             pz = dir[2] * in + from[2];

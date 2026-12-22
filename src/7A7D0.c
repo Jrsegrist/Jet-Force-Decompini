@@ -3693,7 +3693,7 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
 
 /**
  * NON_MATCHING: a first body written from the ROM: the ROM's frame (0x120) and declared slots, 632 of 634 words,
- * 186 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
+ * 170 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
  * byte temp; s-registers obj/i/found/&p are s5/s6/s7/fp in the ROM; FP temporaries).
  * JFG: 12D50's func_80017794 for the object edge list (D_80104800, func_800805F4): sweep a sphere of the given
  * radius from `from` to `to` against each object edge, in the edge's object's space (as func_8007F280 puts `from`
@@ -3742,6 +3742,7 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit7E *hit, f32 radius, u16 flags) {
         if (obj != D_80104800[i].obj) {
             data = D_80104800[i].obj->data;
             model = D_80104800[i].obj->modelInstances[data->modelIndex];
+            if (hit) {} // no code; changes register allocation (hit is the argument, always set)
             obj = D_80104800[i].obj;
             header = model->header;
             if (obj->type == 0x37) {
