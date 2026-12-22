@@ -1056,14 +1056,15 @@ s32 func_8001FA24(ShadowBuild *shadow, struct ShadowParams *params, struct Shado
  * shadow's size, a lift that grows with the camera distance (non-players), a stretch away from a low light, the
  * four corners turned to the light's yaw, then the level segments and solid object models under it, the heights,
  * and the heap entry (meshStart/meshEnd per shadow; numShadows counts the ones built).
- * NON_MATCHING: a first body written from the ROM: 461/463 words, the ROM's frame (R107: two pads fewer): the corner rotation
+ * NON_MATCHING: a first body written from the ROM: 461/463 words, the ROM's frame (R107: two pads fewer; R133: the
+ * literal 1 in the behaviour test and the flag store instead of a `one` local, 342 -> 231 mv rows): the corner rotation
  * spills differently (the ROM keeps -(width * cos) and -(length * cos) in stack temps), FP registers in the lift
  * and the ratio, and scheduling at the start.
  */
 void func_8001E17C(ShadowGenObj *obj, ShadowLight *light, ShadowCaster *shadow) {
     s32 yPos;
     f32 dist;
-    s32 one;
+    UNUSED s32 pad3;
     s32 ok;
     UNUSED s32 pad0;
     UNUSED s32 pad1;
@@ -1085,8 +1086,7 @@ void func_8001E17C(ShadowGenObj *obj, ShadowLight *light, ShadowCaster *shadow) 
     build.texture = shadow->texture;
     build.y1 = obj->header->shadowBottom + yPos;
     build.y2 = obj->header->shadowTop + yPos;
-    one = TRUE;
-    if (obj->behaviorId != one) {
+    if (obj->behaviorId != 1) {
         dist = obj->distanceToCamera;
         if (dist < 0.0f) {
             dist = -dist;
@@ -1166,7 +1166,7 @@ void func_8001E17C(ShadowGenObj *obj, ShadowLight *light, ShadowCaster *shadow) 
     D_800F5AF4 = 0;
     D_800A0EFC = FALSE;
     if (obj->unk4A == 0x3F || obj->unk4A == 0x40 || obj->unk4A == 0x41 || obj->unk4A == 0x42) {
-        D_800A0EFC = one;
+        D_800A0EFC = TRUE;
     }
     for (i = 0; i < count; i++) {
         if (segs[i] >= 0) {
