@@ -1943,5 +1943,33 @@ read.
      from 43's saved state with no fault (WARN: no references), its pictures showing the route's places and level
      70 at 246400. No module runs for the first time: every module 50 installs is installed by another scenario
      too.
+
+   **Stage 3zz** (round 135): level 70, from scenario 50's end. Not yet played to its exit; what blocks it, and a
+   way forward.
+   - **The level.** Level 70 (world 6; map 475) is one octagonal room on one segment, floor at about y -40 from x
+     850 to 2800 and z -150 to -700, with a corridor at z -350 to -450. Set-up points at 1224,-23,-379 (entrance 0)
+     and 2499,-8,-371; exits at 926 (back to level 91) and 2734,3,-395 (to level 170) behind doors at 987 and 2673.
+     The door at 2673 is a group door (group 1, count 1): it opens only when the one troop's members are all dead.
+     That troop (1836,448,-389, kind 43) holds 12 m147 flyers of 512 hit points, hovering at fixed home points
+     around x 2050-2100 (y 80, 200 and 320; z -275, -390, -505 and -635). Pickups: weapon 2's rounds (type 207, +50
+     each, max 150) at 1405,-32,-220, 2010,-32,-527 and on a crate at 1500,34,-446; weapon 8's (not owned) at
+     2192,-260 and 2154,-188.
+   - **Who shoots her.** Vela arrives with 3584 health, 13 pistol rounds, weapons 2 and 3 owned with no rounds, and
+     no continues (a death loads level 67). A flyer swoops when the troop's check passes: its target set, the
+     line-of-sight test (range from the home's range byte, view angle, a clear object line) passes, the home is
+     awake, and two random rolls of 0-50 sum under the attack chance (10). A swoop flies to a point 550-650 in front
+     of her, closes to 600 and fires six shots of 256, two updates apart. The flyers fly through walls. Standing
+     still or firing from the start she is dead by about 246570; running straight east she reaches the door with
+     384. All of this is m147's and m003's own rules, the same as in level 54. No port fault was found.
+   - **A cover spot.** Behind the crate at 1505,-450 (Vela at about 1434-1452,-461 to -473, which the run-copy
+     autopilot reaches when its route east is blocked there), no flyer swoops for over 3500 retraces, even while she
+     fires. The crate lies on the line from the home points. She arrives there with 1536 health after the pickup at
+     1405,-220. From there her weapon-2 shots (type 162, 256 each, so two per flyer) mostly stop on the crate; only
+     high-pitched ones clear it, and the run-copy aim (nearest member, pitch slewing between the three heights) hits
+     1-2 times per 50 rounds. With weapon 2's three pickups (150 rounds) and 24 hits needed, the aim is what blocks
+     the level: the next step is a fixed aim point per flyer (the hook's fixed-target mode) from a spot beside the
+     crate.
+   - **No new scenario; no module runs for the first time** (every module level 70 installs is installed by an
+     earlier scenario too). port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
