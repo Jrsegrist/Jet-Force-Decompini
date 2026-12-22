@@ -2694,11 +2694,13 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
  * as in func_80017094 (flag 1 puts `to` at the contact centre instead). hit gets the squared distance to the
  * contact, the normal, the kind (unk25), the edge's batch surface type and flags, and the edge's unk2E (unk26).
  * Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (552 of 548 words, the ROM's frame 0x108); checked equal to the
- * ROM by simulation. The registers differ from the first statement on (the ROM's dx is f2, ours f16).
+ * NON_MATCHING: 550 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
+ * spill slots); checked equal to the ROM by simulation. Left: FP registers in the cylinder test (the ROM's second
+ * dx is f2, ours f14), 176 aligned rows.
  */
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     s32 i;
+    s32 found;
     f32 in;
     f32 out;
     f32 dir[3];
@@ -2706,22 +2708,21 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     f32 nx;
     f32 ny;
     f32 nz;
+    f32 d;
+    f32 distTo;
+    f32 t;
+    f32 wx;
+    f32 wy;
+    f32 wz;
     f32 dx;
     f32 dy;
     f32 dz;
-    f32 t;
-    f32 d;
-    f32 wz;
-    f32 distTo;
-    f32 wx;
-    f32 wy;
     f32 px;
     f32 py;
     f32 pz;
     s16 angle;
     f32 cs;
     TrackEdge *edge;
-    s32 found;
 
     dx = to[0] - from[0];
     dy = to[1] - from[1];
@@ -2753,24 +2754,24 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 dy = edge->dirY * t + edge->y0;
                 dz = edge->dirZ * t + edge->z0;
                 nx = px - dx;
-                nz = pz - dz;
                 ny = py - dy;
+                nz = pz - dz;
             }
         }
         if (!found && func_800183D4(from, dir, &edge->x0, radius, &in, &out) && in >= 0.0f && in <= len) {
             found = 1;
-            px = dir[0] * in + from[0];
-            py = dir[1] * in + from[1];
-            pz = dir[2] * in + from[2];
+            px = from[0] + dir[0] * in;
+            py = from[1] + dir[1] * in;
+            pz = from[2] + dir[2] * in;
             nx = px - edge->x0;
             ny = py - edge->y0;
             nz = pz - edge->z0;
         }
         if (!found && func_800183D4(from, dir, &edge->x1, radius, &in, &out) && in >= 0.0f && in <= len) {
             found = 1;
-            px = dir[0] * in + from[0];
-            py = dir[1] * in + from[1];
-            pz = dir[2] * in + from[2];
+            px = from[0] + dir[0] * in;
+            py = from[1] + dir[1] * in;
+            pz = from[2] + dir[2] * in;
             nx = px - edge->x1;
             ny = py - edge->y1;
             nz = pz - edge->z1;
@@ -2792,8 +2793,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                     to[1] += distTo * ny;
                     to[2] += distTo * nz;
                 }
-                hit->pos[1] = ny;
                 hit->pos[0] = nx;
+                hit->pos[1] = ny;
                 hit->pos[2] = nz;
                 if (ny >= 0.707f) {
                     hit->unk25 |= 2;
@@ -2804,10 +2805,10 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 }
             } else if (ny >= 0.707f) {
                 to[1] = -(to[2] * nz + nx * to[0] + d) / ny + 0.01f;
-                hit->pos[1] = ny;
                 hit->pos[0] = nx;
-                hit->unk25 |= 2;
                 hit->pos[2] = nz;
+                hit->unk25 |= 2;
+                hit->pos[1] = ny;
             } else if (ny <= -0.866f) {
                 distTo = 0.01f - distTo;
                 to[0] += distTo * nx;
@@ -2815,17 +2816,17 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 to[2] += distTo * nz;
                 hit->unk25 |= 8;
             } else {
-                d = -distTo;
-                wx = to[0] + d * nx;
-                wy = to[1] + d * ny;
-                wz = to[2] + d * nz;
+                t = -distTo;
+                wx = to[0] + t * nx;
+                wy = to[1] + t * ny;
+                wz = to[2] + t * nz;
                 dx = to[0] - wx;
                 dz = to[2] - wz;
                 dy = to[1] - wy;
                 angle = func_80049C84(dy, sqrtf(dx * dx + dz * dz));
                 cs = func_80049C30(angle);
                 if (cs != 0.0f) {
-                    distTo = (d + 0.01f) / cs;
+                    distTo = (t + 0.01f) / cs;
                     t = sqrtf(nx * nx + nz * nz);
                     px = nx / t;
                     pz = nz / t;
@@ -2839,8 +2840,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 hit->unk25 |= 4;
             }
             hit->unk1C = in * in;
-            hit->normal[1] = ny;
             hit->normal[0] = nx;
+            hit->normal[1] = ny;
             hit->normal[2] = nz;
             /* the ROM reads the surface type unsigned here (lbu) */
             hit->unk24 = *(u8 *) &gCurrentLevelModel->textures[edge->segment->batches[edge->batch].textureIndex].surfaceType;
