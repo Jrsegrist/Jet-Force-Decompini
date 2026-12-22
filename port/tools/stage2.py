@@ -405,6 +405,18 @@ MODULE_WIDTH_OVERRIDES = {
 # m080: 8 triangles and 6 corners (s16 x3).
 # m143: the picture copied in once and the parts' s8 points (bytes).
 # Left as they are, as nothing reads them: m142's part names and m004's file names for debug_trace_add (text, words).
+# Round 132, the modules first run in round 131 (by goto):
+# m060 (the replacement lists for map entries of object 0x12E, single player: 59060.c spawn_level_replacement): the
+#   lists (s16 [4] per entry: object ID and two values) at 0x10-0x910, reached only through the table pointer
+#   func_m060_00000 returns, so they were words: each entry's ID and first value came out swapped, so no ID matched
+#   a case and levels 110, 144, 145, 200, 221, 270, 355 and 356 spawned no replacement at all (run: m104, m107 and
+#   m132 install there now). The table at 0x910 (s32
+#   level, three list pointers) stays words. m053's .data (0x33E0-0x3820) is read by nothing (no code names it).
+# Round 132, the modules first run in round 132 (goto with a character or a menu mode):
+# m061 (the deathmatch results): its four rank pictures at 0x3528 are 4E610.c TexturedRect pairs (texture, frame,
+#   s16 x and y, then the end of the list) that func_8004F02C reads; as words x and y swap, which shows nothing
+#   only because both are -8. Its 0x34B0-0x3528 is read by no C. m009's widths were set before it ran; m017, m037
+#   (NON_MATCHING data in C), m040, m051, m052, m059 and m062 have no data in assembly.
 MODULE_REGION_WIDTHS = {
     "m003": [(0x17A10, 0x17DB8, "4444 1111 1111", 0x18), (0x17DB8, 0x19278, "2114", 8), (0x19430, 0x19434, "1", 1),
              (0x19448, 0x1944C, "1", 1), (0x19460, 0x19610, "22112", 8), (0x197F0, 0x197F8, "1", 1)],
@@ -431,6 +443,8 @@ MODULE_REGION_WIDTHS = {
     "m069": [(0x1C60, 0x1CC0, "2", 2), (0x1D58, 0x1DD0, "2", 2)],
     "m080": [(0x1490, 0x1510, _M014_T, 0x10), (0x1510, 0x1534, "2", 2)],
     "m143": [(0x2BC0, 0x2F64, "1", 1)],
+    "m060": [(0x10, 0x910, "2", 2)],
+    "m061": [(0x3528, 0x3588, "4422 4422", 0x18)],
 }
 
 # module data still in assembly read as a table of C records with pointers to other records (module_data_view):

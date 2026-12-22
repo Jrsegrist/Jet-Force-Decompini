@@ -276,13 +276,13 @@ SETTINGS = {
 
 
 def read_goto(val, where):
-    """`goto = RETRACE LEVEL [ENTRANCE [CHARACTER]], ...`: the level changes, as the exe's --goto list"""
+    """`goto = RETRACE LEVEL [ENTRANCE [CHARACTER [MODE]]], ...`: the level changes, as the exe's --goto list"""
     items = []
     for part in [p.strip() for p in val.split(",") if p.strip()]:
         toks = part.replace(":", " ").split()
-        if not 2 <= len(toks) <= 4 or not all(is_number(t) for t in toks):
-            raise ScenarioError("%s: goto is `RETRACE LEVEL [ENTRANCE [CHARACTER]]`, several separated by commas"
-                                % where)
+        if not 2 <= len(toks) <= 5 or not all(is_number(t) for t in toks):
+            raise ScenarioError("%s: goto is `RETRACE LEVEL [ENTRANCE [CHARACTER [MODE]]]`, several separated by "
+                                "commas" % where)
         n = [parse_num(t) for t in toks]
         if items and n[0] <= items[-1][0]:
             raise ScenarioError("%s: goto's retraces must go up" % where)
