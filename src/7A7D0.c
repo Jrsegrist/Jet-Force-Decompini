@@ -3692,8 +3692,8 @@ s32 func_80018024(f32 *start, f32 *dir, f32 *base, f32 *axis, f32 radius, f32 *i
 s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f32 *tFar);
 
 /**
- * NON_MATCHING: a first body written from the ROM: the ROM's frame (0x120) and declared slots, 633 of 634 words,
- * 199 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
+ * NON_MATCHING: a first body written from the ROM: the ROM's frame (0x120) and declared slots, 632 of 634 words,
+ * 186 aligned rows differ (the ROM reads data->mtxIndex once, keeping it across the first func_80048B60 call in a
  * byte temp; s-registers obj/i/found/&p are s5/s6/s7/fp in the ROM; FP temporaries).
  * JFG: 12D50's func_80017794 for the object edge list (D_80104800, func_800805F4): sweep a sphere of the given
  * radius from `from` to `to` against each object edge, in the edge's object's space (as func_8007F280 puts `from`
@@ -3824,8 +3824,8 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit7E *hit, f32 radius, u16 flags) {
                         to[1] += distTo * ny;
                         to[2] += distTo * nz;
                     }
-                    hit->pos[1] = ny;
                     hit->pos[0] = nx;
+                    hit->pos[1] = ny;
                     hit->pos[2] = nz;
                     if (ny >= 0.707f) {
                         hit->unk25 |= 0x10;
@@ -3836,10 +3836,10 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit7E *hit, f32 radius, u16 flags) {
                     }
                 } else if (ny >= 0.707f) {
                     to[1] = -(to[2] * nz + nx * to[0] + d) / ny + 0.1f;
-                    hit->pos[1] = ny;
                     hit->pos[0] = nx;
-                    hit->unk25 |= 0x10;
                     hit->pos[2] = nz;
+                    hit->unk25 |= 0x10;
+                    hit->pos[1] = ny;
                 } else if (ny <= -0.866f) {
                     distTo = 0.1f - distTo;
                     to[0] += distTo * nx;
@@ -3870,8 +3870,8 @@ s32 func_8007FC0C(f32 *from, f32 *to, SweepHit7E *hit, f32 radius, u16 flags) {
                     hit->unk25 |= 0x20;
                 }
                 hit->unk1C = in * in;
-                hit->normal[1] = ny;
                 hit->normal[0] = nx;
+                hit->normal[1] = ny;
                 hit->unk24 = 0;
                 hit->normal[2] = nz;
                 hit->unk20 = header->batches[edge->batch].flags;

@@ -2694,9 +2694,9 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
  * as in func_80017094 (flag 1 puts `to` at the contact centre instead). hit gets the squared distance to the
  * contact, the normal, the kind (unk25), the edge's batch surface type and flags, and the edge's unk2E (unk26).
  * Returns 1 on a hit.
- * NON_MATCHING: 554 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
+ * NON_MATCHING: 550 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
  * spill slots); checked equal to the ROM by simulation. Left: FP registers in the cylinder test (the ROM's second
- * dx is f2, ours f14) and where the hit stores reload nz.
+ * dx is f2, ours f14), 176 aligned rows.
  */
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     s32 i;
@@ -2754,8 +2754,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 dy = edge->dirY * t + edge->y0;
                 dz = edge->dirZ * t + edge->z0;
                 nx = px - dx;
-                nz = pz - dz;
                 ny = py - dy;
+                nz = pz - dz;
             }
         }
         if (!found && func_800183D4(from, dir, &edge->x0, radius, &in, &out) && in >= 0.0f && in <= len) {
@@ -2793,8 +2793,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                     to[1] += distTo * ny;
                     to[2] += distTo * nz;
                 }
-                hit->pos[1] = ny;
                 hit->pos[0] = nx;
+                hit->pos[1] = ny;
                 hit->pos[2] = nz;
                 if (ny >= 0.707f) {
                     hit->unk25 |= 2;
@@ -2805,10 +2805,10 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 }
             } else if (ny >= 0.707f) {
                 to[1] = -(to[2] * nz + nx * to[0] + d) / ny + 0.01f;
-                hit->pos[1] = ny;
                 hit->pos[0] = nx;
-                hit->unk25 |= 2;
                 hit->pos[2] = nz;
+                hit->unk25 |= 2;
+                hit->pos[1] = ny;
             } else if (ny <= -0.866f) {
                 distTo = 0.01f - distTo;
                 to[0] += distTo * nx;
@@ -2840,8 +2840,8 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                 hit->unk25 |= 4;
             }
             hit->unk1C = in * in;
-            hit->normal[1] = ny;
             hit->normal[0] = nx;
+            hit->normal[1] = ny;
             hit->normal[2] = nz;
             /* the ROM reads the surface type unsigned here (lbu) */
             hit->unk24 = *(u8 *) &gCurrentLevelModel->textures[edge->segment->batches[edge->batch].textureIndex].surfaceType;
