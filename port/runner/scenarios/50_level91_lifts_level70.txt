@@ -1,0 +1,30 @@
+# Level 91 from scenario 43's end (read 114000, Vela at entrance 0 with 5120 health). Its three rooms join only high
+# up: up the corridor's ramp to the 185 shelf, lift A to the 504 ledge (its troop's wandering members and a sniper
+# done from the ledge's top), a jump over the ledge's gap, the strip and a jump into the west tunnel (the last member
+# there done), down to the south-west room's ledge, lift C east, lift B down to its shelf, a jump over the shelf's
+# gap, lift D up to the south tunnel, the ramp to the east room (she drops to its floor), north, a jump up the exit
+# corridor's step, east through the door to level 70, loaded at about 246308 with 3584 health. Worked out with the
+# run-copy autopilot in five stages from saved states (port134, round 134) and kept as plain input. See docs/port.md
+# stage 3zy. The format: docs/runner.md.
+
+title    = Level 91: its lifts and ledges to the exit, level 70
+retraces = 246400
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt
+
+[checkpoints]
+234700     level 91, lift A                           compare
+235200     level 91, the ledge's top                  compare
+236700     level 91, the ledge's west arm             compare
+237700     level 91, the strip                        compare
+239700     level 91, the west tunnel                  compare
+240700     level 91, the south-west ledge             compare
+241200     level 91, lift C                           compare
+241700     level 91, by lift B                        compare
+242200     level 91, lift B                           compare
+243200     level 91, the shelf's island               compare
+244200     level 91, the south tunnel                 compare
+245200     level 91, the east room                    compare
+245700     level 91, the exit corridor                compare
+246400     level 70                                   compare

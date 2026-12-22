@@ -1,0 +1,1268 @@
+# 50_level91_lifts_level70: controller 1 after 07-28's, 30's, 31's, 33's, 34's and 36-43's inputs (which this scenario
+# plays first). Worked out with the run-copy autopilot (port134, round 134) and kept as plain input. Level 91's lifts,
+# ledges and tunnels to its exit and level 70.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+114135 stick up
+114228 stick -10 80 for 6
+114235 stick up for 11
+114247 stick left
+114248 stick -80 -5
+114255 stick left
+114258 stick -80 5
+114260 stick -80 10
+114262 stick -80 15
+114264 stick -80 20
+114265 stick -75 20
+114266 stick -75 25
+114267 stick -75 30
+114269 stick -75 35
+114270 stick -70 35
+114271 stick -70 40
+114273 stick -65 45
+114275 stick -65 50
+114276 stick -60 50
+114277 stick -60 55
+114278 stick -55 55
+114279 stick -40 40
+114280 stick -35 40
+114282 stick -35 45
+114283 stick -30 45
+114286 stick -25 50
+114287 stick -15 30
+114291 stick -10 35 for 1
+114300 stick 15 -30
+114326 stick 20 -30 for 3
+114336 stick -15 30 for 17
+114360 stick 5 -35 for 2
+114363 stick -60 50
+114376 stick -60 60
+114378 stick -50 60
+114384 stick -50 70
+114385 stick -40 70 for 5
+114391 stick -80 20
+114396 stick -80 30
+114398 stick -70 30
+114402 stick -70 40
+114407 stick -70 50
+114408 stick -60 50
+114412 stick -60 60
+114414 stick -50 60
+114419 stick -50 70
+114420 stick -40 70
+114426 stick -30 70
+114432 stick -30 80
+114434 stick -20 80
+114445 stick -10 80 for 7
+114453 stick 80 10
+114463 stick 80 20
+114467 stick 80 30
+114468 stick 70 30
+114471 stick 70 40
+114475 stick 70 50
+114476 stick 60 50
+114480 stick 60 60
+114482 stick 50 60
+114487 stick 50 70
+114488 stick 40 70
+114494 stick 30 70
+114499 stick 30 80
+114502 stick 20 80
+114513 stick 10 80 for 5
+114519 stick right
+114529 stick 80 10
+114533 stick 80 20
+114536 stick 80 30
+114537 stick 70 30
+114540 stick 70 40
+114544 stick 70 50
+114545 stick 60 50
+114549 stick 60 60
+114551 stick 50 60
+114555 stick 50 70
+114556 stick 40 70
+114562 stick 30 70
+114568 stick 30 80
+114570 stick 20 80
+114580 stick 10 80 for 1
+114641 stick -10 -80
+114645 stick -20 -80
+114658 stick -30 -80
+114659 stick -30 -70 for 2
+114662 stick -10 -80
+114666 stick -20 -80
+114673 stick -30 -80
+114675 stick -30 -70
+114679 stick -40 -70
+114683 stick -50 -70
+114684 stick -50 -60
+114687 stick -60 -60
+114688 stick -60 -50
+114691 stick -70 -40
+114693 stick -70 -30
+114695 stick -80 -20
+114697 stick -80 -10
+114699 stick left
+114700 stick -80 10
+114702 stick -80 20
+114704 stick -70 30
+114705 stick -70 40
+114707 stick -60 50
+114709 stick -60 60
+114710 stick -50 60
+114712 stick -40 70
+114715 stick -30 70
+114716 stick -30 80
+114717 stick -20 80
+114719 stick -10 80 for 1
+114721 Z+R
+114724 Z+R stick 65 0
+114726 R stick 65 0
+114732 Z+R stick 65 0
+114738 R stick 65 0
+114739 R stick 64 0
+114740 R stick 63 0
+114742 R stick 62 0
+114743 R stick 61 0
+114744 Z+R stick 60 0
+114745 Z+R stick 59 0
+114746 Z+R stick 58 0
+114747 Z+R stick 57 0
+114748 Z+R stick 56 0
+114749 Z+R stick 55 0
+114750 R stick 54 0
+114753 R stick 53 0
+114755 R stick 52 0
+114756 Z+R stick 52 0
+114757 Z+R stick 51 0
+114758 Z+R stick 37 0
+114759 Z+R stick 36 0
+114760 Z+R stick 34 0
+114761 Z+R stick 33 0
+114762 R stick 33 0
+114763 R stick 32 0
+114765 R stick 65 0
+114768 Z+R stick 65 0
+114774 R stick 65 0
+114780 Z+R stick 65 0
+114786 R stick 65 0
+114787 R stick 64 0
+114788 R stick 63 0
+114789 R stick 62 0
+114790 R stick 61 0
+114791 R stick 59 0
+114792 Z+R stick 58 0
+114793 Z+R stick 57 0
+114794 Z+R stick 56 0
+114795 Z+R stick 55 0
+114797 Z+R stick 54 0
+114798 R stick 53 0
+114800 R stick 52 0
+114803 R stick 38 0
+114804 Z+R stick 36 0
+114805 Z+R stick 35 0
+114806 Z+R stick 34 0
+114807 Z+R stick 33 0
+114809 Z+R stick 32 0
+114810 R stick 32 0
+114815 R stick 31 0
+114816 Z+R stick 31 0
+114822 R stick 31 0
+114828 Z+R stick 31 0
+114834 R stick 31 0
+114840 Z+R stick 31 0
+114846 R stick 31 0
+114852 Z+R stick 31 0
+114858 R stick 31 0
+114861 R stick -65 0
+114863 R stick -65 -1
+114864 Z+R stick -65 -2
+114865 Z+R stick -65 -3
+114866 Z+R stick -65 -4
+114867 Z+R stick -65 -5
+114868 Z+R stick -65 -6
+114870 R stick -65 -6
+114874 R stick -65 -5
+114875 R stick -65 -4
+114876 Z+R stick -65 -3
+114877 Z+R stick -65 -2
+114878 Z+R stick -65 -1
+114879 Z+R stick -65 0
+114882 R stick -64 0
+114884 R stick -62 0
+114885 R stick -61 0
+114886 R stick -60 0
+114887 R stick -58 0
+114888 Z+R stick -57 0
+114889 Z+R stick -56 0
+114890 Z+R stick -55 0
+114892 Z+R stick -54 0
+114893 Z+R stick -53 0
+114894 R stick -53 0
+114895 R stick -52 0
+114898 R stick -51 0
+114899 R stick -37 0
+114900 Z+R stick -35 0
+114901 Z+R stick -31 0
+114902 Z+R stick -32 0
+114903 Z+R stick -33 0
+114904 Z+R stick -34 0
+114905 Z+R stick -36 0
+114906 R stick -38 0
+114907 R stick -52 0
+114910 R stick -53 0
+114911 R stick -52 0
+114912 Z+R stick -52 0
+114917 Z+R stick -38 0
+114918 R stick -37 0
+114919 R stick -36 0
+114920 R stick -20 0
+114922 R stick -19 0
+114924 Z+R stick 65 0
+114930 R stick 65 0
+114936 Z+R stick 65 0
+114942 R stick 65 0
+114947 R stick 64 0
+114948 Z+R stick 63 0
+114949 Z+R stick 62 0
+114950 Z+R stick 60 0
+114951 Z+R stick 59 0
+114952 Z+R stick 58 0
+114953 Z+R stick 57 0
+114954 R stick 56 0
+114955 R stick 55 0
+114956 R stick 54 0
+114958 R stick 53 0
+114960 Z+R stick 52 0
+114963 Z+R stick 37 0
+114964 Z+R stick 36 0
+114965 Z+R stick 34 0
+114966 R stick 33 0
+114967 R stick 32 0
+114970 R stick 31 0
+114972 Z+R stick 31 0
+114978 R stick 31 0
+114984 Z+R stick 31 0
+114990 R stick 31 0
+114996 Z+R stick 31 0
+115002 R stick 31 0
+115008 Z+R stick 31 0
+115014 R stick 31 0
+115020 Z+R stick 31 0
+115026 R stick 31 0
+115032 Z+R stick 31 0
+115038 R stick 31 0
+115044 Z+R stick 31 0
+115050 R stick 31 0
+115056 Z+R stick 31 0
+115062 R stick 31 0
+115068 Z+R stick 31 0
+115072 Z+R stick -65 -1
+115073 Z+R stick -65 -2
+115074 R stick -65 -3
+115075 R stick -65 -4
+115076 R stick -65 -5
+115078 R stick -65 -6
+115080 Z+R stick -65 -6
+115082 Z+R stick -65 -5
+115084 Z+R stick -65 -4
+115085 Z+R stick -65 -3
+115086 R stick -65 -2
+115087 R stick -65 -1
+115088 R stick -65 0
+115092 Z+R stick -65 0
+115094 Z+R stick -63 0
+115095 Z+R stick -62 0
+115096 Z+R stick -61 0
+115097 Z+R stick -60 0
+115098 R stick -59 0
+115099 R stick -57 0
+115100 R stick -56 0
+115102 R stick -55 0
+115103 R stick -54 0
+115104 Z+R stick -53 0
+115106 Z+R stick -52 0
+115109 Z+R stick -38 0
+115110 R stick -37 0
+115111 R stick -35 0
+115112 R stick -34 0
+115113 R stick -33 0
+115115 R stick -32 0
+115116 Z+R stick -32 0
+115122 R stick -32 0
+115128 Z+R stick -32 0
+115134 R stick -32 0
+115140 Z+R stick -32 0
+115146 R stick -32 0
+115152 Z+R stick -32 0
+115158 R stick -32 0
+115164 Z+R stick -32 0
+115170 R stick -32 0
+115176 Z+R stick -32 0
+115182 R stick -32 0
+115188 Z+R stick -32 0
+115194 R stick -32 0
+115200 Z+R stick -32 0
+115206 R stick -32 0
+115212 Z+R stick -32 0
+115218 R stick -32 0
+115224 Z+R stick -32 0
+115230 R stick -32 0
+115236 Z+R stick -32 0
+115242 R stick -32 0
+115248 Z+R stick -32 0
+115254 R stick -32 0
+115260 Z+R stick -32 0
+115266 R stick -32 0
+115272 Z+R stick -32 0
+115278 R stick -32 0
+115284 Z+R stick -32 0
+115290 R stick -32 0
+115296 Z+R stick -32 0
+115302 R stick -32 0
+115308 Z+R stick -32 0
+115314 R stick -32 0
+115320 Z+R stick -32 0
+115326 R stick -32 0
+115332 Z+R stick -32 0
+115338 R stick -32 0
+115344 Z+R stick -32 0
+115350 R stick -32 0
+115356 Z+R stick -32 0
+115362 R stick -32 0
+115368 Z+R stick -32 0
+115371 Z+R stick 65 0
+115374 R stick 65 0
+115380 Z+R stick 65 0
+115386 R stick 65 0
+115392 Z+R stick 65 0
+115394 Z+R stick 63 0
+115395 Z+R stick 62 0
+115396 Z+R stick 61 0
+115397 Z+R stick 60 0
+115398 R stick 58 0
+115399 R stick 57 0
+115400 R stick 56 0
+115401 R stick 55 0
+115403 R stick 54 0
+115404 Z+R stick 53 0
+115406 Z+R stick 52 0
+115409 Z+R stick 51 0
+115410 R stick 37 0
+115411 R stick 35 0
+115412 R stick 34 0
+115413 R stick 33 0
+115414 R stick 32 0
+115416 Z+R stick 32 0
+115417 Z+R stick 31 0
+115422 R stick 31 0
+115428 Z+R stick 31 0
+115434 R stick 31 0
+115440 Z+R stick 31 0
+115446 R stick 31 0
+115452 Z+R stick 31 0
+115458 R stick 31 0
+115464 Z+R stick 31 0
+115470 R stick 31 0
+115476 Z+R stick 31 0
+115482 R stick 31 0
+115488 Z+R stick 31 0
+115494 R stick 31 0
+115500 Z+R stick 31 0
+115506 R stick 31 0
+115512 Z+R stick 31 0
+115518 R stick 31 0
+115521 stick -70 -30
+115531 stick -80 -30
+115532 stick -80 -20
+115535 stick -80 -10
+115538 stick left
+115540 stick -80 10
+115542 stick -80 20
+115545 stick -70 30
+115547 stick -70 40
+115549 stick -70 50
+115550 stick -60 50
+115552 stick -60 60
+115554 stick -50 60
+115557 stick -40 70
+115561 stick -30 70
+115565 stick -30 80
+115566 stick -20 80
+115574 stick -10 80 for 22
+115597 stick 75 20
+115598 stick 80 15
+115600 stick 80 10
+115601 stick 80 5
+115605 stick right
+115608 stick 55 0
+115615 stick 55 5
+115616 stick 35 0 for 6
+115630 stick -25 -20
+115631 stick -30 -20
+115653 stick -25 -20 for 2
+115663 stick 35 15
+115664 stick 30 15 for 1
+115675 stick 50 60
+115680 CUP stick 50 60
+115683 stick 50 60
+115697 stick 50 70
+115698 stick 40 70
+115704 CUP stick 40 70
+115706 CUP stick 30 70
+115707 stick 30 70
+115711 stick 30 80
+115713 stick 20 80
+115725 stick 10 80
+115728 CUP stick 10 80
+115731 stick 10 80
+115742 stick up
+115752 CUP stick up
+115755 stick up for 6
+115962 stick -40 70
+115975 stick -50 70
+115979 stick -50 60 for 6
+115986 R
+115989 R stick -60 -17
+115992 Z+R stick -60 -17
+115995 Z+R stick -61 -17
+115998 R stick -60 -17
+116000 R stick -59 -16
+116001 R stick -58 -16
+116003 R stick -57 -16
+116004 Z+R stick -56 -16
+116006 Z+R stick -55 -16
+116007 Z+R stick -54 -16
+116010 R stick -53 -16
+116012 R stick -52 -16
+116016 Z+R stick -38 -16
+116017 Z+R stick -36 -16
+116018 Z+R stick -35 -16
+116019 Z+R stick -34 -16
+116020 Z+R stick -33 -16
+116022 R stick -33 -16
+116023 R stick -32 -16
+116028 Z+R stick -32 -16
+116033 Z+R stick -65 1
+116034 R stick -65 1
+116040 Z+R stick -65 1
+116046 R stick -65 1
+116052 Z+R stick -65 1
+116058 R stick -65 1
+116064 Z+R stick -64 1
+116065 Z+R stick -63 1
+116066 Z+R stick -61 1
+116067 Z+R stick -60 1
+116068 Z+R stick -59 1
+116069 Z+R stick -58 1
+116070 R stick -57 1
+116071 R stick -56 1
+116072 R stick -55 1
+116073 R stick -54 1
+116075 R stick -53 1
+116076 Z+R stick -52 1
+116079 Z+R stick -38 1
+116080 Z+R stick -37 1
+116081 Z+R stick -35 1
+116082 R stick -34 1
+116083 R stick -33 1
+116084 R stick -32 1
+116088 Z+R stick -32 1
+116089 Z+R stick -31 1
+116094 R stick -31 1
+116100 Z+R stick -31 1
+116106 R stick -31 1
+116112 Z+R stick -31 1
+116118 R stick -31 1
+116121 R stick -52 1
+116124 Z+R stick -52 1
+116128 Z+R stick -51 1
+116129 Z+R stick -38 1
+116130 R stick -37 1
+116131 R stick -36 1
+116132 R stick -35 1
+116134 R stick -34 1
+116136 Z+R stick -34 1
+116142 R stick -34 1
+116148 Z+R stick -34 1
+116154 R stick -34 1
+116160 Z+R stick -34 1
+116166 R stick -34 1
+116172 Z+R stick -34 1
+116178 R stick -34 1
+116184 Z+R stick -34 1
+116190 R stick -34 1
+116196 Z+R stick -34 1
+116202 R stick -34 1
+116208 Z+R stick -34 1
+116214 R stick -34 1
+116220 Z+R stick -34 1
+116226 R stick -34 1
+116232 Z+R stick -34 1
+116238 R stick -34 1
+116244 Z+R stick -34 1
+116250 R stick -34 1
+116254 R stick -63 1
+116256 Z+R stick -63 1
+116258 Z+R stick -62 1
+116260 Z+R stick -61 1
+116261 Z+R stick -60 1
+116262 R stick -59 1
+116263 R stick -58 1
+116264 R stick -57 1
+116265 R stick -56 1
+116266 R stick -55 1
+116268 Z+R stick -54 1
+116270 Z+R stick -53 1
+116272 Z+R stick -52 1
+116274 R stick -52 1
+116275 R stick -38 1
+116276 R stick -36 1
+116277 R stick -34 1
+116278 R stick -33 1
+116280 Z+R stick -32 1
+116283 Z+R stick -31 1
+116286 R stick -31 1
+116292 Z+R stick -31 1
+116298 R stick -31 1
+116304 Z+R stick -31 1
+116310 R stick -31 1
+116316 Z+R stick -31 1
+116322 R stick -31 1
+116328 Z+R stick -31 1
+116334 R stick -31 1
+116340 Z+R stick -31 1
+116346 R stick -31 1
+116352 Z+R stick -31 1
+116358 R stick -31 1
+116364 Z+R stick -31 1
+116370 R stick -31 1
+116376 Z+R stick -31 1
+116382 R stick -31 1
+116388 Z+R stick -31 1
+116394 R stick -31 1
+116400 Z+R stick -31 1
+116406 R stick -31 1
+116412 Z+R stick -31 1
+116418 R stick -31 1
+116424 Z+R stick -31 1
+116430 R stick -31 1
+116436 Z+R stick -31 1
+116442 R stick -31 1
+116448 Z+R stick -31 1
+116454 R stick -31 1
+116460 Z+R stick -31 1
+116466 R stick -31 1
+116472 Z+R stick -31 1
+116478 R stick -31 1
+116484 Z+R stick -31 1
+116490 R stick -31 1
+116496 Z+R stick -31 1
+116502 R stick -31 1
+116508 Z+R stick -31 1
+116514 R stick -31 1
+116520 Z+R stick -31 1
+116526 R stick -31 1
+116532 Z+R stick -31 1
+116538 R stick -31 1
+116544 Z+R stick -31 1
+116550 R stick -31 1
+116556 Z+R stick -31 1
+116562 R stick -31 1
+116568 Z+R stick -31 1
+116574 R stick -31 1
+116580 Z+R stick -31 1
+116586 R stick -31 1
+116592 Z+R stick -31 1
+116598 R stick -31 1
+116604 Z+R stick -31 1
+116610 R stick -31 1
+116616 Z+R stick -31 1
+116622 R stick -31 1
+116628 Z+R stick -31 1
+116634 R stick -31 1
+116640 Z+R stick -31 1
+116646 R stick -31 1
+116652 Z+R stick -31 1
+116658 R stick -31 1
+116664 Z+R stick -31 1
+116670 R stick -31 1
+116676 Z+R stick -31 1
+116682 R stick -31 1 for 4
+116701 stick -5 -80
+116704 stick -10 -80
+116716 stick -5 -80
+116717 stick -10 -80
+116731 stick -10 -55
+116737 stick -15 -55
+116740 stick -10 -35
+116742 stick -15 -35
+116743 stick -15 -30
+116745 stick -20 -30 for 1
+116753 stick 0 35
+116754 stick 5 35
+116757 stick 10 35
+116760 stick 15 30
+116761 stick 20 30
+116763 stick 25 25
+116765 stick 30 20
+116766 stick 30 15
+116768 stick 35 10
+116769 stick 35 5
+116770 stick 35 0
+116771 stick 35 -5
+116772 stick 35 -10
+116773 stick 30 -20
+116774 stick 25 -25 for 1
+116778 stick -5 -35
+116779 stick -10 -35
+116780 stick -15 -30
+116781 stick -20 -30
+116783 stick -25 -25
+116784 stick -25 -20
+116785 stick -30 -20
+116786 stick -30 -15
+116787 stick -35 -10
+116788 stick -35 -5
+116789 stick -35 0
+116790 stick -35 5
+116791 stick -35 10
+116792 stick -30 20
+116793 stick -25 25
+116794 stick -20 30
+116795 stick -15 30
+116796 stick -10 35
+116797 stick 0 35
+116798 stick 5 35
+116799 stick 15 30
+116800 stick 20 30
+116801 stick 25 25
+116802 stick 30 15
+116803 stick 35 10
+116804 stick 35 5
+116805 stick 35 -5
+116806 stick 35 -10
+116807 stick 30 -15
+116808 stick 25 -20
+116809 stick 25 -25
+116810 stick 20 -30
+116811 stick 10 -35
+116812 stick 5 -35
+116813 stick 0 -35
+116814 stick -5 -35
+116815 stick -10 -35
+116816 stick -15 -30
+116817 stick -20 -30
+116818 stick -25 -25
+116819 stick -30 -20
+116820 stick -30 -15
+116821 stick -35 -10
+116822 stick -35 -5
+116823 stick -35 5
+116824 stick -35 10
+116825 stick -30 15
+116826 stick -25 20
+116827 stick -20 25
+116828 stick -15 30
+116829 stick -10 35
+116830 stick -5 35
+116831 stick 5 35
+116832 stick 10 35
+116833 stick 15 30
+116834 stick 25 25
+116835 stick 30 20
+116836 stick 30 15
+116837 stick 35 10
+116838 stick 35 0
+116839 stick 35 -5
+116840 stick 35 -10
+116841 stick 30 -15
+116842 stick 25 -20
+116843 stick 25 -25
+116844 stick 20 -30
+116845 stick 10 -35
+116846 stick 5 -35
+116847 stick 0 -35
+116848 stick -5 -35
+116849 stick -10 -35 for 1
+116852 stick -40 -70
+116856 CUP stick -40 -70
+116859 stick -40 -70
+116868 stick -50 -70
+116869 stick -50 -60
+116873 stick -60 -60
+116874 stick -60 -50
+116875 stick -70 -50
+116876 stick -70 -40
+116877 stick -70 -30
+116878 stick -80 -20
+116879 stick left
+116880 CUP stick -80 10
+116881 CUP stick -80 30
+116882 CUP stick -70 40
+116883 stick -60 50
+116884 stick -50 60
+116885 stick -40 70
+116886 stick -30 70
+116887 stick -30 80
+116888 stick -20 80
+116889 stick -10 80
+116890 stick up
+116892 stick 10 80
+116894 stick 20 80
+116897 stick 30 70
+116899 stick 40 70
+116902 stick 50 60 for 1
+117104 stick -30 70
+117121 stick -30 80
+117125 stick -20 80
+117141 stick -10 80
+117157 stick -20 80 for 3
+117161 stick right
+117166 stick 80 10
+117170 stick 80 20
+117175 stick 80 30
+117176 stick 70 30
+117180 stick 70 40
+117186 stick 70 50
+117187 stick 60 50
+117192 stick 60 60
+117194 stick 50 60
+117199 stick 50 70
+117200 stick 40 70
+117207 stick 30 70
+117214 stick 30 80
+117216 stick 20 80
+117229 stick 10 80
+117248 stick up
+117256 stick -10 80
+117260 stick -20 80
+117264 stick -30 80
+117265 stick -30 70
+117267 stick -40 70
+117269 stick -50 60
+117270 stick -60 60
+117271 stick -60 50 for 1
+117273 stick right
+117281 stick 80 10
+117290 stick 80 20
+117296 stick 80 30
+117297 stick 70 30
+117301 stick 70 40
+117306 stick 60 50
+117311 stick 60 60
+117313 stick 50 60
+117317 stick 50 70
+117318 stick 40 70
+117325 stick 30 70
+117330 stick 30 80
+117333 stick 20 80
+117344 stick 10 80
+117374 stick 20 80 for 1
+117376 stick up
+117380 stick -10 80
+117406 stick up
+117415 stick -10 80 for 4
+117420 stick -80 10
+117426 stick -80 20
+117431 stick -80 30
+117432 stick -70 30
+117435 stick -70 40
+117440 stick -70 50
+117441 stick -60 50
+117445 stick -60 60
+117447 stick -50 60
+117452 stick -50 70
+117453 stick -40 70
+117459 stick -30 70
+117464 stick -30 80
+117467 stick -20 80
+117477 stick -10 80 for 11
+117845 stick 30 80
+117848 stick 30 70
+117853 stick 20 80
+117857 stick 10 80
+117863 stick 20 80
+117866 stick 30 80
+117867 stick 30 70
+117871 stick 40 70 for 6
+117878 Z+R
+117881 Z+R stick 65 0
+117882 R stick 65 0
+117888 Z+R stick 65 0
+117894 R stick 65 0
+117900 Z+R stick 64 0
+117901 Z+R stick 63 0
+117902 Z+R stick 62 0
+117903 Z+R stick 60 0
+117904 Z+R stick 59 0
+117905 Z+R stick 58 0
+117906 R stick 57 0
+117907 R stick 56 0
+117908 R stick 55 0
+117910 R stick 54 0
+117912 Z+R stick 53 0
+117914 Z+R stick 52 0
+117917 Z+R stick 51 0
+117918 R stick 37 0
+117919 R stick 36 0
+117920 R stick 35 0
+117921 R stick 34 0
+117923 R stick 33 0
+117924 Z+R stick 33 0
+117929 Z+R stick 34 0
+117930 R stick 34 0
+117934 R stick 35 0
+117936 Z+R stick 35 0
+117939 Z+R stick 36 0
+117942 R stick 36 0
+117944 R stick 37 0
+117948 Z+R stick 37 0
+117949 Z+R stick 38 0
+117954 R stick 51 0
+117956 R stick 52 0
+117957 R stick 51 0
+117959 R stick 38 0
+117960 Z+R stick 38 0
+117961 Z+R stick 37 0
+117966 R stick 37 0
+117971 R stick 38 0
+117972 Z+R stick 38 0
+117975 Z+R stick 51 0
+117977 Z+R stick 52 0
+117978 R stick 52 0
+117979 R stick 51 0
+117980 R
+117984 Z+R
+117990 R
+117996 Z+R
+118002 R
+118008 Z+R
+118014 R
+118020 Z+R
+118026 R
+118032 Z+R
+118038 R
+118043 stick 70 50
+118045 stick 60 50
+118047 stick 60 60
+118048 stick 50 60
+118052 stick 40 70
+118055 stick 30 70
+118057 stick 30 80
+118058 stick 20 80
+118060 stick 10 80
+118063 stick up
+118065 stick -10 80
+118067 stick -20 80
+118069 stick -30 80
+118070 stick -30 70
+118071 stick -40 70
+118073 stick -50 60
+118075 stick -60 60
+118076 stick -60 50
+118078 stick -70 40 for 2
+118135 stick 50 60
+118162 stick 60 60
+118164 stick 50 60 for 1
+118166 Z+R
+118170 R
+118176 Z+R
+118182 R
+118188 Z+R
+118194 R
+118200 Z+R
+118206 R
+118212 Z+R
+118218 R
+118224 Z+R
+118230 R
+118236 Z+R
+118242 R
+118246 stick 20 -80
+118250 stick 30 -80
+118251 stick 30 -70
+118254 stick 40 -70
+118258 stick 50 -70
+118259 stick 50 -60
+118262 stick 60 -50
+118265 stick 70 -40
+118267 stick 70 -30
+118268 stick 80 -20
+118270 stick 80 -10
+118271 stick right
+118272 stick 80 10
+118273 stick 80 20
+118275 stick 70 30
+118276 stick 70 40
+118277 stick 60 50
+118278 stick 60 60
+118279 stick 50 60
+118280 stick 40 70
+118282 stick 30 70
+118283 stick 20 80
+118286 stick 10 80
+118289 stick up
+118302 stick 10 80
+118311 stick 20 80
+118321 stick 10 80
+118325 stick 20 80
+118330 stick 30 80
+118331 stick 30 70
+118333 stick 40 70
+118335 stick 50 70
+118336 stick 50 60
+118338 stick 60 60
+118339 stick 60 50
+118342 stick 70 50
+118343 stick 70 40
+118346 stick 70 30
+118349 stick 80 30
+118351 stick 80 20
+118356 stick 80 10
+118403 stick 80 20
+118408 stick 80 30
+118409 stick 70 30
+118412 stick 70 40
+118416 stick 60 50 for 3
+118421 stick -60 50
+118422 stick -70 40
+118423 stick -70 30
+118424 stick -80 30
+118425 stick -80 20
+118427 stick -80 10
+118429 stick left
+118431 stick -80 -10
+118433 stick -80 -20
+118435 stick -80 -30
+118436 stick -70 -30
+118437 stick -70 -40
+118438 stick -70 -50
+118439 stick -60 -50
+118440 stick -50 -60 for 1
+118442 stick -80 20
+118443 stick -80 30
+118444 stick -70 30
+118446 stick -70 40
+118450 stick -60 50
+118454 stick -60 60
+118455 stick -50 60
+118459 stick -50 70
+118460 stick -40 70
+118466 stick -30 70
+118471 stick -30 80
+118473 stick -20 80
+118483 stick -10 80 for 17
+118501 stick -80 -5
+118503 stick -80 -10
+118504 stick -80 -15
+118506 stick -80 -20
+118507 stick -75 -20
+118508 stick -75 -25
+118510 stick -50 -15
+118511 stick -50 -20
+118515 stick -55 -15
+118517 stick -55 -10
+118522 stick -55 -5
+118524 stick -35 -5 for 9
+118541 stick 25 -25
+118542 stick 30 -20
+118549 stick 30 -15
+118557 stick 30 -20 for 6
+118570 stick -30 15
+118586 stick -30 20 for 1
+118603 stick -60 50
+118608 CUP stick -60 60
+118611 stick -60 60
+118612 stick -50 60
+118619 stick -50 70
+118620 stick -40 70
+118627 stick -30 70
+118632 CUP stick -30 80
+118634 CUP stick -20 80
+118635 stick -20 80
+118646 stick -10 80
+118656 CUP stick -10 80
+118659 stick -10 80
+118661 stick up
+118680 CUP stick up
+118681 CUP stick 10 80
+118683 stick 10 80 for 5
+118839 stick -40 70
+118842 stick -50 70
+118844 stick -50 60
+118852 stick -60 60
+118853 stick -60 50 for 1
+118855 stick 75 35
+118856 stick 75 30
+118857 stick 75 25
+118859 stick 75 20
+118860 stick 80 20
+118862 stick 80 15
+118866 stick 80 20
+118869 stick 75 20
+118870 stick 55 15
+118873 stick 50 15
+118874 stick 50 20
+118878 stick 30 15
+118883 stick 30 20 for 1
+118892 stick -30 -20
+118893 stick -25 -20
+118897 stick -30 -20
+118918 stick -30 -15 for 7
+118932 stick 35 10 for 2
+119126 stick 70 30
+119132 stick 70 40
+119134 stick 60 50
+119137 stick 60 60
+119138 stick 50 60
+119141 stick 50 70
+119142 stick 40 70
+119145 stick 30 70
+119147 stick 30 80
+119148 stick 20 80
+119150 stick 10 80
+119155 stick up
+119167 stick -10 80
+119171 stick up
+119179 stick 10 80
+119182 stick 20 80 for 1
+119184 Z+R
+119190 R
+119196 Z+R
+119202 R
+119208 Z+R
+119214 R
+119220 Z+R
+119226 R
+119232 Z+R
+119238 R
+119239 stick -70 -40
+119240 stick -70 -50
+119247 stick -70 -40
+119253 stick -70 -30
+119255 stick -80 -30
+119256 stick -80 -20
+119259 stick -80 -10
+119262 stick left
+119264 stick -80 10
+119267 stick -80 20
+119270 stick -80 30
+119271 stick -70 30
+119277 stick -70 40
+119283 stick -70 50
+119284 stick -60 50
+119288 stick -60 60
+119290 stick -50 60
+119294 stick -40 70
+119299 stick -30 70
+119302 stick -30 80
+119304 stick -20 80
+119307 stick -10 80 for 1
+119309 stick up
+119310 stick 10 80
+119335 stick up
+119355 stick -10 80
+119369 stick -20 80
+119378 stick -30 80
+119380 stick -30 70
+119384 stick -40 70
+119388 stick -50 60
+119391 stick -60 60
+119392 stick -60 50
+119394 stick -70 40
+119396 stick -70 30
+119398 stick -80 30
+119399 stick -80 20
+119401 stick -80 10
+119404 stick left
+119414 stick -80 10 for 6
+119421 stick 30 80
+119426 stick 20 80 for 7
+119434 stick right
+119435 stick 80 10
+119442 stick 80 20
+119446 stick 80 30
+119447 stick 70 30
+119451 stick 70 40
+119457 stick 70 50
+119458 stick 60 50
+119463 stick 60 60
+119465 stick 50 60
+119471 stick 50 70
+119472 stick 40 70
+119479 stick 30 70
+119484 stick 30 80
+119487 stick 20 80
+119499 stick 10 80
+119517 stick 20 80 for 2
+119520 stick right
+119526 stick 80 10
+119530 stick 80 20
+119534 stick 80 30
+119535 stick 70 30
+119538 stick 70 40
+119542 stick 70 50
+119543 stick 60 50
+119547 stick 60 60
+119549 stick 50 60
+119554 stick 50 70
+119555 stick 40 70
+119561 stick 30 70
+119566 stick 30 80
+119568 stick 20 80
+119580 stick 10 80 for 17
+119598 stick 10 80
+119621 stick up
+119664 stick 10 80
+119675 stick up
+119683 stick 10 80 for 6
+119690 stick -80 -10
+119693 stick -80 -20
+119712 stick -80 -10 for 8
+119721 stick 50 -60
+119740 stick 60 -60
+119741 stick 60 -50
+119744 stick 70 -50
+119745 stick 70 -40
+119747 stick 70 -30
+119749 stick 80 -30
+119750 stick 80 -20
+119751 stick 80 -10
+119753 stick right
+119755 stick 80 10
+119756 stick 80 20
+119758 stick 70 30
+119759 stick 70 40
+119761 stick 60 50
+119762 stick 60 60
+119763 stick 50 60
+119764 stick 40 70
+119765 stick 30 70 for 1
+119767 stick -20 80
+119769 stick -30 80
+119770 stick -30 70
+119775 stick -40 70
+119780 stick -30 70
+119790 stick -30 80
+119794 stick -20 80
+119807 stick -10 80
+119832 stick up
+119924 stick 10 80 for 18
+119943 stick -10 55
+119947 stick -15 55
+119950 stick -15 50
+119951 stick -10 35
+119952 stick -15 35
+119953 stick -15 30 for 3
+119963 stick -20 -30
+119964 stick -15 -30
+119965 stick -15 -35
+119966 stick -10 -35
+119967 stick -5 -35
+119969 stick 0 -35
+119970 stick 5 -35
+119971 stick 10 -35
+119972 stick 15 -30
+119973 stick 20 -30
+119974 stick 25 -25
+119975 stick 25 -20
+119976 stick 30 -20
+119977 stick 35 -15
+119978 stick 35 -5
+119979 stick 35 0
+119980 stick 35 5
+119981 stick 35 10
+119982 stick 30 20
+119983 stick 25 25
+119984 stick 20 30
+119985 stick 15 30
+119986 stick 5 35
+119987 stick 0 35
+119988 stick -10 35
+119989 stick -15 30
+119990 stick -25 25
+119991 stick -30 20
+119992 stick -30 15
+119993 stick -35 10
+119994 stick -35 0
+119995 stick -35 -5
+119996 stick -35 -10
+119997 stick -30 -15
+119998 stick -25 -20
+119999 stick -25 -25
+120000 stick -20 -30
+120001 stick -10 -35
+120002 stick -5 -35
+120003 stick 0 -35
+120004 stick 5 -35
+120005 stick 10 -35
+120006 stick 15 -30
+120007 stick 20 -30
+120008 stick 25 -25
+120009 stick 30 -20
+120010 stick 30 -15
+120011 stick 35 -10
+120012 stick 35 0
+120013 stick 35 5
+120014 stick 35 10
+120015 stick 30 15
+120016 stick 25 25
+120017 stick 20 25
+120018 stick 15 30
+120019 stick 10 35
+120020 stick 5 35
+120021 stick -5 35
+120022 stick -10 35
+120023 stick -15 30
+120024 stick -25 25
+120025 stick -25 20
+120026 stick -30 15
+120027 stick -35 10
+120028 stick -35 5
+120029 stick -35 -5
+120030 stick -35 -10
+120031 stick -30 -15
+120032 stick -30 -20
+120033 stick -25 -25
+120034 stick -20 -30
+120035 stick -15 -30
+120036 stick -5 -35
+120037 stick 0 -35
+120038 stick 5 -35
+120039 stick 10 -35
+120040 stick 15 -30
+120041 stick 20 -30 for 1
+120044 stick 20 80
+120048 CUP stick 30 80
+120050 CUP stick 30 70
+120051 stick 30 70
+120055 stick 40 70
+120063 stick 50 70
+120065 stick 50 60
+120072 CUP stick 50 70
+120073 CUP stick 40 70
+120075 stick 40 70 for 7
+120283 stick -80 -20
+120290 stick -80 -10
+120301 stick left
+120308 stick -80 10
+120312 stick -80 20
+120316 stick -80 30
+120317 stick -70 30
+120320 stick -70 40
+120324 stick -70 50
+120325 stick -60 50
+120329 stick -60 60
+120330 stick -50 60
+120335 stick -50 70
+120336 stick -40 70
+120341 stick -30 70
+120345 stick -30 80
+120346 stick -20 80
+120352 stick -10 80 for 2
+120355 stick -10 80
+120360 stick up
+120395 stick -10 80 for 9
+120405 stick 10 80
+120414 stick 20 80
+120420 stick 30 80 for 1

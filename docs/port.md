@@ -1900,5 +1900,44 @@ read.
      - m069 (game type 6): m062 sets the type from its third mode row, which it offers only when the saved unlock
        byte 0x6B is set (game flags 0x49-0x4C, set by m022's challenges at rank 4 or more). A fresh save has none,
        and no scenario's play sets them.
+
+   **Stage 3zy** (round 134): levels 137 and 111 traced, and level 91.
+   - **Levels 137 and 111 can't be played, in the ROM as in the port.** They are the only levels whose maps place the
+     flame weapon's pickup (object type 256, weapon 6, module 95). Both are world 15, region 0, and their maps (542 and
+     515) hold the same 13 entries: four player set-up points (behaviour 6, entrance 0, players 0-3) at z 2216 to
+     3153, one behaviour-17 entry and eight weapon pickups (types 253-257) at z 2214 to 3146. No entry in any level's
+     map leads to either level. Both headers name level model 90 (header 0x54), which levels 33, 90, 108, 140,
+     175-178 and 273 use too (273 is played in scenario 49). Read straight from the ROM (asset 0x25, inflated with
+     zlib as a test oracle), model 90 has one segment and the bounds x -655 to 655, y -178 to 154, z -635 to 675;
+     the port loads the same numbers. move_object (53C0.c, DKR's objMoveXYZ) counts a position more than 1000 past
+     the bounds (3000 above) as out of the level and restarts a player there (player_restart, which sets its hit
+     points to 0; a run copy's write watch on them names it). Every set-up point and every pickup lies past z 1675,
+     so the player is restarted on the frame she arrives, and the level is loaded again every 32 retraces; round
+     133's "hit points 0" (137) and "no player" (111, a black picture) are both this. So m095 stays never run: its only
+     pickup is out of reach. No port change.
+   - **m069 still needs a save.** Its unlock flags (0x49-0x4C) are set only by m022's challenges at rank 4 or more,
+     and in the whole set m022 is installed only in scenario 32 (levels 130 and 131). No scenario plays a challenge
+     to rank 4, and writing the flags or a save the game didn't write is not allowed, so m069 stays not run.
+   - **Level 91 is played to its exit** (new scenario 50). Its three rooms (north-west, south-west, east) are joined
+     only high up: each room has a floor (y 0), a U-shaped shelf at 185 and a U-shaped ledge at 504, and the
+     rooms meet through tunnels at about 580. The ways up are behaviour-49 lifts: lift A (2697,-1740) from the
+     north-west shelf to its ledge, lift C moving east and west at 494 (z -3165, x 2150 to 2669), lift B (2671,-2820)
+     from the south-west ledge to its shelf, lift D (from 3477,184,-3178 up to 3526,572,-3269) from the south-west
+     shelf to the south tunnel. Each has a fixed period (A about 285 retraces, B 320, C 700, D 430), so the route
+     holds still until a lift is at the right place. Four gaps need a jump (the button the run copy's autopilot
+     taps is C-up): the north-west ledge's west arm (z -1345 to -1483), the strip's end to the west tunnel (x 1743
+     to 1662, 20 up), the south-west shelf's east arm (z -2750 to -2875) and the exit corridor's 78-high step
+     (z -1474). Round 130's route headed east from the entrance corridor, but no floor joins the corridor to the
+     east room (there is none at x 3700-4000), so it stopped there. The troops: the five members of the troop at
+     1473,581,-1725 come out along the ledge as she nears it (the troop still counts as waiting, so the autopilot
+     aims at every troop's members there) and four are shot from the ledge's top, with the sniper at 3223; the
+     last member (at the tunnel mouth) and the snipers at 3132 and 3254 from the strip; 3193 on the south-west
+     ledge from lift C. The east room's troop (4661,185,-1761) is left alone and doesn't hit her. Vela reaches the
+     exit door (5067,-1373) with 3584 health and level 70 loads at retrace 246308.
+   - **New scenario 50** (from 43's input end, read 114000, to retrace 246400): the route above as plain input. It
+     was worked out with the run copy's autopilot in five stages, each from a state saved at the stage before's last
+     read (at each stage's first read the controller is neutral, as the joined input has it); the stage logs joined
+     at those reads and played from scenario 43's state with no autopilot reach level 70 at 246308 on the same
+     path. 14 checkpoints. No references yet (to be blessed).
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
