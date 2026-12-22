@@ -1939,5 +1939,9 @@ read.
      read (at each stage's first read the controller is neutral, as the joined input has it); the stage logs joined
      at those reads and played from scenario 43's state with no autopilot reach level 70 at 246308 on the same
      path. 14 checkpoints. No references yet (to be blessed).
+   - **The whole set with `--states`** (1219 s): 01-49 pass against the lead's references; 50 runs to its end
+     from 43's saved state with no fault (WARN: no references), its pictures showing the route's places and level
+     70 at 246400. No module runs for the first time: every module 50 installs is installed by another scenario
+     too.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
