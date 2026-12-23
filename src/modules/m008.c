@@ -372,7 +372,8 @@ extern void func_80055C00(Gfx **dl, void *tex, s32 flags, s32 offset); /* sets a
 
 #ifdef NON_MATCHING
 /*
- * First C body (726/746 words, frame 0x138/0x140): the ROM also keeps 2.0f in $f30, gives p/0xFF the other
+ * First C body (726/746 words; frame 0x140 as the ROM's since R138's pad, which stands in for the ROM's extra f30
+ * save; 559 aligned rows differ): the ROM also keeps 2.0f in $f30, gives p/0xFF the other
  * two of s0/s1, re-reads the FPU control word for every vertex conversion and stores one vertex's colours
  * in reverse order without reloading vtx.
  */
@@ -403,6 +404,7 @@ void func_m008_00AB4(Gfx **dlp, Mtx **mtxp, Vertex **vtxp) {
     Triangle *tris;
     Vertex *v;
     u32 prim;
+    UNUSED s32 pad[2]; // stands in for the ROM's f30 save (see above): the ROM's sp offsets for the locals (R138)
     u32 env;
     Vertex *vtx;
     s16 unused[8];

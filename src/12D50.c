@@ -3068,8 +3068,8 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * triangle's plane, the distance, the batch flags and surface (or for no hit only the distance to `to`).
  * Returns 1 on a hit.
  * NON_MATCHING: a first body written from the ROM (621 of 628 words; the ROM's frame 0x2A8 since R138's last pad,
- * which also puts tLeave at the ROM's 0x184, but the ROM saves f30/f31 as it keeps distTo, t and 0.0f in
- * f20/f22/f24); checked equal to the ROM by simulation. 334 aligned rows differ (R138: the empty ifs are on from
+ * a stand-in for the ROM's f30/f31 save that puts tLeave and the other locals at the ROM's sp offsets: the ROM
+ * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 334 aligned rows differ (R138: the empty ifs are on from
  * and require, arguments that are never reassigned).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
@@ -3130,7 +3130,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
     u8 hmask;
     u8 hb;
     u8 bestSurface;
-    UNUSED s32 pad3; // the ROM's frame has one more word here (R138: the ROM's frame size and tLeave at 0x184)
+    UNUSED s32 pad3; // stands in for the ROM's sixth FPR save (f30): the locals at the ROM's sp offsets (R138)
 
     count = 0;
     for (i = 0; i < gCurrentLevelModel->numberOfSegments; i++) {
