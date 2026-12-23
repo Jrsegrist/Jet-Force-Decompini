@@ -2314,7 +2314,7 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags);
  * Returns the touch masks of every round or-ed, with 0xFFFF0000 (gave up) or 0x11110000 (stuck) added.
  * As in the ROM, best keeps its last value when no touched point's distance is below the start value.
  * NON_MATCHING: first body (written from the ROM; checked equal to it by simulation). ROM length (806 words) and
- * frame since the empty ifs on flags; 578 aligned rows differ (register allocation).
+ * frame since the empty ifs on flags (R136, R137: obj, flags, count); 524 aligned rows differ (register allocation).
  */
 s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *offsets, u16 *flags, SweepHit *hits,
                   s32 count, s32 *nearest, f32 *push) {
@@ -2354,6 +2354,7 @@ s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *
         hits[j].normal[0] = 0.0f;
         hits[j].normal[1] = 0.0f;
         hits[j].normal[2] = 0.0f;
+        if (obj) {} // no code; changes register allocation (obj is the argument, always set)
         hits[j].unk1C = 1024000000.0f;
         hits[j].unk24 = 0;
         hits[j].unk20 = 0;
@@ -2439,6 +2440,7 @@ s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *
             bit = 1;
             radius = min;
             for (j = 0; j < count; j++) {
+                if (flags) {} // no code; changes register allocation (flags is the argument, always set)
                 if ((touched & bit) && hits[j].unk1C < radius) {
                     best = j;
                     radius = hits[j].unk1C;
@@ -2454,6 +2456,7 @@ s32 func_800163FC(void *obj, f32 *pos, f32 *prev, f32 *points, f32 *radii, f32 *
                 points[j * 3 + 1] = offsets[j * 3 + 1] + pos[1];
                 points[j * 3 + 2] = offsets[j * 3 + 2] + pos[2];
             }
+            if (count) {} // no code; changes register allocation (count is the argument, never reassigned)
         }
         tries++;
         result |= touched;
@@ -2697,9 +2700,9 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
  * as in func_80017094 (flag 1 puts `to` at the contact centre instead). hit gets the squared distance to the
  * contact, the normal, the kind (unk25), the edge's batch surface type and flags, and the edge's unk2E (unk26).
  * Returns 1 on a hit.
- * NON_MATCHING: 551 of 548 words, the ROM's frame 0x108 (declaration order and the wall case's t from the ROM's
- * spill slots); checked equal to the ROM by simulation. Left: FP registers (the ROM's dx is f2, ours f14), the ROM
- * keeping `in` and edge->segment in registers, 85 aligned rows.
+ * NON_MATCHING: the ROM's 548 words since the empty `if (radius) {}` (R137) and frame 0x108 (declaration order and
+ * the wall case's t from the ROM's spill slots); checked equal to the ROM by simulation. Left: FP registers (the
+ * ROM's dx is f2, ours f14), the ROM keeping `in` and edge->segment in registers, 94 aligned rows.
  */
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     s32 i;
@@ -2843,6 +2846,7 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
                     to[2] = wz;
                 }
                 hit->unk25 |= 4;
+                if (radius) {} // no code; changes register allocation (radius is the argument, never reassigned)
             }
             hit->unk1C = in * in;
             hit->normal[0] = nx;
