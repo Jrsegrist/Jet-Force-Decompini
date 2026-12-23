@@ -274,7 +274,8 @@ void func_m121_00438(Object *obj) {
  * the shard flies off along the triangle's normal at a random speed.
  */
 #ifdef NON_MATCHING
-/* equivalent; ROM length and frame, register allocation differs (80 aligned rows): the ROM keeps the second corner
+/* equivalent; ROM length and frame, register allocation differs (62 aligned rows since R138 carried x3 through the
+ * dead x2; 80 before): the ROM keeps the second corner
  * in callee-saved f26-f30 and the third in stack words (stored, then reloaded), ours the edge differences in f26-f30.
  * The corner loads in the order x3, y2, z2, x2, z3, y3 and each end command stored w1 first come closest.
  * The last vertex command's (s32) cast gives its 0x0FFFFFFF mask a constant of its own, so IDO no longer keeps
@@ -437,7 +438,7 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 ox = verts[-3].x;
                 oy = verts[-3].y;
                 oz = verts[-3].z;
-                x3 = verts[-1].x;
+                x3 = (x2 = verts[-1].x); // (through x2, set again three lines on: R138)
                 y2 = verts[-2].y;
                 z2 = verts[-2].z;
                 x2 = verts[-2].x;
