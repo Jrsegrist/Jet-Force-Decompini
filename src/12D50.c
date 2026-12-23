@@ -3069,7 +3069,7 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * Returns 1 on a hit.
  * NON_MATCHING: a first body written from the ROM (621 of 628 words, frame 0x2A0 of 0x2A8: every stack slot is the
  * ROM's but the f30/f31 save, as the ROM keeps distTo and t in f20/f22); checked equal to the ROM by simulation.
- * 416 aligned rows differ.
+ * 417 aligned rows differ (R138: the empty ifs are on from and require, arguments that are never reassigned).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3183,6 +3183,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
                 masks[j] = masks[j - 1];
                 masks[j - 1] = mask;
                 heights[j] = heights[j - 1];
+                if (from) {} // no code; changes register allocation (from is the argument, never reassigned)
                 heights[j - 1] = hmask;
             }
             count++;
@@ -3206,10 +3207,8 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         hmask = heights[i];
         planes = seg->planes;
         for (b = 0; b < seg->numberOfBatches; b++) {
-            if (flags) {} // no code; changes register allocation (flags is the argument, always set)
             batchFlags = seg->batches[b].flags;
-            if (flags) {} // no code; changes register allocation (flags is the argument, always set)
-            tri = seg->batches[b].facesOffset;
+            tri =seg->batches[b].facesOffset;
             end = seg->batches[b + 1].facesOffset;
             if ((batchFlags & flags) || (require != 0 && !(batchFlags & require))) {
                 tri = end;
@@ -3275,6 +3274,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         dz *= tLeave;
         hit->dist = sqrtf(dx * dx + dy * dy + dz * dz);
         hit->flags = bestFlags;
+        if (require) {} // no code; changes register allocation (require is the argument, never reassigned)
         hit->surface = bestSurface;
     } else {
         hit->dist = sqrtf(dx * dx + dy * dy + dz * dz);
