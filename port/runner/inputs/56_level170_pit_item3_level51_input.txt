@@ -1,0 +1,59 @@
+# 56_level170_pit_item3_level51: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-52's inputs (which
+# this scenario plays first; not 53-55's). Worked out with the run-copy autopilot from a saved state (port140, round
+# 140) and kept as plain input. Level 170: the pane, the pit's opener (item 3), out of the pit and the south door to
+# level 51.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+126012 stick 20 80
+126021 stick 10 80
+126043 stick 20 80 for 11
+126055 stick 0 35
+126057 stick -5 35 for 2
+126067 stick -20 -30
+126068 stick -15 -30
+126077 stick -15 -35
+126078 stick -10 -35
+126087 stick -15 -35
+126088 stick -15 -30 for 8
+126103 stick 10 35
+126109 stick 15 35
+126112 stick 10 35 for 7
+126126 stick 0 -35 for 4
+126131 R
+126132 Z+R
+126134 Z+R stick 65 59
+126138 R stick 65 59
+126141 R stick 65 58
+126144 Z+R stick 65 57
+126146 Z+R stick 65 56
+126147 Z+R stick 64 56
+126148 Z+R stick 63 55
+126149 Z+R stick 62 55
+126150 R stick 61 54
+126151 R stick 60 54
+126152 R stick 58 53
+126153 R stick 57 53
+126154 R stick 56 52 for 1
+126216 stick 50 60
+126230 stick 60 60 for 2
+126233 A for 6
+126406 A for 6
+126449 stick 80 20
+126456 CUP stick 80 20
+126459 stick 80 20
+126464 stick 80 30
+126466 stick 70 30
+126469 stick 70 40
+126474 stick 70 50
+126475 stick 60 50
+126478 stick 60 60
+126480 CUP stick 50 60
+126483 stick 50 60
+126491 stick 50 70
+126492 stick 40 70
+126499 stick 30 70 for 2
+126502 stick 10 80
+126504 stick up
+126514 stick -10 80
+126524 stick -20 80 for 3
+126528 stick up
+126538 stick 10 80 for 4
