@@ -2028,13 +2028,59 @@ read.
      Troops: 2005,-494,-1763 (kind 153, three members of 2048 hit points, who run up the west ramp at her as
      soon as she arrives) and two of kind 41 on the stairs and the gallery (1574,293,-2184 with nine members,
      2441,293,-2223 with six). Pickups: weapon 2's rounds at 1712,-369,-899 and 2321,-372,-911, a small health
-     pickup (type 233) at 1470,-277,69 and a type-211 object at 2600,-198,-222. With 2048 health and no rounds
-     she is killed by about 258250 going down the west ramp (the trio meets her at about z -1100) and by about
-     258620 standing in the corridor; the first hit is at 258078. That fight is the next step.
+     pickup (type 233) at 1470,-277,69 and a type-211 object at 2600,-198,-222. With 2048 health (and 37
+     rounds; stage 4c) she is killed by about 258250 going down the west ramp (the trio meets her at about z
+     -1100) and by about 258620 standing in the corridor; the first hit is at 258078. That fight is the next step.
    - **New scenario 53** (from 52's input end, read 126000, to retrace 258000): level 170 round the pit on the
      bowl's ring to the south door, and level 51 (loaded at 257804). Worked out with the run copy's autopilot
      from a state saved at level 170's start; the stage log joined at its first read and played from that state
      with no autopilot reaches level 51 at 257804 on the same path. No references yet (to be blessed).
+   - No port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4c** (round 138): level 51's kind-153 trio, and the kind-41 wall behind it.
+   - **She has rounds.** Level 51 starts with 37 rounds of weapon 2 in hand (the capacity is 150); the pistol's
+     shot (object type 0xA2, 256 damage) flies about 880 units and stops in the air, so from the corridor the trio
+     (1200 units away) is out of reach.
+   - **The trio's rules** (module 3's troop engine, from its home record and m003.c). Three members of 2048 hit
+     points; behaviour mode 17 in every state (module 155's soldier control); awake from the level's start (its
+     kind2 is 3, so no zone is needed). A member sees her when she is within unk1F * 64 = 5120 units, within
+     unk20 * 91 (about 80 degrees) of its facing, and the line from her centre to its ear is clear
+     (func_m003_0C324); then the troop is alerted (unk30 2 to 3), and a hit on a member alerts it too. Alerted,
+     each member is moved by func_m155_02FD0 between path nodes at the corners of the troop's region (a 32-corner
+     polygon covering both ramps and the cross hall, not the corridor's door passage or the middle block) and fires
+     when it sees her (func_m003_0CAA4). Walking down the west ramp wakes them: one sees her from its home.
+   - **Why body shots fail.** func_8007A534 (7A7D0.c) stops a type-0xA2 shot at the first sphere it meets that
+     passes no damage (p 0) while that set has health. Each trio member has seven spheres: sphere 6 has p 0 and
+     shields the body, sphere 4 (the head, radius 13) has p 0xC8 and takes 200%, 512 a hit. Of eleven shots at a
+     member's middle, ten met it but only three did damage.
+   - **What works**: the arch at z -983..-992 (open x 1487-1677 from the floor up) has walls on both sides. From the
+     north side of the west jamb (1456,-935) she is out of sight of the hall. One member comes up to 1613,-390,
+     -1048 and stands there shooting through the arch; aimed at its head from the jamb, four hits kill it (she
+     keeps 1280 health and 24 rounds). The second stands at 1534,-420,-1323 and the third wanders the east side.
+   - **What stops her next: the kind-41 wall.** The nine-member kind-41 troop hovers in a 3 x 3 wall at z about
+     -1700 (x 1470, 1575, 1680; y -266, -166, -66; 512 hit points each, facing up the ramp). Any line from the jamb
+     through the arch to the second trio member also opens to the wall's east columns, and the wall fires within
+     ten retraces of seeing her (three hits at once, then a fourth: dead from 1280). Walking straight down the ramp
+     towards exit 69 with 2048 health she is dead by 258360 at z -1190.
+   - **Her health can be refilled first.** Two hits on the object just north of the entrance (near the small
+     health pickup at 1470,-277,69: a behaviour-61 set; 15 shots, by 258024) and, if she is still standing
+     at the entrance, her health goes from 2048 to 11264 at 258074, her ceiling ((8 * 5 + 4) << 8; module 104, the
+     health pickups, is released just after). If she has already walked off it does not come. How the refill
+     reaches her from about 170 units away (func_m104_001F0 gives health only within 32 units) was not traced.
+   - **With 11264 health she passes everything** by walking: down the west ramp, through the arch, under the wall
+     and east along the cross hall (z -1720) to its end at 2703,-494,-1749 by 258810, with 4561 left. There she
+     stops: a vertical batch at x 2716 (z -1671..-1904, y -495..-229; batch flags 0x1408, where the walls around
+     have 0x1008) and a row of thin posts at x 2733-2754 stand between her and exit 69 (2771,-434,-1770). Standing
+     there she is killed by 259136. What opens that batch is not known yet; the door to level 67 and all three
+     level-51 troops share group byte 5, so killing the troops is the first guess. The third troop (kind 41, six
+     members at 2441,293,-2223) has not appeared yet.
+   - **New scenario 54** (from 53's input end, read 126200, to retrace 258700): down the west ramp to the jamb and
+     the trio member killed by head shots. Worked out with the run copy's autopilot (mode 12 aim at one fixed
+     point) from a state saved at level 51's start; the stage log joined at its first read and played from that
+     state with no autopilot gives the same path, hits and kill. No references yet (to be blessed).
+   - **New scenario 55** (a second branch from 53's input end, read 126200, to retrace 258830): the refill, then
+     down the west ramp and along the cross hall to its east end. The autopilot log cut at read 126700 and played
+     from level 51's start with no autopilot gives the same path and health readings.
    - No port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
