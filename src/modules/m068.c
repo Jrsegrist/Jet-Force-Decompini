@@ -604,7 +604,7 @@ static void func_m068_004D8(Object *obj, M068Light *light, f32 *x, f32 *y, f32 *
             m = inst->frames[inst->frame] + i;
             dx = light->x - (*m)[3][0];
             dy = light->y - (*m)[3][1];
-            dz = light->z - (*m)[3][2];
+            dz = (d = light->z - (*m)[3][2]); // (through d, set again on the next line: R139)
             d = dx * dx + dy * dy + dz * dz;
             if (d < min) {
                 best = m;
