@@ -74,13 +74,15 @@ void func_m099_00000(Object *obj, M099Setup *setup) {
  * Equivalent (and its .rodata, the PAL factor, jump table and constants,
  * matches). The original keeps rate, dx and dz in the callee-saved f20/f22
  * (frame 0x90, one more f32 local, 0.0f held in f20 across case 1's calls);
- * this spills them instead.
+ * this spills them instead. The two UNUSED pads give the ROM's frame (R139:
+ * 154 aligned rows, from 173).
  */
 void func_m099_0008C(Object *obj, s32 updateRate) {
     M099Frog *f;
     s32 i;
     s32 hop;
     s32 ok;
+    UNUSED s32 pad; // with pad2: the ROM's frame 0x90 (R139)
     f32 rate;
     f32 dt;
     f32 dx;
@@ -89,6 +91,7 @@ void func_m099_0008C(Object *obj, s32 updateRate) {
     f32 s;
     Object *list[8];
     f32 **floor;
+    UNUSED s32 pad2[4]; // stands in for the ROM's f20/f22 saves: list and floor at the ROM's sp offsets (R139)
 
     rate = updateRate;
     dt = rate;
