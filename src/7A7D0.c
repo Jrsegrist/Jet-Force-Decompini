@@ -4846,6 +4846,7 @@ void func_8004A2FC(f32 *mtx, f32 *in, f32 *out);
  * a/b/c are read before the up-facing test, as the ROM loads them). The ROM keeps the model header in s6 and the
  * total in s7 and scales the vertex indices by shifts; IDO here keeps 10 in a saved register and multiplies,
  * which moves the saved registers round (written out as shifts, the indices give the ROM's s2-s6).
+ * R137: two empty ifs on heights; 257 aligned rows differ (register allocation).
  */
 s32 func_80082D80(f32 x, f32 z, s32 flags, ObjHeight ***heights) {
     Obj7E *list[16];
@@ -4927,6 +4928,7 @@ s32 func_80082D80(f32 x, f32 z, s32 flags, ObjHeight ***heights) {
         }
         normals = planes->normals;
         mtx = data->mtx[data->mtxIndex][0];
+        if (heights) {} // no code; changes register allocation (heights is the argument, never reassigned)
         pointMtx = data->mtx2[data->mtxIndex][0];
         scale = obj->scale;
         for (b = 0; b < header->numberOfBatches; b++) {
@@ -4934,6 +4936,7 @@ s32 func_80082D80(f32 x, f32 z, s32 flags, ObjHeight ***heights) {
             f = batch->facesOffset;
             vOff = batch->verticesOffset;
             end = batch[1].facesOffset;
+            if (heights) {} // no code; changes register allocation (heights is the argument, never reassigned)
             if (batch->flags & flags) {
                 f = end;
             }
