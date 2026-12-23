@@ -3071,7 +3071,7 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * NON_MATCHING: a first body written from the ROM (623 of 628 words; the ROM's frame 0x2A8 since R138's last pad,
  * a stand-in for the ROM's f30/f31 save that puts tLeave and the other locals at the ROM's sp offsets: the ROM
  * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 330 aligned rows differ (R138: the empty ifs are on from
- * and require, arguments that are never reassigned; y0's value carried through the dead z0).
+ * and require, arguments that are never reassigned; the crossing's y0 carried through the dead z0).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3143,7 +3143,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         max[1] = bb->y2;
         max[2] = bb->z2;
         x0 = from[0];
-        y0 = (z0 = from[1]); // (through z0, set again on the next line: R138)
+        y0 = from[1];
         z0 = from[2];
         x1 = to[0];
         y1 = to[1];
@@ -3229,7 +3229,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
                             t = distFrom / (distFrom - distTo);
                             inside = TRUE;
                             x0 = from[0] + dx * t;
-                            y0 = from[1] + dy * t;
+                            y0 = (z0 = from[1] + dy * t); // (through z0, set again on the next line: R138)
                             z0 = from[2] + dz * t;
                             for (k = 0; k < 3 && inside; k++) {
                                 edge = ref->edges[k];
