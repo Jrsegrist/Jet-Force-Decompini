@@ -1,0 +1,17 @@
+# Level 170 from scenario 52's end (read 126000, Vela at entrance 0, -59,-694,327, with 2048 health). The level is one
+# tall round shaft: a bowl at the bottom (its rim at about y -650, a pit at its middle down to -850) and a door at
+# each end, north (-98,505, back to level 70) and south (104,-518, to level 51). She walks round the pit on the bowl's
+# ring (250,200 and 260,-250), then to the south door, which rises as she comes, and the exit at 101,-569,-530 loads
+# level 51 at about 257804. Worked out with the run-copy autopilot from a saved state (port137, round 137) and kept as
+# plain input. See docs/port.md stage 4b. The format: docs/runner.md.
+
+title    = Level 170: round the bowl's pit to the south door and level 51
+retraces = 258000
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt, 52_level70_door_level170_input.txt, 53_level170_level51_input.txt
+
+[checkpoints]
+257560     level 170, on the bowl's ring              compare
+257740     level 170, the south door                  compare
+258000     level 51, its entrance corridor            compare

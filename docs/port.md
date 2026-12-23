@@ -1998,5 +1998,43 @@ read.
      read; the stage logs joined at those reads and played from scenario 50's state with no autopilot reach level
      170 at 257392 on the same path, with the same hits. No references yet (to be blessed).
    - No port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4b** (round 137): level 170, Vela's health in level 70, and level 51.
+   - **Vela's health jump in scenario 51 is the game's own.** At retrace 256742 her hit points go from 768 to 2048. A
+     run copy's write watch on them names the writer: func_m104_001F0, the health pickups' control (m104, matching
+     C). She is jumping over the crate at 1446..1509,-288..-225 (at 1480,59,-232), and the pickup on its top (object
+     type 169, behaviour 61, at 1482,27,-255) is a medium one: its map entry's size byte is 1, so it adds 0x500
+     (five units). Her record (player 0, character 0) has 7 health upgrades, so the ceiling is (7 * 5 + 4) << 8 =
+     9984 and nothing is clamped. Level 70 has three such pickups (1586,-32,-530 and 2105,27,-537 too). No port
+     fault.
+   - **Level 170** (world 6, region 18, level model 146, map 575; only this level uses the model) is one tall round
+     shaft. At the bottom a bowl: its rim at about y -650, its floor falling to about -770 at a radius of 150, and a
+     pit there down to -850 (an autopilot route straight across walks into it and sticks). Above it rings at about
+     y 210-290 and 300-410, each with a hole in the middle, and a floor at about 4540 near 75,-348. Set-up points:
+     entrance 0 at -59,-694,327 (where level 70's exit puts her) and entrance 1 at 65,-643,-401. Two doors
+     (behaviour 7, type 205): north at -98,-645,505 and south at 104,-645,-518; neither is a group door, and the
+     south one rises as she comes. Two exits: -105,-581,527 back to level 70 (entrance 1) and 101,-569,-530 to
+     level 51 (entrance 0). Four troops, all far up the shaft and none awake while she is at the bottom: 3,2250,-5
+     (kind 329, five members) and single ones at -410,3180,-91 (kind 286), 75,4545,-348 and -334,4938,-73 (kind
+     285). Behaviour 78 objects at about the shaft's axis (y 187, 77 and -787) and behaviour 76 lights up the
+     shaft. One pickup: object type 231 (behaviour 66, the capacity upgrade's type) at 75,-841,-89, in the pit.
+     No module is installed here that earlier scenarios don't install.
+   - **Level 51** (world 6, region 7, model 43, map 455) is a hub: from the entrance corridor (1480,-293,-102, a door
+     at 1410 behind her) two parallel ramps run south (west x 1400-1740, east x 2250-2600) from y -280 down to a
+     cross hall at about y -480 (z -1650..-1950), and stairs go up from there to a gallery at y 290 (z -2200).
+     Exits: 2638,-236,-102 (to level 67, behind the door at 2636,-288,-104, at the top of the east ramp), 2771,
+     -434,-1770 (east end of the cross hall, to level 69), 1433,376,-2227 (to level 103) and 2602,358,-2234 (to
+     level 52), both from the gallery behind doors at 1476 and 2552,294,-2209, and 1395,-232,-106 back to 170.
+     Troops: 2005,-494,-1763 (kind 153, three members of 2048 hit points, who run up the west ramp at her as
+     soon as she arrives) and two of kind 41 on the stairs and the gallery (1574,293,-2184 with nine members,
+     2441,293,-2223 with six). Pickups: weapon 2's rounds at 1712,-369,-899 and 2321,-372,-911, a small health
+     pickup (type 233) at 1470,-277,69 and a type-211 object at 2600,-198,-222. With 2048 health and no rounds
+     she is killed by about 258250 going down the west ramp (the trio meets her at about z -1100) and by about
+     258620 standing in the corridor; the first hit is at 258078. That fight is the next step.
+   - **New scenario 53** (from 52's input end, read 126000, to retrace 258000): level 170 round the pit on the
+     bowl's ring to the south door, and level 51 (loaded at 257804). Worked out with the run copy's autopilot
+     from a state saved at level 170's start; the stage log joined at its first read and played from that state
+     with no autopilot reaches level 51 at 257804 on the same path. No references yet (to be blessed).
+   - No port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
