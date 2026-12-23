@@ -3067,9 +3067,10 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * `require` 0 the objects are tested too (func_800809F4, up to the level hit), and win. hit gets the point, the
  * triangle's plane, the distance, the batch flags and surface (or for no hit only the distance to `to`).
  * Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (621 of 628 words, frame 0x2A0 of 0x2A8: every stack slot is the
- * ROM's but the f30/f31 save, as the ROM keeps distTo and t in f20/f22); checked equal to the ROM by simulation.
- * 417 aligned rows differ (R138: the empty ifs are on from and require, arguments that are never reassigned).
+ * NON_MATCHING: a first body written from the ROM (621 of 628 words; the ROM's frame 0x2A8 since R138's last pad,
+ * which also puts tLeave at the ROM's 0x184, but the ROM saves f30/f31 as it keeps distTo, t and 0.0f in
+ * f20/f22/f24); checked equal to the ROM by simulation. 334 aligned rows differ (R138: the empty ifs are on from
+ * and require, arguments that are never reassigned).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3129,6 +3130,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
     u8 hmask;
     u8 hb;
     u8 bestSurface;
+    UNUSED s32 pad3; // the ROM's frame has one more word here (R138: the ROM's frame size and tLeave at 0x184)
 
     count = 0;
     for (i = 0; i < gCurrentLevelModel->numberOfSegments; i++) {

@@ -4011,8 +4011,9 @@ s32 line_clip_box(f32 *x0, f32 *y0, f32 *z0, f32 *x1, f32 *y1, f32 *z1, f32 *min
  * batch flags (surface 0xFF). With self set, the object is marked touched and, for self types 0xA2/0x9E/0xA3/0xA8,
  * gets self's unk6 added to its unk130 (in a multiplayer game, a 0xA2 hitting a 0x78 first counts the hit in its
  * owner's 0x76 object). Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (782 of 793 words, 612 aligned rows differ, frame 0x360 of
- * 0x378; every declared slot sits at the ROM's offset from the frame top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
+ * NON_MATCHING: a first body written from the ROM (782 of 793 words, 542 aligned rows differ; the ROM's frame 0x378
+ * since R138's five-word pad after the declared locals; every declared slot sits at the ROM's offset from the frame
+ * top), checked equal to the ROM by simulation. The ROM keeps the edge-plane
  * values a..d in registers in the edge loop, so t and 0.0f go to f20/f22 (here f12/f20), and the box pointer `next`
  * in t1 spilled around the calls (here s4), which shifts the s-registers of the first loop.
  */
@@ -4084,6 +4085,7 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
     Obj7E *owner;
     s32 diff;
     u32 bestFlags;
+    UNUSED s32 pad[5]; // the ROM's frame has five more words here (R138)
 
     count = 0;
     next = froms;
