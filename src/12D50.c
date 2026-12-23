@@ -3195,7 +3195,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
             }
         }
     }
-    dx = to[0] - from[0];
+    dx = (dz = to[0] - from[0]); // (through dz, set again two lines on: R139)
     dy = to[1] - from[1];
     dz = to[2] - from[2];
     result = 0;
@@ -3211,7 +3211,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         planes = seg->planes;
         for (b = 0; b < seg->numberOfBatches; b++) {
             batchFlags = seg->batches[b].flags;
-            tri =seg->batches[b].facesOffset;
+            tri = (end = seg->batches[b].facesOffset); // (through end, set again on the next line: R139)
             end = seg->batches[b + 1].facesOffset;
             if ((batchFlags & flags) || (require != 0 && !(batchFlags & require))) {
                 tri = end;
