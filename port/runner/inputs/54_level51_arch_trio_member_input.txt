@@ -1,0 +1,34 @@
+# 54_level51_arch_trio_member: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-53's inputs (which
+# this scenario plays first). Worked out with the run-copy autopilot from a saved state (port138, round 138) and kept
+# as plain input. Level 51 down the west ramp to the arch's west jamb; one of the trio killed by head shots.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+126215 stick -30 70
+126235 stick -30 80
+126239 stick -20 80
+126253 stick -10 80
+126290 stick -20 80 for 1
+126292 stick up
+126301 stick 5 80
+126321 stick 5 55
+126328 stick 10 55
+126329 stick 5 35
+126331 stick 10 35 for 3
+126339 stick 30 20 for 1
+126539 Z+R
+126542 R stick 59 1
+126551 R stick 58 1
+126553 R stick 57 1
+126555 R stick 56 1
+126557 R stick 55 1
+126559 R stick 54 1
+126561 R stick 53 1
+126564 R stick 52 1
+126566 Z+R stick 52 1
+126567 Z+R stick 51 1
+126568 R stick 37 1
+126569 R stick 36 1
+126570 R stick 35 1
+126571 R stick 34 1
+126572 R stick 33 1
+126574 R stick 32 1
+126576 Z+R stick 32 1 for 19
