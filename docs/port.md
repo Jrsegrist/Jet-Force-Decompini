@@ -2082,5 +2082,42 @@ read.
      down the west ramp and along the cross hall to its east end. The autopilot log cut at read 126700 and played
      from level 51's start with no autopilot gives the same path and health readings.
    - No port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4d** (round 139): what closes level 51, from the code. No new place was reached, so no new scenario.
+   - **The batch at x 2716 is a one-way wall.** Level batch flag 0x400 means "never drawn": render_level_segment
+     (12D50.c) masks every pass with 0x10000400. The player's collision list (func_8001CE10, 1DA10.c) skips a batch
+     only for none of the character's keep flags and any of its skip flags or 0x880 (Vela: 0xCE00A000 /
+     0x4000000, 2BAA0.c), so batch 92 (0x1408, five triangles, plane (-1, 0, 0, 2716)) collides for every
+     character, and the posts (batches 90/91, 0x1808) are drawn but never collide. The sphere sweep
+     (func_80017094) stops a move only from the front of a plane to its back: the wall stops moves east across x
+     2716 and lets moves west through. No code writes a level batch's flags, so it never opens.
+   - **Exit 69 is the way back from level 69.** Its init (func_m136_00000) gives radius 104, no game-flag
+     condition and a plane check with (-0.995, 0, 0.098, 2931.1): obj_loop_exit (25A70.c) sends her only within
+     104 units and with x above about 2774, east of the wall. None of level 51's entrances 0-5 (goto) is east of
+     the wall; arrivals from level 69 come in there and walk west through it.
+   - **Group bytes.** obj_group_flag_first and obj_group_countdown (25A70.c) count only behaviour-7 objects (doors):
+     a troop leader with a group adds one at set-up (troop_members_number, 51AD0.c) and takes it off when wiped
+     (func_m003_09840), and at 0 the door's locked flag (8) is cleared. Read at run time, all three level-51 troops
+     (ids 30, 31, 32) have group 0, so killing them opens nothing. The door to level 67 (2636,-288,-104) has group 4
+     with count 0, and is locked with item byte 5: func_80025A08 unlocks it when the nearest player has item 3
+     (character_has_item, bit 3 of the character record's item bytes at 0x66). She does not have it.
+   - **The gallery can't be reached from below.** Its floor (y 290, z -2200..-2350, doors at 1476 and 2552 to the
+     exits to 103 and 52, both without conditions) has no stairs or ramp down to the cross hall (within 900 units
+     of 2050,-1950 the only level triangles facing up or down between y -400 and 280 are the ceilings at -230; the
+     ramps from the corridor run north of that); entrances 2 and 5 (arrivals from levels
+     103 and 52) are up there. So from level 170's side, level 51 leads only back to 170 until she has item 3.
+   - **The refill.** The shots knock the health upgrade (object type 0xE9, at 1470,-277,69) away: it is a bouncing
+     object (obj->unk7C), and func_800104C0 (53C0.c) moves it every update: out to z 115, off the wall, then in
+     falling hops back toward the entrance, until it is 29.8 units from her at 258074. func_m104_001F0 then gives
+     the upgrade (within 32 units): health (8 * 5 + 4) << 8 = 11264, written at func_m104_001F0 + 0x2B5. The
+     game's own physics, no port fault.
+   - **The red frame** (scenario 55, 258830) is the game's damage flash. On a hit the characters' control modules
+     (m015/m016/m017) set racer->flash to 8 and, while it runs, call menu_draw_layout_box(0, player, 0xFF0000FF)
+     (59060.c): func_8006F550 (6F9F0.c) draws the last framebuffer back over the player's view in 4-row texture
+     rectangles with prim colour (255, 0, 0), which keeps only the red channel; the HUD is drawn after it. Fog
+     (colour 35,11,27, near 1018), the level's vertex colours and the track lights don't change across the hit
+     (display lists of 258820-258830 compared). The blessed reference shows the game's look.
+   - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL
+     build. The next step is outside level 51: where item 3 comes from.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
