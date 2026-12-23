@@ -2702,7 +2702,8 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
  * Returns 1 on a hit.
  * NON_MATCHING: the ROM's 548 words since the empty `if (radius) {}` (R137) and frame 0x108 (declaration order and
  * the wall case's t from the ROM's spill slots); checked equal to the ROM by simulation. Left: FP registers (the
- * ROM's dx is f2, ours f14), the ROM keeping `in` and edge->segment in registers, 94 aligned rows.
+ * ROM's dx is f2, ours f14), the ROM keeping `in` and edge->segment in registers, 71 aligned rows (R138: py's
+ * value carried through the dead dx).
  */
 s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
     s32 i;
@@ -2749,7 +2750,7 @@ s32 func_80017794(f32 *from, f32 *to, SweepHit *hit, f32 radius, s32 flags) {
         if (func_80018024(from, dir, &edge->x0, &edge->dirX, radius, &in, &out) && in >= 0.0f && in <= len) {
             if (hit) {} // no code; changes register allocation (hit is the argument, always set)
             px = dir[0] * in + from[0];
-            py = dir[1] * in + from[1];
+            py = (dx = dir[1] * in + from[1]); // (through dx, set again two lines on: R138 permuter lead)
             pz = dir[2] * in + from[2];
             dx = px - edge->x0;
             dy = py - edge->y0;
@@ -3067,10 +3068,10 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * `require` 0 the objects are tested too (func_800809F4, up to the level hit), and win. hit gets the point, the
  * triangle's plane, the distance, the batch flags and surface (or for no hit only the distance to `to`).
  * Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (621 of 628 words; the ROM's frame 0x2A8 since R138's last pad,
+ * NON_MATCHING: a first body written from the ROM (623 of 628 words; the ROM's frame 0x2A8 since R138's last pad,
  * a stand-in for the ROM's f30/f31 save that puts tLeave and the other locals at the ROM's sp offsets: the ROM
- * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 334 aligned rows differ (R138: the empty ifs are on from
- * and require, arguments that are never reassigned).
+ * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 330 aligned rows differ (R138: the empty ifs are on from
+ * and require, arguments that are never reassigned; y0's value carried through the dead z0).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3142,7 +3143,7 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         max[1] = bb->y2;
         max[2] = bb->z2;
         x0 = from[0];
-        y0 = from[1];
+        y0 = (z0 = from[1]); // (through z0, set again on the next line: R138)
         z0 = from[2];
         x1 = to[0];
         y1 = to[1];

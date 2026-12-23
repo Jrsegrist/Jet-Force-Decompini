@@ -4011,7 +4011,7 @@ s32 line_clip_box(f32 *x0, f32 *y0, f32 *z0, f32 *x1, f32 *y1, f32 *z1, f32 *min
  * batch flags (surface 0xFF). With self set, the object is marked touched and, for self types 0xA2/0x9E/0xA3/0xA8,
  * gets self's unk6 added to its unk130 (in a multiplayer game, a 0xA2 hitting a 0x78 first counts the hit in its
  * owner's 0x76 object). Returns 1 on a hit.
- * NON_MATCHING: a first body written from the ROM (782 of 793 words, 542 aligned rows differ; the ROM's frame 0x378
+ * NON_MATCHING: a first body written from the ROM (782 of 793 words, 437 aligned rows differ since R138 carried t and x0 through the dead z0 and y0; the ROM's frame 0x378
  * since R138's five-word pad after the declared locals, a stand-in for the ROM's f22 save and its other extra words
  * below them; every declared slot sits at the ROM's offset from the frame top), checked equal to the ROM by
  * simulation. The ROM keeps the edge-plane
@@ -4214,9 +4214,9 @@ s32 func_800809F4(Obj7E *self, f32 *from, f32 *to, ObjLineHit7E *hit, s32 flags)
                     if (distTo < 0.0f) {
                         distFrom = plane->a * px + plane->b * py + plane->c * pz + plane->d;
                         if (0.0f <= distFrom) {
-                            t = distFrom / (distFrom - distTo);
+                            t = (z0 = distFrom / (distFrom - distTo)); // (through z0, set again three lines on: R138)
                             inside = TRUE;
-                            x0 = dx * t + px;
+                            x0 = (y0 = dx * t + px); // (through y0, set again on the next line: R138)
                             y0 = dy * t + py;
                             z0 = dz * t + pz;
                             for (k = 0; k < 3 && inside; k++) {
@@ -4849,7 +4849,8 @@ void func_8004A2FC(f32 *mtx, f32 *in, f32 *out);
  * a/b/c are read before the up-facing test, as the ROM loads them). The ROM keeps the model header in s6 and the
  * total in s7 and scales the vertex indices by shifts; IDO here keeps 10 in a saved register and multiplies,
  * which moves the saved registers round (written out as shifts, the indices give the ROM's s2-s6).
- * R137: two empty ifs on heights; 257 aligned rows differ (register allocation).
+ * R137: two empty ifs on heights; 207 aligned rows differ (register allocation; R138: vOff's value carried through
+ * the dead end, from 257).
  */
 s32 func_80082D80(f32 x, f32 z, s32 flags, ObjHeight ***heights) {
     Obj7E *list[16];
@@ -4937,7 +4938,7 @@ s32 func_80082D80(f32 x, f32 z, s32 flags, ObjHeight ***heights) {
         for (b = 0; b < header->numberOfBatches; b++) {
             batch = &header->batches[b];
             f = batch->facesOffset;
-            vOff = batch->verticesOffset;
+            vOff = (end = batch->verticesOffset); // (through end, set again on the next line: R138)
             end = batch[1].facesOffset;
             if (heights) {} // no code; changes register allocation (heights is the argument, never reassigned)
             if (batch->flags & flags) {
