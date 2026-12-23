@@ -2062,8 +2062,8 @@ read.
      through the arch to the second trio member also opens to the wall's east columns, and the wall fires within
      ten retraces of seeing her (three hits at once, then a fourth: dead from 1280). Walking straight down the ramp
      towards exit 69 with 2048 health she is dead by 258360 at z -1190.
-   - **Her health can be refilled first.** Two shots at the object just north of the entrance (near the small
-     health pickup at 1470,-277,69: the hits land on a behaviour-61 set, by 258024) and, if she is still standing
+   - **Her health can be refilled first.** Two hits on the object just north of the entrance (near the small
+     health pickup at 1470,-277,69: a behaviour-61 set; 15 shots, by 258024) and, if she is still standing
      at the entrance, her health goes from 2048 to 11264 at 258074, her ceiling ((8 * 5 + 4) << 8; module 104, the
      health pickups, is released just after). If she has already walked off it does not come. How the refill
      reaches her from about 170 units away (func_m104_001F0 gives health only within 32 units) was not traced.

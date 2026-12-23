@@ -1,11 +1,11 @@
 # Level 51 from scenario 53's end (Vela at its entrance, 1480,-294,-102, with 2048 health and 37 rounds of weapon 2).
-# She turns round and shoots twice at the object north of the entrance, near the small health pickup at 1470,-277,69
-# (both hit, by 258024; 22 rounds left), and stands; at 258074 her health goes to 11264, her ceiling ((8 * 5 + 4) <<
-# 8). Then she walks down the west ramp, through the arch, past the trio and under the kind-41 wall to the cross hall
-# (z -1720) and east along it to its end at 2703,-494,-1749 (by about 258810), losing health all the way (4561 left at
-# 258820). There a wall at x 2716 stands between her and exit 69 (2771,-434,-1770). Worked out with the run-copy
-# autopilot from a saved state (port138, round 138) and kept as plain input. See docs/port.md stage 4c. The format:
-# docs/runner.md.
+# She turns round and shoots at the object north of the entrance, near the small health pickup at 1470,-277,69 (15
+# shots, two hits by 258024; 22 rounds left), and stands; at 258074 her health goes to 11264, her ceiling ((8 * 5 + 4)
+# << 8). Then she walks down the west ramp, through the arch, past the trio and under the kind-41 wall to the cross
+# hall (z -1720) and east along it to its end at 2703,-494,-1749 (by about 258810), losing health all the way (4561
+# left at 258820). There a wall at x 2716 stands between her and exit 69 (2771,-434,-1770). Worked out with the
+# run-copy autopilot from a saved state (port138, round 138) and kept as plain input. See docs/port.md stage 4c. The
+# format: docs/runner.md.
 
 title    = Level 51: health refilled at the entrance, then down the west ramp and along the cross hall
 retraces = 258830
