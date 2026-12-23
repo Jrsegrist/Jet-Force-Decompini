@@ -334,7 +334,7 @@ void func_m037_001A0(s32 updateRate) {
         func_8003F7F4(52.0f, 1);
         viewport_apply(&D_800FF398, 0);
         boxLeft = width - sUnk38;
-        boxTop = height - (s32) sUnk3C;
+        boxTop = (boxRight = height - (s32) sUnk3C); // (through boxRight, set again on the next line: R139)
         boxRight = sUnk38 + width;
         boxBottom = (s32) sUnk3C + height;
         obj = D_800FF3F8[125];
