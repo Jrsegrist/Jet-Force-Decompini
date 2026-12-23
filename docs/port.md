@@ -2061,13 +2061,26 @@ read.
      -1700 (x 1470, 1575, 1680; y -266, -166, -66; 512 hit points each, facing up the ramp). Any line from the jamb
      through the arch to the second trio member also opens to the wall's east columns, and the wall fires within
      ten retraces of seeing her (three hits at once, then a fourth: dead from 1280). Walking straight down the ramp
-     towards exit 69 she is dead by 258360 at z -1190. With 2048 health at most and 24 rounds (50 more at
-     1712,-369,-899), neither the fight nor a pass was found this round. The third troop (kind 41, six members at
-     2441,293,-2223) has not appeared yet. All three troops' entries have group byte 5.
+     towards exit 69 with 2048 health she is dead by 258360 at z -1190.
+   - **Her health can be refilled first.** Two shots at the object just north of the entrance (near the small
+     health pickup at 1470,-277,69: the hits land on a behaviour-61 set, by 258024) and, if she is still standing
+     at the entrance, her health goes from 2048 to 11264 at 258074, her ceiling ((8 * 5 + 4) << 8; module 104, the
+     health pickups, is released just after). If she has already walked off it does not come. How the refill
+     reaches her from about 170 units away (func_m104_001F0 gives health only within 32 units) was not traced.
+   - **With 11264 health she passes everything** by walking: down the west ramp, through the arch, under the wall
+     and east along the cross hall (z -1720) to its end at 2703,-494,-1749 by 258810, with 4561 left. There she
+     stops: a vertical batch at x 2716 (z -1671..-1904, y -495..-229; batch flags 0x1408, where the walls around
+     have 0x1008) and a row of thin posts at x 2733-2754 stand between her and exit 69 (2771,-434,-1770). Standing
+     there she is killed by 259136. What opens that batch is not known yet; the door to level 67 and all three
+     level-51 troops share group byte 5, so killing the troops is the first guess. The third troop (kind 41, six
+     members at 2441,293,-2223) has not appeared yet.
    - **New scenario 54** (from 53's input end, read 126200, to retrace 258700): down the west ramp to the jamb and
      the trio member killed by head shots. Worked out with the run copy's autopilot (mode 12 aim at one fixed
      point) from a state saved at level 51's start; the stage log joined at its first read and played from that
      state with no autopilot gives the same path, hits and kill. No references yet (to be blessed).
+   - **New scenario 55** (a second branch from 53's input end, read 126200, to retrace 258830): the refill, then
+     down the west ramp and along the cross hall to its east end. The autopilot log cut at read 126700 and played
+     from level 51's start with no autopilot gives the same path and health readings.
    - No port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

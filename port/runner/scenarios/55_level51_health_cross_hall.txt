@@ -1,0 +1,19 @@
+# Level 51 from scenario 53's end (Vela at its entrance, 1480,-294,-102, with 2048 health and 37 rounds of weapon 2).
+# She turns round and shoots twice at the object north of the entrance, near the small health pickup at 1470,-277,69
+# (both hit, by 258024; 22 rounds left), and stands; at 258074 her health goes to 11264, her ceiling ((8 * 5 + 4) <<
+# 8). Then she walks down the west ramp, through the arch, past the trio and under the kind-41 wall to the cross hall
+# (z -1720) and east along it to its end at 2703,-494,-1749 (by about 258810), losing health all the way (4561 left at
+# 258820). There a wall at x 2716 stands between her and exit 69 (2771,-434,-1770). Worked out with the run-copy
+# autopilot from a saved state (port138, round 138) and kept as plain input. See docs/port.md stage 4c. The format:
+# docs/runner.md.
+
+title    = Level 51: health refilled at the entrance, then down the west ramp and along the cross hall
+retraces = 258830
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt, 52_level70_door_level170_input.txt, 53_level170_level51_input.txt, 55_level51_health_cross_hall_input.txt
+
+[checkpoints]
+258090     level 51, health refilled at the entrance  compare
+258490     level 51, the foot of the west ramp        compare
+258830     level 51, the cross hall's east end        compare

@@ -1,0 +1,85 @@
+# 55_level51_health_cross_hall: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-53's inputs (which
+# this scenario plays first; not 54's). Worked out with the run-copy autopilot from a saved state (port138, round 138)
+# and kept as plain input. Level 51: health refilled, then down the west ramp and east along the cross hall to its
+# end.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+126215 Z+R
+126218 R stick 65 14
+126251 R stick 64 14
+126252 R stick 63 14
+126253 R stick 62 14
+126254 R stick 60 14
+126255 R stick 59 14
+126256 R stick 58 14
+126257 R stick 57 14
+126258 R stick 56 14
+126259 R stick 55 14
+126261 R stick 54 14
+126262 R stick 53 14
+126264 R stick 52 14
+126266 Z+R stick 52 14
+126267 Z+R stick 38 14
+126268 R stick 36 14
+126269 R stick 35 14
+126270 R stick 34 14
+126271 R stick 33 14
+126272 R stick 32 14
+126275 Z+R stick 32 14
+126277 Z+R stick 31 14 for 23
+126331 stick -10 -80
+126335 stick -20 -80
+126344 stick -10 -80
+126361 stick -20 -80
+126371 stick -30 -80
+126373 stick -30 -70
+126377 stick -40 -70
+126380 stick -50 -60
+126382 stick -60 -50
+126383 stick -70 -40
+126384 stick -70 -30
+126385 stick -80 -20
+126386 stick left
+126387 stick -80 20
+126388 stick -70 30
+126389 stick -70 40
+126390 stick -60 50
+126391 stick -50 60
+126392 stick -40 70
+126393 stick -30 70
+126394 stick -20 80
+126396 stick -10 80
+126399 stick up
+126403 stick 10 80
+126411 stick 20 80
+126415 stick 30 80 for 1
+126417 stick 20 80
+126430 stick 10 80
+126457 stick 20 80 for 8
+126466 stick -20 80
+126468 stick -30 80
+126477 stick -20 80
+126496 stick -10 80
+126521 stick -20 80 for 5
+126527 stick 50 60
+126543 stick 50 70
+126544 stick 40 70
+126553 stick 30 70
+126560 stick 30 80
+126563 stick 20 80 for 9
+126573 stick 60 50
+126582 stick 60 60
+126584 stick 50 60
+126590 stick 50 70
+126592 stick 40 70
+126599 stick 30 70
+126605 stick 30 80
+126608 stick 20 80
+126620 stick 10 80
+126668 stick 20 80 for 2
+126671 stick -20 80
+126676 stick -30 80
+126681 stick -30 70
+126687 stick -30 80
+126688 stick -20 80
+126693 stick -10 80
+126697 stick up for 3
