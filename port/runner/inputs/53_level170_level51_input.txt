@@ -1,0 +1,39 @@
+# 53_level170_level51: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-52's inputs (which this
+# scenario plays first). Worked out with the run-copy autopilot from a saved state (port137, round 137) and kept as
+# plain input. Level 170 round the bowl to its south door; level 51 loads.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+126017 stick 70 30
+126027 stick 70 40
+126032 stick 70 50
+126033 stick 60 50
+126037 stick 60 60
+126038 stick 50 60
+126042 stick 50 70
+126043 stick 40 70
+126048 stick 30 70
+126054 stick 30 80
+126056 stick 20 80 for 11
+126068 stick -70 40
+126078 stick -70 50
+126079 stick -60 50
+126084 stick -60 60
+126086 stick -50 60
+126091 stick -50 70
+126093 stick -40 70
+126099 stick -30 70
+126106 stick -30 80
+126108 stick -20 80
+126122 stick -10 80 for 3
+126126 stick -50 60
+126129 stick -60 60
+126133 stick -50 60
+126143 stick -50 70
+126145 stick -40 70
+126156 stick -30 70 for 1
+126158 stick 30 70
+126160 stick 40 70
+126163 stick 50 60
+126167 stick 60 60
+126168 stick 60 50
+126172 stick 70 40
+126174 stick 70 30 for 1
