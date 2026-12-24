@@ -16,4 +16,4 @@ input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_inpu
 [checkpoints]
 261420     level 74, group 1's first member down      compare
 262160     level 74, the second member down           compare
-262900     level 74, group 1 cleared, the door unlockedcompare
+262900     level 74, group 1 cleared, door unlocked   compare
