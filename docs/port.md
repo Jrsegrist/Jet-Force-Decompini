@@ -2194,5 +2194,33 @@ read.
      near 148,837 or 668,520. The next step is to arrive with more health: spend less of it on troop 41 (59 loses
      2048 of 3419), or clear troop 40's ring-422 members from cover before the third ramp.
    - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4g** (round 142): from level 74 to level 46. Reached in a planning run, not yet with 59's health.
+   - **From the code.** A troop member sees its target (func_m003_0C324) only if its level segment was drawn this
+     frame (D_800F31E0[seg + 1], set by the renderer from the camera segment's visibility bits and a frustum test
+     of each segment's box), the target is within the home's range (unk1F * 64) and within unk20 * 91 of the
+     member's facing (atan2(member - target), 65536 to the turn), and the line from the target to its eye is
+     clear. It fires only when it sees and its troop is alerted (state unk30 3). A troop leaves state 3 only when
+     no member blames anyone (the end of func_m003_14D4C: troop_blame_set on each member, then state 2); with
+     unk91 bit 1 set troop_blame_set always blames the nearest player, so troop 40 (unk91 3) never calms down.
+     Level 74 has 8 segments, its octants (x < 0 / > 0, z < 0 / > 0, y < 559 / > 559): members in segments the
+     camera does not draw are blind, the others see her across the rings.
+   - **The way.** From 59's end: the climb (lower floor south of the tower, the three ramps, the refill at
+     -641,422,-424) to ring 422's south side, the third ramp, the top ring north, west and south, the door's ramp,
+     the exit at 610,846,1142 (behaviour 8, radius 252, no condition). The exit calls level_goto, which pauses the
+     game when the new level's region differs and waits for one A press; level 46 (map 449, region 0) then loads.
+   - **Level 46.** Two exits: 642,119,-1121 back to level 74 (radius 151) and 615,6,191 to level 94 (radius
+     255); she arrives near 638,51,-385, and walking +z takes the level-94 exit.
+   - **Why not yet.** Every hit on the way after the climb comes from one member of troop 40 (801BF820 in the
+     run copy), which walks between the top ring's north side and the third ramp and stands on the ramp; she has
+     to pass it at close range. With her hit points raised (a diagnostic of the run copy only, in no scenario)
+     the way from 59's end costs about 8 hits (2 on the climb, 2 on ring 422's south side, 2 to 4 on the third
+     ramp, none on the top ring), about 2100 against the 1371 left. Alerted members back off to about 850 from
+     her and come back; aiming at it from 583 away hit once in 141 rounds, and at close range it walks away.
+   - **The next step.** Arrive with more health: a new branch from 58's end that spends less on troop 41 (59
+     loses 2048 of 3419; about 1000 would do), then 59's climb timed to reach the third ramp while that member is
+     at the top ring's north end.
+   - No module was installed for the first time (every module the level-46 load installs is installed by the
+     chain to level 74); no port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
