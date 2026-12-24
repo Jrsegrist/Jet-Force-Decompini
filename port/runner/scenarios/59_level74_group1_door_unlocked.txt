@@ -1,0 +1,19 @@
+# Level 74 from scenario 58's end (Vela at -395,-141,-974 with 3419 health and 18 rounds of weapon 2). The door to
+# level 46 (type 708 at 554,697,1015) is locked with group 1, and group 1 is the troop whose leader is at
+# -158,-141,-574: its three members walk the lower floor round the central tower. She takes the weapon-2 refill at
+# -298,-1032 (150 rounds), walks to 250,-450 and aims at the nearest member: the first is down at about 261360. From
+# 400,-150 the second, at about 262130 (38 rounds left). Then by 200,-450 to -300,-450 and she walks at the last one
+# firing: it is down at about 262850, the troop's live count reaches 0 and the door's count with it, and the door
+# loses its lock (flags 0x28 to 0x30); 1371 health left, weapon 2 empty. Worked out with the run-copy autopilot from
+# saved states (port141, round 141) and kept as plain input. See docs/port.md stage 4f. The format: docs/runner.md.
+
+title    = Level 74: group 1's three members killed on the lower floor; the door to level 46 unlocks
+retraces = 262900
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt, 52_level70_door_level170_input.txt, 56_level170_pit_item3_level51_input.txt, 57_level51_door_level67_input.txt, 58_level67_door_level74_input.txt, 59_level74_group1_door_unlocked_input.txt
+
+[checkpoints]
+261420     level 74, group 1's first member down      compare
+262160     level 74, the second member down           compare
+262900     level 74, group 1 cleared, the door unlockedcompare
