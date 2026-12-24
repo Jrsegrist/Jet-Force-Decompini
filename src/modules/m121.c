@@ -274,10 +274,12 @@ void func_m121_00438(Object *obj) {
  * the shard flies off along the triangle's normal at a random speed.
  */
 #ifdef NON_MATCHING
-/* equivalent; ROM length and frame, register allocation differs (62 aligned rows since R138 carried x3 through the
- * dead x2; 80 before): the ROM keeps the second corner
- * in callee-saved f26-f30 and the third in stack words (stored, then reloaded), ours the edge differences in f26-f30.
- * The corner loads in the order x3, y2, z2, x2, z3, y3 and each end command stored w1 first come closest.
+/* equivalent; ROM length and frame, register allocation differs (21 aligned rows since R142; 62 since R138 carried
+ * x3 through the dead x2; 80 before): the ROM keeps the second corner in callee-saved f26-f30 and the third in
+ * stack words (stored, then reloaded).
+ * R142: the corner loads in ugen order x2, y2, z2, x3, y3, z3, the third corner stored through `(&x3)[0] =` (forced
+ * to its stack word, as the ROM), and an empty `if (model) {}` before them (model is set once at the top and never
+ * reassigned; R142 ruling). Each end command stored w1 first.
  * The last vertex command's (s32) cast gives its 0x0FFFFFFF mask a constant of its own, so IDO no longer keeps
  * the mask in a register across the batch's commands (the ROM rebuilds it with lui/ori at each use); the value
  * is the same either way, as the mask clears the sign bit. */
@@ -438,12 +440,13 @@ static void func_m121_004D0(Gfx **dl, Object *obj, Object *target, s32 extraFlag
                 ox = verts[-3].x;
                 oy = verts[-3].y;
                 oz = verts[-3].z;
-                x3 = (x2 = verts[-1].x); // (through x2, set again three lines on: R138)
+                if (model) {} // (empty test on a local set once: R142)
+                x2 = verts[-2].x;
                 y2 = verts[-2].y;
                 z2 = verts[-2].z;
-                x2 = verts[-2].x;
-                z3 = verts[-1].z;
-                y3 = verts[-1].y;
+                (&x3)[0] = verts[-1].x; // (the third corner through its own stack word, as the ROM: R139/R142)
+                (&y3)[0] = verts[-1].y;
+                (&z3)[0] = verts[-1].z;
                 nx = (y2 - oy) * (z3 - z2) - (z2 - oz) * (y3 - y2);
                 ny = (z2 - oz) * (x3 - x2) - (x2 - ox) * (z3 - z2);
                 nz = (x2 - ox) * (y3 - y2) - (y2 - oy) * (x3 - x2);
