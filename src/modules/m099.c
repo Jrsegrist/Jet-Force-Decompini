@@ -75,7 +75,8 @@ void func_m099_00000(Object *obj, M099Setup *setup) {
  * matches). The original keeps rate, dx and dz in the callee-saved f20/f22
  * (frame 0x90, one more f32 local, 0.0f held in f20 across case 1's calls);
  * this spills them instead. The two UNUSED pads give the ROM's frame (R139:
- * 154 aligned rows, from 173).
+ * 154 aligned rows, from 173). R142: an empty test on f (set once) in the
+ * hop loop: 142 rows, 393 words.
  */
 void func_m099_0008C(Object *obj, s32 updateRate) {
     M099Frog *f;
@@ -138,6 +139,7 @@ void func_m099_0008C(Object *obj, s32 updateRate) {
                 do {
                     f->vx = func_80049C34(f->angle) * f->speed;
                     f->vz = func_80049C30(f->angle) * -f->speed;
+                    if (f) {} // (empty test on a local set once: R142)
                     dx = obj->trans.x_position + f->vx - f->homeX;
                     dz = obj->trans.z_position + f->vz - f->homeZ;
                     i++;

@@ -3659,6 +3659,8 @@ s32 func_8001AB84(f32 px, f32 pz, f32 x1, f32 z1, f32 x2, f32 z2, f32 radiusSq);
  * and *heights gets the list; the count is returned.
  * NON_MATCHING: a first body written from the ROM (607 of 603 words, the ROM's frame 0x1C8 and stack slots; the pads
  * fill it); checked equal to the ROM by simulation. The ROM keeps `below` in a0 through the triangle loop.
+ * R142: empty tests on ix and iz in the face loop (both set once at the top, never reassigned): 246 -> 186 aligned
+ * rows.
  */
 s32 func_8001A218(f32 x, f32 z, f32 yMin, f32 yMax, f32 radius, s32 flags, s32 below, TrackHeight ***heights) {
     LevelModelSegment *segment;
@@ -3736,6 +3738,7 @@ s32 func_8001A218(f32 x, f32 z, f32 yMin, f32 yMax, f32 radius, s32 flags, s32 b
             }
             for (faceNum = start; faceNum < nextFace; faceNum++) {
                 bits = segment->triangleMasks[faceNum] & mask;
+                if (ix) {} // (empty test on a local set once: R142)
                 planeIndex = segment->trianglePlanes[faceNum].plane << 4;
                 B = ((Plane *) ((u8 *) segment->planes + planeIndex))->b;
                 if ((bits >> 16) && (bits & 0xFFFF) && ((!below && 0.0f < B) || (below && B < 0.0f))) {
@@ -3745,6 +3748,7 @@ s32 func_8001A218(f32 x, f32 z, f32 yMin, f32 yMax, f32 radius, s32 flags, s32 b
                     if (vert0->y < min[1] && vert1->y < min[1] && vert2->y < min[1]) {
                         continue;
                     }
+                    if (iz) {} // (empty test on a local set once: R142)
                     if (max[1] < vert0->y && max[1] < vert1->y && max[1] < vert2->y) {
                         continue;
                     }
