@@ -2157,5 +2157,42 @@ read.
      and item byte every 20 reads. No references yet (to be blessed).
    - No module was installed for the first time (all of these runs' modules are installed by scenarios 07-53's
      chain); no port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4f** (round 141): what opens level 74's door to level 46.
+   - **From the code.** A door (behaviour 7, func_m136_001FC) takes its group from entry 0x14 and its item byte
+     from 0x12; item byte 1 locks it (flag 8) and no item opens it (func_80025A08 unlocks by item only for 2 and
+     up). Its lock is cleared only by obj_group_countdown (25A70.c): each call takes one off the door's count
+     (0x4A) and at 0 clears flag 8. obj_group_flag_first adds one to the count. Their only callers (C and asm):
+     troop_members_number (51AD0.c: every live troop leader, behaviour 23, with a group byte, entry 0x31, adds
+     one, flag 0x20), func_80051EA4's end (a troop whose members' object flags are all set at level load counts
+     down), func_m003_09840 (a troop wiped: from func_m003_098A0 when its live count reaches 0 with every member
+     arrived, unless its home flags have 4 or its state is 9, which bring it back) and module 125's target switch
+     (behaviour 111, group entry 0xA).
+   - **From the level data.** Level 74 (maps 479 and 76) has one door: type 708 at 554,697,1015, item byte 1,
+     group 1. Group 1 is one troop: the leader at -158,-141,-574 (id 41, 3 members, home flags 0x0299: no 4); the
+     other troop (id 40, 5 members, on the upper rings) has group 0, and the level has no behaviour-111 switch (the
+     ROM's only ones are in levels 5 and 157, group 2). At level 74's start the door holds flags 0x28 and count
+     1. So the door opens when troop 41's three members are dead. In a run: the third falls at about 262850, the
+     troop's live count goes to 0 (state 7), the door's count to 0 and its flags to 0x30.
+   - **The level.** A lower floor (y -141, radius about 1000) round a central tower, three rings (radius about
+     650-930) at y 143, 422 and 708, joined by ramps on the east side that each rise southward: lower floor to 143
+     from 840,0 to 500,-685; 143 to 422 from 805,260 to 700,-473; 422 to 708 from 668,520 to 818,-219; so each
+     ring is walked three quarters round (west) between ramps. The door stands on a fourth ramp off the top ring
+     (from 390,820 up to 630,1205); the exit to level 46 is at 610,846,1142. Weapon-2 refills (150) at
+     -298,-141,-1032, -641,422,-424 and 94,708,-753; no health pickup.
+   - **Aim.** The autopilot's aim needs the yaw convention of the earlier rounds (yaw = -atan2(-dx,dz) + 0x8000):
+     without it every shot flew away from the target. A member (type 156) has 7 hit spheres: the head (radius
+     about 14, at feet+68) takes double, a shield sphere (radius 31) stops shots; 2560 hit points, 256 a body hit.
+   - **New scenario 59** (from 58's end, read 127700, to retrace 262900): the refill, troop 41's three members
+     (down at about 261360, 262130 and 262850), the door unlocked; 1371 health left, weapon 2 empty. Worked out
+     with the run copy's autopilot from states saved at each stage's start; the stage logs joined and played from
+     those states with no autopilot give the same positions, health, members, troop and door every 20 retraces.
+     No references yet (to be blessed).
+   - **Not yet level 46.** The climb from 59's end works (lower floor south of the tower, the three ramps, the
+     refill at -641,422,-424) but troop 40's members on ring 422's north side and on the third ramp take the
+     1371 health left: every try from there (fixed aim, nearest member, walking at them, standing back west) died
+     near 148,837 or 668,520. The next step is to arrive with more health: spend less of it on troop 41 (59 loses
+     2048 of 3419), or clear troop 40's ring-422 members from cover before the third ramp.
+   - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
