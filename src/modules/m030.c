@@ -205,26 +205,17 @@ extern f32 func_80097140(f32 x); /* square root */
  * register allocation (the ROM keeps more of the coordinates in stack slots): 620 words against the ROM's 611,
  * frame 296 against 328 (625 words and twice the aligned distance before `(&...vertices[0])[k]` in the edge loop);
  * R140: the ROM's frame (328) through an unused pad, and ya carried through the dead yb (510 -> 464 aligned rows)
+ * R141: declaration order from the ROM's stack slots (pointers and floats first, i at 0xD4, numPlanes at 0xB0;
+ * 464 -> 444 aligned rows) and self as an s32 (only u16 values; 618 words, 427 rows)
  */
 /*
  * The triangles' planes, then one plane along each edge shared with another
  * triangle (and the edge flags).
  */
 static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit *hit) {
-    s32 i;
-    s32 j;
-    s32 k;
-    s32 k1;
-    s32 k2;
-    s32 m;
-    s32 n;
-    s32 numPlanes;
-    s32 start;
-    s32 end;
-    s32 base;
-    u16 self;
-    u16 other;
-    s32 c;
+    M030Vertex *v;
+    M030Plane *ps;
+    M030Plane *po;
     f32 xa;
     f32 ya;
     f32 za;
@@ -234,18 +225,31 @@ static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit 
     f32 xc;
     f32 yc;
     f32 zc;
-    f32 dx;
-    f32 dy;
-    f32 dz;
     f32 nx;
     f32 ny;
     f32 nz;
+    f32 dx;
+    f32 dy;
+    f32 dz;
     f32 len;
     f32 s;
-    M030Vertex *v;
-    M030Plane *ps;
-    M030Plane *po;
-    UNUSED s32 pad[8]; // stands in for the words the ROM's frame has beyond these locals (ROM frame 0x148) (R140)
+    s32 k;
+    s32 k1;
+    s32 k2;
+    s32 m;
+    s32 j;
+    s32 n;
+    s32 start;
+    s32 base;
+    s32 i;
+    s32 end;
+    s32 self; // only ever a u16 plane number (R141: s32, as the ROM keeps it in a saved register)
+    u16 other;
+    UNUSED s32 pad[2]; // never read: puts c and numPlanes at the ROM's sp offsets (R141)
+    s32 c;
+    UNUSED s32 pad2[2]; // never read (R141, as pad)
+    s32 numPlanes;
+    UNUSED s32 pad3[3]; // stands in for the words the ROM's frame has beyond these locals (ROM frame 0x148) (R140)
 
     n = 0;
     for (i = 0; i < model->numBatches; i++) {
