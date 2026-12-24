@@ -309,7 +309,7 @@ static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit 
             if (model->triangles[j].flags & 0x80) {
                 continue;
             }
-            self =HIT_EDGES(hit)[j].plane;
+            self = HIT_EDGES(hit)[j].plane;
             ps = &HIT_PLANES(hit)[self];
             nx = ps->x;
             ny = ps->y;
