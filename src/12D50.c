@@ -3073,6 +3073,8 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 330 aligned rows differ (R138: the empty ifs are on from
  * and require, arguments that are never reassigned; the crossing's y0 carried through the dead z0).
  * R140: maxY set in iy1's statement (a permuter find, --stack-diffs): 625 words, 324 -> 288 aligned rows (ccs_side).
+ * R141: maxX and maxZ set in ix1's and iz1's statements too, and the batch skip as two arms (R139's tri-through-end
+ * carrier dropped): 628 words = the ROM's length, 288 -> 240 aligned rows.
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3153,10 +3155,9 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
             minX = x0;
             minY = y0;
             minZ = z0;
-            ix1 = x1;
+            maxX = (ix1 = x1); // (maxX set here rather than on the line before the x clamp, same value: R141)
             maxY = (iy1 = y1); // (maxY set here rather than after the x clamp, same value: R140)
-            iz1 = z1;
-            maxX = ix1;
+            maxZ = (iz1 = z1); // (maxZ set here rather than before the z clamp, same value: R141)
             if (ix1 < minX) {
                 maxX = minX;
                 minX = ix1;
@@ -3165,7 +3166,6 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
                 maxY = minY;
                 minY = iy1;
             }
-            maxZ = iz1;
             if (iz1 < minZ) {
                 maxZ = minZ;
                 minZ = iz1;
@@ -3211,9 +3211,11 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
         planes = seg->planes;
         for (b = 0; b < seg->numberOfBatches; b++) {
             batchFlags = seg->batches[b].flags;
-            tri = (end = seg->batches[b].facesOffset); // (through end, set again on the next line: R139)
+            tri = seg->batches[b].facesOffset;
             end = seg->batches[b + 1].facesOffset;
-            if ((batchFlags & flags) || (require != 0 && !(batchFlags & require))) {
+            if (batchFlags & flags) { // the skip as two arms, each setting tri (the ROM's shape: R141)
+                tri = end;
+            } else if (require != 0 && !(batchFlags & require)) {
                 tri = end;
             }
             for (; tri < end; tri++) {
