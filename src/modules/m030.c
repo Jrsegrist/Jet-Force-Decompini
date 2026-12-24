@@ -203,7 +203,8 @@ extern f32 func_80097140(f32 x); /* square root */
 #ifdef NON_MATCHING
 /*
  * register allocation (the ROM keeps more of the coordinates in stack slots): 620 words against the ROM's 611,
- * frame 296 against 328 (625 words and twice the aligned distance before `(&...vertices[0])[k]` in the edge loop)
+ * frame 296 against 328 (625 words and twice the aligned distance before `(&...vertices[0])[k]` in the edge loop);
+ * R140: the ROM's frame (328) through an unused pad, and ya carried through the dead yb (510 -> 464 aligned rows)
  */
 /*
  * The triangles' planes, then one plane along each edge shared with another
@@ -244,6 +245,7 @@ static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit 
     M030Vertex *v;
     M030Plane *ps;
     M030Plane *po;
+    UNUSED s32 pad[8]; // stands in for the words the ROM's frame has beyond these locals (ROM frame 0x148) (R140)
 
     n = 0;
     for (i = 0; i < model->numBatches; i++) {
@@ -320,7 +322,7 @@ static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit 
                 if (other < numPlanes) {
                     po = &HIT_PLANES(hit)[other];
                     v = &inst->vertices[(&model->triangles[j].vertices[0])[k] + base];
-                    ya = v->y;
+                    ya = (yb = v->y); // (through yb, set again five lines on: R140)
                     xa = v->x;
                     za = v->z;
                     v = &inst->vertices[model->triangles[j].vertices[k1] + base];

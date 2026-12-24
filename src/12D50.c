@@ -3072,6 +3072,7 @@ s32 func_800809F4(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags);
  * a stand-in for the ROM's f30/f31 save that puts tLeave and the other locals at the ROM's sp offsets: the ROM
  * keeps distTo, t and 0.0f in f20/f22/f24, one saved FPR more than ours); checked equal to the ROM by simulation. 330 aligned rows differ (R138: the empty ifs are on from
  * and require, arguments that are never reassigned; the crossing's y0 carried through the dead z0).
+ * R140: maxY set in iy1's statement (a permuter find, --stack-diffs): 625 words, 324 -> 288 aligned rows (ccs_side).
  */
 s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s32 require) {
     LevelModelSegment *segs[20];
@@ -3153,14 +3154,13 @@ s32 func_80018808(void *obj, f32 *from, f32 *to, TrackLineHit *hit, s32 flags, s
             minY = y0;
             minZ = z0;
             ix1 = x1;
-            iy1 = y1;
+            maxY = (iy1 = y1); // (maxY set here rather than after the x clamp, same value: R140)
             iz1 = z1;
             maxX = ix1;
             if (ix1 < minX) {
                 maxX = minX;
                 minX = ix1;
             }
-            maxY = iy1;
             if (iy1 < minY) {
                 maxY = minY;
                 minY = iy1;
