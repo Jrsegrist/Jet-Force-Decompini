@@ -177,7 +177,8 @@ static f32 D_m105_01F08 = 0.9f;
 static f32 D_m105_01F0C = 6.283185f;
 
 #ifdef NON_MATCHING
-/* FP registers: the ROM keeps mid in f16 with a copy in f12, so every float temp differs */
+/* FP registers: the ROM keeps mid in f16 with a copy in f12, so every float temp differs
+ * (R142: an empty test on d, set once, before mid: 193 -> 181 aligned rows) */
 void func_m105_00000(Object *obj, M105Setup *setup) {
     M105ModelInstance *inst;
     M105Data *d;
@@ -252,6 +253,7 @@ void func_m105_00000(Object *obj, M105Setup *setup) {
         d->points[i].vx = k;
         d->points[i].x = k;
     }
+    if (d) {} // (empty test on a local set once: R142)
     mid = (d->points[d->count].x - d->points[0].x) * 0.5f + d->points[0].x;
     f = d->count;
     for (i = 1; d->points[i].x < mid; i++) {

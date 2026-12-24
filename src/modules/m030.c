@@ -207,6 +207,7 @@ extern f32 func_80097140(f32 x); /* square root */
  * R140: the ROM's frame (328) through an unused pad, and ya carried through the dead yb (510 -> 464 aligned rows)
  * R141: declaration order from the ROM's stack slots (pointers and floats first, i at 0xD4, numPlanes at 0xB0;
  * 464 -> 444 aligned rows) and self as an s32 (only u16 values; 618 words, 427 rows)
+ * R142: an empty test on numPlanes (set once, after the first loop): 427 -> 422 rows
  */
 /*
  * The triangles' planes, then one plane along each edge shared with another
@@ -302,12 +303,13 @@ static void hit_planes_build(M030ModelInstance *inst, M030Model *model, M030Hit 
         end = model->batches[i + 1].start;
         if (model->batches[i].flags & 0x880) {
             end = start - 1;
+            if (numPlanes) {} // (empty test on a local set once: R142)
         }
         for (j = start; j < end; j++) {
             if (model->triangles[j].flags & 0x80) {
                 continue;
             }
-            self = HIT_EDGES(hit)[j].plane;
+            self =HIT_EDGES(hit)[j].plane;
             ps = &HIT_PLANES(hit)[self];
             nx = ps->x;
             ny = ps->y;
