@@ -1,0 +1,113 @@
+# 57_level51_door_level67: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-52's and 56's inputs
+# (which this scenario plays first; not 53-55's). Worked out with the run-copy autopilot from a saved state (port140,
+# round 140) and kept as plain input. Level 51: health refilled, the cross hall, the east ramp and the door to level
+# 67.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+126578 Z+R
+126581 R stick 65 14
+126614 R stick 64 14
+126615 R stick 63 14
+126616 R stick 62 14
+126617 R stick 60 14
+126618 R stick 59 14
+126619 R stick 58 14
+126620 R stick 57 14
+126621 R stick 56 14
+126622 R stick 55 14
+126624 R stick 54 14
+126625 R stick 53 14
+126627 R stick 52 14
+126629 Z+R stick 52 14
+126630 Z+R stick 38 14
+126631 R stick 36 14
+126632 R stick 35 14
+126633 R stick 34 14
+126634 R stick 33 14
+126635 R stick 32 14
+126638 Z+R stick 32 14
+126640 Z+R stick 31 14 for 23
+126694 stick -10 -80
+126698 stick -20 -80
+126707 stick -10 -80
+126724 stick -20 -80
+126734 stick -30 -80
+126736 stick -30 -70
+126740 stick -40 -70
+126743 stick -50 -60
+126745 stick -60 -50
+126746 stick -70 -40
+126747 stick -70 -30
+126748 stick -80 -20
+126749 stick left
+126750 stick -80 20
+126751 stick -70 30
+126752 stick -70 40
+126753 stick -60 50
+126754 stick -50 60
+126755 stick -40 70
+126756 stick -30 70
+126757 stick -30 80
+126758 stick -20 80
+126759 stick -10 80
+126762 stick up
+126767 stick 10 80
+126775 stick 20 80 for 4
+126780 stick 20 80
+126795 stick 10 80
+126821 stick 20 80 for 8
+126830 stick -20 80
+126832 stick -30 80
+126842 stick -20 80
+126859 stick -10 80
+126884 stick -20 80 for 6
+126891 stick 50 60
+126907 stick 50 70
+126909 stick 40 70
+126918 stick 30 70
+126924 stick 30 80
+126927 stick 20 80 for 9
+126937 stick 60 50
+126946 stick 60 60
+126949 stick 50 60
+126955 stick 50 70
+126956 stick 40 70
+126963 stick 30 70
+126969 stick 30 80
+126972 stick 20 80
+126985 stick 10 80
+127008 stick 20 80 for 4
+127013 stick right
+127020 stick 80 10
+127024 stick 80 20
+127027 stick 80 30
+127028 stick 70 30
+127031 stick 70 40
+127035 stick 70 50
+127036 stick 60 50
+127040 stick 60 60
+127042 stick 50 60
+127047 stick 50 70
+127048 stick 40 70
+127055 stick 30 70
+127060 stick 30 80
+127063 stick 20 80
+127075 stick 10 80
+127090 stick 20 80 for 2
+127093 stick up
+127147 stick 10 80
+127157 stick up
+127165 stick 10 80 for 14
+127180 stick -40 70
+127197 stick -30 70
+127206 stick -30 80
+127210 stick -20 80 for 6
+127217 stick -40 70
+127219 stick -50 70
+127220 stick -50 60
+127225 stick -60 60
+127226 stick -60 50 for 2
+127229 stick -70 40
+127234 stick -70 30
+127236 stick -80 30
+127237 stick -80 20 for 1
+127289 stick 20 80 for 1

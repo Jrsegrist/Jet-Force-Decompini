@@ -2119,5 +2119,43 @@ read.
      (display lists of 258820-258830 compared). The blessed reference shows the game's look.
    - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL
      build. The next step is outside level 51: where item 3 comes from.
+
+   **Stage 4e** (round 140): item 3, the door to level 67, and level 74.
+   - **Where item 3 comes from, from the code.** Item bits are set only by character_item_give (45750.c; bit N of
+     the character record's item bytes at 0x66, highest bit first). Its callers with a variable item are module 82's
+     opener (behaviour 98; kind 6 gives item 3, kind 7 item 0x10, 17 0x16, 18 9, 19 1), module 108's key (behaviour
+     60; item = object type - 600) and module 43 (items 0x10, 0x14, 0x16); the others give fixed items (modules 7,
+     9, 15-17, 22), none of them 3. So item 3 comes from a kind-6 opener or a type-603 key.
+   - **Where that is, from the level data.** Over every level's object maps: no type-603 key anywhere, and one
+     kind-6 opener: level 170, object type 426 at -6,-841,-79, on the floor of the pit in the bowl (stage 4b), so
+     the scenarios already pass over it. Doors that need item 3 (door entry 0x12 = 5): level 4 (-1205,570,918),
+     51 (2636,-288,-104, to level 67), 58 (184,862,-2215), 67 (-1119,-532,1308 and -227,-540,1325, to levels 51 and
+     74) and 69 (-680,166,-3414 and -497,445,-3774).
+   - **The pit is covered.** The behaviour-78 object at y -787 on the shaft's axis (module 101) is a pane over the
+     pit: walking onto the pit's middle she stands on it. Shot from above (aim at -6,-787,-40 from -5,10) it breaks
+     on the fourth round of weapon 2 and she drops to the floor (y -841, a disc of radius about 170, walls 75 high).
+   - **The opener** (module 82, matching C): phase 0 waits for A with the player within its radius (20) of a stand
+     point 33 units in front of it (scaled by 0.1: about -6,-46), at most 8 above it, and facing it; then it turns
+     (phase 1), opens (2) and at phase 3 gives the reward: kind 6 gives item 3 (character_item_give) with its hint.
+     A, B or START closes it (phase 4). Her record's item byte goes from 0x40 (item 1) to 0x50.
+   - **Out of the pit.** Jump taps (C-up) walking south-east take her up the pit's wall and the bowl, and the ring route
+     of scenario 53 leads to the south door and level 51. Firing only four rounds at the pane leaves 33 rounds
+     for level 51 (a longer aim spends them all in the pit, and level 51's refill then never comes).
+   - **Level 51 with item 3.** The corridor from the entrance is shut to the east at x 1738 (the middle block), so
+     the way to the door to level 67 is scenario 55's (the refill, the west ramp, the arch, the cross hall), then
+     east to 2425,-1720 and north up the east ramp to 2636,-104. The door lets her through (func_80025A08 unlocks it
+     when the nearest player has item 3) and the exit loads level 67 (entrance at -1046,-536,1301 on the gallery).
+   - **Level 67's centre door** (-227,-540,1325) needs item 3 too; through it the exit at -227,-478,1332 loads level
+     74 (map 479): she starts at -395,-141,-974, by the exit back to 67 (-427,-83,-1051). Its other exit, to level
+     46 (610,846,1142), is behind a door of type 708 with group 1.
+   - **New scenario 56** (a third branch from 52's input end, read 126000, to retrace 258580): level 170, the pane,
+     the pit's opener (item 3 at about 258198), out of the pit and the south door; level 51 at about 258530.
+     **New scenario 57** (from 56's end, to retrace 260000): level 51, the refill, the cross hall, the east ramp and
+     the door; level 67 at 259920. **New scenario 58** (from 57's end, to retrace 260900): level 67's gallery and
+     centre door; level 74 at 260626. Each was worked out with the run copy's autopilot from a state saved at its
+     start; the stage logs joined and played from those states with no autopilot give the same positions, health
+     and item byte every 20 reads. No references yet (to be blessed).
+   - No module was installed for the first time (all of these runs' modules are installed by scenarios 07-53's
+     chain); no port fault was found; port/live is unchanged, so no DLL build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.

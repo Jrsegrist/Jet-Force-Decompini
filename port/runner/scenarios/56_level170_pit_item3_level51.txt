@@ -1,0 +1,20 @@
+# Level 170 from scenario 52's end (read 126000, Vela at entrance 0, -59,-694,327, with 2048 health and 37 rounds of
+# weapon 2). She walks down into the bowl and stands on the pane over the pit (behaviour 78, y -787) at -5,10, aims
+# down at it and fires; it breaks on the fourth round (about 257730) and she drops to the pit's floor (y -841). The
+# pit holds the ROM's only opener of kind 6 (module 82; at -6,-841,-79): she walks to its stand point (-6,-46) and
+# presses A; it turns and opens, and at about 258198 it gives item 3 (the character record's item byte at 0x66 goes
+# from 0x40 to 0x50). A again closes it. Jump taps take her up out of the pit to 100,-250, then round the bowl's ring
+# to the south door, and level 51 loads at about 258530 (33 rounds left). Worked out with the run-copy autopilot from
+# a saved state (port140, round 140) and kept as plain input. See docs/port.md stage 4e. The format: docs/runner.md.
+
+title    = Level 170: through the pane into the pit, item 3 from the opener, back up and on to level 51
+retraces = 258580
+window   = fast
+picture  = n64          # the game's own picture: the same on every run
+input    = 07_leave_pool_input.txt, 08_first_hut_input.txt, 09_village_door_input.txt, 10_past_the_door_input.txt, 11_forest_ants_input.txt, 12_forest_north_input.txt, 13_forest_door_input.txt, 14_forest_door_open_input.txt, 15_next_level_input.txt, 16_key_door_input.txt, 17_level_237_input.txt, 18_switch_and_exit_input.txt, 19_level27_south_input.txt, 20_level27_exit_input.txt, 21_level236_west_input.txt, 22_level236_east_input.txt, 23_level85_54_input.txt, 24_level97_35_input.txt, 25_level37_input.txt, 26_level40_input.txt, 27_level39_input.txt, 28_level129_input.txt, 30_level241_84_input.txt, 31_level84_341_127_input.txt, 33_level127_67_4_input.txt, 34_level4_5_input.txt, 36_level69_chest_10_input.txt, 37_level5_deck_input.txt, 38_level10_troop_8_input.txt, 39_level8_key_chest_input.txt, 40_level5_troop21_level7_input.txt, 41_level7_troops_11_input.txt, 42_level11_45_level69_upgrade_input.txt, 43_level11_troops_level91_input.txt, 50_level91_lifts_level70_input.txt, 51_level70_flyers_input.txt, 52_level70_door_level170_input.txt, 56_level170_pit_item3_level51_input.txt
+
+[checkpoints]
+257770     level 170, the pit's floor, pane broken    compare
+258210     level 170, the opener open, item 3         compare
+258420     level 170, out of the pit                  compare
+258580     level 51, its entrance corridor            compare

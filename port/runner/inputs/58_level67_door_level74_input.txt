@@ -1,0 +1,38 @@
+# 58_level67_door_level74: controller 1 after 07-28's, 30's, 31's, 33's, 34's, 36-43's and 50-52's, 56's and 57's
+# inputs (which this scenario plays first; not 53-55's). Worked out with the run-copy autopilot from a saved state
+# (port140, round 140) and kept as plain input. Level 67: the gallery and its centre door; level 74 loads.
+# READ  WHAT  [for N]   (docs/runner.md, "Input")
+127290 stick 20 80
+127310 stick 10 80
+127326 stick 20 80
+127341 stick 30 80
+127344 stick 30 70
+127351 stick 40 70
+127359 stick 50 70
+127360 stick 50 60
+127365 stick 60 60
+127367 stick 60 50
+127372 stick 70 50
+127373 stick 70 40
+127377 stick 70 30
+127381 stick 80 30
+127383 stick 80 20
+127392 stick 80 10
+127401 stick 80 20
+127490 stick up
+127498 stick 10 80
+127509 stick 20 80
+127547 stick 10 80
+127563 stick 20 80 for 2
+127566 stick 80 20
+127567 stick 80 10
+127569 stick right
+127572 stick 80 -10
+127575 stick 80 -20
+127578 stick 80 -30
+127579 stick 80 -20 for 5
+127585 stick 70 30
+127586 stick 70 40
+127589 stick 70 50
+127590 stick 60 50
+127593 stick 60 60 for 1
