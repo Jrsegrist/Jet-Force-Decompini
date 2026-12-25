@@ -45,6 +45,11 @@ typedef void (*JfgLiveInputFn)(unsigned short *buttons, signed char *stick_x, si
 typedef void (*JfgLiveEndFn)(void);
 /* saved states: the renderer's two frame counts (NULL: not wanted); jfg_live_counters, optional */
 typedef void (*JfgLiveCountersFn)(unsigned *get, const unsigned *set);
+/* --play (stage 4), both optional: jfg_live_can_rumble, whether the game controller that plays can rumble; and
+ * jfg_live_rumble, the Rumble Pak's motor (1 running, 0 stopped) for it to feel.  The exe also passes the settings
+ * file to the DLL as the environment variable JFG_PLAY=FILE (its [keyboard] and [controller] bindings). */
+typedef int (*JfgLiveCanRumbleFn)(void);
+typedef void (*JfgLiveRumbleFn)(int on);
 
 #ifdef __cplusplus
 }
