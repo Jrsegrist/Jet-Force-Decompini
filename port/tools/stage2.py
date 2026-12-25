@@ -1173,7 +1173,8 @@ def parse_decl(decl):
     toks = core.replace("*", " * ").split()
     if len(toks) < 2:
         return None
-    typ = [t for t in toks[:-1] if t not in ("struct", "const", "volatile", "*", "signed", "UNUSED")]
+    # (N64P: the x86_64 build's mark on pointers in N64 memory, include/n64ptr.h; not the type)
+    typ = [t for t in toks[:-1] if t not in ("struct", "const", "volatile", "*", "signed", "UNUSED", "N64P")]
     return (typ[-1] if typ else "?", toks[-1], n, "*" in core, bits)
 
 
