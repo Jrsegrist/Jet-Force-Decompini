@@ -27,16 +27,16 @@ typedef struct M012Frame {
     /* 0x2D */ s8 fade;
     /* 0x2E */ u8 soundPlayed;
     /* 0x2F */ u8 pad2F;
-    /* 0x30 */ Vertex *vertices;
+    /* 0x30 */ Vertex * N64P vertices;
 } M012Frame;
 
 /* The level model's textures (func_8001B650; DKR's LevelModel, reduced) */
 typedef struct LevelModelTexture {
-    /* 0x0 */ void *texture;
+    /* 0x0 */ void * N64P texture;
     /* 0x4 */ u8 pad4[4];
 } LevelModelTexture;
 typedef struct LevelModelTextures {
-    /* 0x00 */ LevelModelTexture *textures;
+    /* 0x00 */ LevelModelTexture * N64P textures;
     /* 0x04 */ u8 pad4[0x18 - 0x4];
     /* 0x18 */ s16 count; /* DKR numberOfTextures */
 } LevelModelTextures;
@@ -405,7 +405,7 @@ static void free_textures(void) {
 typedef struct M012Image {
     /* 0x00 */ u8 pad0[0xA];
     /* 0x0A */ s16 numberOfCommands;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
 } M012Image;
 
 extern Gfx *D_800FF398;

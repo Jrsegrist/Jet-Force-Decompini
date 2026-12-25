@@ -16,9 +16,9 @@ typedef struct M084Object {
     u8 pad2[0x39 - 0x2];
     u8 unk39; /* alpha */
     u8 pad3A[0x50 - 0x3A];
-    f32 *unk50;
+    f32 * N64P unk50;
     u8 pad54[0x68 - 0x54];
-    f32 *unk68;
+    f32 * N64P unk68;
 } M084Object;
 
 extern void func_800079B8(M084Object *);

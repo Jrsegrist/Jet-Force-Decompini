@@ -45,32 +45,32 @@ typedef struct CollisionFacetPlanes {
 
 /* A segment's vertex colours: three bytes per vertex, and a bit per vertex */
 typedef struct SegmentColours {
-    /* 0x00 */ u8 *colours;
-    /* 0x04 */ u16 *changed;
+    /* 0x00 */ u8 * N64P colours;
+    /* 0x04 */ u16 * N64P changed;
 } SegmentColours;
 
 /* Size: 0x48 bytes */
 typedef struct LevelModelSegment {
-    /* 0x00 */ Vertex *vertices;
-    /* 0x04 */ Triangle *triangles;
+    /* 0x00 */ Vertex * N64P vertices;
+    /* 0x04 */ Triangle * N64P triangles;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ TriangleBatchInfo *batches;
-    /* 0x10 */ u32 *triangleMasks;
-    /* 0x14 */ u8 *triangleHeightMasks;
-    /* 0x18 */ CollisionFacetPlanes *trianglePlanes;
-    /* 0x1C */ f32 *planes;
-    /* 0x20 */ u8 *edgeFlags;
+    /* 0x0C */ TriangleBatchInfo * N64P batches;
+    /* 0x10 */ u32 * N64P triangleMasks;
+    /* 0x14 */ u8 * N64P triangleHeightMasks;
+    /* 0x18 */ CollisionFacetPlanes * N64P trianglePlanes;
+    /* 0x1C */ f32 * N64P planes;
+    /* 0x20 */ u8 * N64P edgeFlags;
     /* 0x24 */ s16 numberOfVertices;
     /* 0x26 */ s16 numberOfTriangles;
     /* 0x28 */ s16 numberOfBatches;
     /* 0x2A */ u8 pad2A[0x32 - 0x2A];
     /* 0x32 */ s8 colourFlags;
     /* 0x33 */ u8 pad33;
-    /* 0x34 */ SegmentColours *colours;
+    /* 0x34 */ SegmentColours * N64P colours;
     /* 0x38 */ u8 pad38[0x3C - 0x38];
     /* 0x3C */ s16 unk3C;
     /* 0x3E */ s16 unk3E; /* DKR unk32 */
-    /* 0x40 */ s16 *unk40; /* DKR unk34 */
+    /* 0x40 */ s16 * N64P unk40; /* DKR unk34 */
     /* 0x44 */ s16 unk44; /* DKR unk38 */
     /* 0x46 */ u8 pad46[2];
 } LevelModelSegment;
@@ -85,19 +85,19 @@ typedef struct LevelModelSegmentBoundingBox {
 } LevelModelSegmentBoundingBox;
 
 typedef struct LevelModelTexture {
-    /* 0x00 */ void *texture;
+    /* 0x00 */ void * N64P texture;
     /* 0x04 */ u8 pad4[4];
 } LevelModelTexture;
 
 typedef struct BspTreeNode BspTreeNode;
 
 typedef struct LevelModel {
-    /* 0x00 */ LevelModelTexture *textures;
-    /* 0x04 */ LevelModelSegment *segments;
-    /* 0x08 */ LevelModelSegmentBoundingBox *segmentsBoundingBoxes;
-    /* 0x0C */ u8 *unkC;
-    /* 0x10 */ u8 *segmentsBitfields;
-    /* 0x14 */ BspTreeNode *segmentsBspTree;
+    /* 0x00 */ LevelModelTexture * N64P textures;
+    /* 0x04 */ LevelModelSegment * N64P segments;
+    /* 0x08 */ LevelModelSegmentBoundingBox * N64P segmentsBoundingBoxes;
+    /* 0x0C */ u8 * N64P unkC;
+    /* 0x10 */ u8 * N64P segmentsBitfields;
+    /* 0x14 */ BspTreeNode * N64P segmentsBspTree;
     /* 0x18 */ s16 numberOfTextures;
     /* 0x1A */ s16 numberOfSegments;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
@@ -110,20 +110,20 @@ typedef struct LevelModel {
 /* DKR tracks.c */
 #define LOCAL_OFFSET_TO_RAM_ADDRESS(ptr_type, ptr) ptr = (ptr_type) ((s32) ((u8 *) ptr) + mdl)
 
-extern void *D_800F2FB0;
-extern M024LevelHeader *D_800A0D64;
+extern void * N64P D_800F2FB0;
+extern M024LevelHeader * N64P D_800A0D64;
 extern s32 D_800F2F9C;
 extern s32 D_800F31DC; /* DKR gWaveBlockCount */
-extern LevelModel *D_800A0D60; /* DKR gCurrentLevelModel */
-extern s32 *D_800F33B8;
-extern s16 *D_800F33BC;
-extern s16 *D_800F33C0;
-extern void *D_800F33B0;
+extern LevelModel * N64P D_800A0D60; /* DKR gCurrentLevelModel */
+extern s32 * N64P D_800F33B8;
+extern s16 * N64P D_800F33BC;
+extern s16 * N64P D_800F33C0;
+extern void * N64P D_800F33B0;
 extern s32 D_800F33C4;
-extern LevelModel *D_800F31C8; /* DKR gTrackModelHeap */
+extern LevelModel * N64P D_800F31C8; /* DKR gTrackModelHeap */
 extern s32 D_800A0D8C;
 extern s8 D_80102550;
-extern s32 *rl_m024_01990; /* the level models table */
+extern s32 * N64P rl_m024_01990; /* the level models table */
 
 #define gCurrentLevelModel D_800A0D60
 #define sLevelModelTable rl_m024_01990
@@ -158,7 +158,7 @@ static void func_m024_001F8(s32 modelId);
 extern s32 D_800F2FA0;
 extern s32 D_800F2FA4; /* DKR gTrackTexAnimOffset */
 extern s32 D_800F2FA8; /* DKR gTrackTexAnimFlags */
-extern void *D_800A0D68;
+extern void * N64P D_800A0D68;
 extern s32 D_800A0D6C;
 extern s8 D_800A0CE0;
 

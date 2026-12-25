@@ -8,7 +8,7 @@
 /* The part of module 3's enemy record that this enemy uses */
 typedef struct M150Enemy {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ Object *hand;
+    /* 0xAC */ Object * N64P hand;
 } M150Enemy;
 
 typedef struct M150Hand {

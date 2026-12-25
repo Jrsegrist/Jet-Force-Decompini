@@ -25,7 +25,7 @@ typedef struct M147Enemy {
     /* 0x1A */ u8 mission;
     /* 0x1B */ u8 state;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
-    /* 0x24 */ Object *home;
+    /* 0x24 */ Object * N64P home;
     /* 0x28 */ u8 pad28[0x38 - 0x28];
     /* 0x38 */ f32 x;
     /* 0x3C */ f32 y;
@@ -36,7 +36,7 @@ typedef struct M147Enemy {
     /* 0x52 */ u8 rollTime;
     /* 0x53 */ s8 rollSpeed;
     /* 0x54 */ u8 pad54[0x64 - 0x54];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
 } M147Enemy;
 
 /* Port: func_m003_0D2C0 returns module 3's body description (M003Body). Under IDO (bit-fields from the top bit)

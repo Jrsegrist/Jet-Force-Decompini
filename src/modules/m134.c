@@ -25,7 +25,7 @@ typedef struct M134Object {
     f32 unk10;
     f32 unk14;
     u8 pad18[0x3C - 0x18];
-    M134Weather *unk3C;
+    M134Weather * N64P unk3C;
     u8 pad40[0x88 - 0x40];
     f32 unk88; /* radius squared */
 } M134Object;

@@ -39,12 +39,12 @@ typedef struct M042Save {
 
 /* A model instance (the object's modelInstances entries) */
 typedef struct M042Instance {
-    /* 0x00 */ void *model;
+    /* 0x00 */ void * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2]; /* the joints' matrices */
+    /* 0x10 */ MtxF * N64P matrices[2]; /* the joints' matrices */
 } M042Instance;
 
 extern Gfx *D_800FF398; /* the display list being built */
@@ -53,7 +53,7 @@ extern s8 D_800FF3D8[]; /* the stick moves this frame, per player (x) */
 extern s8 D_800FF3DC[]; /* (y) */
 extern Object *D_800FF3F8[]; /* the menu's loaded assets */
 extern M042MenuItem D_800FF780[];
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern s32 D_800A51CC; /* the text opacity */
 extern u8 D_800A4FC8;
 extern s32 D_800FB10C; /* the number of controllers */

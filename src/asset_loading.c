@@ -15,7 +15,7 @@ extern OSMesgQueue gDmaMesgQueue;
 extern OSMesg gDmaMesg;
 extern OSMesgQueue gPIMesgQueue;
 extern OSMesg gPIMesgBuf[16];
-extern u32 *gAssetsLookupTable;
+extern u32 * N64P gAssetsLookupTable;
 
 /*******************************/
 

@@ -60,24 +60,24 @@ typedef struct LevelTextureHeader {
 } LevelTextureHeader;
 
 typedef struct LevelTextureInfo {
-    /* 0x00 */ LevelTextureHeader *texture;
+    /* 0x00 */ LevelTextureHeader * N64P texture;
     /* 0x04 */ s32 unk4;
 } LevelTextureInfo;
 
 /* Size: 0x48 bytes */
 typedef struct LevelModelSegment {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ LevelTriangle *triangles;
+    /* 0x04 */ LevelTriangle * N64P triangles;
     /* 0x08 */ u8 pad8[4];
-    /* 0x0C */ LevelBatchInfo *batches;
+    /* 0x0C */ LevelBatchInfo * N64P batches;
     /* 0x10 */ u8 pad10[0x28 - 0x10];
     /* 0x28 */ s16 numberOfBatches;
     /* 0x2A */ u8 pad2A[0x48 - 0x2A];
 } LevelModelSegment;
 
 typedef struct LevelModel {
-    /* 0x00 */ LevelTextureInfo *textures;
-    /* 0x04 */ LevelModelSegment *segments;
+    /* 0x00 */ LevelTextureInfo * N64P textures;
+    /* 0x04 */ LevelModelSegment * N64P segments;
 } LevelModel;
 
 typedef struct ObjProperties_Timer {
@@ -124,11 +124,11 @@ typedef struct Object {
     /* 0x30 */ u8 pad30[0x3A - 0x30];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B;
-    /* 0x3C */ LevelObjectEntry *level_entry;
-    /* 0x40 */ ObjectHeader *header;
+    /* 0x3C */ LevelObjectEntry * N64P level_entry;
+    /* 0x40 */ ObjectHeader * N64P header;
     /* 0x44 */ u8 pad44[0x68 - 0x44];
-    /* 0x68 */ Object_Animator *animator;
-    /* 0x6C */ struct ModelInstance26 **models;
+    /* 0x68 */ Object_Animator * N64P animator;
+    /* 0x6C */ struct ModelInstance26 * N64P * N64P models;
     /* 0x70 */ u8 pad70[0x84 - 0x70];
     /* 0x84 */ s32 particleEmittersEnabled;
     /* 0x88 */ ObjectProperties properties;
@@ -413,7 +413,7 @@ typedef struct RacerExitData {
     /* 0x000 */ u8 pad0;
     /* 0x001 */ s8 flags;
     /* 0x002 */ u8 pad2[0xF4 - 2];
-    /* 0x0F4 */ Object *exitObj;
+    /* 0x0F4 */ Object * N64P exitObj;
     /* 0x0F8 */ u8 padF8[0x189 - 0xF8];
     /* 0x189 */ s8 unk189;
     /* 0x18A */ u8 pad18A[0x196 - 0x18A];
@@ -490,8 +490,8 @@ void obj_loop_exit(Object *obj, UNUSED s32 updateRate) {
 typedef struct GroupMoverState {
     /* 0x00 */ f32 baseY;
     /* 0x04 */ u8 pad4[4];
-    /* 0x08 */ void *sound;     // the open/close sound's handle
-    /* 0x0C */ void *loopSound; // the moving sound's handle
+    /* 0x08 */ void * N64P sound;     // the open/close sound's handle
+    /* 0x0C */ void * N64P loopSound; // the moving sound's handle
     /* 0x10 */ s32 pos;         // slide or turn position
     /* 0x14 */ f32 openSpeed;   // animation speeds (kind 5)
     /* 0x18 */ f32 closeSpeed;
@@ -543,9 +543,9 @@ typedef struct GroupMoverObject {
     /* 0x3C */ u8 pad3C[0xC];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[2];
-    /* 0x4C */ GroupMoverInteract *interactObj;
+    /* 0x4C */ GroupMoverInteract * N64P interactObj;
     /* 0x50 */ u8 pad50[0x18];
-    /* 0x68 */ void *state;
+    /* 0x68 */ void * N64P state;
 } GroupMoverObject;
 
 /* JFG: a player's data, the fields used here */
@@ -863,9 +863,9 @@ s32 obj_group_flag_first(s32 id, u16 flag) {
 
 /* JFG: a model instance, reduced */
 typedef struct ModelInstance26 {
-    /* 0x00 */ struct ModelHeader26 *header;
+    /* 0x00 */ struct ModelHeader26 * N64P header;
     /* 0x04 */ u8 pad4[0x74 - 0x4];
-    /* 0x74 */ struct ModelBatch26 *batches;
+    /* 0x74 */ struct ModelBatch26 * N64P batches;
 } ModelInstance26;
 
 typedef struct ModelHeader26 {
@@ -882,7 +882,7 @@ typedef struct ModelBatch26 {
 /* JFG: the state of an object lit by a group's flags */
 typedef struct GroupLightState {
     /* 0x00 */ f32 level;
-    /* 0x04 */ Object *group; // found near the object (obj_find_nearest_of_type)
+    /* 0x04 */ Object * N64P group; // found near the object (obj_find_nearest_of_type)
     /* 0x08 */ u8 lit;
     /* 0x09 */ u8 module;
     /* 0x0A */ u8 timer; // 0xFF: none
@@ -1034,13 +1034,13 @@ typedef struct ChainObject {
     /* 0x93 */ u8 linked[0xA0 - 0x93]; // per player: linked into that player's slots
     /* 0xA0 */ u8 unkA0;
     /* 0xA1 */ u8 padA1[0xA8 - 0xA1];
-    /* 0xA8 */ struct ChainObject *next;
+    /* 0xA8 */ struct ChainObject * N64P next;
 } ChainObject;
 
 /* JFG: six slots in a player's state block (the object's 0x68 block) */
 typedef struct ChainSlots {
     /* 0x000 */ u8 pad0[0x1A8];
-    /* 0x1A8 */ ChainObject *heads[6];
+    /* 0x1A8 */ ChainObject * N64P heads[6];
     /* 0x1C0 */ u8 ids[6];
 } ChainSlots;
 
@@ -1413,9 +1413,9 @@ typedef struct PieceObject {
     /* 0x18 */ u8 pad18[0x39 - 0x18];
     /* 0x39 */ u8 opacity;
     /* 0x3A */ u8 pad3A[0x68 - 0x3A];
-    /* 0x68 */ u8 *state;
+    /* 0x68 */ u8 * N64P state;
     /* 0x6C */ u8 pad6C[0x7C - 0x6C];
-    /* 0x7C */ PieceParams *params;
+    /* 0x7C */ PieceParams * N64P params;
 } PieceObject;
 
 PieceCharacter *char_record_lookup(s32 player, s32 character);
@@ -1538,7 +1538,7 @@ void model_piece_update(PieceObject *obj, s32 updateRate) {
 
 typedef struct BufferState {
     /* 0x00 */ s32 unk0;
-    /* 0x04 */ void *buffers[4];
+    /* 0x04 */ void * N64P buffers[4];
 } BufferState;
 
 void mempool_free(void *data);

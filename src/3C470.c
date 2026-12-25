@@ -15,18 +15,18 @@ void mem_copy_u16(u16 *src, u16 *dst, s32 size) {
 
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 u32 *asset_table_load(u32 assetIndex);
-extern s32 *D_800F6F10; // JFG: the model table (asset 0x26)
-extern s32 *D_800F6F14; // JFG: the model cache, (id, model) pairs
-extern s32 *D_800F6F18; // JFG: the free model cache slots
+extern s32 * N64P D_800F6F10; // JFG: the model table (asset 0x26)
+extern s32 * N64P D_800F6F14; // JFG: the model cache, (id, model) pairs
+extern s32 * N64P D_800F6F18; // JFG: the free model cache slots
 extern s32 D_800F6F1C;
 extern s32 D_800F6F20; // JFG: the number of models in the table
 extern s32 D_800F6F24;
-extern u8 *D_800F6F28;
-extern u8 *D_800F6F2C;
-extern u8 *D_800F6F34;
-extern s32 *D_800F6F38;
-extern s32 *D_800F6F30;
-extern s32 *D_800F6F3C;
+extern u8 * N64P D_800F6F28;
+extern u8 * N64P D_800F6F2C;
+extern u8 * N64P D_800F6F34;
+extern s32 * N64P D_800F6F38;
+extern s32 * N64P D_800F6F30;
+extern s32 * N64P D_800F6F3C;
 extern s32 D_800F6F40;
 extern s32 D_800F6F58;
 
@@ -58,7 +58,7 @@ void allocate_object_model_pools(void) {
 
 /* JFG: a model texture entry (DKR TextureInfo) */
 typedef struct ModelTextureB9 {
-    /* 0x00 */ void *texture;
+    /* 0x00 */ void * N64P texture;
     /* 0x04 */ s16 pad4;
     /* 0x06 */ s16 id;
 } ModelTextureB9;
@@ -76,34 +76,34 @@ typedef struct ModelB9 {
     /* 0x11 */ u8 animateTextures;
     /* 0x12 */ u8 pad12[0x16 - 0x12];
     /* 0x16 */ s16 numberOfBatches;
-    /* 0x18 */ ModelTextureB9 *textures;
-    /* 0x1C */ u8 *vertices;
-    /* 0x20 */ u8 *triangles;
-    /* 0x24 */ ModelBatchB9 *batches;
-    /* 0x28 */ void *texAnims;
+    /* 0x18 */ ModelTextureB9 * N64P textures;
+    /* 0x1C */ u8 * N64P vertices;
+    /* 0x20 */ u8 * N64P triangles;
+    /* 0x24 */ ModelBatchB9 * N64P batches;
+    /* 0x28 */ void * N64P texAnims;
     /* 0x2C */ u8 numTexAnims;
     /* 0x2D */ u8 pad2D[3];
-    /* 0x30 */ u8 *unk30;
-    /* 0x34 */ u8 *unk34;
-    /* 0x38 */ u8 *unk38;
+    /* 0x30 */ u8 * N64P unk30;
+    /* 0x34 */ u8 * N64P unk34;
+    /* 0x38 */ u8 * N64P unk38;
     /* 0x3C */ u8 pad3C[0x4C - 0x3C];
     /* 0x4C */ s16 references;
     /* 0x4E */ s8 numAssets;
     /* 0x4F */ u8 pad4F;
-    /* 0x50 */ void *assets;
-    /* 0x54 */ u8 *unk54;
-    /* 0x58 */ void *unk58;
+    /* 0x50 */ void * N64P assets;
+    /* 0x54 */ u8 * N64P unk54;
+    /* 0x58 */ void * N64P unk58;
     /* 0x5C */ u8 pad5C[4];
-    /* 0x60 */ void *unk60;
+    /* 0x60 */ void * N64P unk60;
     /* 0x64 */ u8 pad64[0x68 - 0x64];
-    /* 0x68 */ u8 *unk68;
-    /* 0x6C */ u8 *unk6C;
-    /* 0x70 */ u8 *unk70;
-    /* 0x74 */ Gfx *dlist;
-    /* 0x78 */ Gfx *dlist2;
+    /* 0x68 */ u8 * N64P unk68;
+    /* 0x6C */ u8 * N64P unk6C;
+    /* 0x70 */ u8 * N64P unk70;
+    /* 0x74 */ Gfx * N64P dlist;
+    /* 0x78 */ Gfx * N64P dlist2;
     /* 0x7C */ s32 numBuffers;
-    /* 0x80 */ u8 *bufferEnds;
-    /* 0x84 */ Gfx **buffers;
+    /* 0x80 */ u8 * N64P bufferEnds;
+    /* 0x84 */ Gfx * N64P * N64P buffers;
 } ModelB9;
 
 extern u8 D_800A5088;
@@ -342,13 +342,13 @@ typedef struct Asset3C {
     /* 0x00 */ u8 pad0[0x12];
     /* 0x12 */ s16 count;
     /* 0x14 */ u8 pad14[8];
-    /* 0x1C */ u16 *entries;
+    /* 0x1C */ u16 * N64P entries;
 } Asset3C;
 
 /* JFG: an instance of it with its own copy of the table */
 typedef struct Instance3C {
-    /* 0x00 */ Asset3C *asset;
-    /* 0x04 */ u16 *entries;
+    /* 0x00 */ Asset3C * N64P asset;
+    /* 0x04 */ u16 * N64P entries;
     /* 0x08 */ u8 pad8[2];
     /* 0x0A */ u8 unkA;
     /* 0x0B */ u8 unkB;
@@ -419,14 +419,14 @@ typedef struct ModelC1 {
     /* 0x11 */ u8 hasEntries;
     /* 0x12 */ s16 numVertices;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
-    /* 0x1C */ VertexC1 *vertices;
+    /* 0x1C */ VertexC1 * N64P vertices;
     /* 0x20 */ u8 pad20[0x28 - 0x20];
-    /* 0x28 */ ModelEntryC1 *entries;
+    /* 0x28 */ ModelEntryC1 * N64P entries;
     /* 0x2C */ u8 pad2C;
     /* 0x2D */ u8 numPoints;
     /* 0x2E */ u8 numPoints2;
     /* 0x2F */ u8 numPoints3;
-    /* 0x30 */ ModelIndexC1 *pointVertices;
+    /* 0x30 */ ModelIndexC1 * N64P pointVertices;
     /* 0x34 */ u8 pad34[0x3C - 0x34];
     /* 0x3C */ u16 unk3C[6];
     /* 0x48 */ u8 pad48[0x4E - 0x48];
@@ -436,15 +436,15 @@ typedef struct ModelC1 {
 
 /* JFG: a model instance (0x98 bytes, followed by its buffers) */
 typedef struct InstanceC1 {
-    /* 0x00 */ ModelC1 *model;
-    /* 0x04 */ VertexC1 *vertices;
+    /* 0x00 */ ModelC1 * N64P model;
+    /* 0x04 */ VertexC1 * N64P vertices;
     /* 0x08 */ u8 unk8;
     /* 0x09 */ u8 pad9;
     /* 0x0A */ u8 unkA;
     /* 0x0B */ u8 unkB;
     /* 0x0C */ s32 unkC;
-    /* 0x10 */ MtxF *matrices[2];
-    /* 0x18 */ VertexC1 *vertexBuffers[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
+    /* 0x18 */ VertexC1 * N64P vertexBuffers[2];
     /* 0x20 */ s32 unk20;
     /* 0x24 */ s16 unk24;
     /* 0x26 */ u8 pad26[2];
@@ -452,11 +452,11 @@ typedef struct InstanceC1 {
     /* 0x2C */ u8 pad2C[0x38 - 0x2C];
     /* 0x38 */ f32 unk38;
     /* 0x3C */ u8 pad3C[0x68 - 0x3C];
-    /* 0x68 */ Vec3fC1 *points;
-    /* 0x6C */ Vec3fC1 *points2;
-    /* 0x70 */ Vec3fC1 *points3;
-    /* 0x74 */ ModelEntryC1 *entries;
-    /* 0x78 */ InstSlotC1 *slots[2];
+    /* 0x68 */ Vec3fC1 * N64P points;
+    /* 0x6C */ Vec3fC1 * N64P points2;
+    /* 0x70 */ Vec3fC1 * N64P points3;
+    /* 0x74 */ ModelEntryC1 * N64P entries;
+    /* 0x78 */ InstSlotC1 * N64P slots[2];
     /* 0x80 */ u8 pad80[0x8C - 0x80];
     /* 0x8C */ u16 unk8C[6];
 } InstanceC1;
@@ -647,7 +647,7 @@ InstanceC1 *model_instance_init(ModelC1 *model, s32 count) {
 
 /* JFG: a loaded model (only the fields used here) */
 typedef struct ModelTexture3C {
-    /* 0x00 */ void *texture;
+    /* 0x00 */ void * N64P texture;
     /* 0x04 */ s32 unk4;
 } ModelTexture3C;
 
@@ -655,35 +655,35 @@ typedef struct Model3C7 {
     /* 0x00 */ u8 pad0[0x10];
     /* 0x10 */ u8 numberOfTextures;
     /* 0x11 */ u8 pad11[0x18 - 0x11];
-    /* 0x18 */ ModelTexture3C *textures;
+    /* 0x18 */ ModelTexture3C * N64P textures;
     /* 0x1C */ u8 pad1C[0x28 - 0x1C];
-    /* 0x28 */ void *unk28;
+    /* 0x28 */ void * N64P unk28;
     /* 0x2C */ u8 pad2C[0x4C - 0x2C];
     /* 0x4C */ s16 references;
     /* 0x4E */ s8 numAssets;
     /* 0x4F */ u8 pad4F;
-    /* 0x50 */ s8 **assets; // released with asset_cache_release
+    /* 0x50 */ s8 * N64P * N64P assets; // released with asset_cache_release
     /* 0x54 */ u8 pad54[4];
-    /* 0x58 */ void *unk58;
-    /* 0x5C */ void *unk5C;
-    /* 0x60 */ void *unk60;
+    /* 0x58 */ void * N64P unk58;
+    /* 0x5C */ void * N64P unk5C;
+    /* 0x60 */ void * N64P unk60;
     /* 0x64 */ u8 unk64;
     /* 0x65 */ u8 pad65[0x74 - 0x65];
-    /* 0x74 */ void *unk74;
-    /* 0x78 */ void *unk78;
+    /* 0x74 */ void * N64P unk74;
+    /* 0x78 */ void * N64P unk78;
     /* 0x7C */ s32 numBuffers; // the last index of buffers
     /* 0x80 */ u8 pad80[4];
-    /* 0x84 */ void **buffers;
+    /* 0x84 */ void * N64P * N64P buffers;
 } Model3C7;
 
 /* JFG: an instance of a model */
 typedef struct ModelInstance3C {
-    /* 0x00 */ Model3C7 *model;
+    /* 0x00 */ Model3C7 * N64P model;
     /* 0x04 */ u8 pad4[4];
     /* 0x08 */ s8 animFlags;
     /* 0x09 */ s8 prevAnimFlags;
     /* 0x0A */ u8 padA[2];
-    /* 0x0C */ void *unkC;
+    /* 0x0C */ void * N64P unkC;
     /* 0x10 */ u8 pad10[0x24 - 0x10];
     /* 0x24 */ u16 animIndex;
     /* 0x26 */ u16 prevAnimIndex;
@@ -698,10 +698,10 @@ typedef struct ModelInstance3C {
     /* 0x48 */ u8 pad48[0x5C - 0x48];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
-    /* 0x60 */ u8 *anim;
-    /* 0x64 */ u8 *prevAnim;
+    /* 0x60 */ u8 * N64P anim;
+    /* 0x64 */ u8 * N64P prevAnim;
     /* 0x68 */ u8 pad68[0x80 - 0x68];
-    /* 0x80 */ s8 *assets[2]; // released with asset_cache_release
+    /* 0x80 */ s8 * N64P assets[2]; // released with asset_cache_release
     /* 0x88 */ s16 assetIds[2];
 } ModelInstance3C;
 
@@ -909,7 +909,7 @@ void model_instance_anim_reset(ModelInstance3C *inst) {
     }
 }
 
-extern s32 *D_800F6F38; // JFG: a buffer for two entries of an offset table
+extern s32 * N64P D_800F6F38; // JFG: a buffer for two entries of an offset table
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 
 /* JFG: load an entry of asset 0x2D, found by its offset in table 0x2C. */
@@ -933,7 +933,7 @@ void *model_asset_block_load(s32 index) {
     return data;
 }
 
-extern s32 *D_800F6F30; // JFG: a cache of (id, asset) pairs
+extern s32 * N64P D_800F6F30; // JFG: a cache of (id, asset) pairs
 extern s32 D_800F6F40;  // JFG: its length
 
 /* JFG: get entry id of asset 0x2B (offsets in table 0x2A) through the D_800F6F30 cache; the first byte of an
@@ -983,7 +983,7 @@ s8 *asset_cache_get(s16 id) {
 #define ASSETCACHE_ID(x) ((x << 1) + 0)
 #define ASSETCACHE_PTR(x) ((x << 1) + 1)
 
-extern s32 *D_800F6F30; // JFG: a cache of (id, asset) pairs
+extern s32 * N64P D_800F6F30; // JFG: a cache of (id, asset) pairs
 extern s32 D_800F6F40;  // JFG: its length
 void mempool_free(void *data);
 
@@ -1032,48 +1032,48 @@ typedef struct PosePoint3D12 {
 /* JFG: the model func_8003D21C poses (the fields used here) */
 typedef struct PoseModel3D {
     /* 0x00 */ u8 pad0[0x1C];
-    /* 0x1C */ VertexC1 *vertices;
+    /* 0x1C */ VertexC1 * N64P vertices;
     /* 0x20 */ u8 pad20[0x2D - 0x20];
     /* 0x2D */ u8 numPoints;
     /* 0x2E */ u8 numPoints2;
     /* 0x2F */ u8 numPoints3;
-    /* 0x30 */ PosePoint3D *points;
-    /* 0x34 */ PosePoint3D12 *points2;
-    /* 0x38 */ PosePoint3D12 *points3;
+    /* 0x30 */ PosePoint3D * N64P points;
+    /* 0x34 */ PosePoint3D12 * N64P points2;
+    /* 0x38 */ PosePoint3D12 * N64P points3;
     /* 0x3C */ u8 pad3C[0x4F - 0x3C];
     /* 0x4F */ s8 numBones;
-    /* 0x50 */ s8 **anims;     // the animations (when they are not shared)
-    /* 0x54 */ PoseBone3D *bones;
-    /* 0x58 */ s8 *boneFrames; // numBones values per animation
-    /* 0x5C */ s16 *animIds;   // the shared animations' cache ids
+    /* 0x50 */ s8 * N64P * N64P anims;     // the animations (when they are not shared)
+    /* 0x54 */ PoseBone3D * N64P bones;
+    /* 0x58 */ s8 * N64P boneFrames; // numBones values per animation
+    /* 0x5C */ s16 * N64P animIds;   // the shared animations' cache ids
     /* 0x60 */ u8 pad60[4];
     /* 0x64 */ u8 sharedAnims; // the animations come from the asset cache
 } PoseModel3D;
 
 /* JFG: an instance of a posed model: two animations blended, double-buffered bone matrices */
 typedef struct PoseInst3D {
-    /* 0x00 */ PoseModel3D *model;
-    /* 0x04 */ VertexC1 *vertices;
+    /* 0x00 */ PoseModel3D * N64P model;
+    /* 0x04 */ VertexC1 * N64P vertices;
     /* 0x08 */ s8 animFlags[2];
     /* 0x0A */ u8 padA;
     /* 0x0B */ s8 buffer; // which of the two matrix and vertex buffers is current
     /* 0x0C */ u8 padC[4];
-    /* 0x10 */ MtxF *matrices[2];
-    /* 0x18 */ VertexC1 *vertexBuffers[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
+    /* 0x18 */ VertexC1 * N64P vertexBuffers[2];
     /* 0x20 */ s32 unk20;
     /* 0x24 */ u16 animIndex[2];
     /* 0x28 */ f32 frame[2];
     /* 0x30 */ u8 pad30[0x38 - 0x30];
     /* 0x38 */ f32 animLength[2];
     /* 0x40 */ u8 pad40[0x50 - 0x40];
-    /* 0x50 */ s8 *frameData[2];
+    /* 0x50 */ s8 * N64P frameData[2];
     /* 0x58 */ s16 frameStep[2];
     /* 0x5C */ s16 blendStep;
     /* 0x5E */ s16 blend;
-    /* 0x60 */ u8 *anim[2];
-    /* 0x68 */ Vec3fC1 *points[3];
+    /* 0x60 */ u8 * N64P anim[2];
+    /* 0x68 */ Vec3fC1 * N64P points[3];
     /* 0x74 */ u8 pad74[0x80 - 0x74];
-    /* 0x80 */ s8 *assets[2]; // the shared animations, from the asset cache
+    /* 0x80 */ s8 * N64P assets[2]; // the shared animations, from the asset cache
     /* 0x88 */ s16 assetIds[2];
 } PoseInst3D;
 
@@ -1092,7 +1092,7 @@ typedef struct PoseObject3D {
     /* 0x2C */ u8 pad2C[0x48 - 0x2C];
     /* 0x48 */ s16 behaviour;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
-    /* 0x68 */ void *data;
+    /* 0x68 */ void * N64P data;
 } PoseObject3D;
 
 /* JFG: the data of a behaviour 0x18 object (the player's), as used here */
@@ -1104,7 +1104,7 @@ typedef struct PoseData3D {
     /* 0x04 */ u32 frames : 2; // counts the frames posed, up to 2
     /* 0x04 */ u32 pad4b : 8;
     /* 0x08 */ u8 pad8[0x24 - 0x8];
-    /* 0x24 */ PoseObject3D *holder;
+    /* 0x24 */ PoseObject3D * N64P holder;
     /* 0x28 */ u8 pad28[0x68 - 0x28];
     /* 0x68 */ f32 pos[3];
     /* 0x74 */ f32 posA[3];
@@ -1116,7 +1116,7 @@ typedef struct PoseData3D {
 /* JFG: the holder's data: its angles */
 typedef struct PoseHolder3D {
     /* 0x00 */ u8 pad0[0x54];
-    /* 0x54 */ s16 *angles;
+    /* 0x54 */ s16 * N64P angles;
 } PoseHolder3D;
 
 /* JFG: the data of a behaviour 0xA7 object: a ready matrix */
@@ -1424,7 +1424,7 @@ typedef struct DrawTexAnim3C {
 } DrawTexAnim3C;
 
 typedef struct DrawTexture3C {
-    /* 0x00 */ BatchTexture3C *texture;
+    /* 0x00 */ BatchTexture3C * N64P texture;
     /* 0x04 */ s32 unk4;
 } DrawTexture3C;
 
@@ -1433,11 +1433,11 @@ typedef struct DrawModel3C {
     /* 0x11 */ u8 animateTextures;
     /* 0x12 */ u8 pad12[0x16 - 0x12];
     /* 0x16 */ s16 numBatches;
-    /* 0x18 */ DrawTexture3C *textures;
+    /* 0x18 */ DrawTexture3C * N64P textures;
     /* 0x1C */ u8 pad1C[4];
-    /* 0x20 */ u8 *triangles;
-    /* 0x24 */ DrawBatch3C *batches;
-    /* 0x28 */ DrawTexAnim3C *texAnims;
+    /* 0x20 */ u8 * N64P triangles;
+    /* 0x24 */ DrawBatch3C * N64P batches;
+    /* 0x28 */ DrawTexAnim3C * N64P texAnims;
     /* 0x2C */ u8 pad2C[0x4E - 0x2C];
     /* 0x4E */ s8 useSlots;
 } DrawModel3C;
@@ -1615,7 +1615,7 @@ typedef struct BatchModel3E {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 numBatches;
     /* 0x18 */ u8 pad18[0x24 - 0x18];
-    /* 0x24 */ Batch3E *batches;
+    /* 0x24 */ Batch3E * N64P batches;
 } BatchModel3E;
 
 /* JFG: the three cached slots (D_800F6F48: id, D_800F6F4C: batches until it is used again): count each down and
@@ -1686,26 +1686,26 @@ void func_8003E398(Gfx **dList, s8 *ids, s8 *slots, BatchModel3E *model, s32 bat
 
 /* JFG: a limb model instance (the fields used here; InstanceC1 with the matrix bank signed) */
 typedef struct LimbInst3C {
-    /* 0x00 */ DrawModel3C *model;
-    /* 0x04 */ VertexC1 *vertices;
+    /* 0x00 */ DrawModel3C * N64P model;
+    /* 0x04 */ VertexC1 * N64P vertices;
     /* 0x08 */ u8 pad8[3];
     /* 0x0B */ s8 bank;
     /* 0x0C */ u8 padC[4];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
 } LimbInst3C;
 
 typedef struct LimbTarget3C {
     /* 0x00 */ u8 pad0[0x3A];
     /* 0x3A */ s8 index;
     /* 0x3B */ u8 pad3B[0x6C - 0x3B];
-    /* 0x6C */ LimbInst3C **insts;
+    /* 0x6C */ LimbInst3C * N64P * N64P insts;
 } LimbTarget3C;
 
 /* JFG: the object's own vertex and triangle buffers */
 typedef struct LimbBuf3C {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ VertexC1 *vertices;
-    /* 0x08 */ u8 *triangles;
+    /* 0x04 */ VertexC1 * N64P vertices;
+    /* 0x08 */ u8 * N64P triangles;
 } LimbBuf3C;
 
 typedef struct LimbObj3C {
@@ -1714,7 +1714,7 @@ typedef struct LimbObj3C {
     /* 0x10 */ f32 y;
     /* 0x14 */ f32 z;
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ LimbBuf3C *buf;
+    /* 0x68 */ LimbBuf3C * N64P buf;
 } LimbObj3C;
 
 /* JFG: a model triangle (DKR Triangle) */
@@ -2152,7 +2152,7 @@ void func_8003E638(Gfx **out, LimbObj3C *obj, LimbTarget3C *target, s32 flags, s
 }
 #endif
 
-extern s32 *D_800F6F3C; // JFG: the second cache of (id, asset) pairs
+extern s32 * N64P D_800F6F3C; // JFG: the second cache of (id, asset) pairs
 extern s32 D_800F6F44;
 
 /* JFG: asset_cache_get for asset 0x44 (offsets in table 0x43), the second cache (32 entries, a short count). */
@@ -2197,7 +2197,7 @@ s16 *asset_cache2_get(s16 id) {
     return asset;
 }
 
-extern s32 *D_800F6F3C; // JFG: the second cache of (id, asset) pairs
+extern s32 * N64P D_800F6F3C; // JFG: the second cache of (id, asset) pairs
 extern s32 D_800F6F44;
 
 /* JFG: asset_cache_release for the second cache (the count is the first short). */
@@ -2233,9 +2233,9 @@ s32 scratch_display_list_get(s32 *size) {
 
 typedef struct Weight3C { s16 value; s16 value2; s32 id; } Weight3C;
 typedef struct Bone3C { u8 pad0[0x16]; s16 scale; } Bone3C;
-typedef struct BoneRef3C { Bone3C *bone; s32 pad4; } BoneRef3C;
-typedef struct Model3C { u8 pad0[0x18]; BoneRef3C *bones; u8 pad1C[0x2C - 0x1C]; u8 count; } Model3C;
-typedef struct Obj3C { Model3C *model; u8 pad4[0xB - 4]; s8 index; u8 padC[0x74 - 0xC]; Weight3C *weights; s16 *out[1]; } Obj3C;
+typedef struct BoneRef3C { Bone3C * N64P bone; s32 pad4; } BoneRef3C;
+typedef struct Model3C { u8 pad0[0x18]; BoneRef3C * N64P bones; u8 pad1C[0x2C - 0x1C]; u8 count; } Model3C;
+typedef struct Obj3C { Model3C * N64P model; u8 pad4[0xB - 4]; s8 index; u8 padC[0x74 - 0xC]; Weight3C * N64P weights; s16 * N64P out[1]; } Obj3C;
 
 void func_8003F1C8(Obj3C *obj, s32 id, s32 value) {
     Model3C *model = obj->model;
@@ -2264,7 +2264,7 @@ typedef struct TexEntry3C {
     /* 0x04 */ s32 address;
 } TexEntry3C;
 
-extern TexEntry3C *D_800A2EC8;
+extern TexEntry3C * N64P D_800A2EC8;
 extern s16 D_800A2ECC;
 s32 tex_find_id(s32 texture); // the texture's address, as the texture cache keeps it
 

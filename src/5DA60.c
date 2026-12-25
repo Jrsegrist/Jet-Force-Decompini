@@ -48,7 +48,7 @@ typedef struct ParticleBehaviour {
 
 /* JFG layout, size 0x24 */
 typedef struct ParticleEmitter {
-    /* 0x00 */ ParticleBehaviour *behaviour;
+    /* 0x00 */ ParticleBehaviour * N64P behaviour;
     /* 0x04 */ s32 flags;
     /* 0x08 */ u8 sourceRotationCounter;
     /* 0x09 */ u8 emissionDirRotationCounter;
@@ -85,16 +85,16 @@ typedef struct ParticleObj {
     /* 0x00 */ u8 pad0[0x1A];
     /* 0x1A */ s16 activeEmitters;
     /* 0x1C */ u8 pad1C[0x40 - 0x1C];
-    /* 0x40 */ ParticleObjHeader *header;
+    /* 0x40 */ ParticleObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
     /* 0x68 */ struct {
         u8 pad0[0x20];
-        ParticleObjModel *model;
-    } *unk68;
+        ParticleObjModel * N64P model;
+    } * N64P unk68;
     /* 0x6C */ u8 pad6C[4];
-    /* 0x70 */ ParticleEmitter *emitters;
+    /* 0x70 */ ParticleEmitter * N64P emitters;
     /* 0x74 */ u8 pad74[0x84 - 0x74];
     /* 0x84 */ u32 particleEmittersEnabled;
 } ParticleObj;
@@ -112,8 +112,8 @@ typedef struct PointParticleSet {
     /* 0xB0 */ f32 frame;
     /* 0xB4 */ s16 texUpdateRate;
     /* 0xB6 */ u8 padB6[2];
-    /* 0xB8 */ struct TextureHeader *texture;
-    /* 0xBC */ struct ParticleEmitter *emitter;
+    /* 0xB8 */ struct TextureHeader * N64P texture;
+    /* 0xBC */ struct ParticleEmitter * N64P emitter;
 } PointParticleSet;
 
 /* JFG: one segment of a line emitter: its two ends, fade and colour */
@@ -156,13 +156,13 @@ typedef struct LineSeg {
 /* JFG: a line emitter's data, size 0x148 */
 typedef struct LineParticleSet {
     /* 0x000 */ s32 count;
-    /* 0x004 */ LineSeg *segs[9];
+    /* 0x004 */ LineSeg * N64P segs[9];
     /* 0x028 */ u8 pad28[0x124 - 0x28];
     /* 0x124 */ u8 unk124; // set when the emitter lets go of it
     /* 0x125 */ u8 pad125[0x128 - 0x125];
-    /* 0x128 */ struct TextureHeader *texture;
-    /* 0x12C */ struct ParticleBehaviour *behaviour;
-    /* 0x130 */ u32 *colours; // RGBA, cycled through
+    /* 0x128 */ struct TextureHeader * N64P texture;
+    /* 0x12C */ struct ParticleBehaviour * N64P behaviour;
+    /* 0x130 */ u32 * N64P colours; // RGBA, cycled through
     /* 0x134 */ s16 numColours;
     /* 0x136 */ u8 pad136[2];
     /* 0x138 */ s32 texFlags;
@@ -172,15 +172,15 @@ typedef struct LineParticleSet {
     /* 0x146 */ u8 pad146[2];
 } LineParticleSet;
 
-extern PointParticleSet *D_800A5D88;
-extern LineParticleSet *D_800A5D84;
+extern PointParticleSet * N64P D_800A5D88;
+extern LineParticleSet * N64P D_800A5D84;
 
 void free_particle_buffers(void);
 void free_particle_vertices_triangles(void);
 void particle_free_dummy(void);
 void emitter_init_with_pos(ParticleEmitter *emitter, s32 behaviourID, s32 particleID, s16 posX, s16 posY, s16 posZ);
 
-extern ParticleBehaviour **gParticleBehavioursAssetTable;
+extern ParticleBehaviour * N64P * N64P gParticleBehavioursAssetTable;
 extern s32 gParticleBehavioursAssetTableCount;
 
 typedef struct Vertex Vertex;
@@ -240,7 +240,7 @@ void reset_particles(void) {
     particle_free_dummy();
 }
 
-extern void **D_800A5D74; // JFG: the particle assets (sprites, textures or models)
+extern void * N64P * N64P D_800A5D74; // JFG: the particle assets (sprites, textures or models)
 extern s32 D_800A5D78;    // JFG: the number of particle assets
 void free_3d_model(void *model);
 
@@ -271,13 +271,13 @@ void particle_assets_free(void) {
 }
 
 typedef struct WeatherParticleList WeatherParticleList;
-extern WeatherParticleList *D_801008E0[5];
+extern WeatherParticleList * N64P D_801008E0[5];
 extern s32 D_800A5D7C; // JFG: the number of line particle sets
 extern s32 D_800A5D80; // JFG: the number of point particle sets
 extern s32 D_800A5DB4;
-extern void *D_800A5F48;
-extern void *D_800A5F80;
-extern PoolEmitter *D_800A5DAC;
+extern void * N64P D_800A5F48;
+extern void * N64P D_800A5F80;
+extern PoolEmitter * N64P D_800A5DAC;
 extern s32 D_800A5DB0;
 void free_particle_list(WeatherParticleList **listPtr);
 
@@ -327,7 +327,7 @@ void particle_buffers_free(void) {
     }
 }
 
-extern Vertex *D_800A5D8C[2];
+extern Vertex * N64P D_800A5D8C[2];
 
 /* Frees the particle vertex buffers (0x8005D19C). */
 void free_particle_vertex_buffers(void) {
@@ -347,9 +347,9 @@ typedef struct WeatherParticle {
     /* 0x30 */ Vec3f pos;
     /* 0x3C */ u8 pad3C[0x48 - 0x3C];
     /* 0x48 */ s32 unk48;
-    /* 0x4C */ void *asset;
+    /* 0x4C */ void * N64P asset;
     /* 0x50 */ u8 pad50[0x58 - 0x50];
-    /* 0x58 */ PoolEmitter *pool; // JFG: the pool emitter it came from, if any
+    /* 0x58 */ PoolEmitter * N64P pool; // JFG: the pool emitter it came from, if any
     /* 0x5C */ u8 pad5C[0x78 - 0x5C];
 } WeatherParticle;
 
@@ -357,17 +357,17 @@ struct WeatherParticleList {
     /* 0x00 */ u8 pad0[4];
     /* 0x04 */ s32 vertsPer;  // JFG: vertices per textured particle (func_8005D93C)
     /* 0x08 */ s32 trisPer;   // JFG: triangles per textured particle
-    /* 0x0C */ s16 *shape;    // JFG: the particle shape, vertsPer (x, y) pairs
+    /* 0x0C */ s16 * N64P shape;    // JFG: the particle shape, vertsPer (x, y) pairs
     /* 0x10 */ u8 pad10[4];
-    /* 0x14 */ WeatherParticle *particles;
+    /* 0x14 */ WeatherParticle * N64P particles;
     /* 0x18 */ s32 count;
     /* 0x1C */ s32 activeCount;
-    /* 0x20 */ u32 *freeMask; // one bit per free particle slot
+    /* 0x20 */ u32 * N64P freeMask; // one bit per free particle slot
     /* 0x24 */ s32 lastMaskWord;
     /* 0x28 */ s32 full;      // set when an allocation found the list full
-    /* 0x2C */ Triangle *tris64;    // JFG: the triangles (texture coordinates) for 64-wide textures
-    /* 0x30 */ Triangle *tris32;    // for 32-wide textures
-    /* 0x34 */ Triangle *trisOther; // for any other width
+    /* 0x2C */ Triangle * N64P tris64;    // JFG: the triangles (texture coordinates) for 64-wide textures
+    /* 0x30 */ Triangle * N64P tris32;    // for 32-wide textures
+    /* 0x34 */ Triangle * N64P trisOther; // for any other width
 };
 
 void free_3d_model(void *model);
@@ -404,7 +404,7 @@ typedef struct SpriteParticle {
     /* 0x00 */ u8 pad0[0x2C];
     /* 0x2C */ s16 kind;
     /* 0x2E */ u8 pad2E[0x4C - 0x2E];
-    /* 0x4C */ struct ParticleSprite *sprite;
+    /* 0x4C */ struct ParticleSprite * N64P sprite;
     /* 0x50 */ s32 flags;
     /* 0x54 */ u8 pad54[0x64 - 0x54];
     /* 0x64 */ s16 alpha; // 8.8 fixed point
@@ -522,16 +522,16 @@ typedef struct ObjectTransform {
 
 typedef struct ParticleModelHeader {
     /* 0x00 */ u8 pad0[0x74];
-    /* 0x74 */ u8 *dl;
+    /* 0x74 */ u8 * N64P dl;
 } ParticleModelHeader;
 
 typedef struct ParticleModel {
-    /* 0x00 */ ParticleModelHeader *header;
-    /* 0x04 */ u8 *vertices;
+    /* 0x00 */ ParticleModelHeader * N64P header;
+    /* 0x04 */ u8 * N64P vertices;
     /* 0x08 */ u8 pad8[3];
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[4];
-    /* 0x10 */ u8 *frames[1];
+    /* 0x10 */ u8 * N64P frames[1];
 } ParticleModel;
 
 /* A model particle (kind 3) as model_particles_render reads it */
@@ -545,7 +545,7 @@ typedef struct ModelParticle {
     /* 0x18 */ u8 pad18[0x2C - 0x18];
     /* 0x2C */ s16 kind;
     /* 0x2E */ u8 pad2E[0x4C - 0x2E];
-    /* 0x4C */ ParticleModel *model;
+    /* 0x4C */ ParticleModel * N64P model;
     /* 0x50 */ s32 flags;
     /* 0x54 */ u8 pad54[0x6F - 0x54];
     /* 0x6F */ u8 brightness;
@@ -624,7 +624,7 @@ typedef struct TexParticle {
     /* 0x28 */ f32 frame; // texture frame (passed as 16.16)
     /* 0x2C */ s16 kind;
     /* 0x2E */ u8 pad2E[0x4C - 0x2E];
-    /* 0x4C */ TextureHeader *tex;
+    /* 0x4C */ TextureHeader * N64P tex;
     /* 0x50 */ s32 flags;    // 0x800: colour scaled by brightness
     /* 0x54 */ s32 rotFlags; // 1: z then y turn, 2: x then y, 4: y only, else all three (func_800496B0)
     /* 0x58 */ u8 pad58[0x64 - 0x58];
@@ -924,7 +924,7 @@ void emitter_init_with_pos(ParticleEmitter *emitter, s32 behaviourID, s32 partic
     }
 }
 
-extern PoolEmitter *D_800A5DAC;
+extern PoolEmitter * N64P D_800A5DAC;
 extern s32 D_800A5DB0;
 
 /* JFG: take a free emitter from the pool and initialise it; NULL if none is free (0x8005EE78). */
@@ -973,7 +973,7 @@ ParticleEmitter *emitter_alloc_from_pool(s32 behaviourID, s32 particleID) {
 #endif
 
 typedef struct ParticleDesc ParticleDesc;
-extern ParticleDesc **D_800A5D9C;
+extern ParticleDesc * N64P * N64P D_800A5D9C;
 s32 point_particle_set_alloc(ParticleDesc *desc, ParticleBehaviour *behaviour, ParticleEmitter *emitter);
 s32 line_particle_set_alloc(); // JFG: takes (desc, behaviour); the caller below also passes the emitter
 
@@ -1025,7 +1025,7 @@ typedef struct LineDesc {
 } LineDesc;
 
 extern f32 D_800AD81C; // 0.01f, ahead of this file's .rodata split
-extern f32 *D_800A5F78[]; // JFG: point shapes, (x, y) pairs
+extern f32 * N64P D_800A5F78[]; // JFG: point shapes, (x, y) pairs
 
 /* JFG: give an emitter a point particle set: reuse the one it let go of, or claim a free one (index, 0xFF if none).
    (The two empty ifs before the second loop give the ROM's loop entry; found by the permuter.) */
@@ -1330,7 +1330,7 @@ typedef struct VelParticle {
     /* 0x00 */ u8 pad0[0x1C];
     /* 0x1C */ Vec3f velocity;
     /* 0x28 */ u8 pad28[0x48 - 0x28];
-    /* 0x48 */ Vec3s *parentObj; // its rotation comes first
+    /* 0x48 */ Vec3s * N64P parentObj; // its rotation comes first
 } VelParticle;
 
 /* JFG: a model's attachment table entry */
@@ -1341,18 +1341,18 @@ typedef struct VelAttach {
 
 typedef struct VelModelData {
     /* 0x00 */ u8 pad0[0x30];
-    /* 0x30 */ VelAttach *attach;
+    /* 0x30 */ VelAttach * N64P attach;
     /* 0x34 */ u8 pad34[0x4E - 0x34];
     /* 0x4E */ s8 unk4E;
 } VelModelData;
 
 typedef struct VelModel {
-    /* 0x00 */ VelModelData *data;
+    /* 0x00 */ VelModelData * N64P data;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ u8 *matrices[1];
+    /* 0x10 */ u8 * N64P matrices[1];
 } VelModel;
 
 typedef struct VelObject {
@@ -1364,9 +1364,9 @@ typedef struct VelObject {
     /* 0x40 */ struct {
         u8 pad0[0x1E];
         s8 unk1E;
-    } *header;
+    } * N64P header;
     /* 0x44 */ u8 pad44[0x6C - 0x44];
-    /* 0x6C */ VelModel **models;
+    /* 0x6C */ VelModel * N64P * N64P models;
 } VelObject;
 
 void func_80048C00(u8 *mtx, Vec3f *in, Vec3f *out, VelModelData *data);
@@ -1510,9 +1510,9 @@ typedef struct PosModelData {
 } PosModelData;
 
 typedef struct PosModel {
-    /* 0x00 */ PosModelData *data;
+    /* 0x00 */ PosModelData * N64P data;
     /* 0x04 */ u8 pad4[0x68 - 0x4];
-    /* 0x68 */ Vec3f *points;
+    /* 0x68 */ Vec3f * N64P points;
 } PosModel;
 
 typedef struct PosObjHeader {
@@ -1530,9 +1530,9 @@ typedef struct PosObject {
     /* 0x18 */ u8 pad18[0x3A - 0x18];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B[0x40 - 0x3B];
-    /* 0x40 */ PosObjHeader *header;
+    /* 0x40 */ PosObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x6C - 0x44];
-    /* 0x6C */ PosModel **models;
+    /* 0x6C */ PosModel * N64P * N64P models;
 } PosObject;
 
 void func_800496B0(s32 arg0, Vec3s *rotation, Vec3f *in, Vec3f *out); // DKR: vec3f_rotate
@@ -1635,14 +1635,14 @@ typedef struct EmitterSpec {
 
 typedef struct EmitterObjHeader {
     /* 0x00 */ u8 pad0[0xB0];
-    /* 0xB0 */ EmitterSpec *emitters;
+    /* 0xB0 */ EmitterSpec * N64P emitters;
 } EmitterObjHeader;
 
 typedef struct EmitterObj {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ EmitterObjHeader *header;
+    /* 0x40 */ EmitterObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x80 - 0x44];
-    /* 0x80 */ ParticleEmitter *emitters;
+    /* 0x80 */ ParticleEmitter * N64P emitters;
     /* 0x84 */ u8 pad84[0x91 - 0x84];
     /* 0x91 */ u8 emitterCount;
 } EmitterObj;
@@ -1706,7 +1706,7 @@ typedef struct GenDesc {
     /* 0x19 */ u8 colour[3];
     /* 0x1C */ u8 unk1C[3];
     /* 0x1F */ u8 unk1F;
-    /* 0x20 */ u32 *colourLoop;
+    /* 0x20 */ u32 * N64P colourLoop;
     /* 0x24 */ u8 pad24[2];
     /* 0x26 */ u8 emitterParticleID;
     /* 0x27 */ u8 emitterBehaviourID;
@@ -1745,7 +1745,7 @@ typedef struct GenObj {
     /* 0x06 */ u8 pad6[0x1C - 0x6];
     /* 0x1C */ Vec3f velocity;
     /* 0x28 */ u8 pad28[0x54 - 0x28];
-    /* 0x54 */ f32 *shading; // [0]: the brightness
+    /* 0x54 */ f32 * N64P shading; // [0]: the brightness
     /* 0x58 */ u8 pad58[0xA2 - 0x58];
     /* 0xA2 */ u8 hasModelParticle;
 } GenObj;
@@ -1765,12 +1765,12 @@ typedef struct GenParticle {
     /* 0x30 */ u8 pad30[0x3C - 0x30];
     /* 0x3C */ f32 speed;
     /* 0x40 */ f32 unk40;
-    /* 0x44 */ u32 *colourLoop;
-    /* 0x48 */ GenObj *parentObj;
-    /* 0x4C */ void *asset;
+    /* 0x44 */ u32 * N64P colourLoop;
+    /* 0x48 */ GenObj * N64P parentObj;
+    /* 0x4C */ void * N64P asset;
     /* 0x50 */ s32 descFlags;
     /* 0x54 */ s32 unk54;
-    /* 0x58 */ ParticleEmitter *emitter;
+    /* 0x58 */ ParticleEmitter * N64P emitter;
     /* 0x5C */ s16 destroyTimer;
     /* 0x5E */ s16 rotationVel[3];
     /* 0x64 */ s16 opacity;
@@ -1795,7 +1795,7 @@ typedef struct GenSpriteTex {
 typedef struct GenSprite {
     /* 0x00 */ u8 numFrames;
     /* 0x01 */ u8 pad1[0x10 - 1];
-    /* 0x10 */ GenSpriteTex **textures;
+    /* 0x10 */ GenSpriteTex * N64P * N64P textures;
 } GenSprite;
 
 extern f32 D_800A5DB8[8]; // JFG: the particle unk40 speeds, by descFlags bits 4-6
@@ -2138,7 +2138,7 @@ typedef struct BounceParticle {
 
 /* JFG: a particle to test against the level this frame, and where it was */
 typedef struct ParticleSweep {
-    /* 0x00 */ BounceParticle *queued;
+    /* 0x00 */ BounceParticle * N64P queued;
     /* 0x04 */ Vec3f from;
 } ParticleSweep;
 
@@ -2155,12 +2155,12 @@ typedef struct UpdParticle {
     /* 0x2E */ u8 movementType;
     /* 0x2F */ u8 bounces;
     /* 0x30 */ u8 pad30[0x44 - 0x30];
-    /* 0x44 */ u8 *colours;
+    /* 0x44 */ u8 * N64P colours;
     /* 0x48 */ u8 pad48[0x4C - 0x48];
-    /* 0x4C */ void *texture;
+    /* 0x4C */ void * N64P texture;
     /* 0x50 */ s32 flags;
     /* 0x54 */ u8 pad54[0x58 - 0x54];
-    /* 0x58 */ ParticleEmitter *emitter;
+    /* 0x58 */ ParticleEmitter * N64P emitter;
     /* 0x5C */ s16 destroyTimer;
     /* 0x5E */ u8 pad5E[0x64 - 0x5E];
     /* 0x64 */ s16 opacity;
@@ -2329,7 +2329,7 @@ typedef struct LineSegDesc {
     /* 0x19 */ u8 r, g, b;
     /* 0x1C */ u8 pad1C[3];
     /* 0x1F */ u8 numColours;
-    /* 0x20 */ u32 *colours;
+    /* 0x20 */ u32 * N64P colours;
 } LineSegDesc;
 
 /* JFG: the parts of an emitting object a line segment needs */
@@ -2760,7 +2760,7 @@ struct ParticleDesc {
     /* 0x00 */ u8 pad0[4];
     /* 0x04 */ u32 flags; // top 4 bits: kind (4 = point)
 };
-extern ParticleDesc **D_800A5D9C;
+extern ParticleDesc * N64P * N64P D_800A5D9C;
 void *func_80060434(struct GenObj *obj, ParticleEmitter *emitter, s32 assetID);
 
 /* JFG: add a new particle to the emitter's point set (at most 15) (0x80062D5C). */
@@ -2801,7 +2801,7 @@ typedef struct Particle {
     /* 0x3C */ f32 forwardVel; // also downOffset / downAcceleration in DKR
     /* 0x40 */ f32 gravity;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
-    /* 0x48 */ ObjPos *parentObj;
+    /* 0x48 */ ObjPos * N64P parentObj;
     /* 0x4C */ u8 pad4C[0x5E - 0x4C];
     /* 0x5E */ Vec3s angularVelocity;
 } Particle;
@@ -2954,7 +2954,7 @@ void move_particle_forward(Particle *particle) {
 
 /* JFG: what func_80016208 fills in (12D50.c SweepHit) */
 typedef struct ParticleHit {
-    /* 0x00 */ void *obj;
+    /* 0x00 */ void * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ f32 normal[3];
     /* 0x1C */ u8 pad1C[0x28 - 0x1C];
@@ -3052,7 +3052,7 @@ void particles_update_all(s32 updateRate) {
 }
 
 
-extern WeatherParticleList *D_801008E0[5];
+extern WeatherParticleList * N64P D_801008E0[5];
 extern s32 D_800A5DD8;
 void set_active_camera(s32 arg0);
 void viewport_apply(Gfx **dList, Mtx **matrix);

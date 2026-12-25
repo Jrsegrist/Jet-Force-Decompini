@@ -39,9 +39,9 @@ typedef struct M112State {
     /* 0x88 */ f32 plane[4]; /* the surface it sticks to: normal and distance */
     /* 0x98 */ s16 unk98;
     /* 0x9A */ s16 unk9A;
-    /* 0x9C */ Object *unk9C;
-    /* 0xA0 */ Object *unkA0;
-    /* 0xA4 */ Object *holder; /* what it sticks to */
+    /* 0x9C */ Object * N64P unk9C;
+    /* 0xA0 */ Object * N64P unkA0;
+    /* 0xA4 */ Object * N64P holder; /* what it sticks to */
     /* 0xA8 */ s32 sound;
     /* 0xAC */ u8 unkAC;
 } M112State;
@@ -57,7 +57,7 @@ typedef struct M112Joints {
 
 /* What func_80018808 fills in, with the surface kind after it */
 typedef struct M112Hit {
-    /* 0x00 */ Object *obj;
+    /* 0x00 */ Object * N64P obj;
     /* 0x04 */ Vec3f pos;
     /* 0x10 */ f32 normal[4];
     /* 0x20 */ u8 pad20[0x28 - 0x20];
@@ -78,7 +78,7 @@ typedef struct M112BlastEntry {
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 unk12;
     /* 0x13 */ u8 unk13;
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M112BlastEntry;
 
 typedef struct M112Model {
@@ -89,12 +89,12 @@ typedef struct M112Model {
 } M112Model;
 
 typedef struct M112Instance {
-    /* 0x00 */ M112Model *model;
+    /* 0x00 */ M112Model * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
 } M112Instance;
 
 /* The state kept in the object (OBJ_STATE) */
@@ -111,7 +111,7 @@ typedef struct M112BlastModel {
 
 /* obj->modelInstances[1]: the blast's sprite */
 typedef struct M112Blast {
-    /* 0x00 */ M112BlastModel *model;
+    /* 0x00 */ M112BlastModel * N64P model;
     /* 0x04 */ u32 matrices;
     /* 0x08 */ u8 pad8[0x8C - 0x8];
     /* 0x8C */ s16 size;

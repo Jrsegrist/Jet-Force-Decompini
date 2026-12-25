@@ -27,22 +27,22 @@ typedef struct M033Part2 {
 typedef struct M033Explosion {
     /* 0x00 */ M033Header header;
     /* 0x04 */ u8 pad4[0xC - 0x4];
-    /* 0x0C */ u8 *unkC;
-    /* 0x10 */ u8 *unk10;
-    /* 0x14 */ u8 *unk14;
-    /* 0x18 */ M033Part1 *parts1;
-    /* 0x1C */ u8 *unk1C;
-    /* 0x20 */ u8 *unk20;
-    /* 0x24 */ u8 *unk24;
-    /* 0x28 */ M033Part2 *parts2;
+    /* 0x0C */ u8 * N64P unkC;
+    /* 0x10 */ u8 * N64P unk10;
+    /* 0x14 */ u8 * N64P unk14;
+    /* 0x18 */ M033Part1 * N64P parts1;
+    /* 0x1C */ u8 * N64P unk1C;
+    /* 0x20 */ u8 * N64P unk20;
+    /* 0x24 */ u8 * N64P unk24;
+    /* 0x28 */ M033Part2 * N64P parts2;
     /* 0x2C */ u8 pad2C[0x31 - 0x2C];
     /* 0x31 */ u8 numParts1;
     /* 0x32 */ u8 numParts2;
 } M033Explosion;
 
 extern s32 D_800F6B08;             /* number of explosions */
-extern u8 *D_800F6B00;             /* the explosion data (asset 0x40) */
-extern M033Explosion **D_800F6B04; /* the explosions */
+extern u8 * N64P D_800F6B00;             /* the explosion data (asset 0x40) */
+extern M033Explosion * N64P * N64P D_800F6B04; /* the explosions */
 extern Triangle D_800F2D58[20];    /* the ring's triangles */
 
 extern s32 *func_8004D37C(u32 asset);               /* DKR asset_table_load */

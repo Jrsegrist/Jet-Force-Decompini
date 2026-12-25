@@ -128,8 +128,8 @@ void host_free(void *p) {
 #define FIBER_AREA 0x58000000u     /* FIBER_MAX * (FIBER_STACK + FIBER_GUARD) bytes from here */
 
 typedef struct HostFiberRec {
-    unsigned sp;                    /* the stack pointer while switched out */
-    unsigned seh, base, limit, dealloc; /* TEB: exception list, stack base and limit, deallocation stack */
+    uintptr_t sp;                   /* the stack pointer while switched out */
+    uintptr_t seh, base, limit, dealloc; /* TEB: exception list, stack base and limit, deallocation stack */
     int used;
     void (*fn)(void *);
     void *arg;
@@ -140,7 +140,82 @@ static HostFiberRec *g_fiber_cur;
 static DWORD g_main_tid;
 
 /* host_ctx_switch(&old->sp, new->sp) */
-void host_ctx_switch(unsigned *save_sp, unsigned new_sp);
+void host_ctx_switch(uintptr_t *save_sp, uintptr_t new_sp);
+#if defined(__x86_64__)
+/* stage 5 (docs/port.md): the x86_64 build.  The Windows x64 ABI's callee-saved registers (rbx rbp rdi rsi r12-r15,
+ * xmm6-xmm15), MXCSR and the x87 control word; save_sp in rcx, new_sp in rdx. */
+__asm__(".text\n"
+        ".globl host_ctx_switch\n"
+        "host_ctx_switch:\n"
+        "    pushq %rbp\n"
+        "    pushq %rbx\n"
+        "    pushq %rsi\n"
+        "    pushq %rdi\n"
+        "    pushq %r12\n"
+        "    pushq %r13\n"
+        "    pushq %r14\n"
+        "    pushq %r15\n"
+        "    subq $168, %rsp\n"
+        "    stmxcsr (%rsp)\n"
+        "    fnstcw 4(%rsp)\n"
+        "    movdqu %xmm6, 8(%rsp)\n"
+        "    movdqu %xmm7, 24(%rsp)\n"
+        "    movdqu %xmm8, 40(%rsp)\n"
+        "    movdqu %xmm9, 56(%rsp)\n"
+        "    movdqu %xmm10, 72(%rsp)\n"
+        "    movdqu %xmm11, 88(%rsp)\n"
+        "    movdqu %xmm12, 104(%rsp)\n"
+        "    movdqu %xmm13, 120(%rsp)\n"
+        "    movdqu %xmm14, 136(%rsp)\n"
+        "    movdqu %xmm15, 152(%rsp)\n"
+        "    movq %rsp, (%rcx)\n"
+        "    movq %rdx, %rsp\n"
+        "    ldmxcsr (%rsp)\n"
+        "    fldcw 4(%rsp)\n"
+        "    movdqu 8(%rsp), %xmm6\n"
+        "    movdqu 24(%rsp), %xmm7\n"
+        "    movdqu 40(%rsp), %xmm8\n"
+        "    movdqu 56(%rsp), %xmm9\n"
+        "    movdqu 72(%rsp), %xmm10\n"
+        "    movdqu 88(%rsp), %xmm11\n"
+        "    movdqu 104(%rsp), %xmm12\n"
+        "    movdqu 120(%rsp), %xmm13\n"
+        "    movdqu 136(%rsp), %xmm14\n"
+        "    movdqu 152(%rsp), %xmm15\n"
+        "    addq $168, %rsp\n"
+        "    popq %r15\n"
+        "    popq %r14\n"
+        "    popq %r13\n"
+        "    popq %r12\n"
+        "    popq %rdi\n"
+        "    popq %rsi\n"
+        "    popq %rbx\n"
+        "    popq %rbp\n"
+        "    ret\n"
+        /* a new fiber's first switch returns here: its record in rbx (host_fiber_create) */
+        "host_fiber_start:\n"
+        "    movq %rbx, %rcx\n"
+        "    andq $-16, %rsp\n"
+        "    subq $32, %rsp\n"
+        "    call fiber_entry\n"
+        "    ud2\n");
+void host_fiber_start(void);
+
+static uintptr_t teb_get(unsigned off) {
+    uintptr_t v;
+    __asm__ volatile("movq %%gs:(%1), %0" : "=r"(v) : "r"((uintptr_t) off));
+    return v;
+}
+
+static void teb_set(unsigned off, uintptr_t v) {
+    __asm__ volatile("movq %0, %%gs:(%1)" : : "r"(v), "r"((uintptr_t) off) : "memory");
+}
+
+#define TEB_SEH 0x00
+#define TEB_BASE 0x08
+#define TEB_LIMIT 0x10
+#define TEB_DEALLOC 0x1478
+#else
 __asm__(".text\n"
         ".globl _host_ctx_switch\n"
         "_host_ctx_switch:\n"
@@ -178,6 +253,7 @@ static void teb_set(unsigned off, unsigned v) {
 #define TEB_BASE 0x04
 #define TEB_LIMIT 0x08
 #define TEB_DEALLOC 0xE0C
+#endif
 
 static unsigned fiber_region(int i) {
     return FIBER_AREA + (unsigned) i * (FIBER_STACK + FIBER_GUARD);
@@ -210,7 +286,7 @@ static void host_fpu_n64(void) {
 }
 
 /* a new thread's first switch "returns" here (its frame, built by host_fiber_create) */
-static void fiber_entry(HostFiberRec *rec) {
+__attribute__((used)) static void fiber_entry(HostFiberRec *rec) {
     host_fpu_n64();
     rec->fn(rec->arg);
     host_fatal("a fiber returned");
@@ -227,7 +303,12 @@ HostFiber host_fiber_init(void) {
 
 HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
     HostFiberRec *rec = NULL;
+#if defined(__x86_64__)
+    unsigned long long *sp;
+    unsigned top, cw;
+#else
     unsigned *sp, top, cw;
+#endif
     int i;
     for (i = 0; i < FIBER_MAX && rec == NULL; i++)
         if (!g_fibers[i].used) rec = &g_fibers[i];
@@ -244,6 +325,18 @@ HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
     /* what host_ctx_switch pops: MXCSR and the x87 control word, edi esi ebx ebp, then "returns" into fiber_entry
      * with rec as its argument (behind a dummy return address) */
     __asm__ volatile("fnstcw %0" : "=m"(cw));
+#if defined(__x86_64__)
+    /* x86_64: host_ctx_switch's frame (MXCSR and the control word, xmm6-xmm15, r15 r14 r13 r12 rdi rsi rbx rbp),
+     * returning into host_fiber_start with rec in rbx */
+    sp = (unsigned long long *) (uintptr_t) (top - 64);
+    *--sp = (unsigned long long) (uintptr_t) host_fiber_start;
+    *--sp = 0;                                      /* rbp */
+    *--sp = (unsigned long long) (uintptr_t) rec;   /* rbx */
+    for (i = 0; i < 6; i++) *--sp = 0;              /* rsi rdi r12 r13 r14 r15 */
+    for (i = 0; i < 20; i++) *--sp = 0;             /* xmm6-xmm15 */
+    *--sp = ((unsigned long long) (cw & 0xFFFF) << 32) | 0x9F80;
+    rec->sp = (uintptr_t) sp;
+#else
     sp = (unsigned *) (uintptr_t) (top - 16);
     *--sp = (unsigned) (uintptr_t) rec;
     *--sp = 0;
@@ -255,6 +348,7 @@ HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
     *--sp = cw & 0xFFFF;
     *--sp = 0x9F80;
     rec->sp = (unsigned) (uintptr_t) sp;
+#endif
     return rec;
 }
 
@@ -326,6 +420,15 @@ static LONG WINAPI on_fault(EXCEPTION_POINTERS *e) {
                (unsigned long) c->Esi, (unsigned long) c->Edi, (unsigned long) c->Ebp, (unsigned long) c->Esp);
     }
     stack_scan(e->ContextRecord->Esp);
+#elif defined(__x86_64__)
+    {
+        const CONTEXT *c = e->ContextRecord;
+        printf("registers: rax %llX rbx %llX rcx %llX rdx %llX rsi %llX rdi %llX rbp %llX rsp %llX\n",
+               (unsigned long long) c->Rax, (unsigned long long) c->Rbx, (unsigned long long) c->Rcx,
+               (unsigned long long) c->Rdx, (unsigned long long) c->Rsi, (unsigned long long) c->Rdi,
+               (unsigned long long) c->Rbp, (unsigned long long) c->Rsp);
+    }
+    stack_scan(e->ContextRecord->Rsp);
 #endif
     host_exit(4);
     return EXCEPTION_CONTINUE_SEARCH;
@@ -395,6 +498,10 @@ static DWORD WINAPI watchdog(void *arg) {
                 printf("WATCHDOG: no progress for %u s at 0x%08lX\n", g_watchdog_secs, (unsigned long) c.Eip);
                 printf("last milestone: %s\n", g_milestone);
                 stack_scan(c.Esp);
+#elif defined(__x86_64__)
+                printf("WATCHDOG: no progress for %u s at 0x%08llX\n", g_watchdog_secs, (unsigned long long) c.Rip);
+                printf("last milestone: %s\n", g_milestone);
+                stack_scan(c.Rsp);
 #else
                 printf("WATCHDOG: no progress for %u s\nlast milestone: %s\n", g_watchdog_secs, g_milestone);
 #endif

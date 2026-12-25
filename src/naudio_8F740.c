@@ -25,13 +25,13 @@ typedef struct NLowPass {
     /* 0x04 */ u8 pad4[4];
     /* 0x08 */ s16 fccoef[16];
     /* 0x28 */ s32 first;
-    /* 0x2C */ void *fstate[2];
+    /* 0x2C */ void * N64P fstate[2];
 } NLowPass;
 
 /* JFG: a resampler of an effect delay (only the fields used here) */
 typedef struct NResampler {
     /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ void *state[2];
+    /* 0x14 */ void * N64P state[2];
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
     /* 0x24 */ f32 delta;
     /* 0x28 */ s32 first;
@@ -48,37 +48,37 @@ typedef struct NDelay {
     /* 0x14 */ f32 rsval;
     /* 0x18 */ s32 rsdelta;
     /* 0x1C */ f32 rsgain;
-    /* 0x20 */ NLowPass *lp;
-    /* 0x24 */ NResampler *rs;
+    /* 0x20 */ NLowPass * N64P lp;
+    /* 0x24 */ NResampler * N64P rs;
 } NDelay;
 
 /* JFG: an effect (libultra ALFx with two buses) */
 typedef struct NFx {
     /* 0x00 */ u32 length;
-    /* 0x04 */ NDelay *delay;
+    /* 0x04 */ NDelay * N64P delay;
     /* 0x08 */ u8 section_count;
     /* 0x09 */ u8 pad9[0x20 - 0x9];
-    /* 0x20 */ s16 *base[2];
-    /* 0x28 */ s16 *input[2];
+    /* 0x20 */ s16 * N64P base[2];
+    /* 0x28 */ s16 * N64P input[2];
 } NFx;
 
 /* JFG: an n_audio auxiliary bus (0x48 bytes; only the field used here) */
 typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ NFx *fxRef;
+    /* 0x20 */ NFx * N64P fxRef;
     /* 0x24 */ u8 pad24[0x48 - 0x24];
 } NAuxBus;
 
 typedef struct NSynth {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x34 */ NAuxBus * N64P auxBus;
     /* 0x38 */ u8 pad38[0x40 - 0x38];
     /* 0x40 */ s32 outputRate;
     /* 0x44 */ u8 pad44[4];
     /* 0x48 */ s32 sv_dramout;
 } NSynth;
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 extern u8 D_80105014[2];   // JFG: per reverb: routing flag A (see naudio_8BEA0.c)
 extern u8 D_80105016[2];   // JFG: per reverb: routing flag B
 void func_8008DB64(NLowPass *lp); // n_audio: initialise a delay's low-pass filter

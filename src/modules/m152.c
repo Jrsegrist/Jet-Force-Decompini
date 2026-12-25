@@ -37,10 +37,10 @@ typedef struct M152ParentData {
 /* The creature object's unk68 */
 typedef struct M152Hydra {
     /* 0x00 */ u8 pad0[0x24];
-    /* 0x24 */ Object *parent;
+    /* 0x24 */ Object * N64P parent;
     /* 0x28 */ u8 pad28[0xA4 - 0x28];
     /* 0xA4 */ u16 chainMask;
-    /* 0xA8 */ M152Chain *chains;
+    /* 0xA8 */ M152Chain * N64P chains;
 } M152Hydra;
 
 /* One hit sphere */
@@ -59,7 +59,7 @@ typedef struct M152HitSphere {
 
 typedef struct M152Interaction {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ M152HitSphere *spheres;
+    /* 0x40 */ M152HitSphere * N64P spheres;
 } M152Interaction;
 
 extern s32 D_800FE9F8; /* frames this update */

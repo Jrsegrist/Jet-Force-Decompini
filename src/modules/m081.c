@@ -32,8 +32,8 @@ typedef struct M081Effect {
     /* 0x06 */ u8 maxSize;
     /* 0x07 */ u8 spread; /* the pitch range of new sparks, in 1/256ths of a half turn */
     /* 0x08 */ f32 speed;
-    /* 0x0C */ M081Spark *sparks;
-    /* 0x10 */ Vertex *verts[2]; /* four per spark */
+    /* 0x0C */ M081Spark * N64P sparks;
+    /* 0x10 */ Vertex * N64P verts[2]; /* four per spark */
 } M081Effect;
 
 extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */

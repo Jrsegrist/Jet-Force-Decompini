@@ -54,7 +54,7 @@ typedef struct M068State {
     /* 0x80 */ s16 unk80;
     /* 0x82 */ s8 unk82;
     /* 0x83 */ s8 unk83;
-    /* 0x84 */ struct M068ColourCycle *cycle; /* the colour cycle running */
+    /* 0x84 */ struct M068ColourCycle * N64P cycle; /* the colour cycle running */
     /* 0x88 */ s16 cycleKind; /* 1-4: which one to run, 0: none */
     /* 0x8A */ s16 unk8A;
     /* 0x8C */ s16 cycleFirst; /* the vertices it colours */
@@ -87,7 +87,7 @@ typedef struct M068State {
 /* A piece drawn with its own matrix (obj->unk68) */
 typedef struct M068Piece {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ MtxF *base;
+    /* 0x10 */ MtxF * N64P base;
 } M068Piece;
 
 /* A shot's set-up and state */
@@ -135,7 +135,7 @@ typedef struct M068PieceSetup {
     /* 0x20 */ f32 unk20;
     /* 0x24 */ f32 speed;
     /* 0x28 */ f32 unk28;
-    /* 0x2C */ MtxF *mtx;
+    /* 0x2C */ MtxF * N64P mtx;
 } M068PieceSetup;
 
 typedef struct M068Flyer {
@@ -144,7 +144,7 @@ typedef struct M068Flyer {
     /* 0x8 */ f32 unk8;
     /* 0xC */ s16 timer;
     /* 0xE */ s16 unkE;
-    /* 0x10 */ MtxF *mtx;
+    /* 0x10 */ MtxF * N64P mtx;
 } M068Flyer;
 
 /* A strip of triangles drawn between points (two kinds share the start) */
@@ -191,24 +191,24 @@ typedef struct M068StripSetup2 {
 
 /* A model drawn from a display list (*obj->header->unkAC) */
 typedef struct M068DrawModel {
-    /* 0x00 */ struct M068DrawLists *lists;
-    /* 0x04 */ void *vertices;
+    /* 0x00 */ struct M068DrawLists * N64P lists;
+    /* 0x04 */ void * N64P vertices;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ u8 drawn;
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *frames[1];
+    /* 0x10 */ void * N64P frames[1];
 } M068DrawModel;
 
 typedef struct M068DrawLists {
     /* 0x00 */ u8 pad0[0x74];
-    /* 0x74 */ Gfx *dl74;
-    /* 0x78 */ Gfx *dl78;
+    /* 0x74 */ Gfx * N64P dl74;
+    /* 0x78 */ Gfx * N64P dl78;
 } M068DrawLists;
 
 typedef struct M068Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ M068DrawModel **models;
+    /* 0xAC */ M068DrawModel * N64P * N64P models;
 } M068Header;
 
 /* The colour a piece is drawn in (its obj->unk68) */
@@ -559,12 +559,12 @@ typedef struct M068BoxModel {
 } M068BoxModel;
 
 typedef struct M068BoxInstance {
-    /* 0x00 */ M068BoxModel *model;
+    /* 0x00 */ M068BoxModel * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 hidden;
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *frames[1];
+    /* 0x10 */ MtxF * N64P frames[1];
 } M068BoxInstance;
 
 
@@ -678,7 +678,7 @@ typedef struct M068ColourCycle {
     /* 0x9 */ u8 g;
     /* 0xA */ u8 b;
     /* 0xB */ u8 unkB; /* 0758C waits for 0xE6 */
-    /* 0xC */ s32 *unkC;
+    /* 0xC */ s32 * N64P unkC;
 } M068ColourCycle;
 
 /* The boss's state fields its effects use (obj->unk68) */
@@ -687,25 +687,25 @@ typedef struct M068Effects {
     /* 0x80 */ s16 alpha;
     /* 0x82 */ s8 glowing;
     /* 0x83 */ s8 glowKind;
-    /* 0x84 */ M068ColourCycle *cycle;
+    /* 0x84 */ M068ColourCycle * N64P cycle;
     /* 0x88 */ s16 trails;
     /* 0x8A */ s16 unk8A; /* how fast the trails' glows turn */
 } M068Effects;
 
 /* The boss's model instance */
 typedef struct M068Instance {
-    /* 0x00 */ void *model;
-    /* 0x04 */ Vertex *vertices;
+    /* 0x00 */ void * N64P model;
+    /* 0x04 */ Vertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ s8 hidden;
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *frames[1];
+    /* 0x10 */ MtxF * N64P frames[1];
     /* 0x14 */ u8 pad14[0x68 - 0x14];
-    /* 0x68 */ Vec3f *points; /* where its sounds play */
-    /* 0x6C */ Vec3f *points2;
+    /* 0x68 */ Vec3f * N64P points; /* where its sounds play */
+    /* 0x6C */ Vec3f * N64P points2;
     /* 0x70 */ u8 pad70[0x74 - 0x70];
-    /* 0x74 */ struct M068TexAnim *texAnims; /* one for each of the model's textures */
+    /* 0x74 */ struct M068TexAnim * N64P texAnims; /* one for each of the model's textures */
 } M068Instance;
 
 extern s16 rl_m068_12564[]; /* the joints the two glows are drawn at (.data) */
@@ -774,8 +774,8 @@ void func_m068_0092C(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
 
 /* A trail's parameters (.data, rl_m068_124CC and rl_m068_124DC) */
 typedef struct M068Flare {
-    /* 0x0 */ Vec3f *from;
-    /* 0x4 */ Vec3f *to;
+    /* 0x0 */ Vec3f * N64P from;
+    /* 0x4 */ Vec3f * N64P to;
     /* 0x8 */ s16 unk8;
     /* 0xA */ s16 size;
     /* 0xC */ s16 roll;
@@ -872,7 +872,7 @@ typedef struct M068HitSource {
 /* A hit on the boss */
 typedef struct M068Hit {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ M068HitSource *source;
+    /* 0x08 */ M068HitSource * N64P source;
     /* 0x0C */ u8 padC[0x10 - 0xC];
     /* 0x10 */ f32 x;
     /* 0x14 */ f32 y;
@@ -963,7 +963,7 @@ typedef struct M068Hits {
     /* 0x00 */ u8 pad0[6];
     /* 0x06 */ s16 hitPoints;
     /* 0x08 */ u8 pad8[0x40 - 0x8];
-    /* 0x40 */ M068Joint *joints;
+    /* 0x40 */ M068Joint * N64P joints;
 } M068Hits;
 
 /* A run of joints forming one part of the boss (.data, 11 of them) */
@@ -1046,7 +1046,7 @@ void func_m068_01330(Object *obj, M068Blast *blast, f32 damage) {
 }
 
 extern s16 rl_m068_1260C;     /* the cut camera's angle round the centre */
-extern Vec3f *rl_m068_1261C;   /* what it looks at */
+extern Vec3f * N64P rl_m068_1261C;   /* what it looks at */
 extern f32 rl_m068_12620;      /* its height over the centre */
 extern f32 rl_m068_12624;      /* its distance from the centre */
 
@@ -1127,14 +1127,14 @@ typedef struct M068BossModel {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 partCount;
     /* 0x18 */ u8 pad18[0x24 - 0x18];
-    /* 0x24 */ M068ModelPart *parts;
+    /* 0x24 */ M068ModelPart * N64P parts;
 } M068BossModel;
 
 typedef struct M068HitList {
     /* 0x00 */ u8 pad0[0x32];
     /* 0x32 */ s16 count;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M068Joint *joints;
+    /* 0x40 */ M068Joint * N64P joints;
 } M068HitList;
 
 extern s32 func_800968C0(void);
@@ -1145,7 +1145,7 @@ extern s32 rl_m068_125DC;
 extern s32 rl_m068_125E0;
 extern s16 rl_m068_125E4;
 extern s32 rl_m068_125E8;
-extern Object *rl_m068_12508;
+extern Object * N64P rl_m068_12508;
 extern s16 rl_m068_1260C;
 
 /* Spawns the boss (from its spawner object) and its pieces, and reads the level's markers */
@@ -1437,7 +1437,7 @@ extern void func_800035E8(s32 sound, f32 x, f32 y, f32 z); /* moves a positioned
 
 extern s32 rl_m068_125E0;      /* (.data) set: ... */
 extern s16 rl_m068_125E4;      /* (.data) */
-extern Object *rl_m068_12508;  /* (.data) */
+extern Object * N64P rl_m068_12508;  /* (.data) */
 static s32 func_m068_05C8C(Object *obj, M068State *s, Vec3f *target, s16 yaw, s32 updateRate, f32 rate);
 #define rl_m068_05C8C func_m068_05C8C
 static s16 func_m068_0C7DC(s16 angle, s16 target, s16 speed, s32 updateRate);
@@ -2101,10 +2101,10 @@ extern void light_toggle(void *light);
 extern void spawn_object_from_list(s16 index, s16 x, s16 y, s16 z, s32 arg4, s32 arg5);
 extern s32 transition_begin(void *transition);
 extern u8 rl_m068_12500[];     /* (.data) the transition it starts */
-extern Object *rl_m068_124F0;  /* (.data) the four objects spawned */
-extern Object *rl_m068_124F4;
-extern Object *rl_m068_124F8;
-extern Object *rl_m068_124FC;
+extern Object * N64P rl_m068_124F0;  /* (.data) the four objects spawned */
+extern Object * N64P rl_m068_124F4;
+extern Object * N64P rl_m068_124F8;
+extern Object * N64P rl_m068_124FC;
 
 /*
  * The boss's death (after 024EC): it slides to a stop, then bursts at joint section 1, frees the four
@@ -3128,7 +3128,7 @@ static void func_m068_067B4(Object *obj, M068State *s, void *model, M068Instance
 /* A model as 06AE0 sees it */
 typedef struct M068HeightModel {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ f32 *unk34;
+    /* 0x34 */ f32 * N64P unk34;
 } M068HeightModel;
 
 /*
@@ -3212,7 +3212,7 @@ typedef struct M068FlameEntry {
     /* 0x0C */ f32 spacing;
     /* 0x10 */ Vec3f dir;
     /* 0x1C */ f32 length; /* how far it still is to the player */
-    /* 0x20 */ Object *owner;
+    /* 0x20 */ Object * N64P owner;
 } M068FlameEntry;
 
 extern s32 rl_m068_12608; /* set: the fire balls fade out (.data) */
@@ -3393,7 +3393,7 @@ typedef struct M068BoltEntry {
     /* 0x0C */ s16 targetY;
     /* 0x0E */ s16 targetZ;
     /* 0x10 */ f32 unk10;
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M068BoltEntry;
 
 /*
@@ -3579,8 +3579,8 @@ typedef struct M068StripEntry {
     /* 0x18 */ f32 unk18;
     /* 0x1C */ f32 unk1C;
     /* 0x20 */ f32 unk20;
-    /* 0x24 */ Vec3f *point;
-    /* 0x28 */ Object *owner;
+    /* 0x24 */ Vec3f * N64P point;
+    /* 0x28 */ Object * N64P owner;
 } M068StripEntry;
 
 /*
@@ -3871,7 +3871,7 @@ typedef struct M068Foot {
 
 typedef struct M068FootModel {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ M068Foot *feet;
+    /* 0x34 */ M068Foot * N64P feet;
 } M068FootModel;
 
 /* What one foot touched */
@@ -4543,15 +4543,15 @@ typedef struct M068SpawnEntry {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ u8 padA[0xC - 0xA];
-    /* 0x0C */ Object *owner;
+    /* 0x0C */ Object * N64P owner;
     /* 0x10 */ s16 unk10[3][2];
     /* 0x1C */ s32 unk1C;
 } M068SpawnEntry;
 
-extern Object *rl_m068_124F0; /* (.data) the four objects spawned */
-extern Object *rl_m068_124F4;
-extern Object *rl_m068_124F8;
-extern Object *rl_m068_124FC;
+extern Object * N64P rl_m068_124F0; /* (.data) the four objects spawned */
+extern Object * N64P rl_m068_124F4;
+extern Object * N64P rl_m068_124F8;
+extern Object * N64P rl_m068_124FC;
 
 /*
  * Phase work of the second form for part 4: when it is hit with flag 0x100 and event 0x2000 it bursts
@@ -5509,7 +5509,7 @@ typedef struct M068MarkEntry {
 /* The object fields this module uses past the common ones */
 typedef struct M068ObjectLight {
     /* 0x00 */ u8 pad0[0x78];
-    /* 0x78 */ s32 *light;
+    /* 0x78 */ s32 * N64P light;
 } M068ObjectLight;
 
 typedef struct M068AnimModel {
@@ -5724,7 +5724,7 @@ typedef struct M068ElectroState {
     /* 0x6B4 */ f32 holdEnd;
     /* 0x6B8 */ f32 end;
     /* 0x6BC */ f32 time;
-    /* 0x6C0 */ Vec3f *from;
+    /* 0x6C0 */ Vec3f * N64P from;
     /* 0x6C4 */ u8 pad6C4[0x6C8 - 0x6C4];
     /* 0x6C8 */ Vec3f target;
     /* 0x6D4 */ Vec3f tip;
@@ -5745,7 +5745,7 @@ typedef struct M068LightData {
 
 typedef struct M068LightHandle {
     /* 0x0 */ u8 pad0[4];
-    /* 0x4 */ M068LightData *data;
+    /* 0x4 */ M068LightData * N64P data;
 } M068LightHandle;
 
 extern f32 rl_m068_12650[9]; /* the strips' widths along them (.data) */
@@ -6084,13 +6084,13 @@ typedef struct M068Bolt {
     /* 0x6B8 */ s16 section;
     /* 0x6BA */ u8 active;
     /* 0x6BB */ u8 buffer;
-    /* 0x6BC */ Object *owner;
+    /* 0x6BC */ Object * N64P owner;
 } M068Bolt;
 
 /* The model whose vertices a bolt starts at */
 typedef struct M068BoltModel {
     /* 0x00 */ u8 pad0[0x70];
-    /* 0x70 */ Vec3f *points;
+    /* 0x70 */ Vec3f * N64P points;
 } M068BoltModel;
 
 
@@ -6388,7 +6388,7 @@ void func_m068_0F2FC(Gfx **dl, s32 arg1, s32 arg2, Object *obj) {
 
 /* A falling boulder's state (obj->unk68) */
 typedef struct M068Boulder {
-    /* 0x00 */ u8 *colour; /* its light's colour, or NULL */
+    /* 0x00 */ u8 * N64P colour; /* its light's colour, or NULL */
     /* 0x04 */ Vec3f trail[5];
     /* 0x40 */ Vec3f velocity;
     /* 0x4C */ f32 speed;
@@ -6497,7 +6497,7 @@ typedef struct M068DustEntry {
 } M068DustEntry;
 
 extern s32 rl_m068_12600;        /* the boulders' rumble (a positioned sound) (.data) */
-extern Object *rl_m068_12604;    /* the boulder it follows (.data) */
+extern Object * N64P rl_m068_12604;    /* the boulder it follows (.data) */
 extern void cam_shake_start(s32 index, f32 phase1, f32 phase2, f32 phase3, s32 strength);
 extern void audspat_point_set_pitch(s32 sound, s32 pitch);
 
@@ -7014,9 +7014,9 @@ typedef struct M068Vertex {
 /* The model of the object that breaks up */
 typedef struct M068BreakModel {
     /* 0x00 */ u8 pad0[0x1C];
-    /* 0x1C */ M068Vertex *vertices;
+    /* 0x1C */ M068Vertex * N64P vertices;
     /* 0x20 */ u8 pad20[0x30 - 0x20];
-    /* 0x30 */ M068Point *points;
+    /* 0x30 */ M068Point * N64P points;
 } M068BreakModel;
 
 /* What obj->unk5C points at here: the object's matrices */

@@ -49,7 +49,7 @@ typedef struct M126State {
     /* 0xF9C */ f32 unkF9C[4];
     /* 0xFAC */ f32 unkFAC[4];
     /* 0xFBC */ f32 unkFBC;
-    /* 0xFC0 */ Object *unkFC0; /* the nearest player or queued object */
+    /* 0xFC0 */ Object * N64P unkFC0; /* the nearest player or queued object */
     /* 0xFC4 */ s32 unkFC4;     /* a sound handle */
     /* 0xFC8 */ u8 buffer; /* which of verts the beams use */
     /* 0xFC9 */ u8 unkFC9;

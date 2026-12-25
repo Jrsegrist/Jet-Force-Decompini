@@ -39,13 +39,13 @@ typedef struct M125Part {
 } M125Part;
 
 typedef struct M125PartRef {
-    /* 0x0 */ M125Part *part;
+    /* 0x0 */ M125Part * N64P part;
     /* 0x4 */ s32 unk4;
 } M125PartRef;
 
 typedef struct M125ModelHeader {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M125PartRef *parts;
+    /* 0x18 */ M125PartRef * N64P parts;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 numBlends;
 } M125ModelHeader;
@@ -58,12 +58,12 @@ typedef struct M125Blend {
 } M125Blend;
 
 typedef struct M125Model {
-    /* 0x00 */ M125ModelHeader *header;
+    /* 0x00 */ M125ModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0xB - 0x4];
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M125Blend *blends;
-    /* 0x78 */ s16 *out[2];
+    /* 0x74 */ M125Blend * N64P blends;
+    /* 0x78 */ s16 * N64P out[2];
 } M125Model;
 
 extern s32 func_80005064(s32);

@@ -34,7 +34,7 @@ typedef struct M149Interaction {
     /* 0x28 */ u8 pad28[0x32 - 0x28];
     /* 0x32 */ s16 zoneCount;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M149HitZone *zones;
+    /* 0x40 */ M149HitZone * N64P zones;
 } M149Interaction;
 
 #define INTERACT(obj) ((M149Interaction *) (obj)->interactObj)
@@ -82,20 +82,20 @@ typedef struct M149Enemy {
     /* 0x12 */ u8 pad12[0x1A - 0x12];
     /* 0x1A */ u8 unk1A;
     /* 0x1B */ u8 pad1B[0x24 - 0x1B];
-    /* 0x24 */ Object *owner;
+    /* 0x24 */ Object * N64P owner;
     /* 0x28 */ u8 pad28[0x4A - 0x28];
     /* 0x4A */ u8 unk4A;
     /* 0x4B */ u8 unk4B;
     /* 0x4C */ u8 pad4C[0x5A - 0x4C];
     /* 0x5A */ u16 parts; /* the zones shot away */
     /* 0x5C */ u8 pad5C[0x64 - 0x5C];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
     /* 0x68 */ u8 pad68[0xA0 - 0x68];
     /* 0xA0 */ u16 unkA0;
     /* 0xA2 */ u8 padA2[2];
     /* 0xA4 */ u16 unkA4;
     /* 0xA6 */ u8 padA6[2];
-    /* 0xA8 */ M149State *state;
+    /* 0xA8 */ M149State * N64P state;
 } M149Enemy;
 
 /* A short object entry for spawn_object */
@@ -128,7 +128,7 @@ typedef struct M149BlastEntry {
 
 /* A homing bolt's data (obj->unk68) */
 typedef struct M149Bolt {
-    /* 0x00 */ Object *owner;
+    /* 0x00 */ Object * N64P owner;
     /* 0x04 */ u8 pad4[0x10 - 0x4];
     /* 0x10 */ s16 age;
     /* 0x12 */ s16 targetX;
@@ -144,7 +144,7 @@ typedef struct M149Bolt {
 /* A bolt's level entry */
 typedef struct M149BoltSetup {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ Object *spawner;
+    /* 0x0C */ Object * N64P spawner;
 } M149BoltSetup;
 
 /* A bomb's data (obj->unk68) */

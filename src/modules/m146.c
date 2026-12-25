@@ -30,7 +30,7 @@ typedef struct M146Enemy {
     /* 0x1A */ u8 mission;
     /* 0x1B */ u8 pad1B[0x20 - 0x1B];
     /* 0x20 */ f32 speed;
-    /* 0x24 */ Object *home;
+    /* 0x24 */ Object * N64P home;
     /* 0x28 */ u8 pad28[0x38 - 0x28];
     /* 0x38 */ f32 x;
     /* 0x3C */ f32 y;
@@ -41,7 +41,7 @@ typedef struct M146Enemy {
     /* 0x52 */ u8 radius;
     /* 0x53 */ s8 angle;
     /* 0x54 */ u8 pad54[0x64 - 0x54];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
 } M146Enemy;
 
 /* What the enemy's interactObj points at */

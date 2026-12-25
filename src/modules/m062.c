@@ -5,7 +5,7 @@
  */
 #include "module.h"
 
-extern s32 *gMenuText; /* the settings, read here as words */
+extern s32 * N64P gMenuText; /* the settings, read here as words */
 extern void menu_assetgroup_load(s16 *assets); /* loads menu textures */
 extern void menu_assetgroup_reset(s16 *assets);
 extern void menu_assetgroup_free(s16 *assets); /* frees menu textures */
@@ -171,30 +171,30 @@ typedef struct M062LightDef {
 } M062LightDef;
 
 typedef struct M062LightSlot {
-    /* 0x0 */ M062LightDef *def;
+    /* 0x0 */ M062LightDef * N64P def;
     /* 0x4 */ s32 unk4;
 } M062LightSlot;
 
 typedef struct M062Model {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 numBatches;
-    /* 0x18 */ M062LightSlot *lights;
+    /* 0x18 */ M062LightSlot * N64P lights;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
-    /* 0x24 */ M062Batch *batches;
+    /* 0x24 */ M062Batch * N64P batches;
     /* 0x28 */ u8 pad28[4];
     /* 0x2C */ u8 numLights;
 } M062Model;
 
 typedef struct M062Instance {
-    /* 0x00 */ M062Model *model;
+    /* 0x00 */ M062Model * N64P model;
     /* 0x04 */ u8 pad4[6];
     /* 0x0A */ s8 updateRate;
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0xC];
-    /* 0x18 */ M062Vertex *vertices[2];
+    /* 0x18 */ M062Vertex * N64P vertices[2];
     /* 0x20 */ u8 pad20[0x54];
-    /* 0x74 */ M062Light *lights;
-    /* 0x78 */ s16 *lightOut[2];
+    /* 0x74 */ M062Light * N64P lights;
+    /* 0x78 */ s16 * N64P lightOut[2];
 } M062Instance;
 
 typedef struct M062MenuItem {

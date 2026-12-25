@@ -32,7 +32,7 @@ typedef struct DialogueBoxBackground {
     /* 0x1E */ u16 flags;
     /* 0x20 */ s16 textOffsetX;
     /* 0x22 */ s16 textOffsetY;
-    /* 0x24 */ void *textBox;
+    /* 0x24 */ void * N64P textBox;
 } DialogueBoxBackground;
 
 /* Size 0x20 (DKR's DialogueTextElement, font.h) */
@@ -41,7 +41,7 @@ typedef struct DialogueTextElement {
     /* 0x01 */ u8 number;
     /* 0x02 */ u8 unk2;
     /* 0x03 */ u8 unk3;
-    /* 0x04 */ char *text;
+    /* 0x04 */ char * N64P text;
     /* 0x08 */ s16 posX;
     /* 0x0A */ s16 posY;
     /* 0x0C */ s16 offsetX;
@@ -57,7 +57,7 @@ typedef struct DialogueTextElement {
     /* 0x18 */ u8 opacity;
     /* 0x19 */ u8 font;
     /* 0x1A */ u16 flags;
-    /* 0x1C */ void *nextBox;
+    /* 0x1C */ void * N64P nextBox;
 } DialogueTextElement;
 
 typedef struct M035Glyph {
@@ -84,13 +84,13 @@ typedef struct M035Char {
 extern DialogueBoxBackground D_80103FA8[8];
 extern DialogueTextElement D_80103BA8[32];
 extern s8 D_80103BA0;
-extern M035Font *D_80103BA4;
-extern u8 *D_801040E8[4];
-extern u8 *D_801040F8;
-extern M035Glyph *D_801040FC;
-extern M035Char *D_80104100;
-extern void *D_80104104;
-extern void *D_80104108;
+extern M035Font * N64P D_80103BA4;
+extern u8 * N64P D_801040E8[4];
+extern u8 * N64P D_801040F8;
+extern M035Glyph * N64P D_801040FC;
+extern M035Char * N64P D_80104100;
+extern void * N64P D_80104104;
+extern void * N64P D_80104108;
 extern s8 D_8010410C;
 extern s8 D_8010410D;
 

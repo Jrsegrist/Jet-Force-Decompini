@@ -41,8 +41,8 @@ typedef struct M095LightObj {
 
 /* A user's weapon data (size 0x624) */
 typedef struct M095Data {
-    /* 0x000 */ Object *owner;
-    /* 0x004 */ M095LightObj *light;
+    /* 0x000 */ Object * N64P owner;
+    /* 0x004 */ M095LightObj * N64P light;
     /* 0x008 */ M095Flame flames[30];
     /* 0x620 */ u32 newest : 6; /* the newest flame + 1 */
     /* 0x620 */ u32 count : 6;
@@ -53,7 +53,7 @@ typedef struct M095Data {
 /* What a flame user's obj->header points at */
 typedef struct M095Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ u8 **textures;
+    /* 0xAC */ u8 * N64P * N64P textures;
 } M095Header;
 
 /* The owner's light (in the player's data) */
@@ -69,10 +69,10 @@ typedef struct M095Player {
     /* 0x0C4 */ u8 padC4[0x53A - 0xC4];
     /* 0x53A */ u16 sounding;
     /* 0x53C */ u8 pad53C[0x564 - 0x53C];
-    /* 0x564 */ M095Light *flameLight;
+    /* 0x564 */ M095Light * N64P flameLight;
     /* 0x568 */ u8 pad568[0x56F - 0x568];
     /* 0x56F */ u8 hurt;
-    /* 0x570 */ Object *hurtBy;
+    /* 0x570 */ Object * N64P hurtBy;
 } M095Player;
 
 /* What objects of behaviours 0xA6 and 0xA7 keep in unk68 */

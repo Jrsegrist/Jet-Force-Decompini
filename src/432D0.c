@@ -13,7 +13,7 @@ typedef struct ObjectTransform {
     /* 0x14 */ f32 z_position;
 } ObjectTransform;
 
-extern ObjectTransform *D_800FB084;
+extern ObjectTransform * N64P D_800FB084;
 
 void view_override_clear(void) {
     D_800FB084 = NULL;

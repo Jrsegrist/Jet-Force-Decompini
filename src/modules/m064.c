@@ -36,7 +36,7 @@ typedef struct M064Beam {
     /* 0x022 */ u8 b;
     /* 0x023 */ u8 alpha;
     /* 0x024 */ f32 unk24;
-    /* 0x028 */ M064Light *light;
+    /* 0x028 */ M064Light * N64P light;
     /* 0x02C */ u8 trailHead;
     /* 0x02D */ u8 trailTail;
     /* 0x02E */ u8 trailCount;
@@ -48,7 +48,7 @@ typedef struct M064Beam {
 typedef struct M064State {
     /* 0x0 */ u8 count;
     /* 0x2 */ s16 alpha;
-    /* 0x4 */ M064Beam *beams;
+    /* 0x4 */ M064Beam * N64P beams;
 } M064State;
 
 /* Size 0xE */
@@ -73,7 +73,7 @@ typedef struct M064Setup {
 
 typedef struct M064Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ s32 *glow;
+    /* 0xAC */ s32 * N64P glow;
 } M064Header;
 
 extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */

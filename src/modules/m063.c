@@ -11,7 +11,7 @@
 
 /* An image drawn by texrect_draw / texrect_draw_scaled (a NULL texture ends a list) */
 typedef struct M063Image {
-    /* 0x0 */ void *texture;
+    /* 0x0 */ void * N64P texture;
     /* 0x4 */ s32 unk4;
     /* 0x8 */ s16 xOffset;
     /* 0xA */ s16 yOffset;
@@ -21,8 +21,8 @@ typedef struct M063Image {
 typedef struct M063Option {
     /* 0x0 */ s16 x;
     /* 0x2 */ s16 y;
-    /* 0x4 */ M063Image *image;
-    /* 0x8 */ char *text;
+    /* 0x4 */ M063Image * N64P image;
+    /* 0x8 */ char * N64P text;
 } M063Option;
 
 /* What render_ortho_triangle_image draws the logo with (laid out like the start of an object) */

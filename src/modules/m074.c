@@ -41,9 +41,9 @@ typedef struct M074Object {
     u8 padC[0x3A - 0xC];
     u8 unk3A;
     u8 pad3B[0x40 - 0x3B];
-    M074Header *unk40;
+    M074Header * N64P unk40;
     u8 pad44[0x4C - 0x44];
-    M074Hit *unk4C;
+    M074Hit * N64P unk4C;
     u8 pad50[0x88 - 0x50];
     M074Switch sw;
 } M074Object;

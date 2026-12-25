@@ -25,9 +25,9 @@ typedef struct M140Enemy {
     /* 0x04 */ u16 pad4_0 : 15;
     /* 0x04 */ u16 seen : 1; /* has noticed the player */
     /* 0x06 */ u8 pad6[0x24 - 0x6];
-    /* 0x24 */ Object *home;
+    /* 0x24 */ Object * N64P home;
     /* 0x28 */ u8 pad28[0x64 - 0x28];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
     /* 0x68 */ f32 x;
     /* 0x6C */ f32 y;
     /* 0x70 */ f32 z;
@@ -36,7 +36,7 @@ typedef struct M140Enemy {
 /* A target candidate's data (its unk68) */
 typedef struct M140Candidate {
     /* 0x00 */ u8 pad0[0x28];
-    /* 0x28 */ Object *next;
+    /* 0x28 */ Object * N64P next;
     /* 0x2C */ u8 pad2C[0xA6 - 0x2C];
     /* 0xA6 */ s16 health;
 } M140Candidate;
@@ -46,7 +46,7 @@ typedef struct M140Group {
     /* 0x00 */ u8 pad0[0x2C];
     /* 0x2C */ u16 id;
     /* 0x2E */ u8 pad2E[0x58 - 0x2E];
-    /* 0x58 */ Object *first;
+    /* 0x58 */ Object * N64P first;
 } M140Group;
 
 typedef struct M140Point {

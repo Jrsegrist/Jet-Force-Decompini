@@ -2,6 +2,7 @@
 #define COMMON_H
 
 #include "ultra64.h"
+#include "n64ptr.h"
 
 /*
  * INCLUDE_ASM("asm/nonmatchings/<file>", func_XXXXXXXX); pulls in a function

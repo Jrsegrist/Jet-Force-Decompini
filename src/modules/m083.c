@@ -53,7 +53,7 @@ typedef struct M083Piece {
     /* 0x14 */ f32 speed;
     /* 0x18 */ f32 unk18;
     /* 0x1C */ u8 unk1C;
-    /* 0x20 */ Object *unk20;
+    /* 0x20 */ Object * N64P unk20;
 } M083Piece;
 
 extern Object *func_80005F14(void *entry, s32 arg1); /* DKR spawn_object */

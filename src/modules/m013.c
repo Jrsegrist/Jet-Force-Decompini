@@ -25,7 +25,7 @@ typedef struct M013Line {
 
 /* A weapon's crosshair */
 typedef struct M013Crosshair {
-    /* 0x0 */ M013Line *lines;
+    /* 0x0 */ M013Line * N64P lines;
     /* 0x4 */ u16 count;
     /* 0x6 */ u16 centre; /* 0: no centre piece, 1: still, 2: turned by 45 degrees */
     /* 0x8 */ u32 colour; /* of the centre piece */
@@ -45,7 +45,7 @@ typedef struct M013Player {
     /* 0x000 */ s8 player;
     /* 0x001 */ s8 character;
     /* 0x002 */ u8 pad2[0x1BC - 0x2];
-    /* 0x1BC */ M013Target *target;
+    /* 0x1BC */ M013Target * N64P target;
     /* 0x1C0 */ u8 pad1C0[0x1CA - 0x1C0];
     /* 0x1CA */ s16 aimY;
     /* 0x1CC */ s16 aimX;

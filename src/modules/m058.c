@@ -48,14 +48,14 @@ typedef struct M058Settings {
 /* The hub player's state (its object's unk68) */
 typedef struct M058HubPlayer {
     /* 0x00 */ s32 flags;
-    /* 0x04 */ Object *objects[4];
+    /* 0x04 */ Object * N64P objects[4];
     /* 0x14 */ u8 pad14[0x51 - 0x14];
     /* 0x51 */ s8 index;
 } M058HubPlayer;
 
 /* What the objects in M058HubPlayer.objects keep in their unk68 */
 typedef struct M058Ref {
-    /* 0x0 */ Object *obj;
+    /* 0x0 */ Object * N64P obj;
 } M058Ref;
 
 /* The level's sections and their markers (from func_8001B650) */
@@ -72,16 +72,16 @@ typedef struct M058Point {
 } M058Point;
 typedef struct M058Section {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ M058Point *points;
+    /* 0x04 */ M058Point * N64P points;
     /* 0x08 */ u8 pad8[4];
-    /* 0x0C */ M058Marker *markers;
+    /* 0x0C */ M058Marker * N64P markers;
     /* 0x10 */ u8 pad10[0x28 - 0x10];
     /* 0x28 */ s16 markerCount;
     /* 0x2A */ u8 pad2A[0x48 - 0x2A];
 } M058Section;
 typedef struct M058Level {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ M058Section *sections;
+    /* 0x04 */ M058Section * N64P sections;
     /* 0x08 */ u8 pad8[0x1A - 0x8];
     /* 0x1A */ s16 sectionCount;
 } M058Level;

@@ -35,7 +35,7 @@ extern s32 func_8004DA10(Gfx *start, Gfx *end, s32 arg2, s32 arg3);
 
 extern s32 D_800A3338;
 extern s32 D_800A3630;
-extern u8 *D_800FECB0; /* the previous frame's image */
+extern u8 * N64P D_800FECB0; /* the previous frame's image */
 extern s32 D_800FECB4; /* the frame buffer */
 extern s32 gVideoDepthBuffer;
 

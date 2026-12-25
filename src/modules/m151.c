@@ -23,7 +23,7 @@ typedef struct M151Enemy {
     /* 0x1A */ u8 mission;
     /* 0x1B */ u8 state;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
-    /* 0x24 */ Object *home;
+    /* 0x24 */ Object * N64P home;
     /* 0x28 */ u8 pad28[0x38 - 0x28];
     /* 0x38 */ f32 x;
     /* 0x3C */ f32 y;
@@ -33,7 +33,7 @@ typedef struct M151Enemy {
     /* 0x4C */ u8 pad4C[0x51 - 0x4C];
     /* 0x51 */ u8 timer;
     /* 0x52 */ u8 pad52[0x64 - 0x52];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
 } M151Enemy;
 
 /* What the spider's interactObj points at */
@@ -75,8 +75,8 @@ typedef struct M151Texture {
     /* 0x20 */ u16 texels[1];
 } M151Texture;
 
-extern u8 *D_80102D60[]; /* the two 8-bit work buffers of each texture */
-extern u8 *D_80102D78[];
+extern u8 * N64P D_80102D60[]; /* the two 8-bit work buffers of each texture */
+extern u8 * N64P D_80102D78[];
 
 extern Object *func_m139_00184(s16 x, s16 z, s32 radius, s32 zone);
 extern s32 func_m139_0038C(Object *obj);

@@ -47,9 +47,9 @@ Gfx dTransitionFadeSettings[] = {
 };
 
 extern Gfx dTransitionShapeSettings[];
-extern f32 *gTransitionNextVtx;
-extern f32 *gTransitionVertexTarget;
-extern f32 *gTransitionVtxStep;
+extern f32 * N64P gTransitionNextVtx;
+extern f32 * N64P gTransitionVertexTarget;
+extern f32 * N64P gTransitionVtxStep;
 extern f32 gTransitionOpacityVel;
 extern f32 sTransitionOpacity;
 extern s32 gLastFadeBlue;
@@ -82,7 +82,7 @@ typedef struct LevelEffect {
     /* 0x1A */ s16 age;
     /* 0x1C */ s16 id;
     /* 0x1E */ u8 pad1E[0x24 - 0x1E];
-    /* 0x24 */ void *sprite;
+    /* 0x24 */ void * N64P sprite;
     /* 0x28 */ f32 unk28; // JFG: the sprite's animation frame
 } LevelEffect;
 extern LevelEffect D_80102760[32];
@@ -327,10 +327,10 @@ void effect_texture_pair_free(void **cone) {
 }
 
 typedef struct EffectMesh {
-    /* 0x00 */ void *tex1;
-    /* 0x04 */ void *tex2;
-    /* 0x08 */ u8 *verts[2]; // double-buffered vertices
-    /* 0x10 */ u8 *tris;
+    /* 0x00 */ void * N64P tex1;
+    /* 0x04 */ void * N64P tex2;
+    /* 0x08 */ u8 * N64P verts[2]; // double-buffered vertices
+    /* 0x10 */ u8 * N64P tris;
     /* 0x14 */ u8 numPoints;
     /* 0x15 */ u8 segments;
     /* 0x16 */ u8 vertFrame; // the current vertex buffer
@@ -717,9 +717,9 @@ void vertices_rotate_translate(s32 count, s16 x, s16 y, s16 z, s16 rotX, s16 rot
 /* JFG: one triangle strip set of a ripple's child effect: vertices, an optional second vertex set drawn with the
    same triangles, and the triangles */
 typedef struct RippleStrip {
-    /* 0x00 */ u8 *vtx;
-    /* 0x04 */ u8 *vtx2;
-    /* 0x08 */ u8 *tris;
+    /* 0x00 */ u8 * N64P vtx;
+    /* 0x04 */ u8 * N64P vtx2;
+    /* 0x08 */ u8 * N64P tris;
     /* 0x0C */ s16 unkC;
     /* 0x0E */ s16 numTris;
 } RippleStrip;
@@ -734,11 +734,11 @@ typedef struct RippleChild {
     /* 0x08 */ s16 unk8;
     /* 0x0A */ s16 texStep;
     /* 0x0C */ f32 unkC;
-    /* 0x10 */ RippleStrip *strips;
-    /* 0x14 */ struct RippleSeg *unk14; // the trail's segments, a ring of numSegments
-    /* 0x18 */ Vertex *vtx[4];
-    /* 0x28 */ Triangle *tris[2];
-    /* 0x30 */ RippleTexture *tex;
+    /* 0x10 */ RippleStrip * N64P strips;
+    /* 0x14 */ struct RippleSeg * N64P unk14; // the trail's segments, a ring of numSegments
+    /* 0x18 */ Vertex * N64P vtx[4];
+    /* 0x28 */ Triangle * N64P tris[2];
+    /* 0x30 */ RippleTexture * N64P tex;
     /* 0x34 */ s16 texFrame;
     /* 0x36 */ s16 texSpeed;
     /* 0x38 */ u8 numStrips;
@@ -868,9 +868,9 @@ typedef struct RippleObj {
     /* 0x20 */ f32 vy;
     /* 0x24 */ f32 vz;
     /* 0x28 */ u8 pad28[0x40 - 0x28];
-    /* 0x40 */ RippleHeader *header;
+    /* 0x40 */ RippleHeader * N64P header;
     /* 0x44 */ u8 pad44[0x58 - 0x44];
-    /* 0x58 */ void *data;
+    /* 0x58 */ void * N64P data;
 } RippleObj;
 
 typedef struct RippleTri {
@@ -890,7 +890,7 @@ typedef struct RippleVtx {
 typedef struct RippleInit {
     /* 0x00 */ RippleTri tris[2];
     /* 0x20 */ RippleVtx vtx[2][4];
-    /* 0x70 */ struct RippleTexture *tex;
+    /* 0x70 */ struct RippleTexture * N64P tex;
     /* 0x74 */ u8 frame;
     /* 0x75 */ u8 fadingIn;
     /* 0x76 */ s16 alpha;
@@ -898,7 +898,7 @@ typedef struct RippleInit {
     /* 0x7A */ s16 texFrameRate;
     /* 0x7C */ f32 halfSize;
     /* 0x80 */ f32 unk80; // JFG: the level height under it
-    /* 0x84 */ void *child;
+    /* 0x84 */ void * N64P child;
 } RippleInit;
 
 u8 *align4(u8 *address); // also rounds sizes up (passed as addresses)
@@ -1319,13 +1319,13 @@ void ripple_child_draw(RippleChild *child, Gfx **dList) {
 typedef struct RippleQuad {
     /* 0x00 */ u8 tris[0x20];     // two Triangles
     /* 0x20 */ u8 vtx[2][0x28];   // two frames of vertices
-    /* 0x70 */ RippleTexture *tex;
+    /* 0x70 */ RippleTexture * N64P tex;
     /* 0x74 */ u8 frame;
     /* 0x75 */ u8 pad75;
     /* 0x76 */ s16 alpha;
     /* 0x78 */ s16 texFrame;
     /* 0x7A */ u8 pad7A[0x84 - 0x7A];
-    /* 0x84 */ void *child;
+    /* 0x84 */ void * N64P child;
 } RippleQuad;
 
 extern s32 D_800A6950;
@@ -2297,7 +2297,7 @@ void func_8006DD20(u16 *framebuffer, u8 glyph, s32 x, s32 y, s32 red) {
 int sprintf(char *s, const char *fmt, ...);
 void func_8006DD20(u16 *framebuffer, u8 glyph, s32 x, s32 y, s32 arg4);
 extern u8 D_800A6BA8[12]; // JFG: the digit glyphs, then '-' and blank
-extern u16 *D_800FECB0;   // JFG: the previous frame's image
+extern u16 * N64P D_800FECB0;   // JFG: the previous frame's image
 
 /* JFG: draw number into the previous frame, right-aligned in width digits (nothing if it is wider). */
 void frame_number_draw(s32 x, s32 y, s32 number, s32 width, s32 arg4) {

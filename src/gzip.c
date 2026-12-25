@@ -12,10 +12,10 @@
 
 /************ .data ************/
 
-extern huft *gHuftTable;   // gzip_huft_alloc
-extern s32 *gPackedHeader;
-extern u8 *gzip_inflate_input;
-extern u8 *gzip_inflate_output;
+extern huft * N64P gHuftTable;   // gzip_huft_alloc
+extern s32 * N64P gPackedHeader;
+extern u8 * N64P gzip_inflate_input;
+extern u8 * N64P gzip_inflate_output;
 
 /************ .bss ************/
 

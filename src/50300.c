@@ -25,12 +25,12 @@
 #define SC_PARALLEL_TASK 0x10
 
 typedef struct SchedTask {
-    /* 0x00 */ struct SchedTask *next;
+    /* 0x00 */ struct SchedTask * N64P next;
     /* 0x04 */ u32 state;
     /* 0x08 */ u32 flags;
-    /* 0x0C */ void *framebuffer;
+    /* 0x0C */ void * N64P framebuffer;
     /* 0x10 */ OSTask list;
-    /* 0x50 */ OSMesgQueue *msgQ;
+    /* 0x50 */ OSMesgQueue * N64P msgQ;
     /* 0x54 */ OSMesg msg;
     /* 0x58 */ u8 pad58[0x68 - 0x58];
     /* 0x68 */ s32 unk68;
@@ -39,8 +39,8 @@ typedef struct SchedTask {
 
 typedef struct SchedClient {
     /* 0x00 */ u8 id;
-    /* 0x04 */ struct SchedClient *next;
-    /* 0x08 */ OSMesgQueue *msgQ;
+    /* 0x04 */ struct SchedClient * N64P next;
+    /* 0x08 */ OSMesgQueue * N64P msgQ;
 } SchedClient;
 
 typedef struct SchedMsg {
@@ -57,14 +57,14 @@ typedef struct OSSched {
     /* 0x090 */ OSMesg cmdMsgBuf[8];
     /* 0x0B0 */ OSThread thread;
     /* 0x260 */ u8 pad260[0x2E0 - 0x260];
-    /* 0x2E0 */ SchedClient *clientList;
-    /* 0x2E4 */ SchedTask *audioListHead;
-    /* 0x2E8 */ SchedTask *gfxListHead;
-    /* 0x2EC */ SchedTask *audioListTail;
-    /* 0x2F0 */ SchedTask *gfxListTail;
-    /* 0x2F4 */ SchedTask *curRSPTask;
-    /* 0x2F8 */ SchedTask *curRDPTask;
-    /* 0x2FC */ SchedTask *heldTask; /* a buffer-swapping task done too early */
+    /* 0x2E0 */ SchedClient * N64P clientList;
+    /* 0x2E4 */ SchedTask * N64P audioListHead;
+    /* 0x2E8 */ SchedTask * N64P gfxListHead;
+    /* 0x2EC */ SchedTask * N64P audioListTail;
+    /* 0x2F0 */ SchedTask * N64P gfxListTail;
+    /* 0x2F4 */ SchedTask * N64P curRSPTask;
+    /* 0x2F8 */ SchedTask * N64P curRDPTask;
+    /* 0x2FC */ SchedTask * N64P heldTask; /* a buffer-swapping task done too early */
     /* 0x300 */ u32 retraceCount;
     /* 0x304 */ s32 doAudio;
 } OSSched;
@@ -465,7 +465,7 @@ extern u64 D_800A38D0; // retrace counter
 extern u8 D_800A38B8;
 extern s32 D_800FECB0;
 extern s32 gVideoLastFramebuffer;
-extern u16 *gVideoDepthBuffer;
+extern u16 * N64P gVideoDepthBuffer;
 void osDpSetStatus(u32 data);
 void rsp_segment(Gfx **dList, s32 segment, s32 base);
 void set_render_printf_position(u16 x, u16 state);

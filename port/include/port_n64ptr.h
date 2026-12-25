@@ -1,9 +1,12 @@
 /* N64 pointers in the port build.
  *
  * From the Blast Corps port (github.com/Jrsegrist/Blast-Decorps,
- * blastcorps/port/include/port_n64ptr.h, MIT, by the same author).  Nothing
- * in Jet Force Gemini's sources uses the marks yet (stage 2 adds them, with
- * the pointer-width audit); stage 1 builds with host-width pointers.
+ * blastcorps/port/include/port_n64ptr.h, MIT, by the same author).  The
+ * game's sources use N64P only (docs/port.md, "Stage 5: x86_64"): on the
+ * records and the N64-memory externs of src/ and include/ (include/n64ptr.h
+ * defines it as nothing for IDO), everything else through the build's
+ * marked copies (port/tools/src64.py).  Stage 1 builds with host-width
+ * pointers.
  *
  * N64 memory keeps its N64 layout: a pointer stored in it (a struct field, a
  * pinned global, a table element) is 4 bytes.  The game and SDK headers mark
@@ -29,7 +32,9 @@
  */
 #ifndef PORT_N64PTR_H
 #define PORT_N64PTR_H
-#if defined(__x86_64__) || defined(_M_X64)
+/* PORT_N64PTR_HOST: host-width pointers on x86_64 too (stage 1, which compiles
+ * the sources as they are; the marked x86_64 build compiles src64.py's copies) */
+#if (defined(__x86_64__) || defined(_M_X64)) && !defined(PORT_N64PTR_HOST)
 #define PORT_N64PTR_64 1
 #define N64P __ptr32 __uptr
 #define N64FN(T) unsigned int

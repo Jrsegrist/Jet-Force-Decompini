@@ -14,7 +14,7 @@ typedef struct DialogueBox {
     /* 0x00 */ u8 unk00;
     /* 0x01 */ u8 textNum;
     /* 0x02 */ u8 pad2[0x1C - 0x02];
-    /* 0x1C */ struct DialogueBox *nextBox;
+    /* 0x1C */ struct DialogueBox * N64P nextBox;
 } DialogueBox;
 
 /* Size: 0x28 bytes */
@@ -44,7 +44,7 @@ typedef struct DialogueBoxBackground {
     u16 flags;
     s16 textOffsetX;
     s16 textOffsetY;
-    DialogueBox *textBox;
+    DialogueBox * N64P textBox;
 } DialogueBoxBackground;
 
 /* JFG's font header (Size: 0x10 bytes) */
@@ -56,9 +56,9 @@ typedef struct FontData {
     s32 dataOffset; // JFG: of the glyph images in asset 0x3B
     s16 glyphSize;
     u16 format;     // JFG: 4: the glyphs take two texture loads
-    u32 *loadCmds;  // JFG: the texture load commands of the glyphs
+    u32 * N64P loadCmds;  // JFG: the texture load commands of the glyphs
 } FontData;
-extern FontData *gFonts; // Official Name: Font
+extern FontData * N64P gFonts; // Official Name: Font
 
 extern DialogueBoxBackground gDialogueBoxBackground[]; // Official Name: Window
 extern u8 fontInUse;                                    // Official Name: fontInUse
@@ -151,11 +151,11 @@ void draw_dialogue_text_pos_unused(Gfx **displayList, s32 dialogueBoxID, s32 xpo
     }
 }
 
-extern u8 *D_80104108; // JFG: the buffer render_text_string converts its text into
+extern u8 * N64P D_80104108; // JFG: the buffer render_text_string converts its text into
 extern u8 D_8010410C;  // JFG: compact kerning (one pixel less per two-byte character)
 extern u8 D_8010410D;  // JFG: glyph colours on (the text mode byte text_colour_mode_set sets)
-extern u8 *D_801040F8; // JFG: the glyph cache's image data
-extern u8 *D_801040E8[]; // JFG: per font, the width of each two-byte character
+extern u8 * N64P D_801040F8; // JFG: the glyph cache's image data
+extern u8 * N64P D_801040E8[]; // JFG: per font, the width of each two-byte character
 void fontConvertString(u8 *in, u8 *out);
 extern Gfx dDialogueBoxBegin[];
 extern Gfx D_800A6E98[]; // DKR: &dDialogueBoxDrawModes[1]
@@ -393,8 +393,8 @@ void render_text_string(Gfx **dList, DialogueBoxBackground *box, char *text, s32
     }
 }
 
-extern u8 *D_801040E8[]; // JFG: per font, the width of each two-byte character
-extern u8 *D_80104104;   // JFG: the buffer for converted strings
+extern u8 * N64P D_801040E8[]; // JFG: per font, the width of each two-byte character
+extern u8 * N64P D_80104104;   // JFG: the buffer for converted strings
 void fontConvertString(u8 *in, u8 *out);
 
 /**
@@ -523,7 +523,7 @@ void set_current_text_background_colour(s32 dialogueBoxID, s32 red, s32 green, s
 typedef struct DialogueTextElement {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 number;
-    /* 0x04 */ char *text;
+    /* 0x04 */ char * N64P text;
     /* 0x08 */ s16 posX;
     /* 0x0A */ s16 posY;
     /* 0x0C */ s16 offsetX;
@@ -539,11 +539,11 @@ typedef struct DialogueTextElement {
     /* 0x18 */ u8 opacity;
     /* 0x19 */ u8 font;
     /* 0x1A */ u16 flags;
-    /* 0x1C */ DialogueBox *nextBox;
+    /* 0x1C */ DialogueBox * N64P nextBox;
 } DialogueTextElement;
 
 extern DialogueTextElement gDialogueText[32]; // Official Name: String (JFG: 32, DKR: 64)
-extern char *D_80104100;                      // JFG: the buffer for strings with a number filled in
+extern char * N64P D_80104100;                      // JFG: the buffer for strings with a number filled in
 void parse_string_with_number(char *input, char *output, s32 number);
 
 #define HORZ_ALIGN_RIGHT 1
@@ -870,7 +870,7 @@ typedef struct GlyphHeader {
     /* 0x09 */ u8 pad9[7];
 } GlyphHeader;
 
-extern GlyphCacheEntry *D_801040FC;
+extern GlyphCacheEntry * N64P D_801040FC;
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 
 /* JFG: find the cached glyph of the current font, or load it into free cache blocks (keeping the 16

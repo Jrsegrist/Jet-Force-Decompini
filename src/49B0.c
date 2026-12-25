@@ -7,11 +7,11 @@ const char D_800AA1A0[] = "am: Out of oscillator states\n";
 
 /* JFG: a node of the D_800F2B10 free list */
 typedef struct FreeNode {
-    /* 0x00 */ struct FreeNode *next;
+    /* 0x00 */ struct FreeNode * N64P next;
     /* 0x04 */ u8 pad4[0x10];
 } FreeNode;
 
-extern FreeNode *D_800F2B10;
+extern FreeNode * N64P D_800F2B10;
 extern FreeNode D_800F2B18[16];
 
 /* JFG: link all the nodes into the free list (0x80003DB0). */
@@ -29,7 +29,7 @@ void osc_states_init(void) {
 
 /* JFG: an oscillator (vibrato/tremolo) state, taken from the D_800F2B10 free list */
 typedef struct OscState {
-    /* 0x00 */ struct OscState *next;
+    /* 0x00 */ struct OscState * N64P next;
     /* 0x04 */ u8 type;
     /* 0x05 */ u8 stateFlags;
     /* 0x06 */ u16 cycleSpan;

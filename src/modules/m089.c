@@ -36,29 +36,29 @@ typedef struct M089Model {
     /* 0x14 */ u8 pad14[0x16 - 0x14];
     /* 0x16 */ s16 numBatches;
     /* 0x18 */ u8 pad18[0x20 - 0x18];
-    /* 0x20 */ M089Triangle *triangles;
-    /* 0x24 */ M089Batch *batches;
+    /* 0x20 */ M089Triangle * N64P triangles;
+    /* 0x24 */ M089Batch * N64P batches;
     /* 0x28 */ u8 pad28[0x4E - 0x28];
     /* 0x4E */ s8 unk4E;
 } M089Model;
 
 typedef struct M089Instance {
-    /* 0x00 */ M089Model *model;
-    /* 0x04 */ M089Vertex *vertices;
+    /* 0x00 */ M089Model * N64P model;
+    /* 0x04 */ M089Vertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
 } M089Instance;
 
 typedef struct M089Setup {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ Object *target;
+    /* 0x0C */ Object * N64P target;
 } M089Setup;
 
 typedef struct M089Shock {
-    /* 0x00 */ Object *target;
+    /* 0x00 */ Object * N64P target;
     /* 0x04 */ u8 pad4[0x10 - 0x4];
     /* 0x10 */ s16 vertex[6];
     /* 0x1C */ s8 step[6];

@@ -81,14 +81,14 @@ typedef struct M136Model {
     /* 0x00 */ u8 pad0[0x12];
     /* 0x12 */ s16 numVerts;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
-    /* 0x1C */ Vertex *verts;
+    /* 0x1C */ Vertex * N64P verts;
     /* 0x20 */ u8 pad20[0x4E - 0x20];
     /* 0x4E */ s8 unk4E;
 } M136Model;
 
 typedef struct M136ModelInstance {
-    /* 0x00 */ M136Model *model;
-    /* 0x04 */ Vertex *verts;
+    /* 0x00 */ M136Model * N64P model;
+    /* 0x04 */ Vertex * N64P verts;
     /* 0x08 */ u8 pad8[0x8C - 0x8];
     /* 0x8C */ s16 bounds[6];
 } M136ModelInstance;
@@ -280,7 +280,7 @@ typedef struct M136Troop {
     /* 0x48 */ Vec3f pos;
     /* 0x54 */ s32 unk54;
     /* 0x58 */ s32 unk58;
-    /* 0x5C */ Object *leader;
+    /* 0x5C */ Object * N64P leader;
     /* 0x60 */ u8 unk60;
     /* 0x61 */ u8 unk61;
     /* 0x62 */ u8 unk62;
@@ -323,7 +323,7 @@ extern void zone_list_add(s32 obj);
 extern Object **troop_list_get(s32 *count);
 extern f32 point_distance_squared(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2);
 extern u8 func_m154_00130(f32 x, f32 y, f32 z, s32 part);
-extern M136Area *D_800FEA9C;
+extern M136Area * N64P D_800FEA9C;
 
 s32 D_m136_01DB0 = 136;
 /* The door sounds (three) for each list of door objects */

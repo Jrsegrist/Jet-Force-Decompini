@@ -37,7 +37,7 @@ typedef struct M107Entry {
     /* 0x3E */ s16 unk3E[3];
     /* 0x44 */ f32 scale[3];
     /* 0x50 */ s16 unk50;
-    /* 0x54 */ Object *owner;
+    /* 0x54 */ Object * N64P owner;
 } M107Entry;
 
 /* The colour cycle of 55130.c (colour_cycle_init) */
@@ -58,7 +58,7 @@ typedef struct M107Shield {
     /* 0x442 */ s16 unk442[3];
     /* 0x448 */ s16 unk448[3];
     /* 0x44E */ s16 unk44E[3];
-    /* 0x454 */ Object *owner;
+    /* 0x454 */ Object * N64P owner;
     /* 0x458 */ s16 unk458[3];
     /* 0x45E */ s16 unk45E[3];
     /* 0x464 */ s16 unk464[3];
@@ -84,7 +84,7 @@ typedef struct M107Shield {
 /* What a player object keeps in its unk68, as far as this module uses it */
 typedef struct M107Player {
     /* 0x000 */ u8 pad0[0x5BC];
-    /* 0x5BC */ Object *shield;
+    /* 0x5BC */ Object * N64P shield;
     /* 0x5C0 */ u8 pad5C0[0x5C8 - 0x5C0];
     /* 0x5C8 */ s16 invincibleTime;
 } M107Player;
@@ -416,7 +416,7 @@ void func_m107_00D08(Object *obj, f32 scaleX, f32 scaleY, s32 height) {
 /* What obj->header points at, as far as the shield uses it */
 typedef struct M107Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ void **textures; /* the rings' texture, then the sparks' */
+    /* 0xAC */ void * N64P * N64P textures; /* the rings' texture, then the sparks' */
 } M107Header;
 
 extern void func_80055C00(Gfx **dl, void *tex, s32 flags, s32 texOffset); /* sets a texture */

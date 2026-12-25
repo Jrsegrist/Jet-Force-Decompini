@@ -71,8 +71,8 @@ typedef struct M003Member {
     /* 0x1C */ s16 unk1C; /* the way it moves (03CAC) */
     /* 0x1E */ s16 unk1E; /* and how steeply */
     /* 0x20 */ f32 unk20; /* and how fast */
-    /* 0x24 */ Object *home;
-    /* 0x28 */ Object *next; /* the next member of the troop */
+    /* 0x24 */ Object * N64P home;
+    /* 0x28 */ Object * N64P next; /* the next member of the troop */
     /* 0x2C */ f32 lastX; /* where it was before its last move (0E9F0) */
     /* 0x30 */ f32 lastY;
     /* 0x34 */ f32 lastZ;
@@ -116,15 +116,15 @@ typedef struct M003Member {
     /* 0xA2 */ u16 unkA2; /* body parts hit (other kinds) */
     /* 0xA4 */ u16 unkA4; /* body parts hit (10600) */
     /* 0xA6 */ s16 unkA6;
-    /* 0xA8 */ Object *unkA8;
-    /* 0xAC */ Object *unkAC; /* freed when body 0x20 starts an animation (04968) */
-    /* 0xB0 */ struct M003Flags4 *unkB0;
-    /* 0xB4 */ Object *follower; /* an object kept at the member's place (0E9F0) */
+    /* 0xA8 */ Object * N64P unkA8;
+    /* 0xAC */ Object * N64P unkAC; /* freed when body 0x20 starts an animation (04968) */
+    /* 0xB0 */ struct M003Flags4 * N64P unkB0;
+    /* 0xB4 */ Object * N64P follower; /* an object kept at the member's place (0E9F0) */
     /* 0xB8 */ s32 thud; /* the landing sound's handle (0E3CC) */
     /* 0xBC */ s32 sound; /* the burning sound's handle */
     /* 0xC0 */ s32 light; /* the fire's light */
     /* 0xC4 */ s32 unkC4; /* (01764) */
-    /* 0xC8 */ Object *spark; /* the electric spark on the member */
+    /* 0xC8 */ Object * N64P spark; /* the electric spark on the member */
 } M003Member;
 
 /* The member's word at 0x8 as bit fields.
@@ -322,8 +322,8 @@ typedef struct M003Home {
     /* 0x48 */ f32 x;
     /* 0x4C */ f32 y;
     /* 0x50 */ f32 z;
-    /* 0x54 */ Object *leader;
-    /* 0x58 */ Object *first; /* the troop's first member */
+    /* 0x54 */ Object * N64P leader;
+    /* 0x58 */ Object * N64P first; /* the troop's first member */
     /* 0x5C */ u8 pad5C[0x60 - 0x5C];
     /* 0x60 */ u8 unk60;
     /* 0x61 */ u8 unk61;
@@ -360,7 +360,7 @@ typedef struct M003Node {
     /* 0x04 */ f32 y;
     /* 0x08 */ f32 z;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ Object *obj; /* the object spawned there for it */
+    /* 0x10 */ Object * N64P obj; /* the object spawned there for it */
     /* 0x14 */ u8 pad14[0x16 - 0x14];
     /* 0x16 */ u8 unk16;
     /* 0x17 */ u8 kind : 2; /* the kind of object spawned for it */
@@ -384,15 +384,15 @@ typedef struct M003Point {
 
 /* A region of the level (size 0x2C) */
 typedef struct M003Region {
-    /* 0x00 */ M003Point *points;
+    /* 0x00 */ M003Point * N64P points;
     /* 0x04 */ u32 numEdges;
     /* 0x08 */ s16 minY; /* the lowest and highest corner heights (15ED8) */
     /* 0x0A */ s16 maxY;
-    /* 0x0C */ struct M003Region *prev; /* the chain of regions an entry links it into (15ED8) */
-    /* 0x10 */ struct M003Region *next;
+    /* 0x0C */ struct M003Region * N64P prev; /* the chain of regions an entry links it into (15ED8) */
+    /* 0x10 */ struct M003Region * N64P next;
     /* 0x14 */ u32 flags;
-    /* 0x18 */ void *data; /* a tree of lines down to the edge lists */
-    /* 0x1C */ void *edges;
+    /* 0x18 */ void * N64P data; /* a tree of lines down to the edge lists */
+    /* 0x1C */ void * N64P edges;
     /* 0x20 */ union {
         s16 pos[3]; /* a point in it */
         s32 node;   /* replaced by what func_m003_15BE8 finds there */
@@ -486,11 +486,11 @@ typedef struct M003Interact {
     /* 0x2C */ u8 pad2C[0x31 - 0x2C];
     /* 0x31 */ u8 part;
     /* 0x32 */ u8 pad32[0x3C - 0x32];
-    /* 0x3C */ Object *hitBy;
+    /* 0x3C */ Object * N64P hitBy;
 } M003Interact;
 
-extern M003Node *D_800FEA9C; /* the way points */
-extern u8 *D_800A38E0;       /* the body descriptions */
+extern M003Node * N64P D_800FEA9C; /* the way points */
+extern u8 * N64P D_800A38E0;       /* the body descriptions */
 extern s32 D_800FE9FC;
 extern s32 D_800FE9B0;
 extern f32 func_80097140(f32 x); /* sqrtf */
@@ -524,8 +524,8 @@ extern s32 func_m003_175E8(f32 x1, f32 z1, f32 x2, f32 z2, M003Region *region, M
                            u8 regionIndex);
 extern s32 func_m003_04260(s32 mission, s32 kind, u8 arg2, u8 arg3, u8 arg4);
 extern Object **func_80005E98(s32 *first, s32 *count);
-extern void *D_800FE9A4;
-extern void *D_800FEA18[16];
+extern void * N64P D_800FE9A4;
+extern void * N64P D_800FEA18[16];
 extern s32 D_800FEA00;
 extern s32 D_800FEA04;
 extern s32 func_80049C84(f32 x, f32 z); /* the angle of a direction */
@@ -598,9 +598,9 @@ extern u16 rl_m003_197D4[];      /* per animation kind: a bit per kind it may fo
 
 /* The module's .data (still assembly) */
 extern u8 rl_m003_17A10[];
-extern void *rl_m003_19428;
+extern void * N64P rl_m003_19428;
 #define sRegionData rl_m003_19428
-extern M003Region *rl_m003_1942C;
+extern M003Region * N64P rl_m003_1942C;
 #define sRegions rl_m003_1942C
 
 /* A node of an animation path (0x2C bytes; 76C20.c's AnimNode) */
@@ -616,8 +616,8 @@ typedef struct M003PathNode {
     /* 0x1E */ u8 junction; /* 0: none; else the id of the junction object that picks the way on */
     /* 0x1F */ u8 pad1F;
     /* 0x20 */ f32 unk20;
-    /* 0x24 */ struct M003PathNode *prev;
-    /* 0x28 */ struct M003PathNode *next;
+    /* 0x24 */ struct M003PathNode * N64P prev;
+    /* 0x28 */ struct M003PathNode * N64P next;
 } M003PathNode;
 
 /* The module's .bss (the assembly functions reach it by offset) */
@@ -1308,16 +1308,16 @@ typedef struct M003AnimPath {
     /* 0x04 */ s16 unk4;
     /* 0x06 */ u8 unk6;
     /* 0x07 */ u8 unk7;
-    /* 0x08 */ Object *obj;
+    /* 0x08 */ Object * N64P obj;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
     /* 0x14 */ u8 unk14;
     /* 0x15 */ u8 unk15;
     /* 0x16 */ u8 flags; /* 0x80: the path loops */
     /* 0x17 */ u8 numNodes;
-    /* 0x18 */ M003PathNode *curNode;
+    /* 0x18 */ M003PathNode * N64P curNode;
     /* 0x1C */ f32 unk1C;
-    /* 0x20 */ M003PathNode *nodes;
+    /* 0x20 */ M003PathNode * N64P nodes;
     /* 0x24 */ u8 pad24[0x34 - 0x24];
 } M003AnimPath;
 
@@ -1330,7 +1330,7 @@ typedef struct M003Junction {
     /* 0x11 */ u8 id;
 } M003Junction;
 
-extern M003AnimPath **D_801045B0;
+extern M003AnimPath * N64P * N64P D_801045B0;
 
 /*
  * The node after `node`: at a junction, the start of one of the junction's exits, picked at random by
@@ -2274,7 +2274,7 @@ typedef struct M003PartEntry {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ u8 padA[0xC - 0xA];
-    /* 0x0C */ Object *owner;
+    /* 0x0C */ Object * N64P owner;
     /* 0x10 */ u8 unk10;
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 kind;
@@ -2717,7 +2717,7 @@ typedef struct M003Player {
     /* 0x000 */ u8 pad0[0x10D];
     /* 0x10D */ u8 riding;
     /* 0x10E */ u8 pad10E[0x50C - 0x10E];
-    /* 0x50C */ Object *vehicle;
+    /* 0x50C */ Object * N64P vehicle;
 } M003Player;
 
 extern Object **func_8000E464(s32 *count); /* the players */
@@ -2887,14 +2887,14 @@ typedef struct M003DrawModel {
 } M003DrawModel;
 
 typedef struct M003DrawInst {
-    /* 0x00 */ M003DrawModel *model;
+    /* 0x00 */ M003DrawModel * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA; /* frames since it was last drawn */
     /* 0x0B */ s8 unkB; /* the matrix buffer in use */
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *unk10[2];
+    /* 0x10 */ void * N64P unk10[2];
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ f32 *unk68;
+    /* 0x68 */ f32 * N64P unk68;
 } M003DrawInst;
 
 /* A level object entry built on the stack (the member's fire object) */
@@ -3119,11 +3119,11 @@ typedef struct M003Model {
 } M003Model;
 
 typedef struct M003ModelInst {
-    /* 0x00 */ M003Model *model;
+    /* 0x00 */ M003Model * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA; /* the joints need updating */
     /* 0x0B */ u8 padB[0x68 - 0xB];
-    /* 0x68 */ Vec3f *joints;
+    /* 0x68 */ Vec3f * N64P joints;
 } M003ModelInst;
 
 extern void func_m003_058A4(Object *obj);
@@ -3745,25 +3745,25 @@ s16 func_m003_07C18(f32 x, f32 y, f32 z, f32 tx, f32 ty, f32 tz, f32 speed, f32 
 #define M003_SHOT_HEAD s16 objectID; u8 size; u8 unk3; s16 x; s16 y; s16 z
 typedef struct M003Shot0A { M003_SHOT_HEAD; } M003Shot0A;
 typedef struct M003Shot0C { M003_SHOT_HEAD; s8 joint; u8 unkB; } M003Shot0C;
-typedef struct M003Shot10 { M003_SHOT_HEAD; u8 padA[2]; Object *owner; } M003Shot10;
+typedef struct M003Shot10 { M003_SHOT_HEAD; u8 padA[2]; Object * N64P owner; } M003Shot10;
 /* 0x18 bytes, aimed: the way it flies and how fast */
-typedef struct M003Shot18 { M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; f32 speed; Object *owner; } M003Shot18;
+typedef struct M003Shot18 { M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; f32 speed; Object * N64P owner; } M003Shot18;
 /* 0x18 bytes, with a step towards the target, in tenths of the way */
-typedef struct M003Shot18Step { M003_SHOT_HEAD; u8 unkA, unkB; s16 dx, dy, dz; Object *owner; } M003Shot18Step;
+typedef struct M003Shot18Step { M003_SHOT_HEAD; u8 unkA, unkB; s16 dx, dy, dz; Object * N64P owner; } M003Shot18Step;
 typedef struct M003Shot1C {
-    M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; f32 speed; Object *owner; u8 unk18; s8 joint;
+    M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; f32 speed; Object * N64P owner; u8 unk18; s8 joint;
 } M003Shot1C;
 typedef struct M003Shot24 {
-    M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; u8 unk10, unk11, unk12; s8 unk13; f32 speed; Object *owner;
+    M003_SHOT_HEAD; u8 unkA, unkB; s16 yaw, pitch; u8 unk10, unk11, unk12; s8 unk13; f32 speed; Object * N64P owner;
     s32 unk1C, unk20;
 } M003Shot24;
 /* 0x28 bytes, aimed at a point */
 typedef struct M003Shot28 {
-    M003_SHOT_HEAD; u8 padA[2]; f32 tx, ty, tz; u8 unk18; Object *owner; s32 unk20, unk24;
+    M003_SHOT_HEAD; u8 padA[2]; f32 tx, ty, tz; u8 unk18; Object * N64P owner; s32 unk20, unk24;
 } M003Shot28;
 /* 0x28 bytes, homing on a target */
 typedef struct M003Shot28Homing {
-    M003_SHOT_HEAD; u8 unkA, unkB; f32 speed; Object *owner, *target; u8 pad18[6]; s16 yaw, unk20; u8 pad22[2];
+    M003_SHOT_HEAD; u8 unkA, unkB; f32 speed; Object * N64P owner, * N64P target; u8 pad18[6]; s16 yaw, unk20; u8 pad22[2];
     u8 unk24, unk25, unk26;
 } M003Shot28Homing;
 
@@ -4998,7 +4998,7 @@ typedef struct M003PartEntry2 {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ u8 padA[2];
-    /* 0x0C */ Object *owner;
+    /* 0x0C */ Object * N64P owner;
     /* 0x10 */ u8 unk10;
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 kind;
@@ -5379,7 +5379,7 @@ void func_m003_0AFC4(void) {
 
 /* The way-state handlers (by the member's unk1A): 0: go on below; 1: *angle is the heading; else head for the
    shooter */
-extern s32 (*rl_m003_19678[])(Object *obj, s16 *angle, f32 arg1, f32 arg2);
+extern s32 (* N64P rl_m003_19678[])(Object *obj, s16 *angle, f32 arg1, f32 arg2);
 extern s16 func_m155_03B94(Object *obj, s16 yaw);
 extern s16 func_m146_00B34(Object *obj, f32 x, f32 z);
 
@@ -6113,7 +6113,7 @@ typedef struct M003Entry {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ u8 padA[2];
-    /* 0x0C */ Object *owner;
+    /* 0x0C */ Object * N64P owner;
 } M003Entry;
 
 extern s32 func_80005064(s32 arg0);
@@ -7016,19 +7016,19 @@ typedef struct M003Word10 {
 #define WORD10(m) ((M003Word10 *) &(m)->unk10)
 
 /* Per body (sBodyIndex): an update run each frame, NULL: none (.data, still assembly) */
-extern void (*rl_m003_19350[])(Object *obj);
+extern void (* N64P rl_m003_19350[])(Object *obj);
 #define sBodyUpdates rl_m003_19350
 /* Per way state (unk1A): where the member heads for, NULL: its place in the troop (.data) */
-extern void (*rl_m003_19610[])(Object *obj, f32 *x, f32 *y, f32 *z);
+extern void (* N64P rl_m003_19610[])(Object *obj, f32 *x, f32 *y, f32 *z);
 #define sWayTargets rl_m003_19610
 
 /* A piece thrown off a hit body part (0x14 bytes) */
 typedef struct M003Piece {
-    M003_SHOT_HEAD; u8 unkA, unkB; f32 height; Object *owner;
+    M003_SHOT_HEAD; u8 unkA, unkB; f32 height; Object * N64P owner;
 } M003Piece;
 /* A piece of a lost body part that flies off (0x14 bytes) */
 typedef struct M003Chunk {
-    M003_SHOT_HEAD; u8 padA[2]; Object *owner; u8 unk10, unk11, unk12;
+    M003_SHOT_HEAD; u8 padA[2]; Object * N64P owner; u8 unk10, unk11, unk12;
 } M003Chunk;
 /* The splash or dust a falling body makes (0x10 bytes) */
 typedef struct M003Splash {
@@ -8230,20 +8230,20 @@ typedef struct M003FxHeader {
     /* 0x00 */ u8 pad0[0x2D];
     /* 0x2D */ u8 numJoints;
     /* 0x2E */ u8 pad2E[2];
-    /* 0x30 */ u16 *joints; /* [1]: the joint the drops come from */
+    /* 0x30 */ u16 * N64P joints; /* [1]: the joint the drops come from */
     /* 0x34 */ u8 pad34[0x4E - 0x34];
     /* 0x4E */ s8 unk4E;
 } M003FxHeader;
 
 typedef struct M003FxModel {
-    /* 0x00 */ M003FxHeader *header;
+    /* 0x00 */ M003FxHeader * N64P header;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ f32 *offset;
+    /* 0x68 */ f32 * N64P offset;
 } M003FxModel;
 
 extern void func_80048B60(MtxF *mf, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz); /* a point by the matrix */
@@ -8518,7 +8518,7 @@ static s32 func_m003_148C0(Object *home, s32 start) {
 
 extern void rl_m003_1398C(void);
 extern void func_m143_02450(M003Home *home);
-extern void (*rl_m003_196E0[])(void); /* per D_800FE9EE (.data, still assembly) */
+extern void (* N64P rl_m003_196E0[])(void); /* per D_800FE9EE (.data, still assembly) */
 
 /* Port: the home's byte at 0x34. IDO lays bit-fields out from the top bit, host compilers from the low bit, and
    this module also reads the byte as `unk34 & 3` (unk0, which module 136 sets). So a host build (PORT_HOST) declares
@@ -9347,8 +9347,8 @@ void func_m003_16EEC(Object *obj, Object *home) {
 
 /* A node of a region's tree: a line z = slope * x + offset, or (leaf) a run of edges */
 typedef struct M003RegionNode {
-    /* 0x00 */ struct M003RegionNode *below; /* leaf: u16 first edge, u16 edge count */
-    /* 0x04 */ struct M003RegionNode *above;
+    /* 0x00 */ struct M003RegionNode * N64P below; /* leaf: u16 first edge, u16 edge count */
+    /* 0x04 */ struct M003RegionNode * N64P above;
     /* 0x08 */ f32 slope;
     /* 0x0C */ f32 offset;
     /* 0x10 */ u8 leaf;

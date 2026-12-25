@@ -22,7 +22,7 @@ typedef struct M105Point {
 
 /* The object's data (its unk68) */
 typedef struct M105Data {
-    /* 0x00 */ M105Point *points;
+    /* 0x00 */ M105Point * N64P points;
     /* 0x04 */ s32 sound;
     /* 0x08 */ f32 unk8;
     /* 0x0C */ f32 unkC;
@@ -52,7 +52,7 @@ typedef struct M105Model {
     /* 0x12C */ u8 pad12C[0x132 - 0x12C];
     /* 0x132 */ u8 ridden;
     /* 0x133 */ u8 pad133;
-    /* 0x134 */ struct M105Rider *rider;
+    /* 0x134 */ struct M105Rider * N64P rider;
 } M105Model;
 
 /* What stands on the object (the parts used here) */
@@ -94,13 +94,13 @@ typedef struct M105ModelHeader {
     /* 0x14 */ u8 pad14[0x16 - 0x14];
     /* 0x16 */ s16 numBatches;
     /* 0x18 */ u8 pad18[0x1C - 0x18];
-    /* 0x1C */ M105Vertex *vertices;
-    /* 0x20 */ struct M105Triangle *triangles;
-    /* 0x24 */ struct M105Batch *batches;
+    /* 0x1C */ M105Vertex * N64P vertices;
+    /* 0x20 */ struct M105Triangle * N64P triangles;
+    /* 0x24 */ struct M105Batch * N64P batches;
     /* 0x28 */ u8 pad28[0x2D - 0x28];
     /* 0x2D */ u8 numJoints;
     /* 0x2E */ u8 pad2E[0x30 - 0x2E];
-    /* 0x30 */ M105Joint *joints;
+    /* 0x30 */ M105Joint * N64P joints;
 } M105ModelHeader;
 
 /* A model triangle (16 bytes) */
@@ -134,21 +134,21 @@ typedef struct M105Plane {
 } M105Plane;
 
 typedef struct M105Hit {
-    /* 0x00 */ M105Edges *edges;
-    /* 0x04 */ u32 *cells;
-    /* 0x08 */ u8 *flags;
-    /* 0x0C */ M105Plane *planes;
+    /* 0x00 */ M105Edges * N64P edges;
+    /* 0x04 */ u32 * N64P cells;
+    /* 0x08 */ u8 * N64P flags;
+    /* 0x0C */ M105Plane * N64P planes;
 } M105Hit;
 
 /* A model instance */
 typedef struct M105ModelInstance {
-    /* 0x00 */ M105ModelHeader *model;
-    /* 0x04 */ M105Vertex *vertices; /* the set drawn */
+    /* 0x00 */ M105ModelHeader * N64P model;
+    /* 0x04 */ M105Vertex * N64P vertices; /* the set drawn */
     /* 0x08 */ u8 pad8[0xB - 0x8];
     /* 0x0B */ s8 vertexSet; /* the one drawn */
-    /* 0x0C */ void *hit;
+    /* 0x0C */ void * N64P hit;
     /* 0x10 */ u8 pad10[0x18 - 0x10];
-    /* 0x18 */ M105Vertex *vertexSets[2];
+    /* 0x18 */ M105Vertex * N64P vertexSets[2];
     /* 0x20 */ u8 pad20[0x8E - 0x20];
     /* 0x8E */ s16 minY;
     /* 0x90 */ u8 pad90[0x92 - 0x90];

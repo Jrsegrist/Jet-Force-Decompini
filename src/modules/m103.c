@@ -31,7 +31,7 @@ typedef struct M103Object {
     f32 unk10;
     f32 unk14;
     u8 pad18[0x4C - 0x18];
-    M103Health *unk4C;
+    M103Health * N64P unk4C;
     u8 pad50[0x84 - 0x50];
     s32 unk84;
     M103State unk88;

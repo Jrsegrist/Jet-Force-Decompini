@@ -15,8 +15,8 @@ typedef struct M011Link {
     /* 0x1 */ u8 unk1;
     /* 0x2 */ u8 unk2;
     /* 0x3 */ u8 pad3;
-    /* 0x4 */ struct M011Node *next;
-    /* 0x8 */ struct M011Node *prev;
+    /* 0x4 */ struct M011Node * N64P next;
+    /* 0x8 */ struct M011Node * N64P prev;
 } M011Link;
 
 /* A path node (a level object's behaviour data) */
@@ -41,7 +41,7 @@ typedef struct M011Node {
 typedef struct M011Cam {
     /* 0x00 */ u8 pad0[2];
     /* 0x02 */ s16 path; /* 0xFF: none */
-    /* 0x04 */ M011Node *node;
+    /* 0x04 */ M011Node * N64P node;
     /* 0x08 */ f32 t;
     /* 0x0C */ f32 x;
     /* 0x10 */ f32 y;
@@ -61,7 +61,7 @@ typedef struct M011Target {
 
 /* A point on a path */
 typedef struct M011Pos {
-    /* 0x00 */ M011Node *node;
+    /* 0x00 */ M011Node * N64P node;
     /* 0x04 */ f32 t;
     /* 0x08 */ f32 x;
     /* 0x0C */ f32 y;
@@ -88,7 +88,7 @@ extern void func_8004AA80(void *data);            /* DKR mempool_free */
 extern f32 func_80049798(f32 a, f32 b, f32 c, f32 d, f32 t);
 
 /* The node lists, 8 of 31 (bss, still assembly) */
-extern void *rl_m011_01C70[8][31];
+extern void * N64P rl_m011_01C70[8][31];
 #define sNodeLists rl_m011_01C70
 
 void func_m011_00020(void);

@@ -11,7 +11,7 @@ typedef struct M022Plate {
     /* 0x00 */ f32 radius;
     /* 0x04 */ f32 yMin;
     /* 0x08 */ f32 yMax;
-    /* 0x0C */ struct M022Helper *helper; /* the helper it handed control to */
+    /* 0x0C */ struct M022Helper * N64P helper; /* the helper it handed control to */
     /* 0x10 */ s32 sound; /* a positioned sound's handle, or 0 */
     /* 0x14 */ u8 unk14;
     /* 0x15 */ u8 unk15;
@@ -21,7 +21,7 @@ typedef struct M022Plate {
     /* 0x19 */ s8 unk19; /* a countdown */
     /* 0x1A */ s8 unk1A;
     /* 0x1B */ u8 unk1B;
-    /* 0x1C */ Object *marker; /* the marker shown over the plate (00000) */
+    /* 0x1C */ Object * N64P marker; /* the marker shown over the plate (00000) */
 } M022Plate;
 
 /* The plate's level entry */
@@ -36,7 +36,7 @@ typedef struct M022PlateEntry {
 /* The object header as the plate reads it */
 typedef struct M022Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0x0AC */ s32 *unkAC;
+    /* 0x0AC */ s32 * N64P unkAC;
 } M022Header;
 
 /* The helper (the player-like object the task runs on) */
@@ -48,7 +48,7 @@ typedef struct M022Helper {
     /* 0x106 */ u8 pad106[0x10D - 0x106];
     /* 0x10D */ u8 state;
     /* 0x10E */ u8 pad10E[0x50C - 0x10E];
-    /* 0x50C */ Object *obj;
+    /* 0x50C */ Object * N64P obj;
     /* 0x510 */ u8 pad510[0x568 - 0x510];
     /* 0x568 */ u8 unk568;
     /* 0x569 */ u8 pad569[0x5C8 - 0x569];
@@ -91,7 +91,7 @@ extern s16 D_801046EE;
 extern s16 D_801046F4;
 
 /* .data, still assembly */
-extern Object *rl_m022_03418; /* the helper's plate object */
+extern Object * N64P rl_m022_03418; /* the helper's plate object */
 extern u8 rl_m022_03424;
 extern s16 rl_m022_03428;
 extern s16 rl_m022_0342C;
@@ -550,17 +550,17 @@ typedef struct M022ModelHeader {
     /* 0x00 */ u8 pad0[0x4E];
     /* 0x4E */ s8 noMatrix; /* draw without pushing the transform */
     /* 0x4F */ u8 pad4F[0x74 - 0x4F];
-    /* 0x74 */ Gfx *dl;
-    /* 0x78 */ Gfx *dlFaint; /* drawn for the trail copies */
+    /* 0x74 */ Gfx * N64P dl;
+    /* 0x78 */ Gfx * N64P dlFaint; /* drawn for the trail copies */
 } M022ModelHeader;
 
 typedef struct M022Model {
-    /* 0x00 */ M022ModelHeader *header;
-    /* 0x04 */ u8 *vertices;
+    /* 0x00 */ M022ModelHeader * N64P header;
+    /* 0x04 */ u8 * N64P vertices;
     /* 0x08 */ u8 pad8[3];
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[4];
-    /* 0x10 */ u8 *frames[1];
+    /* 0x10 */ u8 * N64P frames[1];
 } M022Model;
 
 /* The rank object's last two yaws (in the object at 0x88) */
@@ -768,7 +768,7 @@ typedef struct M022Goals {
 
 /* A textured rectangle for func_8004EDBC (4E610.c's TexturedRect) */
 typedef struct M022Rect {
-    /* 0x00 */ void *tex;
+    /* 0x00 */ void * N64P tex;
     /* 0x04 */ s32 frame;
     /* 0x08 */ s16 x;
     /* 0x0A */ s16 y;
@@ -780,13 +780,13 @@ extern void func_8006FCA8(Gfx **dl, s32 x, s32 y, char *text, s32 flags);
 extern void func_8006FC54(s32 font);
 extern int func_800639E8(char *buf, char *fmt, ...); /* sprintf */
 extern void func_8004EDBC(Gfx **dList, M022Rect *rects, s32 x, s32 y, u8 r, u8 g, u8 b, u8 alpha);
-extern char **gMenuText; /* the game's texts */
+extern char * N64P * N64P gMenuText; /* the game's texts */
 extern s32 D_800A3204; /* the task's time, in frames */
 extern u8 D_800A3208;  /* a task is running */
 extern u8 D_800FD790;
 extern u8 D_800FD791;
 extern s32 rl_m022_0340C; /* the task */
-extern M022Goals *rl_m022_03410;
+extern M022Goals * N64P rl_m022_03410;
 extern u8 rl_m022_03420;
 extern s8 rl_m022_03414; /* the rank shown, -1: none */
 extern s16 rl_m022_031E0[]; /* (.data) per task: its name's text */
@@ -952,7 +952,7 @@ void func_m022_018AC(Gfx **dl, s32 arg1, s32 updateRate) {
 }
 
 struct M022Goals;
-extern struct M022Goals *rl_m022_03410;
+extern struct M022Goals * N64P rl_m022_03410;
 extern u8 D_800FD790; /* counters the goals count */
 extern u8 D_800FD791;
 extern u16 D_800FD792; /* flags */
@@ -1064,7 +1064,7 @@ typedef struct M022Rank M022Rank;
 extern u8 D_800FD790;  /* counters the goals count */
 extern u8 D_800FD791;
 extern u16 D_800FD792; /* flags */
-extern M022Goals *rl_m022_03410;
+extern M022Goals * N64P rl_m022_03410;
 extern u8 rl_m022_03420; /* a bit per goal reached */
 
 /* Counts a thing done (kind 0 or 1) or sets flag `bit`, then sees which goals are reached */

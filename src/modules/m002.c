@@ -11,7 +11,7 @@
 /* What a behaviour-0x18 object's unk68 points at */
 typedef struct M002Owner {
     /* 0x00 */ u8 pad0[0x24];
-    /* 0x24 */ Object *linked;
+    /* 0x24 */ Object * N64P linked;
 } M002Owner;
 
 /* What the linked object's unk68 points at */
@@ -38,8 +38,8 @@ extern void func_80075C40(void);
 
 extern s32 D_800A360C;
 extern s32 D_800A3334;
-extern u16 *D_800FD820[2]; /* the two buffers */
-extern u16 *D_800FD828;    /* the current buffer */
+extern u16 * N64P D_800FD820[2]; /* the two buffers */
+extern u16 * N64P D_800FD828;    /* the current buffer */
 extern s32 D_800FD82C;
 extern s32 D_800FD830; /* which buffer is drawn to */
 extern s32 gVideoDepthBuffer;

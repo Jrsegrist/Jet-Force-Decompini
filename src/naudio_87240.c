@@ -32,16 +32,16 @@ typedef struct NEvent {
         } tempo;
         NMidiEvent midi;
         struct {
-            /* 0x04 */ struct NVoice *voice;
+            /* 0x04 */ struct NVoice * N64P voice;
         } note;
         struct {
-            /* 0x04 */ struct NVoice *voice;
+            /* 0x04 */ struct NVoice * N64P voice;
             /* 0x08 */ s32 delta;
             /* 0x0C */ u8 vol;
         } vol;
         struct {
-            /* 0x04 */ struct NVoiceState *vs;
-            /* 0x08 */ void *oscState;
+            /* 0x04 */ struct NVoiceState * N64P vs;
+            /* 0x08 */ void * N64P oscState;
             /* 0x0C */ u8 chan;
         } osc;
         struct {
@@ -52,10 +52,10 @@ typedef struct NEvent {
             /* 0x05 */ u8 priority;
         } sppriority;
         struct {
-            /* 0x04 */ struct NCSeq *seq;
+            /* 0x04 */ struct NCSeq * N64P seq;
         } spseq;
         struct {
-            /* 0x04 */ void *bank;
+            /* 0x04 */ void * N64P bank;
         } spbank;
         struct {
             /* 0x04 */ f32 a;
@@ -120,13 +120,13 @@ typedef struct NInstrument {
 typedef struct NBank {
     /* 0x00 */ s16 instCount;
     /* 0x02 */ u8 pad2[0xC - 0x2];
-    /* 0x0C */ NInstrument *instArray[1];
+    /* 0x0C */ NInstrument * N64P instArray[1];
 } NBank;
 
 /* JFG: a sequence player's channel state (0x34 bytes; the fields from 0x18 on override the instrument's when
    0x24 is set) */
 typedef struct NChanState {
-    /* 0x00 */ NInstrument *instrument;
+    /* 0x00 */ NInstrument * N64P instrument;
     /* 0x04 */ s16 bendRange;
     /* 0x06 */ u8 unk6;
     /* 0x07 */ u8 pan;
@@ -198,7 +198,7 @@ typedef struct NSynth {
 /* JFG: an n_audio voice (0x1C bytes) */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ void *clientPrivate;
+    /* 0x10 */ void * N64P clientPrivate;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
 } NVoice;
 
@@ -210,16 +210,16 @@ typedef struct NKeyMap {
 } NKeyMap;
 
 typedef struct NSound {
-    /* 0x00 */ NEnvelope *envelope;
-    /* 0x04 */ NKeyMap *keyMap;
-    /* 0x08 */ void *wavetable;
+    /* 0x00 */ NEnvelope * N64P envelope;
+    /* 0x04 */ NKeyMap * N64P keyMap;
+    /* 0x08 */ void * N64P wavetable;
 } NSound;
 
 /* JFG: a sequence player's voice state */
 typedef struct NVoiceState {
-    /* 0x00 */ struct NVoiceState *next;
+    /* 0x00 */ struct NVoiceState * N64P next;
     /* 0x04 */ NVoice voice;
-    /* 0x20 */ NSound *sound;
+    /* 0x20 */ NSound * N64P sound;
     /* 0x24 */ s32 envEndTime;
     /* 0x28 */ f32 pitch;
     /* 0x2C */ f32 vibrato;
@@ -231,21 +231,21 @@ typedef struct NVoiceState {
     /* 0x35 */ u8 phase;
     /* 0x36 */ u8 tremelo;
     /* 0x37 */ u8 flags;
-    /* 0x38 */ void *tremOsc;
-    /* 0x3C */ NOscState *vibOsc;
+    /* 0x38 */ void * N64P tremOsc;
+    /* 0x3C */ NOscState * N64P vibOsc;
 } NVoiceState;
 
 /* JFG: an n_audio compact sequence player (libultra ALCSPlayer) */
 typedef struct NCSPlayer {
-    /* 0x00 */ void *nodeNext;
-    /* 0x04 */ void *clientData;
-    /* 0x08 */ void *handler;
+    /* 0x00 */ void * N64P nodeNext;
+    /* 0x04 */ void * N64P clientData;
+    /* 0x08 */ void * N64P handler;
     /* 0x0C */ u8 padC[0x10 - 0xC];
     /* 0x10 */ s32 samplesLeft;
-    /* 0x14 */ void *drvr;
-    /* 0x18 */ NCSeq *target;
+    /* 0x14 */ void * N64P drvr;
+    /* 0x18 */ NCSeq * N64P target;
     /* 0x1C */ s32 curTime;
-    /* 0x20 */ NBank *bank;
+    /* 0x20 */ NBank * N64P bank;
     /* 0x24 */ s32 uspt;
     /* 0x28 */ s32 nextDelta;
     /* 0x2C */ s32 state;
@@ -257,16 +257,16 @@ typedef struct NCSPlayer {
     /* 0x38 */ NEvent nextEvent;
     /* 0x48 */ NEventQueue evtq;
     /* 0x60 */ s32 frameTime;
-    /* 0x64 */ NChanState *chanState;
-    /* 0x68 */ NVoiceState *vAllocHead;
-    /* 0x6C */ NVoiceState *vAllocTail;
-    /* 0x70 */ NVoiceState *vFreeList;
-    /* 0x74 */ void *initOsc;
-    /* 0x78 */ void *updateOsc;
-    /* 0x7C */ void *stopOsc;
+    /* 0x64 */ NChanState * N64P chanState;
+    /* 0x68 */ NVoiceState * N64P vAllocHead;
+    /* 0x6C */ NVoiceState * N64P vAllocTail;
+    /* 0x70 */ NVoiceState * N64P vFreeList;
+    /* 0x74 */ void * N64P initOsc;
+    /* 0x78 */ void * N64P updateOsc;
+    /* 0x7C */ void * N64P stopOsc;
     /* 0x80 */ f32 unk80;
     /* 0x84 */ f32 unk84;
-    /* 0x88 */ void *msgQ;
+    /* 0x88 */ void * N64P msgQ;
     /* 0x8C */ u8 maxVoices;
     /* 0x8D */ u8 unk8D;
 } NCSPlayer;
@@ -277,13 +277,13 @@ typedef struct NSeqpConfig {
     /* 0x04 */ s32 maxEvents;
     /* 0x08 */ u8 maxChannels;
     /* 0x09 */ u8 debugFlags;
-    /* 0x0C */ ALHeap *heap;
-    /* 0x10 */ void *initOsc;
-    /* 0x14 */ void *updateOsc;
-    /* 0x18 */ void *stopOsc;
+    /* 0x0C */ ALHeap * N64P heap;
+    /* 0x10 */ void * N64P initOsc;
+    /* 0x14 */ void * N64P updateOsc;
+    /* 0x18 */ void * N64P stopOsc;
 } NSeqpConfig;
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 extern s32 D_800A95C0[];   // JFG: the envelope time table (controller values to microseconds)
 extern s32 D_80104FD0[];   // JFG: per channel: the last note's duration
 NSound *func_8008CBE8(NCSPlayer *seqp, u8 key, u8 vel, u8 chan);         // n_audio: __lookupSoundQuick

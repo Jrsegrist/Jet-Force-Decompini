@@ -15,7 +15,7 @@ typedef struct M026Particle {
     /* 0x00 */ u8 pad0[0x2C];
     /* 0x2C */ s16 kind;
     /* 0x2E */ u8 pad2E[0x4C - 0x2E];
-    /* 0x4C */ void *asset;
+    /* 0x4C */ void * N64P asset;
     /* 0x50 */ u8 pad50[0x78 - 0x50];
 } M026Particle;
 
@@ -24,17 +24,17 @@ typedef struct M026List {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ s32 unk8;
-    /* 0x0C */ void *unkC;
+    /* 0x0C */ void * N64P unkC;
     /* 0x10 */ s32 unk10;
-    /* 0x14 */ M026Particle *particles;
+    /* 0x14 */ M026Particle * N64P particles;
     /* 0x18 */ s32 count;
     /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u32 *freeBits;
+    /* 0x20 */ u32 * N64P freeBits;
     /* 0x24 */ s32 lastWord;
     /* 0x28 */ s32 unk28;
-    /* 0x2C */ u8 (*unk2C)[16];
-    /* 0x30 */ u8 (*unk30)[16];
-    /* 0x34 */ u8 (*unk34)[16];
+    /* 0x2C */ u8 (* N64P unk2C)[16];
+    /* 0x30 */ u8 (* N64P unk30)[16];
+    /* 0x34 */ u8 (* N64P unk34)[16];
 } M026List;
 
 /* A line emitter's segments (size 0x148) */
@@ -43,7 +43,7 @@ typedef struct M026LineItem {
 } M026LineItem;
 typedef struct M026LineSet {
     /* 0x000 */ s32 unk0;
-    /* 0x004 */ M026LineItem *items[9];
+    /* 0x004 */ M026LineItem * N64P items[9];
     /* 0x028 */ M026LineItem itemData[9];
     /* 0x124 */ u8 unk124;
     /* 0x125 */ u8 pad125[0x148 - 0x125];
@@ -70,7 +70,7 @@ typedef struct M026Descriptor {
     /* 0x00 */ s32 flags;
     /* 0x04 */ u8 pad4[0x1F - 0x4];
     /* 0x1F */ u8 colourCount;
-    /* 0x20 */ u32 *colours;
+    /* 0x20 */ u32 * N64P colours;
     /* 0x24 */ u16 colourCycle;
 } M026Descriptor;
 
@@ -85,28 +85,28 @@ typedef struct M026ColourCycle {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4];
-    /* 0x0C */ s32 *source; /* the count of colours at 4 */
+    /* 0x0C */ s32 * N64P source; /* the count of colours at 4 */
 } M026ColourCycle;
 
 #define COLOUR_TAG_SEMITRANS_GREY 0x80808080
 
-extern Triangle *D_800A5F48[7][2]; /* the triangles of the 2- to 8-sided shapes (front, back) */
-extern f32 *D_800A5F80[7];         /* their outline coordinates */
-extern M026List *D_801008E0[5];
-extern M026Descriptor **D_800A5D9C;
+extern Triangle * N64P D_800A5F48[7][2]; /* the triangles of the 2- to 8-sided shapes (front, back) */
+extern f32 * N64P D_800A5F80[7];         /* their outline coordinates */
+extern M026List * N64P D_801008E0[5];
+extern M026Descriptor * N64P * N64P D_800A5D9C;
 extern s32 D_800A5D94;
 extern s32 D_800A5D98;
-extern M026Behaviour **D_800A5DA8;
+extern M026Behaviour * N64P * N64P D_800A5DA8;
 extern s32 D_800A5DA0;
 extern s32 D_800A5DA4;
 extern s32 D_800A5D7C;
 extern s32 D_800A5D80;
-extern M026LineSet *D_800A5D84;
-extern M026PointSet *D_800A5D88;
-extern Vertex *D_800A5D8C[2];
-extern void **D_800A5D74;
+extern M026LineSet * N64P D_800A5D84;
+extern M026PointSet * N64P D_800A5D88;
+extern Vertex * N64P D_800A5D8C[2];
+extern void * N64P * N64P D_800A5D74;
 extern s32 D_800A5D78;
-extern M026PoolEmitter *D_800A5DAC;
+extern M026PoolEmitter * N64P D_800A5DAC;
 extern s32 D_800A5DB0;
 extern u8 D_800A5F9C[];
 extern u8 D_800A5FA8[][16];

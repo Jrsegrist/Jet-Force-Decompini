@@ -34,8 +34,8 @@ typedef struct TrackZone {
 
 /* Size: 0x2C bytes */
 typedef struct ZoneTrack {
-    /* 0x00 */ u8 *obj;
-    /* 0x04 */ TrackZone *zone;
+    /* 0x00 */ u8 * N64P obj;
+    /* 0x04 */ TrackZone * N64P zone;
     /* 0x08 */ f32 offsetX;
     /* 0x0C */ f32 offsetZ;
     /* 0x10 */ f32 unk10[7]; /* [2]: the camera blend (func_8002B3F0) */
@@ -121,11 +121,11 @@ typedef struct Racer {
     /* 0x074 */ u8 pad74[0xB8 - 0x74];
     /* 0x0B8 */ u16 lastVoice;
     /* 0x0BA */ u8 padBA[2];
-    /* 0x0BC */ void *voice;
-    /* 0x0C0 */ struct ALSoundState *sound; // audio.h's SoundHandle
+    /* 0x0BC */ void * N64P voice;
+    /* 0x0C0 */ struct ALSoundState * N64P sound; // audio.h's SoundHandle
 /* 0x0C4 */ u8 padC4[0xF0 - 0xC4];
-    /* 0x0F0 */ void *unkF0; // a positional sound's handle
-    /* 0x0F4 */ u8 *unkF4; // an object whose spawn entry names a level to go to (func_80032A48)
+    /* 0x0F0 */ void * N64P unkF0; // a positional sound's handle
+    /* 0x0F4 */ u8 * N64P unkF4; // an object whose spawn entry names a level to go to (func_80032A48)
     /* 0x0F8 */ u8 padF8[0xFC - 0xF8];
     /* 0x0FC */ s32 unkFC;
     /* 0x100 */ u8 pad100[0x104 - 0x100];
@@ -162,8 +162,8 @@ typedef struct Racer {
     /* 0x14C */ f32 segStart[3]; // a segment in the platform's local space, and the position along it
     /* 0x158 */ f32 segEnd[3];
     /* 0x164 */ f32 segT;
-    /* 0x168 */ f32 *segNormal;
-    /* 0x16C */ void *unk16C; // the platform object of the ledge held or leapt to (func_80035E14, func_800364D4)
+    /* 0x168 */ f32 * N64P segNormal;
+    /* 0x16C */ void * N64P unk16C; // the platform object of the ledge held or leapt to (func_80035E14, func_800364D4)
     /* 0x170 */ f32 unk170;
     /* 0x174 */ f32 unk174;
     /* 0x178 */ f32 unk178;
@@ -187,9 +187,9 @@ typedef struct Racer {
     /* 0x19D */ u8 unk19D;
     /* 0x19E */ u8 unk19E;
     /* 0x19F */ u8 unk19F;
-    /* 0x1A0 */ u8 *unk1A0; // an object (weapon 12's)
+    /* 0x1A0 */ u8 * N64P unk1A0; // an object (weapon 12's)
     /* 0x1A4 */ s32 unk1A4;
-    /* 0x1A8 */ u8 *items[6];
+    /* 0x1A8 */ u8 * N64P items[6];
 /* 0x1C0 */ u8 pad1C0[0x1C6 - 0x1C0];
     /* 0x1C6 */ s16 unk1C6; // JFG: yaw and pitch towards the aim target (func_80039FCC)
     /* 0x1C8 */ s16 unk1C8;
@@ -223,14 +223,14 @@ typedef struct Racer {
     /* 0x354 */ f32 unk354; // decay while the character is 3 or 7
     /* 0x358 */ f32 unk358;
     /* 0x35C */ f32 unk35C;
-    /* 0x360 */ u8 *pose;
+    /* 0x360 */ u8 * N64P pose;
     /* 0x364 */ f32 points[8][3]; // the pose points (relative to the object)
     /* 0x3C4 */ u8 pad3C4[0x484 - 0x3C4];
     /* 0x484 */ f32 posePoints[8][3];
     /* 0x4E4 */ u8 pad4E4[0x50C - 0x4E4];
     /* 0x50C */ s32 unk50C;
-    /* 0x510 */ s16 *platform; // the platform object stood on
-    /* 0x514 */ void *squashObj;
+    /* 0x510 */ s16 * N64P platform; // the platform object stood on
+    /* 0x514 */ void * N64P squashObj;
     /* 0x518 */ u8 pad518[0x524 - 0x518];
     /* 0x524 */ f32 prevPos[3];
     /* 0x530 */ s8 numPoints;
@@ -246,17 +246,17 @@ typedef struct Racer {
     /* 0x53E */ s16 unk53E;
     /* 0x540 */ RacerFlags flags;
     /* 0x544 */ f32 overridePos[3];
-    /* 0x550 */ void *unk550; // made at spawn by a module call (func_80054530_iiiffr)
-    /* 0x554 */ u8 *unk554;  // a corona (corona_add at spawn)
-    /* 0x558 */ void *light;
-    /* 0x55C */ u8 *unk55C;  // an object kept at the player's position (type 0xAC, made at spawn)
-    /* 0x560 */ u8 *attachment;
-/* 0x564 */ void *unk564;
+    /* 0x550 */ void * N64P unk550; // made at spawn by a module call (func_80054530_iiiffr)
+    /* 0x554 */ u8 * N64P unk554;  // a corona (corona_add at spawn)
+    /* 0x558 */ void * N64P light;
+    /* 0x55C */ u8 * N64P unk55C;  // an object kept at the player's position (type 0xAC, made at spawn)
+    /* 0x560 */ u8 * N64P attachment;
+/* 0x564 */ void * N64P unk564;
     /* 0x568 */ u8 unk568;
     /* 0x569 */ u8 unk569;
     /* 0x56A */ u8 pad56A[0x56F - 0x56A];
     /* 0x56F */ s8 unk56F;   // damage still to take, 16 health a frame
-    /* 0x570 */ u8 *unk570;  // the object that dealt it (scored as the killer)
+    /* 0x570 */ u8 * N64P unk570;  // the object that dealt it (scored as the killer)
     /* 0x574 */ u8 unk574;
     /* 0x575 */ u8 pad575;
     /* 0x576 */ u8 unk576;
@@ -276,9 +276,9 @@ typedef struct Racer {
     /* 0x5C4 */ u8 pad5C4[0x5C8 - 0x5C4];
     /* 0x5C8 */ s16 unk5C8; // frames the player's hit spheres stay flagged (func_80032A48)
     /* 0x5CA */ u8 pad5CA[2];
-    /* 0x5CC */ u8 *held;
-    /* 0x5D0 */ struct ALSoundState *lockSound; // the aim lock's sound (func_80039FCC)
-    /* 0x5D4 */ struct ALSoundState *unk5D4;
+    /* 0x5CC */ u8 * N64P held;
+    /* 0x5D0 */ struct ALSoundState * N64P lockSound; // the aim lock's sound (func_80039FCC)
+    /* 0x5D4 */ struct ALSoundState * N64P unk5D4;
 } Racer;
 
 s32 s16_apply_delta_or_decay(s32 value, s32 delta);
@@ -293,7 +293,7 @@ void sound_play(u16 soundID, struct ALSoundState **handlePtr);
 typedef struct SoundSet {
     /* 0x00 */ u8 count;
     /* 0x01 */ u8 flags; // 1: may cut off the sound still playing
-    /* 0x04 */ s16 *sounds;
+    /* 0x04 */ s16 * N64P sounds;
 } SoundSet;
 
 extern SoundSet D_800A26C4[];
@@ -361,11 +361,11 @@ typedef struct AnimSoundEvent {
 /* JFG: the sound events of one animation of a character; lists end with anim -1 */
 typedef struct AnimSoundList {
     /* 0x00 */ s8 anim;
-    /* 0x04 */ AnimSoundEvent *events;
+    /* 0x04 */ AnimSoundEvent * N64P events;
     /* 0x08 */ u8 count;
 } AnimSoundList;
 
-extern AnimSoundList *D_800A2BC0[];
+extern AnimSoundList * N64P D_800A2BC0[];
 extern s16 D_800A265C[];
 extern s16 D_800A2664[];
 extern s16 D_800A266C[];
@@ -723,7 +723,7 @@ typedef struct TrackHit2BAA0 {
     /* 0x00 */ struct {
         u8 pad0[0x48];
         s16 behaviorId;
-    } *obj;
+    } * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ u8 pad10[0x20 - 0x10];
     /* 0x20 */ f32 dist; /* how far along the line (func_80031090 reads it) */
@@ -734,7 +734,7 @@ typedef struct TrackHit2BAA0 {
     /* 0x00 */ struct {
         u8 pad0[0x48];
         s16 behaviorId;
-    } *obj;
+    } * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ u8 pad10[0x20 - 0x10];
     /* 0x20 */ f32 dist; /* how far along the line (func_80031090 reads it) */
@@ -1713,7 +1713,7 @@ void func_8002F5F0(u8 *obj, u8 *arg1) {
 
 /* JFG: what func_800163FC reports for one collision point (0x28 bytes) */
 typedef struct PointHit {
-    /* 0x00 */ u8 *obj; /* the object touched, if any */
+    /* 0x00 */ u8 * N64P obj; /* the object touched, if any */
     /* 0x04 */ f32 normal[3];
     /* 0x10 */ u8 pad10[0x20 - 0x10];
     /* 0x20 */ u32 surfaceFlags;
@@ -1734,7 +1734,7 @@ typedef struct PlayerCam2B {
     /* 0x1E */ s16 unk1E;   /* frames to the next step of unk1C (6 a step) */
     /* 0x20 */ s16 unk20;   /* frames spent sliding along a surface */
     /* 0x22 */ s16 unk22;   /* set on the frame it bounces off one */
-    /* 0x24 */ u8 *target;  /* the player object */
+    /* 0x24 */ u8 * N64P target;  /* the player object */
     /* 0x28 */ f32 dir[3];  /* the flight direction (unit) */
     /* 0x34 */ f32 speed;   /* and speed (up to 8) */
     /* 0x38 */ f32 unk38;   /* forward thrust (0..1) */
@@ -1744,18 +1744,18 @@ typedef struct PlayerCam2B {
     /* 0x48 */ f32 cursorX;
     /* 0x4C */ f32 cursorY;
     /* 0x50 */ s32 unk50;
-    /* 0x54 */ u8 *unk54;
-    /* 0x58 */ u8 *unk58;
+    /* 0x54 */ u8 * N64P unk54;
+    /* 0x58 */ u8 * N64P unk58;
     /* 0x5C */ u8 pad5C[4];
     /* 0x60 */ s16 rot[3]; /* yaw, pitch, roll while flown */
     /* 0x66 */ s16 unk66;  /* yaw speed */
     /* 0x68 */ s16 unk68;  /* pitch speed */
     /* 0x6C */ f32 unk6C;  /* the bobbing's size, sideways and up */
     /* 0x70 */ f32 unk70;
-    /* 0x74 */ struct ALSoundState *unk74; /* the flight sounds' handles */
-    /* 0x78 */ struct ALSoundState *unk78;
-    /* 0x7C */ struct ALSoundState *unk7C;
-    /* 0x80 */ struct ALSoundState *unk80;
+    /* 0x74 */ struct ALSoundState * N64P unk74; /* the flight sounds' handles */
+    /* 0x78 */ struct ALSoundState * N64P unk78;
+    /* 0x7C */ struct ALSoundState * N64P unk7C;
+    /* 0x80 */ struct ALSoundState * N64P unk80;
     /* 0x84 */ f32 unk84; /* their pitches and the scrape's volume */
     /* 0x88 */ f32 unk88;
     /* 0x8C */ f32 unk8C;
@@ -2271,8 +2271,8 @@ typedef struct Spawn50 {
     /* 0x13 */ s8 unk13;
     /* 0x14 */ f32 unk14;
     /* 0x18 */ s32 owner;
-    /* 0x1C */ u8 *unk1C;
-    /* 0x20 */ u8 *unk20;
+    /* 0x1C */ u8 * N64P unk1C;
+    /* 0x20 */ u8 * N64P unk20;
 } Spawn50;
 
 extern u8 D_800A1790[][12];
@@ -2288,13 +2288,13 @@ typedef struct AimFlags {
 /* JFG: the aiming block of a player state (the object's 0x68; line_aim_lock_test's AimLock is the same block) */
 typedef struct PlayerAim {
     /* 0x00 */ u8 pad0[0x24];
-    /* 0x24 */ u8 *target; /* the player object followed */
+    /* 0x24 */ u8 * N64P target; /* the player object followed */
     /* 0x28 */ u8 pad28[0x48 - 0x28];
     /* 0x48 */ f32 cursorX; /* the cursor, off the screen centre */
     /* 0x4C */ f32 cursorY;
     /* 0x50 */ s32 unk50; /* the lock (line_aim_lock_test's target[0..2]) */
-    /* 0x54 */ u8 *unk54;
-    /* 0x58 */ u8 *unk58;
+    /* 0x54 */ u8 * N64P unk54;
+    /* 0x58 */ u8 * N64P unk58;
     /* 0x5C */ u8 pad5C[0x94 - 0x5C];
     /* 0x94 */ AimFlags flags;
 } PlayerAim;
@@ -3197,7 +3197,7 @@ typedef struct PlayerInteract2B {
     /* 0x08 */ u8 pad8[0x32 - 0x8];
     /* 0x32 */ s16 numSets;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ PlayerHitSet2B *sets;
+    /* 0x40 */ PlayerHitSet2B * N64P sets;
 } PlayerInteract2B;
 
 /* JFG: a flag byte of the racer's unk564 object (0x622) */
@@ -3208,7 +3208,7 @@ typedef struct PlayerFlags622 {
     u8 unk0 : 5;
 } PlayerFlags622;
 
-extern u8 *D_800A18B0;  // the button map in use: +0 the fire button
+extern u8 * N64P D_800A18B0;  // the button map in use: +0 the fire button
 extern u8 D_800A18B4[]; // the two button maps
 extern u8 D_800A18D8[];
 extern u8 D_800A4FD8;   // the multiplayer game type
@@ -4030,7 +4030,7 @@ void player_aim_angles_ease(s16 *obj, u8 *racer, f32 *pos, s32 updateRate) {
     obj[1] = angle_lerp(obj[1], pitch, 1.0f - func_80049BEC(0.96f, updateRate));
 }
 
-extern u8 *D_800A18B0;
+extern u8 * N64P D_800A18B0;
 f32 func_80049C34(s32 angle);
 f32 func_80049C30(s32 angle);
 
@@ -4174,8 +4174,8 @@ typedef struct PointRacer {
     /* 0x187 */ u8 squashEvent;
     /* 0x188 */ u8 pad188[0x360 - 0x188];
     /* 0x360 */ struct {
-        PosePointInfo **points;
-    } *pose;
+        PosePointInfo * N64P * N64P points;
+    } * N64P pose;
     /* 0x364 */ f32 points[8][3];
     /* 0x3C4 */ f32 world[8][3]; /* the pose points in the world (pose_points_update) */
     /* 0x424 */ u8 pad424[0x484 - 0x424];
@@ -4183,8 +4183,8 @@ typedef struct PointRacer {
     /* 0x4E4 */ u8 surface[8];
     /* 0x4EC */ u32 surfaceFlags[8];
     /* 0x50C */ u8 pad50C[0x510 - 0x50C];
-    /* 0x510 */ u8 *platform; /* the platform object stood on */
-    /* 0x514 */ u8 *squashObj;
+    /* 0x510 */ u8 * N64P platform; /* the platform object stood on */
+    /* 0x514 */ u8 * N64P squashObj;
     /* 0x518 */ s32 skipFlags;
     /* 0x51C */ s32 keepFlags;
     /* 0x520 */ u32 touchFlags; /* every point's surface flags or-ed */
@@ -4426,7 +4426,7 @@ INCLUDE_ASM("asm/nonmatchings/2BAA0", func_80034BB0);
 #endif
 
 typedef struct PoseTarget {
-    /* 0x00 */ f32 **points;
+    /* 0x00 */ f32 * N64P * N64P points;
     /* 0x04 */ u8 unk4;
     /* 0x05 */ u8 pad5[3];
     /* 0x08 */ s32 steps;
@@ -4441,7 +4441,7 @@ typedef struct PoseRacer {
     /* 0x12A */ s16 unk12A;
     /* 0x12C */ s16 unk12C;
     /* 0x12E */ u8 pad12E[0x360 - 0x12E];
-    /* 0x360 */ PoseTarget *pose;
+    /* 0x360 */ PoseTarget * N64P pose;
     /* 0x364 */ f32 points[8][3];
     /* 0x3C4 */ f32 world[8][3];
     /* 0x424 */ f32 steps[16][3];
@@ -5346,7 +5346,7 @@ void light_colour_set(void *light, u8 red, u8 green, u8 blue);
 extern u8 D_800A2E10[][3]; /* the gun light's colour per weapon */
 extern s16 D_800A2E40[];   /* the weapon to switch to when one runs out (-1: none) */
 extern u8 gWeaponInfo[][0x30];
-extern u8 *D_800A18B0;     /* the button map: +0 the fire button */
+extern u8 * N64P D_800A18B0;     /* the button map: +0 the fire button */
 extern u8 D_800FD7A8[];
 
 /* JFG: a player's weapon for this frame: the gun light, the out-of-ammo switch, the fire button (charging,
@@ -6396,7 +6396,7 @@ typedef struct SpawnA4 {
     /* 0x0B */ u8 unkB;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ s32 owner;
-    /* 0x14 */ void *chain;
+    /* 0x14 */ void * N64P chain;
     /* 0x18 */ s16 unk18;
     /* 0x1A */ s16 unk1A;
     /* 0x1C */ s16 unk1C;
@@ -6870,7 +6870,7 @@ typedef struct AimHit {
     /* 0x18 */ u8 pad18[0x32 - 0x18];
     /* 0x32 */ s16 numParts;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ AimPart *parts;
+    /* 0x40 */ AimPart * N64P parts;
 } AimHit;
 
 typedef struct AimHeader {
@@ -6883,13 +6883,13 @@ typedef struct AimObject {
     /* 0x00 */ s16 yaw;
     /* 0x02 */ s16 pitch;
     /* 0x04 */ u8 pad4[0x40 - 0x4];
-    /* 0x40 */ AimHeader *header;
+    /* 0x40 */ AimHeader * N64P header;
     /* 0x44 */ u8 pad44[4];
     /* 0x48 */ s16 behaviourID;
     /* 0x4A */ u8 pad4A[2];
-    /* 0x4C */ AimHit *hit;
+    /* 0x4C */ AimHit * N64P hit;
     /* 0x50 */ u8 pad50[0x68 - 0x50];
-    /* 0x68 */ void *unk68; // for behaviour 0x9B: its owner first; for 0x18: a state with 0x1A
+    /* 0x68 */ void * N64P unk68; // for behaviour 0x9B: its owner first; for 0x18: a state with 0x1A
 } AimObject;
 
 s32 character_has_item(s32 player, s32 character, s32 item);
@@ -7128,7 +7128,7 @@ void func_80039FCC(AimObject *obj, Racer *racer, f32 range, f32 yawRange, f32 pi
     player_items_unlink(racer);
 }
 
-extern u8 *D_800A18B0;
+extern u8 * N64P D_800A18B0;
 extern f32 D_800A2E60[20];
 
 /* JFG: stick aiming for character type 7 (when 0x18E is clear): two buttons change the zoom (0x1EC, 1..5); the

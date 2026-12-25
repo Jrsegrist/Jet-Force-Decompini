@@ -56,7 +56,7 @@ typedef struct M014Player {
     /* 0x1CC */ u8 pad1CC[0x1F9 - 0x1CC];
     /* 0x1F9 */ u8 unk1F9;
     /* 0x1FA */ u8 pad1FA[0x50C - 0x1FA];
-    /* 0x50C */ Object *unk50C;
+    /* 0x50C */ Object * N64P unk50C;
     /* 0x510 */ u8 pad510[0x53E - 0x510];
     /* 0x53E */ s16 unk53E; /* the ammo of weapons 3, 4 and 6 */
     /* 0x540 */ u16 unk540;
@@ -187,7 +187,7 @@ typedef struct M014Scope {
     /* 0x1E */ u8 pad1E[0x48 - 0x1E];
     /* 0x48 */ f32 x; /* the sight's offset from the screen centre */
     /* 0x4C */ f32 y;
-    /* 0x50 */ Object *target;
+    /* 0x50 */ Object * N64P target;
     /* 0x54 */ s32 locked;
     /* 0x58 */ u8 pad58[0x5C - 0x58];
     /* 0x5C */ u8 lock;
@@ -421,8 +421,8 @@ static void func_m014_00220(Object *obj, s32 zoomed) {
 
 extern s8 is_game_paused(void);    /* is the game paused */
 extern u8 D_800A321C;
-extern Object *D_800A32B8;          /* the cabinet whose screen is open */
-extern char **gMenuText;            /* the game's texts */
+extern Object * N64P D_800A32B8;          /* the cabinet whose screen is open */
+extern char * N64P * N64P gMenuText;            /* the game's texts */
 extern Mtx *D_800FF39C;
 extern u8 rl_m014_03E70[]; /* .data (still assembly): the panel's vertices and triangles */
 extern void func_80040D64(Gfx **dl, Mtx **mtx); /* mtx_ortho */
@@ -1401,7 +1401,7 @@ extern s32 game_flag_get(s32 flag);
 extern void func_80047EFC(s32 flag, s32 value);
 extern void func_80000510(u8 seqID);
 extern void func_8004842C(s32 arg0);
-extern s8 *D_800FD7B8;
+extern s8 * N64P D_800FD7B8;
 
 /* .bss, still assembly */
 extern s16 rl_m014_04896;
@@ -1491,7 +1491,7 @@ void func_m014_037F4(void) {
     }
 }
 
-extern char **gMenuText; /* the game's texts */
+extern char * N64P * N64P gMenuText; /* the game's texts */
 extern s32 func_800706D4(char *text, s32 x, s32 font); /* DKR get_text_width */
 extern int func_800639E8(char *buf, char *fmt, ...); /* sprintf */
 extern void func_m157_00000(Gfx **dl, u8 shape, s32 x, s32 y, s32 width, s32 height, u32 colour);
@@ -1530,7 +1530,7 @@ typedef struct M014ColourCycle {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4];
-    /* 0x0C */ void *source;
+    /* 0x0C */ void * N64P source;
 } M014ColourCycle;
 
 extern void func_m006_0107C(s32 *x, s32 *y);

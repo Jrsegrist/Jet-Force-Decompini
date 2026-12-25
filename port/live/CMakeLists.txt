@@ -12,11 +12,20 @@
 #
 # From the Blast Corps port's CMakeLists.txt, bc.exe section
 # (github.com/Jrsegrist/Blast-Decorps, blastcorps/port; MIT, by the same author).
+#
+# Stage 5 (docs/port.md): -DJFG_ARCH=x64 builds it for the x86_64 game exe instead (Visual Studio's amd64
+# environment; live_build.sh with ARCH=x64).
 cmake_minimum_required(VERSION 3.25)
 project(JfgLive LANGUAGES C CXX)
 
-if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "jfg_live builds with MSVC for 32-bit Windows (Visual Studio's x86 environment).")
+set(JFG_ARCH x86 CACHE STRING "x86 (the 32-bit game exe) or x64 (stage 5's x86_64 exe)")
+if(JFG_ARCH STREQUAL "x64")
+    set(jfg_bits 8)
+else()
+    set(jfg_bits 4)
+endif()
+if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL ${jfg_bits})
+    message(FATAL_ERROR "jfg_live builds with MSVC for ${JFG_ARCH} Windows (Visual Studio's ${JFG_ARCH} environment).")
 endif()
 
 set(JFG_LIVE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -60,15 +69,15 @@ set(JFG_SDL2 ${JFG_THIRDPARTY}/sdl2/SDL2-2.26.3)
 set(rt64c ${JFG_RT64_SOURCE}/src/contrib)
 file(COPY ${JFG_DXC}/bin/x64/dxc.exe ${JFG_DXC}/bin/x64/dxcompiler.dll ${JFG_DXC}/bin/x64/dxil.dll
     DESTINATION ${rt64c}/dxc/bin/x64)
-file(COPY ${JFG_DXC}/lib/x86/dxcompiler.lib DESTINATION ${rt64c}/dxc/lib/x86)
+file(COPY ${JFG_DXC}/lib/${JFG_ARCH}/dxcompiler.lib DESTINATION ${rt64c}/dxc/lib/${JFG_ARCH})
 file(COPY ${JFG_DXC}/inc/ DESTINATION ${rt64c}/dxc/inc)
 file(COPY ${JFG_SDL2}/include/ DESTINATION ${rt64c}/mupen64plus-win32-deps/SDL2-2.26.3/include)
-file(COPY ${JFG_SDL2}/lib/x86/ DESTINATION ${rt64c}/mupen64plus-win32-deps/SDL2-2.26.3/lib/x86)
+file(COPY ${JFG_SDL2}/lib/${JFG_ARCH}/ DESTINATION ${rt64c}/mupen64plus-win32-deps/SDL2-2.26.3/lib/${JFG_ARCH})
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(RT64_STATIC ON CACHE BOOL "" FORCE)
 set(RT64_NATIVE_HOST_LAYOUT ON CACHE BOOL "" FORCE)
-set(RT64_WIN_ARCH x86 CACHE STRING "" FORCE)
+set(RT64_WIN_ARCH ${JFG_ARCH} CACHE STRING "" FORCE)
 # (ImGui's D3D12 back end packs a 64-bit descriptor handle into ImTextureID, a
 # pointer by default: 64 bits on 32-bit Windows too, as Blast Corps' 32-bit build had it)
 add_compile_definitions(ImTextureID=ImU64)
@@ -87,13 +96,13 @@ target_include_directories(jfg_live SYSTEM PRIVATE ${JFG_SDL2}/include
     ${JFG_RT64_SOURCE}/src ${rt64c} ${rt64c}/plume ${rt64c}/imgui ${rt64c}/hlslpp/include ${rt64c}/dxc/inc
     ${CMAKE_BINARY_DIR}/src ${rt64c}/plume/contrib/volk ${rt64c}/plume/contrib/Vulkan-Headers/include
     ${rt64c}/plume/contrib/VulkanMemoryAllocator/include ${rt64c}/plume/contrib/D3D12MemoryAllocator/include)
-target_link_directories(jfg_live PRIVATE ${JFG_SDL2}/lib/x86)
+target_link_directories(jfg_live PRIVATE ${JFG_SDL2}/lib/${JFG_ARCH})
 # a link map (jfg_live.map): the fault reporter prints DLL offsets
 target_link_options(jfg_live PRIVATE /MAP:$<TARGET_FILE_DIR:jfg_live>/jfg_live.map)
-target_link_libraries(jfg_live PRIVATE rt64 ${JFG_SDL2}/lib/x86/SDL2.lib d3d12 dxgi dxguid shcore dwmapi imm32
-    version setupapi winmm)
+target_link_libraries(jfg_live PRIVATE rt64 ${JFG_SDL2}/lib/${JFG_ARCH}/SDL2.lib d3d12 dxgi dxguid shcore dwmapi
+    imm32 version setupapi winmm)
 # the run-time DLLs next to it
 add_custom_command(TARGET jfg_live POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${JFG_SDL2}/lib/x86/SDL2.dll ${JFG_DXC}/bin/x86/dxcompiler.dll
-        ${JFG_DXC}/bin/x86/dxil.dll $<TARGET_FILE_DIR:jfg_live>
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${JFG_SDL2}/lib/${JFG_ARCH}/SDL2.dll
+        ${JFG_DXC}/bin/${JFG_ARCH}/dxcompiler.dll ${JFG_DXC}/bin/${JFG_ARCH}/dxil.dll $<TARGET_FILE_DIR:jfg_live>
     VERBATIM)

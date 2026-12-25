@@ -5,16 +5,16 @@
 /* JFG: an n_audio auxiliary bus (0x48 bytes) */
 typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x24];
-    /* 0x24 */ void *fx;
+    /* 0x24 */ void * N64P fx;
     /* 0x28 */ u8 pad28[0x20];
 } NAuxBus;
 
 typedef struct NSynth {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x34 */ NAuxBus * N64P auxBus;
 } NSynth;
 
-extern NSynth *D_800A97C4; // the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // the n_audio synthesizer
 
 void func_8008DF34(void **fx, void *config, s16 bus, ALHeap *hp); // n_audio: create the effect (alFxNew)
 

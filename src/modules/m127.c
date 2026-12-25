@@ -18,7 +18,7 @@ typedef struct M127State {
     /* 0x01 */ u8 unk1;
     /* 0x02 */ s16 unk2;
     /* 0x04 */ f32 unk4;
-    /* 0x08 */ Object *unk8; /* the screen */
+    /* 0x08 */ Object * N64P unk8; /* the screen */
     /* 0x0C */ s32 unkC;
     /* 0x10 */ s32 unk10;
     /* 0x14 */ f32 unk14;
@@ -470,15 +470,15 @@ typedef struct M127Texture {
 } M127Texture;
 typedef struct M127TexInfo {
     /* 0x00 */ u8 pad0[0x38];
-    /* 0x38 */ M127Texture *texture;
+    /* 0x38 */ M127Texture * N64P texture;
 } M127TexInfo;
 typedef struct M127Model {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 batchCount;
-    /* 0x18 */ M127TexInfo *texInfo;
+    /* 0x18 */ M127TexInfo * N64P texInfo;
     /* 0x1C */ u8 pad1C[4];
-    /* 0x20 */ M127Tri *tris;
-    /* 0x24 */ M127Batch *batches;
+    /* 0x20 */ M127Tri * N64P tris;
+    /* 0x24 */ M127Batch * N64P batches;
     /* 0x28 */ u8 pad28[4];
     /* 0x2C */ u8 attachCount;
 } M127Model;
@@ -488,9 +488,9 @@ typedef struct M127Attach {
     /* 0x4 */ s32 kind; /* the low byte; 7: the screen */
 } M127Attach;
 typedef struct M127Instance {
-    /* 0x00 */ M127Model *model;
+    /* 0x00 */ M127Model * N64P model;
     /* 0x04 */ u8 pad4[0x74 - 0x4];
-    /* 0x74 */ M127Attach *attach;
+    /* 0x74 */ M127Attach * N64P attach;
 } M127Instance;
 
 /*

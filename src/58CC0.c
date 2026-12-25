@@ -10,8 +10,8 @@
 #define OS_SC_ID_VIDEO 2
 typedef struct OSSched OSSched;
 typedef struct OSScClient {
-    struct OSScClient *next;
-    OSMesgQueue *msgQ;
+    struct OSScClient * N64P next;
+    OSMesgQueue * N64P msgQ;
 } OSScClient;
 void osScAddClient(OSSched *sc, OSScClient *c, OSMesgQueue *msgQ, u8 id);
 
@@ -33,7 +33,7 @@ typedef struct TextureHeader {
     /* 0x06 */ s16 flags;
     /* 0x08 */ u16 numberOfInstances;
     /* 0x0A */ s16 numberOfCommands;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
     /* 0x10 */ u8 pad10[2];
     /* 0x12 */ u16 numOfTextures;
     /* 0x14 */ u16 frameAdvanceDelay;
@@ -53,9 +53,9 @@ typedef struct SpriteAsset {
     /* 0x06 */ s16 drawFlags;
     /* 0x08 */ u8 unk8[6]; // JFG: copied from the asset
     /* 0x0E */ u8 padE[2];
-    /* 0x10 */ TextureHeader **textures;
-    /* 0x14 */ s8 *unk14; // JFG: with draw flag 0x40, the command counts of the frame's parts, 0-terminated
-    /* 0x18 */ Gfx *frames[1]; // Actual size varies.
+    /* 0x10 */ TextureHeader * N64P * N64P textures;
+    /* 0x14 */ s8 * N64P unk14; // JFG: with draw flag 0x40, the command counts of the frame's parts, 0-terminated
+    /* 0x18 */ Gfx * N64P frames[1]; // Actual size varies.
 } SpriteAsset;
 
 /* DKR's SpriteAsset (the sprite as loaded from ROM), JFG layout */
@@ -70,9 +70,9 @@ typedef struct SpriteAssetData {
     /* 0x14 */ u8 frameTexOffsets[1]; // actual size is numberOfFrames + 1
 } SpriteAssetData;
 
-extern s32 *gTextureCache;
+extern s32 * N64P gTextureCache;
 extern s32 gNumberOfLoadedTextures;
-extern s32 *gSpriteCache;
+extern s32 * N64P gSpriteCache;
 extern s32 gSpriteCacheCount;
 
 #define RENDER_NONE 0

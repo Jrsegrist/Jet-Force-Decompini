@@ -72,12 +72,12 @@ typedef struct M124ModelHeader {
     /* 0x00 */ u8 pad0[0x12];
     /* 0x12 */ s16 numberOfVertices;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
-    /* 0x1C */ Vertex *vertices;
+    /* 0x1C */ Vertex * N64P vertices;
 } M124ModelHeader;
 
 typedef struct M124Model {
-    /* 0x0 */ M124ModelHeader *header;
-    /* 0x4 */ Vertex *vertices;
+    /* 0x0 */ M124ModelHeader * N64P header;
+    /* 0x4 */ Vertex * N64P vertices;
 } M124Model;
 
 extern s32 func_800210A4(Object *obj, LightParams *params); /* DKR light_add_from_object_header */

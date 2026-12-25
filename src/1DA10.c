@@ -27,8 +27,8 @@ typedef struct Vertex {
 
 /* JFG: 12D50.c's segment vertex colours */
 typedef struct SegmentColours {
-    /* 0x00 */ u8 *colours; // three bytes per vertex
-    /* 0x04 */ u16 *changed; // a bit per vertex, 16 per halfword
+    /* 0x00 */ u8 * N64P colours; // three bytes per vertex
+    /* 0x04 */ u16 * N64P changed; // a bit per vertex, 16 per halfword
 } SegmentColours;
 
 /* DKR include/structs.h (TriangleBatchInfo), reduced */
@@ -41,12 +41,12 @@ typedef struct TriangleBatchInfo {
 
 /* JFG: 12D50.c's level segment, reduced. Size: 0x48 bytes */
 typedef struct LevelModelSegment {
-    /* 0x00 */ Vertex *vertices;
+    /* 0x00 */ Vertex * N64P vertices;
     /* 0x04 */ u8 pad4[0xC - 0x4];
-    /* 0x0C */ TriangleBatchInfo *batches;
-    /* 0x10 */ u32 *triangleMasks;      // per triangle, the bounding box cells it covers (x 0-15, z 16-31)
-    /* 0x14 */ u8 *triangleHeightMasks; // per triangle, the height cells it covers
-    /* 0x18 */ u8 (*trianglePlanes)[8]; // per triangle, its plane record
+    /* 0x0C */ TriangleBatchInfo * N64P batches;
+    /* 0x10 */ u32 * N64P triangleMasks;      // per triangle, the bounding box cells it covers (x 0-15, z 16-31)
+    /* 0x14 */ u8 * N64P triangleHeightMasks; // per triangle, the height cells it covers
+    /* 0x18 */ u8 (* N64P trianglePlanes)[8]; // per triangle, its plane record
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
     /* 0x24 */ s16 numberOfVertices;
     /* 0x26 */ u8 pad26[0x28 - 0x26];
@@ -54,15 +54,15 @@ typedef struct LevelModelSegment {
     /* 0x2A */ u8 pad2A[0x32 - 0x2A];
     /* 0x32 */ s8 colourFlags;
     /* 0x33 */ u8 pad33;
-    /* 0x34 */ SegmentColours *colours;
+    /* 0x34 */ SegmentColours * N64P colours;
     /* 0x38 */ u8 pad38[0x48 - 0x38];
 } LevelModelSegment;
 
 /* DKR include/structs.h, reduced */
 typedef struct LevelModel {
-    /* 0x00 */ void *textures;
-    /* 0x04 */ LevelModelSegment *segments;
-    /* 0x08 */ LevelModelSegmentBoundingBox *segmentsBoundingBoxes;
+    /* 0x00 */ void * N64P textures;
+    /* 0x04 */ LevelModelSegment * N64P segments;
+    /* 0x08 */ LevelModelSegmentBoundingBox * N64P segmentsBoundingBoxes;
     /* 0x0C */ u8 pad0C[0x1A - 0xC];
     /* 0x1A */ s16 numberOfSegments;
 } LevelModel;
@@ -73,11 +73,11 @@ typedef struct CollisionLevelHeader {
     /* 0xEA */ s16 maxEntries; // the size of the D_800F33B8 lists (m024 allocates them)
 } CollisionLevelHeader;
 
-extern LevelModel *D_800A0D60;           // DKR: gCurrentLevelModel
-extern CollisionLevelHeader *D_800A0D64; // DKR: gCurrentLevelHeader2
-extern s32 *D_800F33B8; // per entry, a segment (its address with bit 31 clear) or a triangle's plane record (address)
-extern s16 *D_800F33BC; // per triangle entry, its batch
-extern s16 *D_800F33C0; // per triangle entry, the triangle
+extern LevelModel * N64P D_800A0D60;           // DKR: gCurrentLevelModel
+extern CollisionLevelHeader * N64P D_800A0D64; // DKR: gCurrentLevelHeader2
+extern s32 * N64P D_800F33B8; // per entry, a segment (its address with bit 31 clear) or a triangle's plane record (address)
+extern s16 * N64P D_800F33BC; // per triangle entry, its batch
+extern s16 * N64P D_800F33C0; // per triangle entry, the triangle
 extern s32 D_800F33C4;  // the number of entries
 
 u32 func_8001D344(void *box, s32 x1, s32 z1, s32 x2, s32 z2);
@@ -633,7 +633,7 @@ typedef struct ShadowCacheVertex {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
     /* 0x08 */ f32 z;
-    /* 0x0C */ f32 *plane;
+    /* 0x0C */ f32 * N64P plane;
 } ShadowCacheVertex;
 
 /* DKR's shadow polygon (D_8011C238) */
@@ -663,7 +663,7 @@ typedef struct ShadowObj {
     /* 0x18 */ u8 pad18[0x30 - 0x18];
     /* 0x30 */ f32 distanceToCamera;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ ShadowObjHeader *header;
+    /* 0x40 */ ShadowObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 unk4A;
@@ -676,9 +676,9 @@ typedef struct ShadowTexture {
 } ShadowTexture;
 
 typedef struct ShadowBuild {
-    /* 0x00 */ ShadowObj *obj;
-    /* 0x04 */ ShadowTexture *texture;
-    /* 0x08 */ f32 *plane;
+    /* 0x00 */ ShadowObj * N64P obj;
+    /* 0x04 */ ShadowTexture * N64P texture;
+    /* 0x08 */ f32 * N64P plane;
     /* 0x0C */ s16 y1;
     /* 0x0E */ s16 y2;
     /* 0x10 */ u8 pad10[0x14 - 0x10];
@@ -699,14 +699,14 @@ typedef struct ShadowBuild {
 
 /* JFG: ShadowSegment with the collision data DKR's func_8002E904 reads */
 typedef struct ShadowSegmentCol {
-    /* 0x00 */ ShadowVertex *vertices;
-    /* 0x04 */ struct ShadowTriangle *triangles;
+    /* 0x00 */ ShadowVertex * N64P vertices;
+    /* 0x04 */ struct ShadowTriangle * N64P triangles;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ struct ShadowBatch *batches;
-    /* 0x10 */ u32 *triangleMasks;
+    /* 0x0C */ struct ShadowBatch * N64P batches;
+    /* 0x10 */ u32 * N64P triangleMasks;
     /* 0x14 */ u8 pad14[0x18 - 0x14];
-    /* 0x18 */ struct { u16 basePlaneIndex; u8 pad2[6]; } *collisionFacets;
-    /* 0x1C */ f32 *collisionPlanes;
+    /* 0x18 */ struct { u16 basePlaneIndex; u8 pad2[6]; } * N64P collisionFacets;
+    /* 0x1C */ f32 * N64P collisionPlanes;
     /* 0x20 */ u8 pad20[0x28 - 0x20];
     /* 0x28 */ s16 numberOfBatches;
 } ShadowSegmentCol;
@@ -722,7 +722,7 @@ typedef struct ShadowClipVertex {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
     /* 0x08 */ f32 z;
-    /* 0x0C */ f32 *plane;
+    /* 0x0C */ f32 * N64P plane;
     /* 0x10 */ f32 x1;
     /* 0x14 */ f32 z1;
     /* 0x18 */ f32 x2;
@@ -765,14 +765,14 @@ typedef struct ShadowHeapTriangle {
 } ShadowHeapTriangle;
 
 typedef struct ShadowHeapMesh {
-    /* 0x00 */ ShadowTexture *texture;
+    /* 0x00 */ ShadowTexture * N64P texture;
     /* 0x04 */ s16 triCount;
     /* 0x06 */ s16 vtxCount;
 } ShadowHeapMesh;
 
-extern ShadowHeapVertex *D_800A0EB0;   // DKR: gCurrShadowVerts
-extern ShadowHeapTriangle *D_800A0EB4; // DKR: gCurrShadowTris
-extern ShadowHeapMesh *D_800A0EB8;     // DKR: gCurrShadowHeapData
+extern ShadowHeapVertex * N64P D_800A0EB0;   // DKR: gCurrShadowVerts
+extern ShadowHeapTriangle * N64P D_800A0EB4; // DKR: gCurrShadowTris
+extern ShadowHeapMesh * N64P D_800A0EB8;     // DKR: gCurrShadowHeapData
 extern s32 D_800A0EBC;                 // DKR: gNewShadowVtxCount
 extern s32 D_800A0EC0;                 // DKR: gNewShadowTriCount
 extern s32 D_800A0EC4;                 // DKR: gShadowTail
@@ -806,7 +806,7 @@ typedef struct ShadowShading {
 /* JFG: an object's shadow (DKR ShadowData, obj 0x50; ShadowFlags below) */
 typedef struct ShadowCaster {
     /* 0x00 */ f32 scale;
-    /* 0x04 */ ShadowTexture *texture;
+    /* 0x04 */ ShadowTexture * N64P texture;
     /* 0x08 */ u8 pad8[0xC - 0x8];
     /* 0x0C */ u8 flags; // 1, 2: the group; 4: one shadow only; 8, 0x10: a module may pick the linked shadow
     /* 0x0D */ u8 maxShadows;
@@ -814,7 +814,7 @@ typedef struct ShadowCaster {
     /* 0x0F */ u8 numShadows;
     /* 0x10 */ s16 meshStart[3]; // per shadow built (DKR meshStart)
     /* 0x16 */ s16 meshEnd[3];   // (DKR meshEnd)
-    /* 0x1C */ struct ShadowCaster *linked;
+    /* 0x1C */ struct ShadowCaster * N64P linked;
 } ShadowCaster;
 
 /* JFG: the object header as func_8001DA1C reads it */
@@ -839,13 +839,13 @@ typedef struct ShadowGenObj {
     /* 0x18 */ u8 pad18[0x30 - 0x18];
     /* 0x30 */ f32 distanceToCamera;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ ShadowGenHeader *header;
+    /* 0x40 */ ShadowGenHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 unk4A;
     /* 0x4C */ u8 pad4C[0x50 - 0x4C];
-    /* 0x50 */ ShadowCaster *shadow;
-    /* 0x54 */ ShadowShading *shading;
+    /* 0x50 */ ShadowCaster * N64P shadow;
+    /* 0x54 */ ShadowShading * N64P shading;
 } ShadowGenObj;
 
 /* JFG: the level header's sun */
@@ -1021,20 +1021,20 @@ void func_8001DA1C(s32 group, s32 updateRate) {
 }
 
 typedef struct ShadowSegment {
-    /* 0x00 */ ShadowVertex *vertices;
-    /* 0x04 */ ShadowTriangle *triangles;
+    /* 0x00 */ ShadowVertex * N64P vertices;
+    /* 0x04 */ ShadowTriangle * N64P triangles;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ ShadowBatch *batches;
-    /* 0x10 */ u32 *triangleMasks;
+    /* 0x0C */ ShadowBatch * N64P batches;
+    /* 0x10 */ u32 * N64P triangleMasks;
     /* 0x14 */ u8 pad14[0x28 - 0x14];
     /* 0x28 */ s16 numberOfBatches;
     /* 0x2A */ u8 pad2A[0x48 - 0x2A];
 } ShadowSegment;
 
 typedef struct ShadowLevel {
-    /* 0x00 */ void *textures;
-    /* 0x04 */ ShadowSegment *segments;
-    /* 0x08 */ struct ShadowBox { s16 v[6]; } *segmentsBoundingBoxes;
+    /* 0x00 */ void * N64P textures;
+    /* 0x04 */ ShadowSegment * N64P segments;
+    /* 0x08 */ struct ShadowBox { s16 v[6]; } * N64P segmentsBoundingBoxes;
 } ShadowLevel;
 
 struct ShadowParams;
@@ -1316,9 +1316,9 @@ typedef struct ShadowColData {
 
 typedef struct ShadowColObj {
     /* 0x00 */ u8 pad0[0x4C];
-    /* 0x4C */ ShadowColFlags *flags;
+    /* 0x4C */ ShadowColFlags * N64P flags;
     /* 0x50 */ u8 pad50[0x5C - 0x50];
-    /* 0x5C */ ShadowColData *data;
+    /* 0x5C */ ShadowColData * N64P data;
 } ShadowColObj;
 
 struct HitObj;
@@ -1839,9 +1839,9 @@ void obj_shading_from_ground(u8 *obj) {
 
 /* JFG: a model's face normals (the first halfword of each 14-byte face entry indexes the normal table) */
 typedef struct HitNormalSet {
-    /* 0x00 */ u8 *faces;
+    /* 0x00 */ u8 * N64P faces;
     /* 0x04 */ u8 pad4[0xC - 0x4];
-    /* 0x0C */ f32 (*normals)[4];
+    /* 0x0C */ f32 (* N64P normals)[4];
 } HitNormalSet;
 
 /* JFG: an object model's triangle batch (0x10 bytes) */
@@ -1857,17 +1857,17 @@ typedef struct HitModel {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 numberOfBatches;
     /* 0x18 */ u8 pad18[0x20 - 0x18];
-    /* 0x20 */ ShadowTriangle *triangles;
-    /* 0x24 */ HitBatch *batches;
+    /* 0x20 */ ShadowTriangle * N64P triangles;
+    /* 0x24 */ HitBatch * N64P batches;
     /* 0x28 */ u8 pad28[0x60 - 0x28];
-    /* 0x60 */ HitNormalSet *normals;
+    /* 0x60 */ HitNormalSet * N64P normals;
 } HitModel;
 
 typedef struct HitInstance {
-    /* 0x00 */ HitModel *model;
-    /* 0x04 */ ShadowVertex *vertices;
+    /* 0x00 */ HitModel * N64P model;
+    /* 0x04 */ ShadowVertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ HitNormalSet *normals; // NULL: the model's own
+    /* 0x0C */ HitNormalSet * N64P normals; // NULL: the model's own
 } HitInstance;
 
 typedef struct HitObjData {
@@ -1881,9 +1881,9 @@ typedef struct HitObj {
     /* 0x00 */ u8 pad0[0x8];
     /* 0x08 */ f32 scale;
     /* 0x0C */ u8 padC[0x5C - 0xC];
-    /* 0x5C */ HitObjData *data;
+    /* 0x5C */ HitObjData * N64P data;
     /* 0x60 */ u8 pad60[0x6C - 0x60];
-    /* 0x6C */ HitInstance **instances;
+    /* 0x6C */ HitInstance * N64P * N64P instances;
 } HitObj;
 
 void func_8004A2FC(MtxF *mtx, f32 *in, f32 *out);                                // a direction by the matrix

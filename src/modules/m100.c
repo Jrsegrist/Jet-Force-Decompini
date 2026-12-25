@@ -17,7 +17,7 @@ typedef struct M100Pad {
     /* 0x00 */ f32 radius;
     /* 0x04 */ f32 minY;
     /* 0x08 */ f32 maxY;
-    /* 0x0C */ Object *last; /* the object topped up last frame */
+    /* 0x0C */ Object * N64P last; /* the object topped up last frame */
     /* 0x10 */ s16 uses;     /* -1: unlimited */
     /* 0x12 */ s16 amount;
     /* 0x14 */ s32 unk14;

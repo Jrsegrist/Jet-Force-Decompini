@@ -58,21 +58,21 @@ typedef struct Triangle {
 
 /* JFG: a segment's vertex colours (segment_vertex_colours_copy) */
 typedef struct SegmentColours {
-    /* 0x00 */ u8 *colours; // three bytes per vertex
-    /* 0x04 */ u16 *changed; // a bit per vertex, 16 per halfword
+    /* 0x00 */ u8 * N64P colours; // three bytes per vertex
+    /* 0x04 */ u16 * N64P changed; // a bit per vertex, 16 per halfword
 } SegmentColours;
 
 /* JFG: a level segment, reduced. Size: 0x48 bytes */
 typedef struct LevelModelSegment {
-    /* 0x00 */ Vertex *vertices;
-    /* 0x04 */ Triangle *triangles;
+    /* 0x00 */ Vertex * N64P vertices;
+    /* 0x04 */ Triangle * N64P triangles;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ TriangleBatchInfo *batches;
-    /* 0x10 */ u32 *triangleMasks; // JFG: per triangle, the bounding box cells it covers (see func_8001D344)
-    /* 0x14 */ u8 *triangleHeightMasks; // JFG: per triangle, the height cells it covers (see track_nearest_triangle)
-    /* 0x18 */ struct TrianglePlaneRef *trianglePlanes;
-    /* 0x1C */ struct Plane *planes;
-    /* 0x20 */ u8 *edgeFlags; // JFG: per triangle, which of its edges go into the edge list (track_edges_build)
+    /* 0x0C */ TriangleBatchInfo * N64P batches;
+    /* 0x10 */ u32 * N64P triangleMasks; // JFG: per triangle, the bounding box cells it covers (see func_8001D344)
+    /* 0x14 */ u8 * N64P triangleHeightMasks; // JFG: per triangle, the height cells it covers (see track_nearest_triangle)
+    /* 0x18 */ struct TrianglePlaneRef * N64P trianglePlanes;
+    /* 0x1C */ struct Plane * N64P planes;
+    /* 0x20 */ u8 * N64P edgeFlags; // JFG: per triangle, which of its edges go into the edge list (track_edges_build)
     /* 0x24 */ s16 numberOfVertices;
     /* 0x26 */ u8 pad26[0x28 - 0x26];
     /* 0x28 */ s16 numberOfBatches;
@@ -80,7 +80,7 @@ typedef struct LevelModelSegment {
     /* 0x30 */ s16 unk30; // DKR: unk28
     /* 0x32 */ s8 colourFlags;
     /* 0x33 */ u8 pad33;
-    /* 0x34 */ SegmentColours *colours;
+    /* 0x34 */ SegmentColours * N64P colours;
     /* 0x38 */ u8 pad38[0x46 - 0x38];
     /* 0x46 */ u8 numberOfOpaqueBatches; // DKR: numberofOpaqueBatches
     /* 0x47 */ u8 unk47;                 // JFG: the end of the second batch group (see render_level_segment)
@@ -98,7 +98,7 @@ typedef struct TextureHeader {
 } TextureHeader;
 
 typedef struct LevelModelTexture {
-    /* 0x00 */ TextureHeader *texture;
+    /* 0x00 */ TextureHeader * N64P texture;
     /* 0x04 */ u8 pad4[3];
     /* 0x07 */ s8 surfaceType; // JFG: the batch's surface type (func_8001B078)
 } LevelModelTexture;
@@ -125,12 +125,12 @@ typedef struct LevelModelSegmentBoundingBox {
 } LevelModelSegmentBoundingBox;
 
 typedef struct LevelModel {
-    /* 0x00 */ LevelModelTexture *textures;
-    /* 0x04 */ LevelModelSegment *segments;
-    /* 0x08 */ LevelModelSegmentBoundingBox *segmentsBoundingBoxes;
-    /* 0x0C */ u8 *unkC;
-    /* 0x10 */ u8 *segmentsBitfields;
-    /* 0x14 */ BspTreeNode *segmentsBspTree;
+    /* 0x00 */ LevelModelTexture * N64P textures;
+    /* 0x04 */ LevelModelSegment * N64P segments;
+    /* 0x08 */ LevelModelSegmentBoundingBox * N64P segmentsBoundingBoxes;
+    /* 0x0C */ u8 * N64P unkC;
+    /* 0x10 */ u8 * N64P segmentsBitfields;
+    /* 0x14 */ BspTreeNode * N64P segmentsBspTree;
     /* 0x18 */ s16 numberOfTextures;
     /* 0x1A */ s16 numberOfSegments;
     /* 0x1C */ u8 pad1C[0x1E - 0x1C];
@@ -139,15 +139,15 @@ typedef struct LevelModel {
 
 typedef struct unk8002D30C_a0 {
     /* 0x00 */ s32 unk00;
-    /* 0x04 */ struct unk8002D30C_a0 *unk04;
-    /* 0x08 */ struct unk8002D30C_a0 *unk08;
+    /* 0x04 */ struct unk8002D30C_a0 * N64P unk04;
+    /* 0x08 */ struct unk8002D30C_a0 * N64P unk08;
 } unk8002D30C_a0;
 
 s32 block_visible(LevelModelSegmentBoundingBox *bb);
 void add_segment_to_order(s32 segmentIndex, s32 *segmentsOrderIndex, u8 *segmentsOrder);
 
-extern Camera *gSceneActiveCamera;
-extern LevelModel *gCurrentLevelModel;
+extern Camera * N64P gSceneActiveCamera;
+extern LevelModel * N64P gCurrentLevelModel;
 extern s32 gSceneRenderSkyDome;
 extern s32 gSceneStartSegment;
 
@@ -180,10 +180,10 @@ typedef struct LevelHeader12 {
     /* 0xB1 */ u8 skyScaleV;           // DKR: unkA1
     /* 0xB2 */ s8 skyScrollU;          // DKR: unkA2
     /* 0xB3 */ s8 skyScrollV;          // DKR: unkA3
-    /* 0xB4 */ TextureHeader *skyTex;  // DKR: unkA4
+    /* 0xB4 */ TextureHeader * N64P skyTex;  // DKR: unkA4
     /* 0xB8 */ s16 skyOffsetU;         // DKR: unkA8
     /* 0xBA */ s16 skyOffsetV;         // DKR: unkAA
-    /* 0xBC */ struct PulsatingLightData *pulseLightData;
+    /* 0xBC */ struct PulsatingLightData * N64P pulseLightData;
     /* 0xC0 */ u8 padC0[0xCD - 0xC0];
     /* 0xCD */ s8 antiAliasing; // DKR: unkBD
     /* 0xCE */ u8 bgBottomR;
@@ -203,10 +203,10 @@ typedef struct LevelHeader12 {
 /* DKR include/f3ddkr.h */
 #define gDkrDisableBillboard(pkt) gMoveWd(pkt, 0x02, 0, 0)
 
-extern Gfx *D_800F2F70;      // DKR: gTrackDL
-extern Mtx *D_800F2F74;      // DKR: gTrackMtxPtr
-extern Vertex *D_800F2F78;   // DKR: gTrackVtxPtr
-extern Triangle *D_800F2F7C; // DKR: gTrackTriPtr
+extern Gfx * N64P D_800F2F70;      // DKR: gTrackDL
+extern Mtx * N64P D_800F2F74;      // DKR: gTrackMtxPtr
+extern Vertex * N64P D_800F2F78;   // DKR: gTrackVtxPtr
+extern Triangle * N64P D_800F2F7C; // DKR: gTrackTriPtr
 extern s32 D_800F2F84;       // DKR: gSceneCurrentPlayerID
 extern s32 D_800F2F8C;       // DKR: gIsNearCurrBBox
 extern s32 D_800F2FA0;       // DKR: gAntiAliasing
@@ -214,8 +214,8 @@ extern s32 D_800F2FA4;      // DKR: gTrackTexAnimOffset
 extern u32 D_800F2FA8;       // DKR: gTrackTexAnimFlags
 extern s8 D_800A0CD0;        // DKR: gDrawLevelSegments
 extern u8 D_800A0CE0;
-extern LevelHeader12 *D_800A0D64; // DKR: gCurrentLevelHeader2
-extern TextureHeader *D_800A0D68; // JFG: an animated texture (its frame below)
+extern LevelHeader12 * N64P D_800A0D64; // DKR: gCurrentLevelHeader2
+extern TextureHeader * N64P D_800A0D68; // JFG: an animated texture (its frame below)
 extern s32 D_800A0D6C;
 extern u8 D_800A321C;
 extern s32 D_800A74E0;
@@ -381,7 +381,7 @@ void func_800121C0(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tris, s32 up
     }
 }
 
-extern Gfx *D_800F2F70; // DKR: gTrackDL
+extern Gfx * N64P D_800F2F70; // DKR: gTrackDL
 extern s32 D_801008B4;  // JFG: the screen row the effect below starts at (0: all of it)
 Camera *cam_get_active_camera(void);
 s32 cam_get_active_camera_id(); // also called with two arguments it ignores (below)
@@ -484,7 +484,7 @@ typedef struct Object_Racer {
     /* 0x001 */ u8 pad1[0x19C - 1];
     /* 0x19C */ s8 unk19C;
     /* 0x19D */ u8 pad19D[0x564 - 0x19D];
-    /* 0x564 */ struct RacerUnk564 *unk564;
+    /* 0x564 */ struct RacerUnk564 * N64P unk564;
     /* 0x568 */ u8 unk568;
     /* 0x569 */ u8 pad569[0x5C0 - 0x569];
     /* 0x5C0 */ s32 unk5C0;
@@ -499,18 +499,18 @@ typedef struct Object {
     /* 0x38 */ u8 pad38;
     /* 0x39 */ u8 opacity;
     /* 0x3A */ u8 pad3A[0x3C - 0x3A];
-    /* 0x3C */ void *level_entry;
-    /* 0x40 */ struct ObjectHeader12 *header;
+    /* 0x3C */ void * N64P level_entry;
+    /* 0x40 */ struct ObjectHeader12 * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 objectID;
     /* 0x4C */ u8 pad4C[0x50 - 0x4C];
-    /* 0x50 */ struct ShadowData *shadow; // DKR
+    /* 0x50 */ struct ShadowData * N64P shadow; // DKR
     /* 0x54 */ u8 pad54[0x58 - 0x54];
-    /* 0x58 */ void *unk58;               // JFG: a ripple quad (ripple_quad_draw)
-    /* 0x5C */ void *unk5C;
+    /* 0x58 */ void * N64P unk58;               // JFG: a ripple quad (ripple_quad_draw)
+    /* 0x5C */ void * N64P unk5C;
     /* 0x60 */ u8 pad60[0x68 - 0x60];
-    /* 0x68 */ Object_Racer *racer;
+    /* 0x68 */ Object_Racer * N64P racer;
     /* 0x6C */ u8 pad6C[0x88 - 0x6C];
     /* 0x88 */ f32 radius; // DKR: properties.distance.radius
     /* 0x8C */ s32 unk8C;
@@ -529,7 +529,7 @@ typedef struct LevelObjectEntryCommon {
 
 Object *spawn_object(LevelObjectEntryCommon *entry, s32 arg1);
 
-extern Object *gSkydomeSegment;
+extern Object * N64P gSkydomeSegment;
 extern s16 D_800F2FAC; // JFG: the skydome's object ID
 
 /**
@@ -750,10 +750,10 @@ typedef struct ObjectHeader12 {
     /* 0xA2 */ u8 unkA2;
 } ObjectHeader12;
 
-extern Gfx *D_800F2F70;    // DKR: gTrackDL
-extern Mtx *D_800F2F74;    // DKR: gTrackMtxPtr
-extern Vertex *D_800F2F78; // DKR: gTrackVtxPtr
-extern LevelHeader12 *D_800A0D64;
+extern Gfx * N64P D_800F2F70;    // DKR: gTrackDL
+extern Mtx * N64P D_800F2F74;    // DKR: gTrackMtxPtr
+extern Vertex * N64P D_800F2F78; // DKR: gTrackVtxPtr
+extern LevelHeader12 * N64P D_800A0D64;
 extern u8 D_A0DA8[];       // the background's two triangles
 void mtx_ortho(Gfx **dList, Mtx **mtx);
 void rendermode_reset(Gfx **dList);
@@ -920,8 +920,8 @@ void tex_scroll_queue(s32 arg0, s32 arg1, s32 arg2) {
 
 /* JFG: an entry per segment of D_800A0D80 */
 typedef struct SegmentAlloc {
-    /* 0x00 */ Vertex *vertices;
-    /* 0x04 */ void *data; // a copy of the vertices
+    /* 0x00 */ Vertex * N64P vertices;
+    /* 0x04 */ void * N64P data; // a copy of the vertices
 } SegmentAlloc;
 
 /* JFG: a track light (Size: 0x80 bytes) */
@@ -937,8 +937,8 @@ typedef struct TrackLight {
     /* 0x20 */ u8 ramp[0x60]; // filled by track_light_set_colour
 } TrackLight;
 
-extern SegmentAlloc *D_800A0D80;
-extern TrackLight *gTrackLights; // JFG: gMaxTrackLights track lights
+extern SegmentAlloc * N64P D_800A0D80;
+extern TrackLight * N64P gTrackLights; // JFG: gMaxTrackLights track lights
 extern s32 gNumTrackLights;
 extern s32 gMaxTrackLights;
 extern s32 D_800A0D7C;
@@ -1349,7 +1349,7 @@ typedef struct ShadowData {
     /* 0x0F */ u8 numMeshes;
     /* 0x10 */ s16 meshStart[3];
     /* 0x16 */ s16 meshEnd[3];
-    /* 0x1C */ struct ShadowData *unk1C; // JFG: a second shadow, drawn first when group has 0x18
+    /* 0x1C */ struct ShadowData * N64P unk1C; // JFG: a second shadow, drawn first when group has 0x18
 } ShadowData;
 
 #ifdef NON_MATCHING
@@ -1365,7 +1365,7 @@ void ripple_quad_draw(void *quad, Gfx **dList);
 void func_80068B54(Gfx **dList, Mtx **mtx, Vertex **vtx, void *arg3);
 void func_8000C6E0(Gfx **dList, s32 arg1, Object *obj);
 void render_all_particles(Gfx **dList, Mtx **matrix);
-extern void *D_800F2FB0;   // the list of objects drawn this frame
+extern void * N64P D_800F2FB0;   // the list of objects drawn this frame
 extern u8 D_800F31E0[];    // [0] set, then a flag per segment (D_800F31E1)
 extern s8 D_800A0CD4;
 extern s8 D_800A0CD8;      // JFG: objects are drawn
@@ -2054,7 +2054,7 @@ typedef struct DrawRangeData {
     /* 0x07 */ u8 unk7;
     /* 0x08 */ u8 unk8;
     /* 0x09 */ u8 pad9[0x24 - 0x9];
-    /* 0x24 */ Object *rider;
+    /* 0x24 */ Object * N64P rider;
     /* 0x28 */ u8 pad28[0x55 - 0x28];
     /* 0x55 */ u8 unk55;
     /* 0x56 */ u8 pad56[0x90 - 0x56];
@@ -2208,7 +2208,7 @@ INCLUDE_ASM("asm/nonmatchings/12D50", func_80015ED8);
 
 /* JFG: what the sweep tests fill in (func_80016208) */
 typedef struct SweepHit {
-    /* 0x00 */ void *obj;
+    /* 0x00 */ void * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ f32 normal[3];
     /* 0x1C */ f32 unk1C;
@@ -2514,8 +2514,8 @@ typedef struct Plane {
 f32 func_80049C30(s32 angle); // cosine of a 16-bit angle
 s32 func_80049C84(f32 x, f32 z);
 f32 sqrtf(f32 x);
-extern s32 *D_800F33B8;
-extern s16 *D_800F33BC;
+extern s32 * N64P D_800F33B8;
+extern s16 * N64P D_800F33BC;
 extern s32 D_800F33C4;
 
 /**
@@ -2681,13 +2681,13 @@ typedef struct TrackEdge {
     /* 0x0C */ f32 x1, y1, z1;
     /* 0x18 */ f32 dirX, dirY, dirZ; // the unit vector from the first end to the second
     /* 0x24 */ f32 length;
-    /* 0x28 */ LevelModelSegment *segment;
+    /* 0x28 */ LevelModelSegment * N64P segment;
     /* 0x2C */ s16 batch;
     /* 0x2E */ s16 unk2E; // JFG: set from the triangle's flag bit (edge << 2)
 } TrackEdge;
 
 #ifdef NON_MATCHING
-extern TrackEdge *D_800F33B0;
+extern TrackEdge * N64P D_800F33B0;
 extern s32 D_800F33B4;
 s32 func_80018024(f32 *start, f32 *dir, f32 *base, f32 *axis, f32 radius, f32 *in, f32 *out);
 s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f32 *tFar);
@@ -2962,11 +2962,11 @@ s32 func_800183D4(f32 *origin, f32 *dir, f32 *centre, f32 radius, f32 *tNear, f3
 }
 
 
-extern TrackEdge *D_800F33B0; // JFG: the edge list
+extern TrackEdge * N64P D_800F33B0; // JFG: the edge list
 extern s32 D_800F33B4;        // JFG: the number of edges in it
-extern s32 *D_800F33B8;       // JFG: per entry, a segment address (> 0) or 0 for a triangle
-extern s16 *D_800F33BC;       // JFG: per entry, the batch of the triangle
-extern s16 *D_800F33C0;       // JFG: per entry, the triangle
+extern s32 * N64P D_800F33B8;       // JFG: per entry, a segment address (> 0) or 0 for a triangle
+extern s16 * N64P D_800F33BC;       // JFG: per entry, the batch of the triangle
+extern s16 * N64P D_800F33C0;       // JFG: per entry, the triangle
 extern s32 D_800F33C4;        // JFG: the number of entries
 
 /**
@@ -3045,7 +3045,7 @@ void track_edges_build(void) {
 
 /* JFG: what func_80018808 fills in (0x2C bytes) */
 typedef struct TrackLineHit {
-    /* 0x00 */ void *obj;   // NULL for a level hit (func_800809F4 fills it in for an object)
+    /* 0x00 */ void * N64P obj;   // NULL for a level hit (func_800809F4 fills it in for an object)
     /* 0x04 */ f32 pos[3];  // where the line meets the triangle
     /* 0x10 */ Plane plane; // the triangle's plane
     /* 0x20 */ f32 dist;    // the distance from `from` to pos (to `to` with no hit)
@@ -3432,7 +3432,7 @@ typedef struct EdgeHit {
     /* 0x00 */ f32 x0, y0, z0; // the edge's ends
     /* 0x0C */ f32 x1, y1, z1;
     /* 0x18 */ f32 along;      // where the line crosses it, 0..1 from the first end
-    /* 0x1C */ Plane *plane;   // the plane of the edge's triangle
+    /* 0x1C */ Plane * N64P plane;   // the plane of the edge's triangle
 } EdgeHit;
 
 /**
@@ -3645,7 +3645,7 @@ typedef struct TrackHeight {
 } TrackHeight;
 
 extern TrackHeight D_800F2FE8[20];
-extern TrackHeight *D_800F3178[20];
+extern TrackHeight * N64P D_800F3178[20];
 
 #ifdef NON_MATCHING
 s32 func_8001AB84(f32 px, f32 pz, f32 x1, f32 z1, f32 x2, f32 z2, f32 radiusSq);
@@ -4073,14 +4073,14 @@ LevelModel *get_current_level_model(void) {
     return gCurrentLevelModel;
 }
 
-extern void *D_800A0D88;
+extern void * N64P D_800A0D88;
 extern s32 D_800A0D84;
-extern void *D_800F31C8;
-extern TrackEdge *D_800F33B0;
-extern s32 *D_800F33B8;
-extern s16 *D_800F33BC;
-extern s16 *D_800F33C0;
-extern void *D_800F2FB0;
+extern void * N64P D_800F31C8;
+extern TrackEdge * N64P D_800F33B0;
+extern s32 * N64P D_800F33B8;
+extern s16 * N64P D_800F33BC;
+extern s16 * N64P D_800F33C0;
+extern void * N64P D_800F2FB0;
 void track_segment_data_free(void);
 void weapon_buffers_release_all(void);
 void tex_free(void *tex);
@@ -4158,7 +4158,7 @@ void trackMakeAbsolute(unk8002D30C_a0 *arg0, s32 arg1) {
 
 /* DKR src/tracks.h ShadowHeapProperties (8 bytes) */
 typedef struct ShadowHeapProperties {
-    /* 0x00 */ void *texture;
+    /* 0x00 */ void * N64P texture;
     /* 0x04 */ s16 triCount;
     /* 0x06 */ s16 vtxCount;
 } ShadowHeapProperties;
@@ -4232,7 +4232,7 @@ typedef struct FogData {
     /* 0x1C */ EnvironmentFog addFog;
     /* 0x30 */ EnvironmentFogCompact intendedFog;
     /* 0x38 */ s32 switchTimer;
-    /* 0x3C */ Object *fogChanger;
+    /* 0x3C */ Object * N64P fogChanger;
 } FogData;
 
 extern FogData gFogData[4];
@@ -4384,7 +4384,7 @@ void update_fog(s32 viewportCount, s32 updateRate) {
     }
 }
 
-extern Gfx *D_800F2F70; // DKR: gTrackDL
+extern Gfx * N64P D_800F2F70; // DKR: gTrackDL
 
 /**
  * Sets the fog settings for the active viewport based on the parameters of the environment data.
@@ -4609,7 +4609,7 @@ typedef struct WaterTexture {
     /* 0x00 */ u8 width;
     /* 0x01 */ u8 height;
     /* 0x02 */ u8 pad2[0xC - 2];
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
     /* 0x10 */ u8 pad10[2];
     /* 0x12 */ u16 numOfTextures;
     /* 0x14 */ u8 pad14[0x1B - 0x14];

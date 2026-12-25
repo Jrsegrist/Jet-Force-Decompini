@@ -37,7 +37,7 @@ typedef struct NEventClock {
 
 /* JFG: a synthesizer client (libultra ALPlayer) */
 typedef struct NPlayer {
-    /* 0x00 */ struct NPlayer *next;
+    /* 0x00 */ struct NPlayer * N64P next;
     /* 0x04 */ u8 pad4[0x10 - 0x4];
     /* 0x10 */ s32 samplesLeft;
 } NPlayer;
@@ -47,7 +47,7 @@ struct NVoice;
 /* JFG: an n_audio physical voice (only the fields used here) */
 typedef struct NPVoice {
     /* 0x00 */ ALLink node;
-    /* 0x08 */ struct NVoice *vvoice;
+    /* 0x08 */ struct NVoice * N64P vvoice;
     /* 0x0C */ u8 padC[0x88 - 0xC];
     /* 0x88 */ s32 offset;
 } NPVoice;
@@ -55,8 +55,8 @@ typedef struct NPVoice {
 /* JFG: an n_audio voice */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ NPVoice *pvoice;
-    /* 0x0C */ void *table;
+    /* 0x08 */ NPVoice * N64P pvoice;
+    /* 0x0C */ void * N64P table;
     /* 0x10 */ u8 pad10[0x14 - 0x10];
     /* 0x14 */ s16 state;
     /* 0x16 */ s16 priority;
@@ -73,7 +73,7 @@ typedef struct NVoiceConfig {
 
 /* JFG: an n_audio synthesizer (only the fields used here) */
 typedef struct NSynth {
-    /* 0x00 */ NPlayer *head;
+    /* 0x00 */ NPlayer * N64P head;
     /* 0x04 */ ALLink pFreeList;
     /* 0x0C */ ALLink pAllocList;
     /* 0x14 */ ALLink pLameList;
@@ -83,7 +83,7 @@ typedef struct NSynth {
 
 /* JFG: a parameter update for the envelope mixer (libultra ALParam) */
 typedef struct NParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0C */ s32 data;
@@ -95,7 +95,7 @@ typedef struct NParam {
 #define N_FILTER_STOP_VOICE 15
 #define N_FILTER_ADD_UPDATE 3
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 extern s32 D_80105020;     // JFG: the external event clock
 NParam *func_8008AF34(void);                                   // n_audio: allocate a parameter update
 s32 func_80090B14(NPVoice *pvoice, s32 paramID, void *param); // n_audio: the envelope mixer's param handler

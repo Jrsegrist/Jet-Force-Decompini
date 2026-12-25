@@ -22,23 +22,23 @@ typedef struct M110Vertex {
 } M110Vertex;
 
 typedef struct M110Segment {
-    /* 0x00 */ M110Vertex *vertices;
+    /* 0x00 */ M110Vertex * N64P vertices;
     /* 0x04 */ u8 pad4[0x24 - 0x4];
     /* 0x24 */ s16 numVertices;
     /* 0x26 */ u8 pad26[0x48 - 0x26];
 } M110Segment;
 
 typedef struct M110Model {
-    /* 0x0 */ void *unk0;
-    /* 0x4 */ M110Segment *segments;
+    /* 0x0 */ void * N64P unk0;
+    /* 0x4 */ M110Segment * N64P segments;
 } M110Model;
 
 typedef struct M110Exception {
-    /* 0x0 */ s16 *colour;
+    /* 0x0 */ s16 * N64P colour;
     /* 0x4 */ s16 saved[2];
 } M110Exception;
 
-extern M110Exception *D_800A0D88; /* 0x80 entries */
+extern M110Exception * N64P D_800A0D88; /* 0x80 entries */
 extern s32 D_800A0D84;
 
 extern s32 func_80015714(s32 *segments, s16 minX, s16 minY, s16 minZ, s16 maxX, s16 maxY, s16 maxZ);

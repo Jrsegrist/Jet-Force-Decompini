@@ -6,7 +6,7 @@
 
 /* JFG: a parameter update (libultra ALParam) */
 typedef struct NParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0C */ union {
@@ -21,7 +21,7 @@ typedef struct NParam {
 
 /* JFG: a voice start with all its settings (libultra ALStartParamAlt, n_ form) */
 typedef struct NStartParamAlt {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0A */ s16 unity;
@@ -33,26 +33,26 @@ typedef struct NStartParamAlt {
     /* 0x15 */ u8 lpGain;
     /* 0x18 */ f32 lpCutoff;
     /* 0x1C */ s32 samples;
-    /* 0x20 */ void *wave;
+    /* 0x20 */ void * N64P wave;
 } NStartParamAlt;
 
 /* JFG: a voice start (libultra ALStartParam) */
 typedef struct NStartParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0A */ s16 unity;
-    /* 0x0C */ void *wave;
+    /* 0x0C */ void * N64P wave;
 } NStartParam;
 
 struct NPVoice;
 
 /* JFG: a voice free (libultra ALFreeParam) */
 typedef struct NFreeParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
-    /* 0x0C */ struct NPVoice *pvoice;
+    /* 0x0C */ struct NPVoice * N64P pvoice;
 } NFreeParam;
 
 /* JFG: an n_audio physical voice: its envelope mixer state (n_ layout) */
@@ -62,7 +62,7 @@ typedef struct NPVoice {
     /* 0x48 */ s32 rs_upitch;
     /* 0x4C */ f32 rs_delta;
     /* 0x50 */ s32 rs_first;
-    /* 0x54 */ void *em_state;
+    /* 0x54 */ void * N64P em_state;
     /* 0x58 */ s16 em_pan;
     /* 0x5A */ s16 em_volume;
     /* 0x5C */ s16 em_cvolL;
@@ -78,8 +78,8 @@ typedef struct NPVoice {
     /* 0x70 */ s32 em_delta;
     /* 0x74 */ s32 em_segEnd;
     /* 0x78 */ s32 em_first;
-    /* 0x7C */ NParam *em_ctrlList;
-    /* 0x80 */ NParam *em_ctrlTail;
+    /* 0x7C */ NParam * N64P em_ctrlList;
+    /* 0x80 */ NParam * N64P em_ctrlTail;
     /* 0x84 */ s32 em_motion;
     /* 0x88 */ s32 offset;
     /* 0x8C */ u8 lp_rate;

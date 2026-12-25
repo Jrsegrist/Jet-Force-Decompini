@@ -25,12 +25,12 @@ typedef struct M101Texture {
 
 /* What obj->unk68 points at */
 typedef struct M101Pane {
-    /* 0x00 */ M101Texture *texture;
-    /* 0x04 */ Triangle *quadTris[2]; /* double-buffered */
-    /* 0x0C */ Vertex *quadVerts;
-    /* 0x10 */ struct M101Shard *shards;
-    /* 0x14 */ Triangle *shardTris;
-    /* 0x18 */ Vertex *shardVerts[2]; /* double-buffered */
+    /* 0x00 */ M101Texture * N64P texture;
+    /* 0x04 */ Triangle * N64P quadTris[2]; /* double-buffered */
+    /* 0x0C */ Vertex * N64P quadVerts;
+    /* 0x10 */ struct M101Shard * N64P shards;
+    /* 0x14 */ Triangle * N64P shardTris;
+    /* 0x18 */ Vertex * N64P shardVerts[2]; /* double-buffered */
     /* 0x20 */ Triangle tris[2][2];
 } M101Pane;
 
@@ -327,7 +327,7 @@ typedef struct M101Setup {
 /* The model the pane's texture comes from */
 typedef struct M101Model {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M101Texture **textures;
+    /* 0x18 */ M101Texture * N64P * N64P textures;
 } M101Model;
 
 extern Vertex rl_m101_01134[];  /* the quad's vertices (.data) */

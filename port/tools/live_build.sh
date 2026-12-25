@@ -11,6 +11,8 @@
 #             \\wsl.localhost is slow, so the build runs there.
 #     EXEDIR  where the DLLs go (default build/port/stage2)
 #   environment: JOBS  parallel compiles (default 4)
+#                ARCH  x86 (default: the 32-bit game exe) or x64 (stage 5's
+#                      x86_64 exe, docs/port.md); one DIR per ARCH
 #
 # RT64 is prepared with WSL's git by cmake/fetch_rt64.cmake, so the Windows
 # side needs no git.  A tree with a .jfg_dev file in it is left as it is (for
@@ -42,11 +44,13 @@ vs=$("$vswhere" -latest -products '*' -requires Microsoft.VisualStudio.Component
      -property installationPath | tr -d '\r')
 [ -n "$vs" ] || { echo "live_build: no Visual Studio with the C++ tools" >&2; exit 1; }
 wdir=$(wslpath -w "$dir")
-defs="-DCMAKE_BUILD_TYPE=Release -DJFG_THIRDPARTY=$wdir\\thirdparty -DJFG_RT64_SOURCE=$wdir\\rt64"
+arch=${ARCH:-x86}
+case "$arch" in x86) vsarch=x86 ;; x64) vsarch=amd64 ;; *) echo "live_build: ARCH is x86 or x64" >&2; exit 1 ;; esac
+defs="-DCMAKE_BUILD_TYPE=Release -DJFG_THIRDPARTY=$wdir\\thirdparty -DJFG_RT64_SOURCE=$wdir\\rt64 -DJFG_ARCH=$arch"
 bat="$dir/build.bat"
 {
   echo '@echo off'
-  echo "call \"$vs\\Common7\\Tools\\VsDevCmd.bat\" -arch=x86 -host_arch=amd64 -no_logo >nul 2>nul"
+  echo "call \"$vs\\Common7\\Tools\\VsDevCmd.bat\" -arch=$vsarch -host_arch=amd64 -no_logo >nul 2>nul"
   echo "cd /d \"$wdir\""
   echo "if not exist b\\build.ninja cmake -G Ninja -S src\\port\\live -B b $defs || exit /b 1"
   echo "cmake --build b -j ${JOBS:-4} --target jfg_live"

@@ -11,8 +11,8 @@
 #define OS_SC_ID_VIDEO 2
 typedef struct OSSched OSSched;
 typedef struct OSScClient {
-    struct OSScClient *next;
-    OSMesgQueue *msgQ;
+    struct OSScClient * N64P next;
+    OSMesgQueue * N64P msgQ;
 } OSScClient;
 void osScAddClient(OSSched *sc, OSScClient *c, OSMesgQueue *msgQ, u8 id);
 
@@ -34,7 +34,7 @@ typedef struct TextureHeader {
     /* 0x06 */ s16 flags;
     /* 0x08 */ u16 numberOfInstances;
     /* 0x0A */ s16 numberOfCommands;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
     /* 0x10 */ u8 pad10[2];
     /* 0x12 */ u16 numOfTextures;
     /* 0x14 */ u16 frameAdvanceDelay;
@@ -62,9 +62,9 @@ typedef struct SpriteAsset {
     /* 0x0C */ u8 envGreen;
     /* 0x0D */ u8 envBlue;
     /* 0x0E */ u8 padE[2];
-    /* 0x10 */ TextureHeader **textures;
-    /* 0x14 */ u8 *unk14; // JFG: with draw flag 0x40, the command counts of the frame's parts, 0-terminated
-    /* 0x18 */ Gfx *frames[1]; // Actual size varies.
+    /* 0x10 */ TextureHeader * N64P * N64P textures;
+    /* 0x14 */ u8 * N64P unk14; // JFG: with draw flag 0x40, the command counts of the frame's parts, 0-terminated
+    /* 0x18 */ Gfx * N64P frames[1]; // Actual size varies.
 } SpriteAsset;
 
 /* DKR's SpriteAsset (the sprite as loaded from ROM), JFG layout */
@@ -79,9 +79,9 @@ typedef struct SpriteAssetData {
     /* 0x14 */ u8 frameTexOffsets[1]; // actual size is numberOfFrames + 1
 } SpriteAssetData;
 
-extern s32 *gTextureCache;
+extern s32 * N64P gTextureCache;
 extern s32 gNumberOfLoadedTextures;
-extern s32 *gSpriteCache;
+extern s32 * N64P gSpriteCache;
 extern s32 gSpriteCacheCount;
 
 #define RENDER_NONE 0
@@ -155,12 +155,12 @@ typedef struct TempTexHeader {
 } TempTexHeader;
 
 extern s32 gTextureTableSize[2];
-extern s32 *gTextureAssetTable[2];
-extern TempTexHeader *gTempTextureHeader;
+extern s32 * N64P gTextureAssetTable[2];
+extern TempTexHeader * N64P gTempTextureHeader;
 extern s32 gCiPalettesSize;
-extern u8 *gCiPalettes;
-extern SpriteAssetData *gCurrentSpriteAsset;
-extern s32 *gSpriteOffsetTable;
+extern u8 * N64P gCiPalettes;
+extern SpriteAssetData * N64P gCurrentSpriteAsset;
+extern s32 * N64P gSpriteOffsetTable;
 extern s32 gSpriteTableSize;
 extern s32 gFirstTexIsLoaded;
 
@@ -222,7 +222,7 @@ void func_80055684(u8 arg0) {
 }
 
 extern s32 gForcedColourTag; // JFG: the texture being loaded (-1 when none)
-extern u8 *D_800A4E7C; // JFG: load the next texture at this address
+extern u8 * N64P D_800A4E7C; // JFG: load the next texture at this address
 void *mempool_alloc(s32 size, u32 colourTag);
 void *mempool_alloc_fixed(s32 size, u8 *address, u32 colourTag);
 void tex_dlist_build(TextureHeader *tex, Gfx *dList);
@@ -368,7 +368,7 @@ s32 tex_find_id(s32 texture) {
     return -1;
 }
 
-extern u8 *D_800A4E7C; // JFG: load the next texture at this address
+extern u8 * N64P D_800A4E7C; // JFG: load the next texture at this address
 TextureHeader *load_texture(s32 assetIndex);
 
 /* Loads a texture at a given address (0x80055B0C). */
@@ -426,8 +426,8 @@ void rendermode_reset(Gfx **dList) {
 
 /* JFG: a render mode: the display lists to run (picked by the mode bits) and the bits it keeps/adds */
 typedef struct MaterialMode {
-    /* 0x00 */ Gfx *combine;  // indexed by bits >> 3
-    /* 0x04 */ Gfx *otherMode; // indexed by bits
+    /* 0x00 */ Gfx * N64P combine;  // indexed by bits >> 3
+    /* 0x04 */ Gfx * N64P otherMode; // indexed by bits
     /* 0x08 */ u32 mask;
     /* 0x0C */ u32 bits;
 } MaterialMode;
@@ -765,12 +765,12 @@ typedef struct SpriteVertex {
 } SpriteVertex;
 
 extern s32 gSpriteTableSize;
-extern s32 *gSpriteOffsetTable;
-extern SpriteAssetData *gCurrentSpriteAsset;
+extern s32 * N64P gSpriteOffsetTable;
+extern SpriteAssetData * N64P gCurrentSpriteAsset;
 extern s32 D_800FED1C; // DKR: D_8012635C
-extern SpriteVertex *gSpriteVertices;
-extern Gfx *gSpriteDLists;
-extern SpriteTriangle *gSpriteTriangles;
+extern SpriteVertex * N64P gSpriteVertices;
+extern Gfx * N64P gSpriteDLists;
+extern SpriteTriangle * N64P gSpriteTriangles;
 extern s32 gFirstTexIsLoaded;
 TextureHeader *load_texture(s32 assetIndex);
 void sprite_init_frame(SpriteAssetData *asset, SpriteAsset *sprite, s32 frame);
@@ -1440,7 +1440,7 @@ typedef struct ColourCycle {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4];
-    /* 0x0C */ struct ColourCycle *source;
+    /* 0x0C */ struct ColourCycle * N64P source;
 } ColourCycle;
 s32 *get_misc_asset(s32 index);
 void colour_cycle_reset(ColourCycle *cycle);

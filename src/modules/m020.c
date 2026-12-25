@@ -50,13 +50,13 @@ typedef struct M020Object {
     u8 pad18[0x3A - 0x18];
     s8 unk3A;
     u8 pad3B[0x40 - 0x3B];
-    M020Header *unk40;
+    M020Header * N64P unk40;
     u8 pad44[0x4A - 0x44];
     s16 unk4A;
-    M020Header *unk4C;
-    f32 *unk50;
+    M020Header * N64P unk4C;
+    f32 * N64P unk50;
     u8 pad54[0x68 - 0x54];
-    s32 *unk68;
+    s32 * N64P unk68;
     u8 pad6C[0x84 - 0x6C];
     s32 unk84;
     M020Vars unk88;

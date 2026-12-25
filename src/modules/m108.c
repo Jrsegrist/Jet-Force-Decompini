@@ -22,11 +22,11 @@ typedef struct M108Object {
     f32 unk10;
     f32 unk14;
     u8 pad18[0x40 - 0x18];
-    f32 *unk40;
+    f32 * N64P unk40;
     u8 pad44[0x4A - 0x44];
     s16 unk4A;
     u8 pad4C[0x68 - 0x4C];
-    void *unk68;
+    void * N64P unk68;
 } M108Object;
 
 extern void obj_collision_spheres_init(M108Object *, s32, s32, s32, s32, s32, s32, f32, f32, f32, f32, s32);

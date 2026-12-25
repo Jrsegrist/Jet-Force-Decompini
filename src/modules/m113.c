@@ -14,8 +14,8 @@ typedef struct M113Setup {
     /* 0x0A */ u8 strength;
     /* 0x0B */ u8 lifetime; /* in seconds / 10 */
     /* 0x0C */ f32 speed;
-    /* 0x10 */ Object *owner;
-    /* 0x14 */ Object *target;
+    /* 0x10 */ Object * N64P owner;
+    /* 0x14 */ Object * N64P target;
     /* 0x18 */ s16 angle;
     /* 0x1A */ s16 angleSpeed;
     /* 0x1C */ s16 radius;
@@ -32,8 +32,8 @@ typedef struct M113Rocket {
     /* 0x0C */ s32 hitFlags;
     /* 0x10 */ Vec3f pathPos; /* the centre of the corkscrew */
     /* 0x1C */ f32 speed;     /* negated */
-    /* 0x20 */ Object *owner;
-    /* 0x24 */ Object *target;
+    /* 0x20 */ Object * N64P owner;
+    /* 0x24 */ Object * N64P target;
     /* 0x28 */ s16 timer;
     /* 0x2A */ s16 hitYaw;
     /* 0x2C */ s16 hitPitch;
@@ -64,7 +64,7 @@ typedef struct M113Interaction {
     /* 0x24 */ u8 pad24[0x32 - 0x24];
     /* 0x32 */ s16 numParts;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M113Part *parts;
+    /* 0x40 */ M113Part * N64P parts;
 } M113Interaction;
 
 /* The level entry of the scorch mark it can leave */
@@ -93,7 +93,7 @@ typedef struct M113Burst {
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 unk12;
     /* 0x13 */ u8 hitFloor;
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M113Burst;
 
 typedef struct M113Level {

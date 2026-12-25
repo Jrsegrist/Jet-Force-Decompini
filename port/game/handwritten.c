@@ -488,11 +488,11 @@ typedef struct BonesAnim {
     /* 0x00 */ u8 pad0[8];
     /* 0x08 */ f32 frame[2];
     /* 0x10 */ u8 pad10[0x30 - 0x10];
-    /* 0x30 */ u8 *data[2];
+    /* 0x30 */ u8 * N64P data[2];
     /* 0x38 */ s16 step[2];
     /* 0x3C */ u8 pad3C[2];
     /* 0x3E */ s16 blend;
-    /* 0x40 */ u8 *header[2];
+    /* 0x40 */ u8 * N64P header[2];
 } BonesAnim;
 
 /* a model's bone (3C470.c PoseBone3D): its parent's matrix, its own, its frame channel in each animation, its
@@ -504,9 +504,9 @@ typedef struct BonesBone {
     /* 0x04 */ u32 offset[3];
 } BonesBone;
 
-extern void *D_800A6FC4;  /* where the poser stores the end of its matrices (its first argument) */
-extern void *D_800A6FC0;  /* the matrices (0x40 bytes each) */
-extern void *D_800A6FC8;  /* the bones */
+extern void * N64P D_800A6FC4;  /* where the poser stores the end of its matrices (its first argument) */
+extern void * N64P D_800A6FC0;  /* the matrices (0x40 bytes each) */
+extern void * N64P D_800A6FC8;  /* the bones */
 extern u16 D_800A6FCC[];  /* the decoded channels (angles), both animations */
 extern u16 D_800A720C[];  /* the decoded scales */
 extern u8 D_800A744C[];   /* per matrix: 1 = raise it by 30 after posing (the first bone uses entry 0) */

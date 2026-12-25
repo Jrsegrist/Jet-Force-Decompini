@@ -10,7 +10,7 @@ typedef struct ListEntry {
     s32 c;
 } ListEntry;
 
-extern ListEntry *D_800A64B0[2]; // JFG: two lists of 128 entries, used in turn
+extern ListEntry * N64P D_800A64B0[2]; // JFG: two lists of 128 entries, used in turn
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 
 void debug_trace_init(void) {

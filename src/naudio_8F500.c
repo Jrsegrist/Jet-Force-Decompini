@@ -14,12 +14,12 @@ typedef struct NPVoice {
 /* JFG: an n_audio voice (libultra ALVoice) */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ NPVoice *pvoice;
+    /* 0x08 */ NPVoice * N64P pvoice;
 } NVoice;
 
 /* JFG: an n_audio parameter update (libultra ALParam) */
 typedef struct NParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0C */ s32 data;
@@ -30,7 +30,7 @@ typedef struct NSynth {
     /* 0x1C */ s32 paramSamples;
 } NSynth;
 
-extern NSynth *D_800A97C4; // the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // the n_audio synthesizer
 
 NParam *func_8008AF34(void);                              // n_audio: __allocParam
 s32 func_80090B14(NPVoice *filter, s32 paramID, void *param); // n_audio: the envelope mixer's parameter handler

@@ -8,7 +8,7 @@
 /* What each member's obj->unk68 points at */
 typedef struct M143Member {
     /* 0x00 */ u8 pad0[0x28];
-    /* 0x28 */ Object *next;
+    /* 0x28 */ Object * N64P next;
     /* 0x2C */ u8 pad2C[0xA6 - 0x2C];
     /* 0xA6 */ s16 health;
 } M143Member;
@@ -17,7 +17,7 @@ typedef struct M143Member {
 typedef struct M143Group {
     /* 0x00 */ u8 count;
     /* 0x01 */ u8 pad1[0x58 - 0x1];
-    /* 0x58 */ Object *first;
+    /* 0x58 */ Object * N64P first;
     /* 0x5C */ u8 pad5C[0x84 - 0x5C];
     /* 0x84 */ s32 sound;
 } M143Group;
@@ -64,7 +64,7 @@ typedef struct M143Follower {
     /* 0x3C */ f32 y;
     /* 0x40 */ f32 z;
     /* 0x44 */ u8 pad44[0x64 - 0x44];
-    /* 0x64 */ Object *leader;
+    /* 0x64 */ Object * N64P leader;
     /* 0x68 */ u8 pad68[0xA8 - 0x68];
     /* 0xA8 */ M143Timer timer;
 } M143Follower;
@@ -184,7 +184,7 @@ typedef struct M143Texture {
     /* 0x6 */ s16 flags;
 } M143Texture;
 
-extern M143Texture *rl_m143_032D0; /* the ring's texture (.bss) */
+extern M143Texture * N64P rl_m143_032D0; /* the ring's texture (.bss) */
 
 /*
  * Draws a ring: its three batches of vertices (from the current buffer) and
@@ -374,7 +374,7 @@ typedef struct M143BossInteraction {
     /* 0x08 */ u8 pad8[0x32 - 0x8];
     /* 0x32 */ s16 zoneCount;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M143HitZone *zones;
+    /* 0x40 */ M143HitZone * N64P zones;
 } M143BossInteraction;
 
 #define INTERACT(obj) ((M143BossInteraction *) (obj)->interactObj)
@@ -386,7 +386,7 @@ typedef struct M143BossState {
     /* 0x02 */ u8 unk2;
     /* 0x03 */ u8 unk3; /* a countdown */
     /* 0x04 */ u8 pad4[0x8 - 0x4];
-    /* 0x08 */ Object *parts[8];
+    /* 0x08 */ Object * N64P parts[8];
     /* 0x28 */ s8 from[8]; /* the points (func_m143_0007C) each part runs between */
     /* 0x30 */ s8 to[8];
 } M143BossState;
@@ -406,20 +406,20 @@ typedef struct M143Enemy {
     /* 0x12 */ u8 pad12[0x1A - 0x12];
     /* 0x1A */ u8 unk1A;
     /* 0x1B */ u8 pad1B[0x24 - 0x1B];
-    /* 0x24 */ Object *owner;
+    /* 0x24 */ Object * N64P owner;
     /* 0x28 */ u8 pad28[0x4A - 0x28];
     /* 0x4A */ u8 unk4A;
     /* 0x4B */ u8 unk4B;
     /* 0x4C */ u8 pad4C[0x5A - 0x4C];
     /* 0x5A */ u16 parts; /* the zones shot away */
     /* 0x5C */ u8 pad5C[0x64 - 0x5C];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
     /* 0x68 */ u8 pad68[0xA0 - 0x68];
     /* 0xA0 */ u16 unkA0;
     /* 0xA2 */ u8 padA2[2];
     /* 0xA4 */ u16 unkA4;
     /* 0xA6 */ u8 padA6[2];
-    /* 0xA8 */ M143BossState *state;
+    /* 0xA8 */ M143BossState * N64P state;
 } M143Enemy;
 
 /* A troop record of module 3, as used here */
@@ -455,7 +455,7 @@ typedef struct M143LinkData {
 /* What the first of the list at obj->header + 0xAC points at, as used here */
 typedef struct M143ModelHeader {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ M143Texture **textures;
+    /* 0x10 */ M143Texture * N64P * N64P textures;
 } M143ModelHeader;
 
 /* What a player's interactObj points at, as used here */
@@ -482,16 +482,16 @@ extern s32 func_m003_0512C(s32 kind, f32 speed, s32 anim);
 /* .bss (still assembly) */
 extern s32 rl_m143_03274;
 extern M143BossState rl_m143_03278; /* the boss's state */
-extern M143Troop *rl_m143_032B0;
-extern M143Troop *rl_m143_032B4;
-extern Object *rl_m143_032B8;
-extern Object *rl_m143_032BC;
-extern Object *rl_m143_032C0;
-extern Object *rl_m143_032C4;
+extern M143Troop * N64P rl_m143_032B0;
+extern M143Troop * N64P rl_m143_032B4;
+extern Object * N64P rl_m143_032B8;
+extern Object * N64P rl_m143_032BC;
+extern Object * N64P rl_m143_032C0;
+extern Object * N64P rl_m143_032C4;
 extern s32 rl_m143_032CC; /* which side */
 /* .data (still assembly) */
 extern u8 rl_m143_02F70[];       /* how many parts, per unk2 */
-extern s8 (*rl_m143_02F64[])[2]; /* their points, per unk2 */
+extern s8 (* N64P rl_m143_02F64[])[2]; /* their points, per unk2 */
 
 /*
  * The boss's update: sets up its state, its two troops and its two objects 0x5B the first time; then its
@@ -774,7 +774,7 @@ typedef struct M143ShotEntry {
     /* 0x0E */ s16 vy;
     /* 0x10 */ s16 vz;
     /* 0x12 */ u8 pad12[2];
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M143ShotEntry;
 
 /* A short object entry */
@@ -802,7 +802,7 @@ typedef struct M143PartEntry {
     /* 0x10 */ u8 unk10;
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 pad12[2];
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M143PartEntry;
 
 /* What the boss does when module 3 tells it an event */
@@ -1077,8 +1077,8 @@ void func_m143_02450(M143Group *group) {
     }
 }
 
-extern u8 *D_80102D60[4]; /* the effect slots' two buffers */
-extern u8 *D_80102D78[4];
+extern u8 * N64P D_80102D60[4]; /* the effect slots' two buffers */
+extern u8 * N64P D_80102D78[4];
 
 /* An IA16 texel (intensity high, alpha low) as stored in the texture.
    Port: the texture's texels stay in N64 (big-endian) order on the host (the RDP's bytes, as the texture asset

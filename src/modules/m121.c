@@ -35,7 +35,7 @@ typedef struct M121Texture {
 } M121Texture;
 
 typedef struct M121TextureRef {
-    /* 0x00 */ M121Texture *texture;
+    /* 0x00 */ M121Texture * N64P texture;
     /* 0x04 */ u32 pad4;
 } M121TextureRef;
 
@@ -58,20 +58,20 @@ typedef struct M121Model {
     /* 0x11 */ u8 animatesTextures;
     /* 0x12 */ u8 pad12[0x16 - 0x12];
     /* 0x16 */ s16 numberOfBatches;
-    /* 0x18 */ M121TextureRef *textures;
+    /* 0x18 */ M121TextureRef * N64P textures;
     /* 0x1C */ u8 pad1C[0x20 - 0x1C];
-    /* 0x20 */ M121Triangle *triangles;
-    /* 0x24 */ M121Batch *batches;
-    /* 0x28 */ M121TexAnim *texAnims;
+    /* 0x20 */ M121Triangle * N64P triangles;
+    /* 0x24 */ M121Batch * N64P batches;
+    /* 0x28 */ M121TexAnim * N64P texAnims;
 } M121Model;
 
 typedef struct M121Instance {
-    /* 0x00 */ M121Model *model;
-    /* 0x04 */ Vertex *vertices;
+    /* 0x00 */ M121Model * N64P model;
+    /* 0x04 */ Vertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xB - 0x8];
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
 } M121Instance;
 
 /* What init gets */
@@ -80,7 +80,7 @@ typedef struct M121Setup {
     /* 0x0A */ u8 firstGroup;
     /* 0x0B */ u8 lastGroup;
     /* 0x0C */ f32 floor;
-    /* 0x10 */ Object *target; /* whose model breaks */
+    /* 0x10 */ Object * N64P target; /* whose model breaks */
 } M121Setup;
 
 /* One flying triangle (size 0x2C) */
@@ -109,11 +109,11 @@ typedef struct M121Vertex {
 
 /* Kept in obj->unk68 */
 typedef struct M121State {
-    /* 0x00 */ M121Shard *shards;
-    /* 0x04 */ M121Vertex *verts; /* three per shard */
-    /* 0x08 */ M121Triangle *tris; /* one per shard */
-    /* 0x0C */ Gfx *displayList;
-    /* 0x10 */ Object *target;
+    /* 0x00 */ M121Shard * N64P shards;
+    /* 0x04 */ M121Vertex * N64P verts; /* three per shard */
+    /* 0x08 */ M121Triangle * N64P tris; /* one per shard */
+    /* 0x0C */ Gfx * N64P displayList;
+    /* 0x10 */ Object * N64P target;
     /* 0x14 */ s32 floor; /* 16.16 */
     /* 0x18 */ u16 count;
     /* 0x1A */ s16 timer;

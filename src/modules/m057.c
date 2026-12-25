@@ -12,7 +12,7 @@
 typedef struct M057Texture {
     /* 0x00 */ u8 pad0[0xA];
     /* 0x0A */ s16 numberOfCommands; /* (DKR) */
-    /* 0x0C */ Gfx *cmd;             /* (DKR) */
+    /* 0x0C */ Gfx * N64P cmd;             /* (DKR) */
 } M057Texture;
 
 /* Module 55's animated logo */

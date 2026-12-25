@@ -19,12 +19,12 @@ extern Gfx dRspInit[];
 
 /* DKR src/rcp_dkr.h */
 typedef struct DKR_OSTask {
-    /* 0x00 */ struct DKR_OSTask *next;
+    /* 0x00 */ struct DKR_OSTask * N64P next;
     /* 0x04 */ u32 state;
     /* 0x08 */ u32 flags;
-    /* 0x0C */ void *frameBuffer;
+    /* 0x0C */ void * N64P frameBuffer;
     /* 0x10 */ OSTask_t task;
-    /* 0x50 */ OSMesgQueue *mesgQueue;
+    /* 0x50 */ OSMesgQueue * N64P mesgQueue;
     /* 0x54 */ OSMesg mesg;
     /* 0x58 */ s32 unused58;
     /* 0x5C */ s32 unused5C;
@@ -55,7 +55,7 @@ extern u8 gDramStack[];
 extern u8 gGfxTaskYieldData[];
 extern u8 rspF3DDKRXbusStart[];
 extern u8 rspF3DDKRDataXbusStart[];
-extern OSMesgQueue *osScInterruptQ;
+extern OSMesgQueue * N64P osScInterruptQ;
 
 /**
  * Prepare the gfx task for the F3DDKR XBus microcode.
@@ -217,8 +217,8 @@ void zbuffer_clear_rect(Gfx **dList, u32 width, u32 height, s32 ulx, s32 uly, s3
 
 void fb_size(u32 *width, u32 *height);
 extern s32 gChequerBGEnabled;
-extern struct RectTexture *gTexBGTex1;
-extern void (*gBGDrawFunc)(Gfx **, Mtx **);
+extern struct RectTexture * N64P gTexBGTex1;
+extern void (* N64P gBGDrawFunc)(Gfx **, Mtx **);
 s32 check_viewport_background_flag(s32 viewPortIndex);
 s32 copy_viewport_background_size_to_coords(s32 viewPortIndex, s32 *x1, s32 *y1, s32 *x2, s32 *y2);
 void viewport_scissor(Gfx **dList);
@@ -341,10 +341,10 @@ typedef struct RectTexture {
     /* 0x01 */ u8 height;
     /* 0x02 */ u8 pad2[0xA - 0x2];
     /* 0x0A */ s16 numberOfCommands;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
 } RectTexture;
 
-extern RectTexture *gTexBGTex2;
+extern RectTexture * N64P gTexBGTex2;
 extern s32 gTexBGShiftX;
 extern Gfx dRaceFinishBackgroundSettings[];
 
@@ -492,7 +492,7 @@ void bgdraw_chequer(Gfx **dList) {
 
 /* One textured rectangle of a list (ended by a NULL texture) */
 typedef struct TexturedRect {
-    /* 0x00 */ RectTexture *tex;
+    /* 0x00 */ RectTexture * N64P tex;
     /* 0x04 */ s32 frame;
     /* 0x08 */ s16 x;
     /* 0x0A */ s16 y;

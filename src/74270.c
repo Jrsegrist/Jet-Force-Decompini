@@ -4,19 +4,19 @@
 #include "common.h"
 
 /* From the Diddy Kong Racing decompilation (CC0 1.0); see CREDITS.md. */
-extern char *gCurrentTextProperties;
-extern char *gSubtitleProperties[1];
+extern char * N64P gCurrentTextProperties;
+extern char * N64P gSubtitleProperties[1];
 extern s16 gCurrentTextID;
 extern s16 gShowSubtitles;
 extern s16 gSubtitleLineCount;
 extern s16 gSubtitleTimer;
 
 extern s8 gMessageTextAllocated;
-extern char *gCurrentMessageText[2];
+extern char * N64P gCurrentMessageText[2];
 void mempool_free(void *data);
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 s32 asset_table_size(u32 assetIndex);
-extern char *D_80104560;
+extern char * N64P D_80104560;
 extern s16 gTextTableEntries;
 extern s16 gDialogueAlpha;
 extern s16 gTextAlphaVelocity;

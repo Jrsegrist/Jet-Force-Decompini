@@ -10,7 +10,7 @@ struct NVoice;
 /* JFG: an n_audio physical voice (only the fields used here) */
 typedef struct NPVoice {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ struct NVoice *vvoice;
+    /* 0x08 */ struct NVoice * N64P vvoice;
     /* 0x0C */ u8 padC[0x8C - 0xC];
     /* 0x8C */ u8 lp_rate;
 } NPVoice;
@@ -18,7 +18,7 @@ typedef struct NPVoice {
 /* JFG: an n_audio voice (only the fields used here) */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ NPVoice *pvoice;
+    /* 0x08 */ NPVoice * N64P pvoice;
     /* 0x0C */ u8 padC[0x18 - 0xC];
     /* 0x18 */ s16 fxBus;
 } NVoice;
@@ -28,17 +28,17 @@ typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ u32 sourceCount;
     /* 0x18 */ s32 maxSources;
-    /* 0x1C */ NPVoice **sources;
+    /* 0x1C */ NPVoice * N64P * N64P sources;
     /* 0x20 */ u8 pad20[0x48 - 0x20];
 } NAuxBus;
 
 /* JFG: an n_audio synthesizer (only the field used here) */
 typedef struct NSynth {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x34 */ NAuxBus * N64P auxBus;
 } NSynth;
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 f32 sqrtf(f32 x);
 Acmd *func_800901F0(void *filter, s32 sampleOffset, Acmd *p); // n_audio: the envelope mixer's pull
 

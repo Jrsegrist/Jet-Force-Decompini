@@ -4,7 +4,7 @@
  */
 #include "common.h"
 
-extern u8 *D_800A3324; /* 64-byte serial interface buffer */
+extern u8 * N64P D_800A3324; /* 64-byte serial interface buffer */
 extern u8 D_80105340;  /* last controller command */
 
 extern void func_8009A7C0(void);

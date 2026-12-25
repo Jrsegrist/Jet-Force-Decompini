@@ -11,18 +11,18 @@
 
 /* libultra's bank and sequence file formats (libaudio.h), the fields used here */
 typedef struct M025WaveTable {
-    /* 0x00 */ u8 *base;
+    /* 0x00 */ u8 * N64P base;
     /* 0x04 */ s32 len;
     /* 0x08 */ u8 type; /* 0: ADPCM, 1: raw 16-bit */
     /* 0x09 */ u8 flags;
-    /* 0x0C */ void *loop;
-    /* 0x10 */ void *book;
+    /* 0x0C */ void * N64P loop;
+    /* 0x10 */ void * N64P book;
 } M025WaveTable;
 
 typedef struct M025Sound {
-    /* 0x00 */ void *envelope;
-    /* 0x04 */ void *keyMap;
-    /* 0x08 */ M025WaveTable *wavetable;
+    /* 0x00 */ void * N64P envelope;
+    /* 0x04 */ void * N64P keyMap;
+    /* 0x08 */ M025WaveTable * N64P wavetable;
     /* 0x0C */ u8 samplePan;
     /* 0x0D */ u8 sampleVolume;
     /* 0x0E */ u8 flags;
@@ -35,7 +35,7 @@ typedef struct M025Instrument {
     /* 0x03 */ u8 flags;
     /* 0x04 */ u8 pad4[0xA];
     /* 0x0E */ s16 soundCount;
-    /* 0x10 */ M025Sound *soundArray[1];
+    /* 0x10 */ M025Sound * N64P soundArray[1];
 } M025Instrument;
 
 typedef struct M025Bank {
@@ -43,18 +43,18 @@ typedef struct M025Bank {
     /* 0x02 */ u8 flags;
     /* 0x03 */ u8 pad3;
     /* 0x04 */ s32 sampleRate;
-    /* 0x08 */ M025Instrument *percussion;
-    /* 0x0C */ M025Instrument *instArray[1];
+    /* 0x08 */ M025Instrument * N64P percussion;
+    /* 0x0C */ M025Instrument * N64P instArray[1];
 } M025Bank;
 
 typedef struct M025BankFile {
     /* 0x00 */ s16 revision;
     /* 0x02 */ s16 bankCount;
-    /* 0x04 */ M025Bank *bankArray[1];
+    /* 0x04 */ M025Bank * N64P bankArray[1];
 } M025BankFile;
 
 typedef struct M025SeqData {
-    u8 *offset;
+    u8 * N64P offset;
     s32 len;
 } M025SeqData;
 
@@ -70,8 +70,8 @@ typedef struct M025SynConfig {
     /* 0x04 */ s32 maxPVoices;
     /* 0x08 */ s32 maxUpdates;
     /* 0x0C */ s32 maxFXbusses;
-    /* 0x10 */ void *dmaproc;
-    /* 0x14 */ void *heap;
+    /* 0x10 */ void * N64P dmaproc;
+    /* 0x14 */ void * N64P heap;
     /* 0x18 */ s32 outputRate;
     /* 0x1C */ u8 fxType;
     /* 0x20 */ s32 unk20;
@@ -82,10 +82,10 @@ typedef struct M025SeqpConfig {
     /* 0x00 */ s32 maxVoices;
     /* 0x04 */ s32 maxEvents;
     /* 0x08 */ u8 maxChannels;
-    /* 0x0C */ void *heap;
-    /* 0x10 */ void *initOsc;
-    /* 0x14 */ void *updateOsc;
-    /* 0x18 */ void *stopOsc;
+    /* 0x0C */ void * N64P heap;
+    /* 0x10 */ void * N64P initOsc;
+    /* 0x14 */ void * N64P updateOsc;
+    /* 0x18 */ void * N64P stopOsc;
     /* 0x1C */ u8 voiceLimit;
 } M025SeqpConfig;
 
@@ -94,14 +94,14 @@ typedef struct M025SndpConfig {
     /* 0x00 */ s32 maxSounds;
     /* 0x04 */ s32 maxEvents;
     /* 0x08 */ s32 maxChannels;
-    /* 0x0C */ void *heap;
+    /* 0x0C */ void * N64P heap;
     /* 0x10 */ s16 numGroups;
 } M025SndpConfig;
 
 /* libultra's ALEvent, as a bank change */
 typedef struct M025Event {
     /* 0x00 */ s16 type;
-    /* 0x04 */ void *bank;
+    /* 0x04 */ void * N64P bank;
     /* 0x08 */ u8 pad8[8];
 } M025Event;
 
@@ -132,22 +132,22 @@ extern s32 func_80003E40(void *oscState, void *initVal, u8 oscType, u8 oscRate, 
 extern s32 osc_update(void *oscState, void *updateVal);
 extern void osc_state_free(void *node);
 
-extern void *D_800A0660; /* DKR gMusicPlayer */
-extern void *D_800A0664; /* DKR gJinglePlayer */
+extern void * N64P D_800A0660; /* DKR gMusicPlayer */
+extern void * N64P D_800A0664; /* DKR gJinglePlayer */
 extern u8 D_800B9B50[];  /* DKR gAudioHeapStack */
 extern u8 D_800E94E0[];  /* DKR gALHeap */
-extern M025SeqFile *D_800E94F0;  /* DKR gSequenceTable */
-extern u32 *D_800E94FC;          /* DKR gSeqLengthTable */
-extern M025BankFile *D_800E9500; /* DKR gSequenceBank */
-extern M025BankFile *D_800E9504; /* DKR gSoundBank */
-extern void *D_800E9508;         /* DKR gSoundTable */
-extern void *gSeqSoundTable;
+extern M025SeqFile * N64P D_800E94F0;  /* DKR gSequenceTable */
+extern u32 * N64P D_800E94FC;          /* DKR gSeqLengthTable */
+extern M025BankFile * N64P D_800E9500; /* DKR gSequenceBank */
+extern M025BankFile * N64P D_800E9504; /* DKR gSoundBank */
+extern void * N64P D_800E9508;         /* DKR gSoundTable */
+extern void * N64P gSeqSoundTable;
 extern u32 D_800E9510;           /* DKR gSoundCount */
 extern u32 D_800E9514;           /* DKR gSeqSoundCount */
 extern u32 D_800E9518;           /* DKR gSoundTableSize */
 extern u32 D_800E951C;           /* DKR gSeqSoundTableSize */
 extern u8 D_800E9578[];
-extern void *D_800E9670;
+extern void * N64P D_800E9670;
 extern u8 D_800E9778[];
 extern u8 D_800E9780[];
 

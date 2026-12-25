@@ -51,7 +51,7 @@ typedef struct M117Cloud {
     /* 0x00D */ u8 green;
     /* 0x00E */ u8 blue;
     /* 0x00F */ u8 brightness;
-    /* 0x010 */ Object *light;
+    /* 0x010 */ Object * N64P light;
     /* 0x014 */ M117Mote motes[20];
     /* 0x154 */ u8 soundOn;
 } M117Cloud;
@@ -102,7 +102,7 @@ typedef struct M117Billboard {
 /* What obj->header points at here (the billboard texture at 0xAC) */
 typedef struct M117Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0xAC */ s32 *texture;
+    /* 0xAC */ s32 * N64P texture;
 } M117Header;
 
 
