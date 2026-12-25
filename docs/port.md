@@ -2304,4 +2304,8 @@ read.
      frames a second (its own rate: a frame takes one retrace or more). The motor never ran in that run: the game
      raises rumble when the player is hit (func_8003733C) and in races, not when she fires, and scenario 06 has
      no hit; the pak itself was found and driven (101 reads, 194 writes: osMotorInit and the motor stops).
+     With scenario 11's input under `--play` (the ants, from the boot, a Rumble Pak in, and a test build's
+     virtual SDL controller that logs its rumble calls) the motor first runs at retrace 37550: 39 starts, in
+     the game's two-on, two-off pulses, and the controller got rumble calls rising to half strength and back to
+     0 after each hit (181 reads, 438 writes).
 5. Whole-game verification against an emulator; then options.
