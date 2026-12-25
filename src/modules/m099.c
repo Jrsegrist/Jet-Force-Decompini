@@ -76,7 +76,8 @@ void func_m099_00000(Object *obj, M099Setup *setup) {
  * (frame 0x90, one more f32 local, 0.0f held in f20 across case 1's calls);
  * this spills them instead. The two UNUSED pads give the ROM's frame (R139:
  * 154 aligned rows, from 173). R142: an empty test on f (set once) in the
- * hop loop: 142 rows, 393 words.
+ * hop loop: 142 rows, 393 words. R143: f->homeZ carried in dy (dead in the
+ * hop loop) for dz and the fallback angle, pad2 cut to 2 words: 63 rows, 395.
  */
 void func_m099_0008C(Object *obj, s32 updateRate) {
     M099Frog *f;
@@ -92,7 +93,7 @@ void func_m099_0008C(Object *obj, s32 updateRate) {
     f32 s;
     Object *list[8];
     f32 **floor;
-    UNUSED s32 pad2[4]; // stands in for the ROM's f20/f22 saves: list and floor at the ROM's sp offsets (R139)
+    UNUSED s32 pad2[2]; // with the carrier's FPR save, stands in for the ROM's f20/f22 saves (R139; [4] -> [2]: R143)
 
     rate = updateRate;
     dt = rate;
@@ -137,11 +138,12 @@ void func_m099_0008C(Object *obj, s32 updateRate) {
                 i = 0;
                 ok = 0;
                 do {
+                    dy = f->homeZ; // (dy is dead here: carries homeZ: R143)
                     f->vx = func_80049C34(f->angle) * f->speed;
                     f->vz = func_80049C30(f->angle) * -f->speed;
                     if (f) {} // (empty test on a local set once: R142)
                     dx = obj->trans.x_position + f->vx - f->homeX;
-                    dz = obj->trans.z_position + f->vz - f->homeZ;
+                    dz = obj->trans.z_position + f->vz - dy;
                     i++;
                     if (dx * dx + dz * dz < f->rangeSq) {
                         ok = 1;
@@ -150,7 +152,7 @@ void func_m099_0008C(Object *obj, s32 updateRate) {
                     }
                 } while (i < 4 && !ok);
                 if (!ok) {
-                    f->angle = func_80049C84(f->homeX - obj->trans.x_position, f->homeZ - obj->trans.z_position);
+                    f->angle = func_80049C84(f->homeX - obj->trans.x_position, dy - obj->trans.z_position);
                 }
                 f->state = 1;
                 f->startX = obj->trans.x_position;

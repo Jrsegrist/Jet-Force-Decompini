@@ -2366,8 +2366,9 @@ extern u16 D_800A6B40[]; // JFG: the debug font's glyphs, as offsets into D_800A
  * (func_8006DB6C), 14 a number (frame_number_draw). Flag 0x10 draws in red, 0x20 doubles the green, 0x80 dims it.
  * The texts use the last line's colour doubled, in a 6-row font of digits and a few letters.
  * NON_MATCHING: written from the ROM (IDO -O2) and verified against it by simulation: the ROM's length (794 words)
- * and frame (0xE0), 3 stack slots off; about 84 aligned rows differ (226 and 793 words before R142's empty test
- * on stride in the stepped line's loop). The ROM's frame has 12 words for the
+ * and frame (0xE0), 3 stack slots off; about 66 aligned rows differ (226 and 793 words before R142's empty test
+ * on stride in the stepped line's loop; 84 before R143 loaded the glyph pointer before its width). The ROM's frame
+ * has 12 words for the
  * register-only locals, so some carry two values (a, i, prev and base below; which ones the original shared is a
  * guess that keeps the code the same). Left: the ROM reloads entry from its stack word in type 2 (ours keeps it
  * in t1 one block longer, which shifts the later temporaries by one); the ROM stores the text's first character
@@ -2656,8 +2657,8 @@ void func_8006E188(void) {
                         ch -= '0';
                         break;
                 }
-                gw = D_800A6B2C[ch];
                 glyph = &D_800A69EC[D_800A6B40[ch]];
+                gw = D_800A6B2C[ch]; // (after glyph, as the ROM loads them: R143)
                 rows = 6;
                 while (rows--) {
                     i = gw;
