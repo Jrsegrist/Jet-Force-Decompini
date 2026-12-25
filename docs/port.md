@@ -2222,5 +2222,45 @@ read.
      at the top ring's north end.
    - No module was installed for the first time (every module the level-46 load installs is installed by the
      chain to level 74); no port fault was found; port/live is unchanged, so no DLL build.
+
+   **Stage 4h** (round 143): level 74 with more health. Troop 41 now costs 1024 (scenario 60), but level 46 is
+   still out of reach with real health.
+   - **Scenario 60** (`60_level74_group1_east_door_unlocked`, a branch from 58's end beside 59). She sets off at
+     once (59 stands 40 reads first and is hit for it), takes the refill at -298,-1032, then walks at the nearest
+     of troop 41's members until about 250 away and aims at it. Its live count is 0 at 262448, the door unlocks
+     (flags 0x30, count 0), and she has 2395 health (4 hits; 59 ends with 1371) and 9 rounds of weapon 2. Played
+     back with no autopilot from a state at 58's end, it gives the same player, member, troop and door lines as
+     the autopilot run (487 lines to 262470), on two builds of the run copy.
+   - **Cover against troop 41.** From the sight test above, a member sees her only from a drawn segment, within
+     5120, within 80 degrees of its facing and with a clear line. In scenario 60's run, 22 of the 43 dumps
+     before the last kill have exactly one member seeing her and 12 have none. Two see her in 9 dumps: at
+     647,5 (261502-261622) and at 687,-183 (261742-261828), both on the lower floor's east side. One hit lands
+     there (261570). The other three land at 689,-149 from 262002 to 262132, from the last two members at close
+     range.
+   - **Troop 40 on the climb** (the climb as in 4f and 4g, from scenario 60's end; health raised in the run copy
+     only, to measure the cost). The climb reaches level 46 for 10 hits, 2560 health. Four hits come from one
+     member: one at the top of the first ramp, then three on ring 143's north side, where it stands on the
+     route at -134,142,-797. Two land at the top of the second ramp, from a member on ring 422. Two land on the
+     third ramp, from 801BF820 standing at 757,585,127 from 265462 to 266182. The last two land on the top
+     ring's north-east, from a member standing at 553,707,-588. With real health the run takes the same hits,
+     because her health does not steer the AI. She dies at the ninth, at 266206 on the top ring.
+   - **Timing.** 801BF820 is on the top ring's north side only from 263662 to 264382, while she is still on
+     ring 143 and the second ramp; from 265462 it holds the third ramp. Waiting 0 to 2850 reads at the start, or
+     0 to 1500 reads on ring 422 at 148,837 before the third ramp, only draws more hits: every try died. Even a
+     one-read change moves the later hits.
+   - **Health in levels 67 and 74.** Health comes only from module 104 (behaviour 61: types 0xA9 and 0xE9).
+     Neither level places a behaviour-61 object, and neither has the per-level replacement type 0x12E
+     (spawn_level_replacement) or a behaviour-87 object (module 103, whose death drop is obj_spawn_bonus). A
+     troop drops obj_spawn_bonus(home unk7B, entry byte 0x3E) when its last member dies (func_m003_09FF0). Kinds
+     20 to 39 are type 0xA9, health of size kind - 20 (23 is 0xE9). But level 67's four troops have bonus 0
+     (nothing) and level 74's two have 40 (nothing). A member's drop of kind 20 (func_m003_13D94, case 0x97) is
+     for troop kind 0x97 only, and level 67's troops are kinds 0x11D-0x120, level 74's 0x9C. So nothing in
+     levels 67 or 74 restores health.
+   - **The next step.** Save two more hits, for example by killing the member on ring 143's north side with
+     weapon 0 (the pickup at 220,143,-733 is next to it; one try with the autopilot's aim never hit it), or by
+     getting through troop 41 with fewer hits. A death's restart in level 67 is the other lead, if the restart
+     refills health; it has not been checked.
+   - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL
+     build.
 4. The audio microcode interpreter, saves, rumble.
 5. Whole-game verification against an emulator; then options.
