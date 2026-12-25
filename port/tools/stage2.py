@@ -547,19 +547,21 @@ def compile_cached(out, path, flags, force, deps=(), src=None, ir=False):
     if ir:
         import llfix64
         ll = o[:-2] + ".ll"
-        p = subprocess.run(flags + ["-S", "-emit-llvm", "-MD", "-MF", d, "-MT", o, src, "-o", ll], capture_output=True,
-                           text=True, timeout=600)
+        # the front end's IR, before any optimisation (-disable-llvm-passes): each int -> pointer conversion is still
+        # its own sext + inttoptr there (the optimiser folds them into the arithmetic around them)
+        p = subprocess.run(flags + ["-S", "-emit-llvm", "-Xclang", "-disable-llvm-passes", "-MD", "-MF", d, "-MT", o,
+                                    src, "-o", ll], capture_output=True, text=True, timeout=600)
         if p.returncode == 0:
             with open(ll) as f:
                 text = f.read()
             new, _ = llfix64.fix(text)
             with open(ll, "w") as f:
                 f.write(new)
-            # the object from the fixed IR: code generation only (the IR is optimised already), with the same
+            # the object from the fixed IR: optimised (-O1, as the 32-bit build) and generated, with the same
             # code-generation options (-mllvm ...)
             cg = [x for i, x in enumerate(flags) if x == "-mllvm" or (i and flags[i - 1] == "-mllvm")]
-            p = subprocess.run([s1.CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w", "-Xclang", "-disable-llvm-optzns"]
-                               + cg + [ll, "-o", o], capture_output=True, text=True, timeout=600)
+            p = subprocess.run([s1.CLANG, "--target=" + TARGET, "-c", "-O1", "-g", "-w"] + cg + [ll, "-o", o],
+                               capture_output=True, text=True, timeout=600)
             if p.returncode == 0:
                 os.remove(ll)
                 return path, o, "ok", "(compiled: %s)\n" % why
@@ -1850,6 +1852,8 @@ def main():
                 extra, deps = ([], ()) if p not in weak_hdr else (["-include", weak_hdr[p]], (weak_hdr[p],))
                 if gname == "modules":
                     extra, deps = extra + MODULE_FLAGS, deps + (mod_flags,)
+                if X64:   # (the objects come from llfix64.py's IR)
+                    deps = deps + ("port/tools/llfix64.py",)
                 jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + game_flags + inc_of(inc) + extra,
                                               args.clean, deps + (all_flags,),
                                               os.path.join(SRC64, p) if X64 else None, X64)))

@@ -2422,12 +2422,20 @@ loading a `__ptr32` zero-extends it. Everything the game points at is below 4 GB
   the backend: the callee is cast to a host pointer first; (2) an N64 pointer passed in a variadic position or to a
   function without a prototype (main's module calls through func_80054530) is widened; (3) `sext i32` to a
   pointer becomes zext (an address >= 0x80000000 would sign-extend), and negative pointer constants their 32-bit
-  value; (4) alignment above 4 becomes 4 except on stack slots and functions (N64 data is 4-aligned; from Blast
-  Decorps' llalign64.py); (5) a host address in an N64 pointer of a static initializer becomes a 32-bit relocation.
+  value; (4) alignment above 4 becomes 4 on memory accesses and external globals (N64 data is 4-aligned; from
+  Blast Decorps' llalign64.py), and above 8 becomes 8 on the globals a file defines (as the 32-bit build places
+  them: a display list in the exe's data must stay 8-aligned, since the RSP, and RT64, read display lists at
+  8-byte addresses; at 4 a G_DL into one ran from the 8-byte boundary below it, through other data); stack slots
+  and functions keep theirs; (5) a host address in an N64 pointer of a static initializer becomes a 32-bit
+  relocation. The IR is the front end's, before any optimisation (`-Xclang -disable-llvm-passes`): there each int
+  to pointer conversion is still its own `sext` + `inttoptr` (the optimiser folds the `sext` into the arithmetic
+  around it, out of the pass's reach); the fixed IR is then optimised at -O1, as the 32-bit build, and generated.
 - **The platform's assembly for x86_64** (port/platform/host.c, runlink.c, the guards of stage2.py): the fiber
   switch saves the Win64 callee-saved registers (rbx, rbp, rdi, rsi, r12-r15, xmm6-15), MXCSR and the x87 control
   word, and the TEB's stack fields through gs; the module trap and guards keep rcx/rdx/r8/r9 and xmm0-3 with the
-  stack 16-aligned; x86_64 symbols have no leading underscore.
+  stack 16-aligned; x86_64 symbols have no leading underscore. A fault anywhere on a game thread (a fiber) is
+  reported with its registers and frames, also inside a DLL: Windows can't unwind an x64 exception out of a fiber
+  to the process's handler, so the run would otherwise end with no word (exit 0xC0000005, which WSL shows as 5).
 
 **The checks.** `port/tools/ptrcheck64.py` (adapted from Blast Decorps') lists every host-width pointer left where
 N64 memory is: FIELD and FNPTR (record fields), VAR (externs no C file defines), CAST, SIZEOF and PADD (pointer

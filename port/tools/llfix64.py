@@ -16,8 +16,9 @@ the object.  Rewrites:
     negative constant converted to a pointer becomes its 32-bit value (so `(u8 *) -1` still equals `(u8 *) s32`).
  4. Alignment over 4 on memory accesses and globals: x86_64 aligns arrays of 16 bytes or more to 16 and may use
     aligned SSE moves on them, but N64 data (main's image, module data) is only as aligned as the N64 needs.
-    Every `align` above 4 becomes 4, except stack slots (alloca) and function definitions.  (From the Blast
-    Decorps port's llalign64.py, MIT, same author.)
+    Every `align` above 4 becomes 4, except stack slots (alloca), function definitions and the globals defined
+    here, whose alignment over 8 becomes 8 (the 32-bit build's most: a display list in the exe's data must stay
+    8-aligned, as the RSP reads it).  (From the Blast Decorps port's llalign64.py, MIT, same author.)
  5. A host address in an N64 pointer of a static initializer (`addrspacecast (ptr @x to ptr addrspace(271))`):
     the asm printer cannot lower that cast; `inttoptr (i32 ptrtoint (ptr @x to i32) ...)` is the same value (the
     image is below 4 GB) and becomes a 32-bit relocation.
@@ -31,9 +32,12 @@ AS = r"addrspace\((?:270|271)\)"
 CALL = re.compile(r"^(?P<pre>\s*(?:%[-\w.$]+ = )?(?:tail |musttail |notail )?call )(?P<as>addrspace\((?:270|271)\) )"
                   r"(?P<rest>.*)$")
 CALLEE = re.compile(r"(%[-\w.$]+|@[-\w.$]+|addrspacecast \(ptr (@[-\w.$]+) to ptr " + AS + r"\))\(")
-SEXT = re.compile(r"^\s*(%[-\w.$]+) = sext i32 (.+) to i64\s*$")
+SEXT = re.compile(r"^\s*(%[-\w.$]+) = sext i32 (.+?) to i64(?:, !.*)?\s*$")   # (-g: `, !dbg !N` after it)
 NEGPTR = re.compile(r"inttoptr \(i64 (-\d+) to ptr")
 ALIGN = re.compile(r"\balign (8|16|32|64)\b")
+# a global defined here (not `external`): its own placement, kept 8-aligned like the 32-bit build's (display lists
+# in the exe's data must be: the RSP reads them at 8-byte addresses)
+GLOBALDEF = re.compile(r"^@[-\w.$\"]+ = (?!.*\bexternal\b).*\b(?:global|constant)\b")
 DECLARE = re.compile(r"^declare .*?@([-\w.$]+)\((.*)\)")
 CALLSITE = re.compile(r"^(?P<pre>\s*(?:%[-\w.$]+ = )?(?:tail |musttail |notail )?call )(?P<mid>.*?)"
                       r"(?P<callee>@[-\w.$]+|%[-\w.$]+)\((?P<args>.*)\)(?P<post>[^()]*)$")
@@ -125,7 +129,8 @@ def fix(text):
             if not m:
                 continue
             v = m.group(1)
-            uses = re.findall(re.escape(v) + r"(?![-\w.$])", text_f)
+            # (debug-info uses, `metadata i64 %v`, describe the value and don't count)
+            uses = re.findall(r"(?<!metadata i64 )" + re.escape(v) + r"(?![-\w.$])", text_f)
             ptr_uses = re.findall(r"inttoptr i64 " + re.escape(v) + r" to ptr(?![-\w.$])", text_f)
             if len(uses) - 1 == len(ptr_uses) and ptr_uses:
                 f[i] = ln.replace(" = sext i32 ", " = zext i32 ", 1)
@@ -146,7 +151,10 @@ def fix(text):
             n["negptr"] += k
         # 4: alignment
         if not s.startswith("define ") and " alloca " not in ln and ALIGN.search(ln):
-            ln, k = ALIGN.subn("align 4", ln)
+            if GLOBALDEF.match(ln):
+                ln, k = re.subn(r"\balign (16|32|64)\b", "align 8", ln)   # (a definition: as the 32-bit build)
+            else:
+                ln, k = ALIGN.subn("align 4", ln)
             n["align"] += k
         # 1: calls through N64 function pointers
         m = CALL.match(ln)

@@ -452,7 +452,14 @@ static LONG WINAPI on_fiber_fault(EXCEPTION_POINTERS *e) {
                 (data - FIBER_AREA) % (FIBER_STACK + FIBER_GUARD) < FIBER_GUARD;
     if (GetCurrentThreadId() != g_main_tid || g_fiber_cur == NULL || g_fiber_cur == &g_fibers[FIBER_MAX] || !fatal)
         return EXCEPTION_CONTINUE_SEARCH;
-    if (guard || (at >= lo && at < lo + nt->OptionalHeader.SizeOfImage)) {
+#if defined(__x86_64__)
+    /* x86_64: a fault anywhere on a game thread (a DLL called from it, a bad function pointer): the unwinder can't
+     * get out of a fiber's stack to the unhandled-exception filter, and the process would end with no report */
+    int anywhere = 1;
+#else
+    int anywhere = 0;
+#endif
+    if (guard || anywhere || (at >= lo && at < lo + nt->OptionalHeader.SizeOfImage)) {
         if (guard) printf("(a game thread's stack overflowed)\n");
         return on_fault(e);
     }
@@ -490,7 +497,8 @@ static DWORD WINAPI watchdog(void *arg) {
         if (++still < g_watchdog_secs) continue;
         SuspendThread(g_main_thread);
         {
-            CONTEXT c;
+            /* (x86_64: GetThreadContext fails on a CONTEXT that is not 16-byte aligned) */
+            static CONTEXT c __attribute__((aligned(16)));
             memset(&c, 0, sizeof c);
             c.ContextFlags = CONTEXT_CONTROL;
             if (GetThreadContext(g_main_thread, &c)) {
@@ -505,7 +513,11 @@ static DWORD WINAPI watchdog(void *arg) {
 #else
                 printf("WATCHDOG: no progress for %u s\nlast milestone: %s\n", g_watchdog_secs, g_milestone);
 #endif
+            } else {
+                printf("WATCHDOG: no progress for %u s (no thread context: error %lu)\nlast milestone: %s\n",
+                       g_watchdog_secs, (unsigned long) GetLastError(), g_milestone);
             }
+            fflush(stdout);
         }
         /* (no renderer shut-down from this thread: with the game's thread suspended, the windowed build's
          * shut-down waited for it for ever and the process never ended) */
