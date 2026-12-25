@@ -72,9 +72,11 @@ void host_log(const char *fmt, ...) {
 
 static JfgLiveEndFn g_live_end;
 static void state_at_exit(int code);
+static int g_play; /* --play */
 
 void host_exit(int code) {
     state_at_exit(code);
+    if (g_play) plat_play_flush();
     plat_report();
     if (g_live_end != NULL) {
         JfgLiveEndFn end = g_live_end;
@@ -981,6 +983,8 @@ static HostLive g_live;
 typedef char host_vi_regs_match[sizeof(HostViRegs) == sizeof(JfgViRegs) ? 1 : -1];
 static JfgLiveConfig g_live_cfg;
 static unsigned g_dump_at[256];
+static JfgLiveCanRumbleFn g_live_can_rumble;
+static JfgLiveRumbleFn g_live_rumble;
 
 static void live_log(const char *line) {
     fputs(line, stdout);
@@ -1018,6 +1022,8 @@ static void live_start(void) {
     g_live.input = (JfgLiveInputFn) (void *) GetProcAddress(m, "jfg_live_input");
     g_live_end = (JfgLiveEndFn) (void *) GetProcAddress(m, "jfg_live_end");
     g_live_counters = (JfgLiveCountersFn) (void *) GetProcAddress(m, "jfg_live_counters");
+    g_live_can_rumble = (JfgLiveCanRumbleFn) (void *) GetProcAddress(m, "jfg_live_can_rumble");
+    g_live_rumble = (JfgLiveRumbleFn) (void *) GetProcAddress(m, "jfg_live_rumble");
     if (start == NULL || g_live.gfx_task == NULL || g_live.vi == NULL || g_live.input == NULL || g_live_end == NULL)
         host_fatal("--window: %s lacks an entry point", path);
     g_live_cfg.version = JFG_LIVE_VERSION;
@@ -1030,6 +1036,160 @@ static void live_start(void) {
         host_fatal("--window: the window or the renderer could not start");
     }
     host_live = &g_live;
+}
+
+/* ---- --play (stage 4): settings, the save file, rumble --------------------------------------------------
+ * `--play` is how a player starts the game (port/play/play.bat, docs/play.md): a window at the N64's pace, no
+ * retrace limit and no watchdog, the settings file jfg.ini next to the exe (or --ini FILE), the cartridge's FlashRAM
+ * kept in the save file, and a Rumble Pak in controller 1.  The runner and the other tools never pass it, so their
+ * runs read no settings and keep no save, as before.
+ * The settings file's layout and its [keyboard] and [controller] sections (read by jfg_live.dll) follow the Blast
+ * Corps port's bc.ini (github.com/Jrsegrist/Blast-Decorps, blastcorps/port, src/live/live_setup.cpp; MIT, by the same
+ * author); its whole-file save reading and writing (src/platform/plat_host.c) too. */
+static char g_ini_path[MAX_PATH], g_ini_dir[MAX_PATH], g_ini_rom[MAX_PATH], g_save_path[MAX_PATH];
+static char g_ini_saves[MAX_PATH] = "saves";
+static int g_ini_rumble = 2, g_ini_vulkan = -1, g_ini_scale = -1;
+
+static void play_fail(const char *fmt, ...) {
+    char msg[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof msg, fmt, ap);
+    va_end(ap);
+    printf("play: %s\n", msg);
+    fflush(stdout);
+    if (GetEnvironmentVariableA("JFG_WINDOW", NULL, 0) == 0) MessageBoxA(NULL, msg, "Jet Force Gemini (port)", MB_ICONERROR);
+    ExitProcess(1);
+}
+
+static char *trim(char *s) {
+    char *e;
+    while (*s == ' ' || *s == '\t') s++;
+    e = s + strlen(s);
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
+    return s;
+}
+
+/* a path from the settings file: relative ones are relative to the file's folder */
+static void ini_path(char *out, const char *v) {
+    if ((v[0] && v[1] == ':') || v[0] == '\\' || v[0] == '/') snprintf(out, MAX_PATH, "%s", v);
+    else snprintf(out, MAX_PATH, "%s\\%s", g_ini_dir, v);
+}
+
+/* [game] rom, saves, rumble_pak and [video] api, scale (the DLL reads the rest) */
+static void ini_load(void) {
+    FILE *f = fopen(g_ini_path, "rb");
+    char line[1024], section[64] = "";
+    unsigned n = 0;
+    char *slash;
+    snprintf(g_ini_dir, sizeof g_ini_dir, "%s", g_ini_path);
+    slash = strrchr(g_ini_dir, '\\');
+    if (slash == NULL) slash = strrchr(g_ini_dir, '/');
+    if (slash != NULL) *slash = 0;
+    else snprintf(g_ini_dir, sizeof g_ini_dir, ".");
+    if (f == NULL) {
+        printf("play: no settings file %s: the defaults (docs/play.md)\n", g_ini_path);
+        return;
+    }
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *s = trim(line), *eq, *k, *v;
+        n++;
+        if (n == 1 && (unsigned char) s[0] == 0xEF && (unsigned char) s[1] == 0xBB && (unsigned char) s[2] == 0xBF)
+            s += 3; /* Notepad's BOM */
+        if (*s == 0 || *s == ';' || *s == '#') continue;
+        if (*s == '[') {
+            char *e = strchr(s, ']');
+            if (e != NULL) *e = 0;
+            snprintf(section, sizeof section, "%s", trim(s + 1));
+            _strlwr(section);
+            continue;
+        }
+        eq = strchr(s, '=');
+        if (eq == NULL) continue;
+        *eq = 0;
+        k = _strlwr(trim(s));
+        v = trim(eq + 1);
+        if (!strcmp(section, "game") && !strcmp(k, "rom")) {
+            if (*v) ini_path(g_ini_rom, v);
+        } else if (!strcmp(section, "game") && !strcmp(k, "saves")) {
+            snprintf(g_ini_saves, sizeof g_ini_saves, "%s", v);
+        } else if (!strcmp(section, "game") && !strcmp(k, "rumble_pak")) {
+            if (!_stricmp(v, "auto")) g_ini_rumble = 2;
+            else if (!strcmp(v, "1") || !_stricmp(v, "yes") || !_stricmp(v, "on")) g_ini_rumble = 1;
+            else if (!strcmp(v, "0") || !_stricmp(v, "no") || !_stricmp(v, "off")) g_ini_rumble = 0;
+            else printf("play: %s line %u: rumble_pak = %s is not auto, 1 or 0 (auto)\n", g_ini_path, n, v);
+        } else if (!strcmp(section, "video") && !strcmp(k, "api")) {
+            if (!_stricmp(v, "vulkan")) g_ini_vulkan = 1;
+            else if (!_stricmp(v, "d3d12")) g_ini_vulkan = 0;
+            else printf("play: %s line %u: api = %s is not d3d12 or vulkan (d3d12)\n", g_ini_path, n, v);
+        } else if (!strcmp(section, "video") && !strcmp(k, "scale")) {
+            g_ini_scale = atoi(v);
+        }
+    }
+    fclose(f);
+    printf("play: settings from %s\n", g_ini_path);
+}
+
+/* the FlashRAM image: the save file if there is one (128 KB, the N64's byte order), else erased */
+static unsigned char *save_load(void) {
+    unsigned char *img = malloc(0x20000);
+    FILE *f;
+    char dir[MAX_PATH];
+    if (img == NULL) play_fail("out of memory");
+    memset(img, 0xFF, 0x20000);
+    if (g_ini_saves[0] == 0) {
+        printf("play: saves = (empty): nothing is saved\n");
+        return img;
+    }
+    ini_path(dir, g_ini_saves);
+    CreateDirectoryA(dir, NULL);
+    snprintf(g_save_path, sizeof g_save_path, "%s\\jfg.fla", dir);
+    f = fopen(g_save_path, "rb");
+    if (f != NULL) {
+        long n;
+        fseek(f, 0, SEEK_END);
+        n = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        if (n != 0x20000 || fread(img, 1, 0x20000, f) != 0x20000) {
+            fclose(f);
+            printf("play: %s is not a 128 KB FlashRAM save (%ld bytes): it is left alone and nothing is saved\n",
+                   g_save_path, n);
+            memset(img, 0xFF, 0x20000);
+            g_save_path[0] = 0;
+            return img;
+        }
+        fclose(f);
+        printf("play: save %s read\n", g_save_path);
+    } else {
+        printf("play: no save yet (%s is made when the game saves)\n", g_save_path);
+    }
+    return img;
+}
+
+/* os_hw.c: the image to the save file, through a temporary file (a crash mid-write keeps the old save) */
+void host_save_write(const unsigned char *image, unsigned size) {
+    char tmp[MAX_PATH + 8];
+    FILE *f;
+    if (g_save_path[0] == 0) return;
+    snprintf(tmp, sizeof tmp, "%s.tmp", g_save_path);
+    f = fopen(tmp, "wb");
+    if (f == NULL || fwrite(image, 1, size, f) != size || fclose(f) != 0) {
+        printf("play: can't write %s\n", tmp);
+        return;
+    }
+    if (!MoveFileExA(tmp, g_save_path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        printf("play: can't replace %s (%lu)\n", g_save_path, GetLastError());
+        return;
+    }
+    printf("play: saved %s\n", g_save_path);
+}
+
+int host_rumble_available(void) {
+    return g_live_can_rumble != NULL && g_live_can_rumble();
+}
+
+void host_rumble(int on) {
+    if (g_live_rumble != NULL) g_live_rumble(on);
 }
 
 static void usage(void) {
@@ -1064,7 +1224,11 @@ static void usage(void) {
            "                      only under its own\n"
            "  --goto VI:LEVEL[:ENTRANCE[:CHARACTER[:MODE]]],...  from retrace VI on, the game's level change to\n"
            "                      that level (entrance 0, the current character and menu mode by default; several,\n"
-           "                      in retrace order)\n");
+           "                      in retrace order)\n"
+           "  --play              play (docs/play.md): --window, no retrace limit, no watchdog, the settings in\n"
+           "                      jfg.ini next to the exe (its [game] rom when no ROM is given), the FlashRAM kept\n"
+           "                      in the save file, a Rumble Pak in controller 1\n"
+           "  --ini FILE          (with --play) another settings file\n");
     ExitProcess(1);
 }
 
@@ -1073,7 +1237,10 @@ static void usage(void) {
 extern unsigned char D_800A34AC[];
 
 int main(int argc, char **argv) {
-    int i, window = 0, gfx_given = 0, toggle1 = -1;
+    int i, window = 0, gfx_given = 0, toggle1 = -1, vis_given = 0, watchdog_given = 0, rom_given = 0;
+    int api_given = 0, scale_given = 0;
+    const char *ini = NULL;
+    unsigned char *flash = NULL;
     setvbuf(stdout, NULL, _IONBF, 0);
     SetUnhandledExceptionFilter(on_fault);
     host_opts.max_vis = 3600;
@@ -1084,12 +1251,14 @@ int main(int argc, char **argv) {
     host_opts.trace_switches = 64;
     host_opts.rom_path = getenv("JFG_ROM");
     for (i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--vis") && i + 1 < argc) host_opts.max_vis = opt_num(argv[++i]);
+        if (!strcmp(argv[i], "--vis") && i + 1 < argc) host_opts.max_vis = opt_num(argv[++i]), vis_given = 1;
         else if (!strcmp(argv[i], "--gfx") && i + 1 < argc) host_opts.gfx_after = opt_num(argv[++i]), gfx_given = 1;
         else if (!strcmp(argv[i], "--window")) window = 1;
-        else if (!strcmp(argv[i], "--api") && i + 1 < argc) g_live_cfg.vulkan = !strcmp(argv[++i], "vulkan");
+        else if (!strcmp(argv[i], "--play")) g_play = 1;
+        else if (!strcmp(argv[i], "--ini") && i + 1 < argc) ini = argv[++i];
+        else if (!strcmp(argv[i], "--api") && i + 1 < argc) g_live_cfg.vulkan = !strcmp(argv[++i], "vulkan"), api_given = 1;
         else if (!strcmp(argv[i], "--no-pace")) g_live_cfg.pace = -1;
-        else if (!strcmp(argv[i], "--scale") && i + 1 < argc) g_live_cfg.scale = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--scale") && i + 1 < argc) g_live_cfg.scale = opt_num(argv[++i]), scale_given = 1;
         else if (!strcmp(argv[i], "--dump-frames") && i + 1 < argc)
             g_live_cfg.dump_count = parse_list(argv[++i], g_dump_at, 256);
         else if (!strcmp(argv[i], "--dump-every") && i + 1 < argc) g_live_cfg.dump_every = opt_num(argv[++i]);
@@ -1101,7 +1270,7 @@ int main(int argc, char **argv) {
         /* (jfg_live.dll reads these two from the environment: port/live/live_rt64.cpp) */
         else if (!strcmp(argv[i], "--hidden")) SetEnvironmentVariableA("JFG_WINDOW", "hidden");
         else if (!strcmp(argv[i], "--record") && i + 1 < argc) SetEnvironmentVariableA("JFG_RECORD", argv[++i]);
-        else if (!strcmp(argv[i], "--watchdog") && i + 1 < argc) g_watchdog_secs = opt_num(argv[++i]);
+        else if (!strcmp(argv[i], "--watchdog") && i + 1 < argc) g_watchdog_secs = opt_num(argv[++i]), watchdog_given = 1;
         else if (!strcmp(argv[i], "--toggle1") && i + 1 < argc) toggle1 = opt_num(argv[++i]) & 1;
         else if (!strcmp(argv[i], "--state-save") && i + 1 < argc) g_state_save = argv[++i];
         else if (!strcmp(argv[i], "--state-reads") && i + 1 < argc) g_state_reads = opt_num(argv[++i]);
@@ -1110,7 +1279,32 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--goto") && i + 1 < argc) goto_parse(argv[++i]);
         else if (!strcmp(argv[i], "-v")) host_verbose++;
         else if (argv[i][0] == '-') usage();
-        else host_opts.rom_path = argv[i];
+        else host_opts.rom_path = argv[i], rom_given = 1;
+    }
+    if (ini != NULL && !g_play) usage();
+    if (g_play) {
+        char exe[MAX_PATH], *slash;
+        if (ini != NULL) {
+            snprintf(g_ini_path, sizeof g_ini_path, "%s", ini);
+        } else {
+            GetModuleFileNameA(NULL, exe, MAX_PATH);
+            slash = strrchr(exe, '\\');
+            if (slash != NULL) *slash = 0;
+            snprintf(g_ini_path, sizeof g_ini_path, "%s\\jfg.ini", exe);
+        }
+        ini_load();
+        window = 1;
+        if (!vis_given) host_opts.max_vis = 0;
+        if (!watchdog_given) g_watchdog_secs = 0;
+        if (!api_given && g_ini_vulkan >= 0) g_live_cfg.vulkan = g_ini_vulkan;
+        if (!scale_given && g_ini_scale > 0) g_live_cfg.scale = (unsigned) g_ini_scale;
+        if (!rom_given && g_ini_rom[0]) host_opts.rom_path = g_ini_rom;
+        if (host_opts.rom_path == NULL || GetFileAttributesA(host_opts.rom_path) == INVALID_FILE_ATTRIBUTES)
+            play_fail("Can't find the ROM%s%s.\n\nPut your Jet Force Gemini (USA) ROM next to the game as jfg.z64, or set "
+                      "rom = in %s to its path (docs/play.md).",
+                      host_opts.rom_path != NULL ? " " : "", host_opts.rom_path != NULL ? host_opts.rom_path : "",
+                      g_ini_path);
+        SetEnvironmentVariableA("JFG_PLAY", g_ini_path);
     }
     if (host_opts.rom_path == NULL) usage();
     if (!window && (g_live_cfg.dump_count || g_live_cfg.dump_every)) usage();
@@ -1130,6 +1324,10 @@ int main(int argc, char **argv) {
         g_live_cfg.dump_at = g_dump_at;
         if ((g_live_cfg.dump_count || g_live_cfg.dump_every) && g_live_cfg.dump_dir == NULL) g_live_cfg.dump_dir = "frames";
         live_start();
+    }
+    if (g_play) {
+        flash = save_load();
+        plat_play_init(flash, g_ini_rumble); /* (after main's data: it reads the save slots' pages) */
     }
     /* (after the renderer's start-up, which compiles its shaders) */
     if (g_watchdog_secs != 0) CreateThread(NULL, 0, watchdog, NULL, 0, NULL);

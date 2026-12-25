@@ -1,6 +1,6 @@
-/* The devices, headless: osInitialize, caches and TLB, VI, PI (the user's ROM),
- * SI (a PIF with one controller: the window's input or --input), SP/DP (tasks accepted and
- * dropped, counted), AI (a two-buffer FIFO in virtual time).
+/* The devices, headless: osInitialize, caches and TLB, VI, PI (the user's ROM; the FlashRAM),
+ * SI (a PIF with one controller: the window's input or --input; with --play a Rumble Pak in it),
+ * SP/DP (tasks accepted and dropped, counted), AI (a two-buffer FIFO in virtual time).
  *
  * From the Blast Corps port's src/platform/os_hw.c and os_si.c
  * (github.com/Jrsegrist/Blast-Decorps, blastcorps/port; MIT, by the same
@@ -139,8 +139,11 @@ static void vi_live(void) {
     }
 }
 
+static void fla_retrace(void);
+
 void plat_vi_retrace(void) {
     g_vi_cur = g_vi_next;
+    fla_retrace();
     if (host_live != NULL) vi_live();
     if (g_vi_mq != NULL && --g_vi_retrace_left == 0) {
         g_vi_retrace_left = g_vi_retrace_count;
@@ -295,21 +298,206 @@ u32 osPiGetStatus(void) {
     return 0;
 }
 
-/* ---- FlashRAM (minimal: answers the probe, reads as erased, keeps nothing) ----
- * The game's flash library (846F0.c) talks to it over domain 2 at
- * 0x08000000: commands written to 0x08010000, the status word read at
- * 0x08000000, the silicon ID and array contents read by DMA.  Stage 4 keeps
- * a real 128 KB image in N64 format; here it is only enough to get through
- * the boot. */
+/* ---- FlashRAM ------------------------------------------------------------------
+ * The game's flash library (846F0.c) talks to it over domain 2 at 0x08000000: commands written to 0x08010000, the
+ * status word read at 0x08000000, the silicon ID and array contents read by DMA, a page to program written by DMA
+ * (osFlashWriteBuffer).  Without --play (the runner and every headless run) it is the minimal model it always was:
+ * it answers the probe, reads as erased and keeps nothing.  With --play (plat_play_init) it is the cartridge's
+ * 1 Mbit FlashRAM, a 128 KB image in the N64's byte order that host.c loads from the save file and writes back. */
 static u32 g_flash_mode; /* 0 status, 1 read array, 2 read ID */
 static u32 g_flash_status;
 
+/* play mode's state is host-only (.data$zzhost): saved states (host.c) neither hold it nor need it, and the
+ * runner's states are as before */
+#define HOST_ONLY __attribute__((section(".data$zzhost")))
+#define FLA_BYTES 0x20000u
+#define FLA_PAGE 128u
+#define FLA_PAGES (FLA_BYTES / FLA_PAGE)
+#define FLA_SECTOR_PAGES 128u
+HOST_ONLY static u8 *g_fla;               /* the image (NULL: the minimal model) */
+HOST_ONLY static u8 g_fla_buf[FLA_PAGE];  /* the page buffer: the game's page as its DMA left it (host order) */
+HOST_ONLY static u32 g_fla_mode;          /* 0 status, 1 read array, 2 read ID, 3 page program */
+HOST_ONLY static u32 g_fla_status;        /* the status register (8: erase done, 4: program done) */
+HOST_ONLY static u32 g_fla_erase;         /* the erase command waiting for its execute: page + 1, ~0 the chip, 0 none */
+HOST_ONLY static u32 g_fla_dirty;         /* retraces since the image changed, + 1 (0: the file has it all) */
+HOST_ONLY static u32 g_fla_programs, g_fla_erases, g_fla_page_reads, g_fla_saves, g_fla_logged;
+
+/* The save's byte order.  The game reads and writes its save pages with typed loads and stores (s32 checksums,
+ * u16 counts, u32 times), so in RDRAM they hold host-order values, while the file holds them big-endian, as the
+ * cartridge and N64 emulators keep it.  Each 128-byte page is converted field by field on its way in (a read DMA)
+ * and out (a page program), by what the game keeps in it (4BC70.c):
+ *   - page 0x380: the settings (read_eeprom_settings / write_eeprom_settings: D_800FF318, 0x7E bytes in the widths
+ *     stage2.py gives their defaults D_800A34AC, then the u16 checksum);
+ *   - a save slot's sector (gSaveFilePages[slot], six slots): its first 11 pages hold the 0x538-byte game record
+ *     (45750.c GameStats), its last page (base + 0x7F) the s32 checksum at 0 (the rest of that page is whatever
+ *     followed the checksum on the game's stack: raw);
+ *   - any other page: raw bytes (0xFF when erased).
+ * Both checksums are byte sums, so they hold in either order.  The record's widths: bytes 0x00-0xBF (the header and
+ * the game's flag bits from 0x30, settings_flag_get: read as bytes, 0x480 flags), u16 up to 0x15C, the four
+ * CharacterData (0x76 bytes each: 42 u16/s16, 16 u8, a u16, 14 u8, a u16 bit-field word), 40 GameStatsEntry (u8, u8,
+ * s16, s32), u32 shots and hits [16], u16 kills [16], s32 0x514 and 0x518, bytes 0x51C-0x52F (the name), s16 0x530,
+ * bytes to 0x537.  Only the exchange with emulators depends on these: the port reads back what it wrote either way. */
+extern s32 gSaveFilePages[];
+typedef struct {
+    u8 count, width;
+} FlaRun;
+static const FlaRun kFlaSettings[] = {{26, 4}, {1, 2}, {6, 1}, {2, 2}, {10, 1}, {1, 2}};
+static const FlaRun kFlaHead[] = {{0xC0, 1}, {78, 2}};
+static const FlaRun kFlaChar[] = {{42, 2}, {16, 1}, {1, 2}, {14, 1}, {1, 2}};
+static const FlaRun kFlaEntry[] = {{2, 1}, {1, 2}, {1, 4}};
+static const FlaRun kFlaTail[] = {{32, 4}, {16, 2}, {2, 4}, {20, 1}, {1, 2}, {6, 1}};
+HOST_ONLY static u8 g_fla_wset[FLA_PAGE];       /* each field's width at its first byte (0: inside a field) */
+HOST_ONLY static u8 g_fla_wrec[11 * FLA_PAGE];  /* the same for the record's 11 pages (past 0x538: raw) */
+
+#define ARRLEN(a) ((u32) (sizeof(a) / sizeof((a)[0])))
+
+static u32 fla_runs(u8 *w, u32 at, const FlaRun *r, u32 n) {
+    u32 i, k;
+    for (i = 0; i < n; i++)
+        for (k = 0; k < r[i].count; k++) {
+            w[at] = r[i].width;
+            at += r[i].width;
+        }
+    return at;
+}
+
+static void fla_widths(void) {
+    u32 at, i;
+    if (fla_runs(g_fla_wset, 0, kFlaSettings, ARRLEN(kFlaSettings)) != FLA_PAGE)
+        host_fatal("flash: the settings page's widths don't cover 128 bytes");
+    at = fla_runs(g_fla_wrec, 0, kFlaHead, ARRLEN(kFlaHead));
+    for (i = 0; i < 4; i++) at = fla_runs(g_fla_wrec, at, kFlaChar, ARRLEN(kFlaChar));
+    for (i = 0; i < 40; i++) at = fla_runs(g_fla_wrec, at, kFlaEntry, ARRLEN(kFlaEntry));
+    at = fla_runs(g_fla_wrec, at, kFlaTail, ARRLEN(kFlaTail));
+    if (at != 0x538) host_fatal("flash: the save record's widths cover 0x%X bytes, not 0x538", (unsigned) at);
+}
+
+/* one page between host order and the N64's (the same swap both ways) */
+static void fla_swap_page(u8 *p, u32 page) {
+    const u8 *w = NULL;
+    u32 i, s;
+    if (page == 0x380) w = g_fla_wset;
+    for (s = 0; s < 6 && w == NULL; s++) {
+        u32 base = (u32) gSaveFilePages[s];
+        if (page == base + 0x7F) {
+            swap_bytes(p, 4);
+            return;
+        }
+        if (page >= base && page < base + 11) w = g_fla_wrec + (page - base) * FLA_PAGE;
+    }
+    if (w == NULL) return;
+    for (i = 0; i < FLA_PAGE;) {
+        u32 k = w[i] ? w[i] : 1;
+        if (k > 1) swap_bytes(p + i, (int) k);
+        i += k;
+    }
+}
+
+/* host.c (--play): the FlashRAM's image (FLA_BYTES, N64 order; read from the save file or erased) and whether a
+ * Rumble Pak is plugged into controller 1 (0 no, 1 yes, 2 while the window's game controller can rumble) */
+HOST_ONLY static int g_rumble_pak;
+
+void plat_play_init(unsigned char *flash, int rumble_pak) {
+    u32 s;
+    g_fla = flash;
+    g_rumble_pak = rumble_pak;
+    fla_widths();
+    host_log("play: FlashRAM 128 KB in the N64's byte order; save slots at pages");
+    for (s = 0; s < 6; s++) host_log(" %X", (unsigned) gSaveFilePages[s]);
+    host_log(", settings at page 380; Rumble Pak %s\n",
+             rumble_pak == 2 ? "while the game controller can rumble" : rumble_pak ? "plugged in" : "not plugged in");
+}
+
+/* the image changed since the file was last written (host.c writes it; os_hw.c says when) */
+static void fla_changed(void) {
+    g_fla_dirty = 1;
+}
+
+/* every retrace: the file is written once the flash has been left alone for 30 retraces (a save is a burst of
+ * page programs), and at the end of the run (plat_play_flush) */
+static void fla_retrace(void) {
+    if (g_fla == NULL || g_fla_dirty == 0) return;
+    if (++g_fla_dirty > 30) {
+        g_fla_dirty = 0;
+        g_fla_saves++;
+        host_save_write(g_fla, FLA_BYTES);
+    }
+}
+
+static void rumble_report(void);
+
+/* host.c, at the end of a --play run */
+void plat_play_flush(void) {
+    if (g_fla == NULL) return;
+    if (g_fla_dirty) {
+        g_fla_dirty = 0;
+        g_fla_saves++;
+        host_save_write(g_fla, FLA_BYTES);
+    }
+    host_log("report: FlashRAM: %u page programs, %u erases, %u page reads, file written %u time(s)\n",
+             (unsigned) g_fla_programs, (unsigned) g_fla_erases, (unsigned) g_fla_page_reads, (unsigned) g_fla_saves);
+    if (g_rumble_pak) rumble_report();
+}
+
 static u32 flash_read_io(u32 addr) {
     (void) addr;
+    if (g_fla != NULL) return g_fla_mode == 2 ? 0x11118001u : g_fla_status;
     return g_flash_status;
 }
 
+/* play mode: the MX part's commands (os_internal_flash.h) */
+static void fla_command(u32 data) {
+    u32 page = data & 0xFFFF, i;
+    switch (data >> 24) {
+        case 0xD2: g_fla_mode = 0; break;                      /* status */
+        case 0xE1: g_fla_mode = 2; break;                      /* silicon ID */
+        case 0xF0: g_fla_mode = 1; break;                      /* read array */
+        case 0xB4: g_fla_mode = 3; break;                      /* page program: the buffer is written next */
+        case 0x4B: g_fla_erase = page + 1; break;              /* sector erase (the sector holding the page) */
+        case 0x3C: g_fla_erase = ~0u; break;                   /* chip erase */
+        case 0x78:                                             /* execute the erase */
+            if (g_fla_erase == ~0u) {
+                PORT_MEMSET_FF(g_fla, FLA_BYTES);
+            } else if (g_fla_erase != 0 && g_fla_erase - 1 < FLA_PAGES) {
+                u32 first = (g_fla_erase - 1) & ~(FLA_SECTOR_PAGES - 1);
+                PORT_MEMSET_FF(g_fla + first * FLA_PAGE, FLA_SECTOR_PAGES * FLA_PAGE);
+            }
+            if (g_fla_erase != 0) {
+                g_fla_erases++;
+                fla_changed();
+                if (g_fla_logged++ < 64 || host_verbose)
+                    host_log("trace: vi %u flash: erase %s %X\n", (unsigned) plat_vi_count,
+                             g_fla_erase == ~0u ? "chip" : "sector of page", (unsigned) (g_fla_erase - 1));
+            }
+            g_fla_erase = 0;
+            g_fla_status = 0x08;
+            g_fla_mode = 0;
+            break;
+        case 0xA5:                                             /* program the buffer into the page */
+            if (page < FLA_PAGES) {
+                u8 p[FLA_PAGE];
+                PORT_MEMCPY(p, g_fla_buf, FLA_PAGE);
+                fla_swap_page(p, page);
+                /* programming only clears bits, as on the chip (the game erases the sector first) */
+                for (i = 0; i < FLA_PAGE; i++) g_fla[page * FLA_PAGE + i] &= p[i];
+                g_fla_programs++;
+                fla_changed();
+                if (g_fla_logged++ < 64 || host_verbose)
+                    host_log("trace: vi %u flash: program page %X\n", (unsigned) plat_vi_count, (unsigned) page);
+            }
+            g_fla_status = 0x04;
+            g_fla_mode = 0;
+            break;
+        default: break;
+    }
+}
+
 static void flash_write_io(u32 addr, u32 data) {
+    if (g_fla != NULL) {
+        if (addr == 0x08010000u) fla_command(data);
+        else if (addr == 0x08000000u) g_fla_status = 0; /* osFlashClearStatus */
+        return;
+    }
     if (addr != 0x08010000u) return;
     switch (data >> 24) {
         case 0xE1: g_flash_mode = 2; g_flash_status = 0x11118001; break; /* read silicon ID */
@@ -321,6 +509,34 @@ static void flash_write_io(u32 addr, u32 data) {
 
 static void flash_dma(u8 *dst, u32 devAddr, u32 n, s32 direction) {
     u32 i;
+    if (g_fla != NULL) {
+        if (direction != OS_READ) {                        /* osFlashWriteBuffer: the page to program */
+            if (g_fla_mode == 3) PORT_MEMCPY(g_fla_buf, dst, n < FLA_PAGE ? n : FLA_PAGE);
+            return;
+        }
+        if (g_fla_mode == 2) {
+            for (i = 0; i < n; i++) dst[i] = 0;
+            if (n >= 8) ((u32 *) dst)[0] = 0x11118001u, ((u32 *) dst)[1] = 0x00C2001Eu;
+            return;
+        }
+        if (g_fla_mode == 1) {
+            /* the MX part's array address is half the byte offset (846F0.c: 0x40 per page) */
+            u32 off = (devAddr - 0x08000000u) * 2;
+            for (i = 0; i < n; i += FLA_PAGE) {
+                u32 m = n - i < FLA_PAGE ? n - i : FLA_PAGE, page = (off + i) / FLA_PAGE;
+                if (off + i + m <= FLA_BYTES) {
+                    PORT_MEMCPY(dst + i, g_fla + off + i, m);
+                    if (m == FLA_PAGE && (off + i) % FLA_PAGE == 0) fla_swap_page(dst + i, page);
+                } else {
+                    PORT_MEMSET_FF(dst + i, m);
+                }
+                g_fla_page_reads++;
+            }
+            return;
+        }
+        PORT_MEMSET_FF(dst, n);
+        return;
+    }
     (void) devAddr;
     if (direction != OS_READ) return;
     if (g_flash_mode == 2 && n >= 8) {
@@ -391,6 +607,47 @@ static void pif_store_pad(u8 *r, unsigned short buttons, signed char x, signed c
     r[3] = (u8) y;
 }
 
+/* ---- play mode's Rumble Pak in controller 1 ----------------------------------------
+ * What libultra 2.0J's motor.c (osMotorInit, __osMotorAccess) and contramread/contramwrite.c expect of it: reads of
+ * the detection area 0x8000-0x8FFF give 0x80 (anything else 0), writes are answered with the data's CRC (the game's
+ * own __osContDataCrc, as the pak computes it), and a write to 0xC000 runs the motor (all 1s) or stops it (all 0s).
+ * The motor's state goes to the window's game controller (host_rumble). */
+u8 __osContDataCrc(u8 *data);
+HOST_ONLY static u8 g_motor;
+HOST_ONLY static u32 g_motor_starts, g_pak_logged, g_pak_reads, g_pak_writes;
+
+static int rumble_pak_in(void) {
+    return g_rumble_pak == 1 || (g_rumble_pak == 2 && host_rumble_available());
+}
+
+/* command 2 (read 32 bytes) and 3 (write 32 bytes): the address is (addrh << 8 | addrl) with its low 5 bits a CRC */
+static void rumble_pak_access(u8 cmd, const u8 *tx, u8 *r) {
+    u32 addr = ((u32) tx[0] << 8 | tx[1]) & ~0x1Fu, i;
+    if (cmd == 0x02) {
+        g_pak_reads++;
+        for (i = 0; i < 32; i++) r[i] = addr >= 0x8000 && addr < 0x9000 ? 0x80 : 0x00;
+        r[32] = __osContDataCrc(r);
+        return;
+    }
+    r[0] = __osContDataCrc((u8 *) tx + 2);
+    g_pak_writes++;
+    if (addr >= 0xC000) {
+        u8 on = tx[2] != 0;
+        if (on != g_motor) {
+            g_motor = on;
+            if (on) g_motor_starts++;
+            if (g_pak_logged++ < 16 || host_verbose)
+                host_log("trace: vi %u rumble pak: motor %s\n", (unsigned) plat_vi_count, on ? "on" : "off");
+            host_rumble(on);
+        }
+    }
+}
+
+static void rumble_report(void) {
+    host_log("report: Rumble Pak: %u reads, %u writes; the motor started %u time(s)\n", (unsigned) g_pak_reads,
+             (unsigned) g_pak_writes, (unsigned) g_motor_starts);
+}
+
 static void pif_process(void) {
     int i = 0, ch = 0;
     if (pif_cic_challenge()) {
@@ -420,6 +677,10 @@ static void pif_process(void) {
         if (i + 2 + tx + rx > 60) break;
         if (ch == 0 && (cmd == 0x00 || cmd == 0xFF) && rx >= 3) {
             r[0] = 0x05, r[1] = 0x00, r[2] = 0x02; /* a standard controller, no pak */
+            if (g_rumble_pak && rumble_pak_in()) r[2] = 0x01; /* (--play) a pak in it */
+        } else if (ch == 0 && g_rumble_pak && ((cmd == 0x02 && tx == 3 && rx == 33) || (cmd == 0x03 && tx == 35 && rx == 1)) &&
+                   rumble_pak_in()) {
+            rumble_pak_access(cmd, &g_pifram[i + 3], r);
         } else if (ch == 0 && cmd == 0x01 && rx >= 4) {
             r[0] = r[1] = r[2] = r[3] = 0;      /* no buttons, stick centred */
             if (host_input_scripted()) {        /* --input FILE, by read */

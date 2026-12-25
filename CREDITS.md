@@ -460,3 +460,13 @@ written from what the code does.
 | DKR file | Used for |
 | --- | --- |
 | `include/f3ddkr.h` | gDkrDmaDisplayList, moved from `src/69050.c` to `src/69050.h` |
+
+### Round 144 (play144), the port's live play, saves and rumble
+
+From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorps, `blastcorps/port`):
+
+| Port file | What was adapted |
+| --- | --- |
+| `port/play/jfg.ini` | the settings file's layout and its `[keyboard]` and `[controller]` sections, with the same names and defaults (`src/live/live_setup.cpp`, bc.ini) |
+| `port/live/live_rt64.cpp` | the bindings parser (key names, controller inputs, `stick`, `deadzone`, `sensitivity`, `pad`) and the N64 pad made from them (`src/live/live_setup.cpp`, `src/live/live_input.cpp`) |
+| `port/platform/host.c` | `--play`'s reading of `[game]` and `[video]` (as bc.exe reads bc.ini, `src/live/live_setup.cpp`) and the whole-file save reading and writing (`src/platform/plat_host.c` host_read_file / host_write_file; here the write goes through a temporary file) |

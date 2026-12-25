@@ -1,0 +1,80 @@
+*For players: how to set up and play the native Windows port of Jet Force Gemini with your own ROM.*
+
+# Playing the port
+
+The port runs the game's own code, compiled for Windows, and reads everything else (graphics, levels, sound
+data) from **your own copy of the game's ROM**. Nothing from the ROM is in the port's files.
+
+The port is a work in progress: parts of the game further in may still go wrong, and what it does with sound
+depends on the version (docs/port.md, stage 4). Scenarios the test runner plays (docs/runner.md) are the parts
+known to work.
+
+## What you need
+
+- Windows 10 or 11 (64-bit), with a graphics card that runs Direct3D 12 (or Vulkan).
+- Your Jet Force Gemini (USA) ROM: a `.z64`, `.v64` or `.n64` file (SHA-1 of the `.z64`:
+  `493ced9008dbe932d6e91179b68e8630cf23a023`).
+- Optional: a game controller (Xbox or any other controller Windows and SDL know). The keyboard works too.
+
+## The play folder
+
+    play\
+      play.bat            double-click this to play
+      jfg_stage2.exe      the game
+      jfg_live.dll        the window, the renderer (RT64) and the controls
+      SDL2.dll, dxcompiler.dll, dxil.dll
+      jfg.ini             the settings (open it with Notepad)
+      jfg.z64             your ROM (put it here, or write its path in jfg.ini)
+      saves\jfg.fla       the save (made the first time the game saves)
+
+To make the folder from the repository (WSL): build the exe and the DLL as port/README.md describes, then copy
+`jfg_stage2.exe`, the four DLLs and the two files in `port/play/` into one folder.
+
+## Play
+
+1. Put your ROM in the folder as `jfg.z64`, or open `jfg.ini` and set `rom =` to its full path
+   (for example `rom = C:\Games\N64\Jet Force Gemini (USA).z64`).
+2. Double-click `play.bat`. The game's window opens and the game starts from the power-on logos.
+3. To quit, press **Esc** or close the window. The save is written when the game saves and again when you quit.
+
+If something goes wrong the black window stays open with the reason (for example "can't open the ROM").
+
+## Controls
+
+The defaults (they are Blast Corps port's defaults; change them in `jfg.ini`, sections `[keyboard]` and
+`[controller]`):
+
+| N64 | keyboard | game controller |
+| --- | --- | --- |
+| analog stick | arrow keys | left stick |
+| A | X | A |
+| B | C | B or X |
+| Z | Z or Space | either trigger |
+| Start | Enter | Start |
+| L, R | A, S | left and right shoulder buttons |
+| C buttons | I J K L (up, left, down, right) | right stick |
+| D-pad | T F G H (up, left, down, right) | D-pad |
+
+The stick: the controller's dead zone (`deadzone = 7000` of 32767) and `sensitivity = 100` (the N64 stick's
+full range at full tilt) can be changed in `[controller]`; `stick = right` plays the N64 stick from the right
+stick, `pad = any` lets every connected controller play together.
+
+## Saves
+
+The game saves to the cartridge's FlashRAM. The port keeps it in `saves\jfg.fla`: 128 KB in the N64's own
+byte order, the format N64 emulators use for FlashRAM saves (often called `.fla`), so you can copy a save from
+an emulator to the port and back. Rename the emulator's file to `jfg.fla` (back it up first). Set
+`saves =` in `jfg.ini` to keep the file elsewhere, or leave it empty to play without saving.
+
+## Rumble
+
+The game supports the Rumble Pak. With `rumble_pak = auto` (the default) the port plugs a Rumble Pak into
+controller 1 whenever the connected game controller can rumble, and the controller rumbles when the game runs
+the Rumble Pak's motor. `rumble_pak = 0` takes it out; `1` keeps it in even without a controller that rumbles
+(the game then finds a Rumble Pak, and nothing is felt). With `auto` the Rumble Pak is in or out at each
+moment the game asks for it; the game asks when it starts, so connect the controller before you start it.
+
+## Settings
+
+`jfg.ini` is read at the start. Besides the controls and the paths above: `[video] api = d3d12` or `vulkan`,
+and `scale = 3` (the window is 320x240 times this; it can be resized).

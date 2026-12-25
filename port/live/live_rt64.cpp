@@ -11,7 +11,9 @@
  *  - every retrace: the VI registers of the picture on screen, RT64's
  *    updateScreen, real-time pacing (60 retraces a second; the game itself
  *    steps in the platform's virtual time either way) and the window's events;
- *  - controller 1 from the keyboard or an SDL game controller;
+ *  - controller 1 from the keyboard or the SDL game controllers, by the Blast Corps port's bindings (with --play, those
+ *    of the settings file the exe names in JFG_PLAY=FILE); --play's Rumble Pak motor to the game controller;
+ *    the pacing's record at the end;
  *  - --dump-frames: PNGs of chosen retraces, of the picture the VI shows (read
  *    back from RDRAM) and of the window as presented;
  *  - from the environment (the test runner sets these; port/runner, docs/runner.md):
@@ -422,7 +424,7 @@ bool walkTask(uint32_t dl, bool print) {
 }
 
 /* ---- input ------------------------------------------------------------------- */
-SDL_GameController *g_pad;
+std::vector<SDL_GameController *> g_pads; /* every game controller SDL reports, in the order they came */
 unsigned short g_button;
 signed char g_stickX, g_stickY;
 unsigned g_vi; /* the last retrace seen (jfg_live_vi) */
@@ -498,73 +500,296 @@ enum : unsigned short {
     N_DR = 0x0100, N_L = 0x0020, N_R = 0x0010, N_CU = 0x0008, N_CD = 0x0004, N_CL = 0x0002, N_CR = 0x0001
 };
 
-void openPad() {
-    if (g_pad != nullptr) return;
-    for (int i = 0; i < SDL_NumJoysticks(); i++)
-        if (SDL_IsGameController(i) && (g_pad = SDL_GameControllerOpen(i)) != nullptr) {
-            logf("live: controller: %s\n", SDL_GameControllerName(g_pad));
-            return;
+/* ---- the bindings --------------------------------------------------------------------
+ * Controller 1 from the keyboard and the game controllers, bound as the Blast Corps port binds them: the same
+ * [keyboard] and [controller] sections, names and defaults as its bc.ini (github.com/Jrsegrist/Blast-Decorps,
+ * blastcorps/port, src/live/live_setup.cpp and live_input.cpp; MIT, by the same author), cut down to the N64 pad.
+ * The defaults are the text below; with --play the exe names its settings file (JFG_PLAY=FILE, port/play/jfg.ini),
+ * whose sections are read over them.  Without --play (the runner, the tools) only the defaults apply. */
+enum { A_STICK_UP = 14, A_STICK_DOWN, A_STICK_LEFT, A_STICK_RIGHT, A_COUNT };
+const unsigned short kButtonBits[14] = {N_A,  N_B,  N_Z, N_START, N_DU, N_DD, N_DL,
+                                        N_DR, N_L, N_R, N_CU,    N_CD, N_CL, N_CR};
+const char *const kActionNames[A_COUNT] = {"a",    "b",      "z",      "start",   "d_up",     "d_down",
+                                           "d_left", "d_right", "l",      "r",       "c_up",     "c_down",
+                                           "c_left", "c_right", "stick_up", "stick_down", "stick_left", "stick_right"};
+struct PadInput {
+    int button = -1; /* SDL_GameControllerButton, or */
+    int axis = -1;   /* SDL_GameControllerAxis pushed one way (dir), or a trigger (dir 1) */
+    int dir = 0;
+};
+struct Bindings {
+    std::vector<SDL_Scancode> keys[A_COUNT];
+    std::vector<PadInput> pad[14];
+    int stick = 0;          /* the N64 stick from: 0 the left stick, 1 the right, -1 none */
+    int deadzone = 7000;    /* of that stick, 0-32767 */
+    int sensitivity = 100;  /* percent: 100 = the N64 stick's full range (80) at full tilt */
+    int padIndex = 0;       /* which game controller plays (-1: all) */
+} g_bind;
+
+const char kDefaultBindings[] =
+    "[keyboard]\n"
+    "a = X\nb = C\nz = Z, Space\nstart = Return\nl = A\nr = S\n"
+    "c_up = I\nc_down = K\nc_left = J\nc_right = L\nd_up = T\nd_down = G\nd_left = F\nd_right = H\n"
+    "stick_up = Up\nstick_down = Down\nstick_left = Left\nstick_right = Right\n"
+    "[controller]\n"
+    "a = a\nb = b, x\nz = lefttrigger, righttrigger\nstart = start\nl = leftshoulder\nr = rightshoulder\n"
+    "c_up = righty-\nc_down = righty+\nc_left = rightx-\nc_right = rightx+\n"
+    "d_up = dpup\nd_down = dpdown\nd_left = dpleft\nd_right = dpright\n"
+    "stick = left\ndeadzone = 7000\nsensitivity = 100\npad = 1\n";
+
+std::string trimStr(const std::string &s) {
+    size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+    return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+}
+
+std::string lowerStr(std::string s) {
+    for (char &ch : s) ch = char(tolower((unsigned char) ch));
+    return s;
+}
+
+std::vector<std::string> splitList(const std::string &v) {
+    std::vector<std::string> out;
+    size_t p = 0;
+    while (p <= v.size()) {
+        size_t q = v.find(',', p);
+        if (q == std::string::npos) q = v.size();
+        std::string item = trimStr(v.substr(p, q - p));
+        if (!item.empty()) out.push_back(item);
+        p = q + 1;
+    }
+    return out;
+}
+
+bool parsePad(const std::string &item, PadInput &in) {
+    std::string s = lowerStr(item);
+    int dir = 0;
+    if (!s.empty() && (s.back() == '+' || s.back() == '-')) {
+        dir = s.back() == '+' ? 1 : -1;
+        s.pop_back();
+    }
+    SDL_GameControllerButton b = SDL_GameControllerGetButtonFromString(s.c_str());
+    if (b != SDL_CONTROLLER_BUTTON_INVALID && dir == 0) {
+        in.button = b;
+        return true;
+    }
+    SDL_GameControllerAxis a = SDL_GameControllerGetAxisFromString(s.c_str());
+    if (a == SDL_CONTROLLER_AXIS_INVALID) return false;
+    const bool trigger = a == SDL_CONTROLLER_AXIS_TRIGGERLEFT || a == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+    if (trigger ? dir == -1 : dir == 0) return false;
+    in.axis = a;
+    in.dir = trigger ? 1 : dir;
+    return true;
+}
+
+bool parseIntIn(const std::string &v, int lo, int hi, int &out) {
+    char *end;
+    long n = strtol(v.c_str(), &end, 10);
+    if (v.empty() || *end != 0 || n < lo || n > hi) return false;
+    out = int(n);
+    return true;
+}
+
+/* the [keyboard] and [controller] sections of `text` over g_bind; other sections are the exe's */
+void parseBindings(const std::string &text, const std::string &name) {
+    std::string section;
+    size_t pos = 0;
+    int lineNo = 0;
+    while (pos < text.size()) {
+        size_t eol = text.find('\n', pos);
+        if (eol == std::string::npos) eol = text.size();
+        std::string line = trimStr(text.substr(pos, eol - pos));
+        pos = eol + 1;
+        lineNo++;
+        if (lineNo == 1 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line = trimStr(line.substr(3)); /* Notepad's BOM */
+        if (line.empty() || line[0] == ';' || line[0] == '#') continue;
+        if (line[0] == '[') {
+            size_t close = line.find(']');
+            section = lowerStr(trimStr(line.substr(1, close == std::string::npos ? std::string::npos : close - 1)));
+            continue;
         }
+        if (section != "keyboard" && section != "controller") continue;
+        size_t eq = line.find('=');
+        auto warn = [&](const std::string &msg) {
+            logf("live: %s line %d: %s\n", name.c_str(), lineNo, msg.c_str());
+        };
+        if (eq == std::string::npos) {
+            warn("\"" + line + "\" is not \"key = value\"");
+            continue;
+        }
+        const std::string key = lowerStr(trimStr(line.substr(0, eq))), v = trimStr(line.substr(eq + 1));
+        int act = -1;
+        for (int i = 0; i < A_COUNT; i++)
+            if (key == kActionNames[i]) act = i;
+        bool ok = true;
+        if (section == "controller" && key == "stick") {
+            const std::string l = lowerStr(v);
+            if (l == "left") g_bind.stick = 0;
+            else if (l == "right") g_bind.stick = 1;
+            else if (l == "none" || l.empty()) g_bind.stick = -1;
+            else ok = false;
+        } else if (section == "controller" && key == "deadzone") {
+            ok = parseIntIn(v, 0, 32767, g_bind.deadzone);
+        } else if (section == "controller" && key == "sensitivity") {
+            ok = parseIntIn(v, 10, 400, g_bind.sensitivity);
+        } else if (section == "controller" && key == "pad") {
+            const std::string l = lowerStr(v);
+            int n;
+            if (l == "any" || l == "all") g_bind.padIndex = -1;
+            else ok = parseIntIn(l, 1, 16, n) && (g_bind.padIndex = n - 1, true);
+        } else if (act < 0) {
+            ok = false;
+        } else if (section == "keyboard") {
+            g_bind.keys[act].clear();
+            for (const std::string &item : splitList(v)) {
+                SDL_Scancode sc = SDL_GetScancodeFromName(item.c_str());
+                if (sc == SDL_SCANCODE_UNKNOWN) warn("unknown key name \"" + item + "\" for " + key);
+                else g_bind.keys[act].push_back(sc);
+            }
+        } else if (act >= A_STICK_UP) {
+            ok = false; /* (the controller's stick is `stick`) */
+        } else {
+            g_bind.pad[act].clear();
+            for (const std::string &item : splitList(v)) {
+                PadInput in;
+                if (parsePad(item, in)) g_bind.pad[act].push_back(in);
+                else warn("unknown controller input \"" + item + "\" for " + key);
+            }
+        }
+        if (!ok) warn("\"" + line + "\" is not understood (unknown key or bad value; the default is used)");
+    }
 }
 
-int axis(SDL_GameControllerAxis a) {
-    int v = SDL_GameControllerGetAxis(g_pad, a);
-    if (v > -8000 && v < 8000) return 0;
-    return v * 80 / 32767;
+void bindingsLoad() {
+    parseBindings(kDefaultBindings, "defaults");
+    const std::string file = envVar("JFG_PLAY");
+    if (file.empty()) return;
+    FILE *f = fopen(file.c_str(), "rb");
+    if (f == nullptr) {
+        logf("live: no settings file %s: the default controls\n", file.c_str());
+        return;
+    }
+    std::string text;
+    char buf[4096];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, n);
+    fclose(f);
+    parseBindings(text, file);
+    logf("live: controls from %s (controller: stick %s, dead zone %d, sensitivity %d%%, pad %s)\n", file.c_str(),
+         g_bind.stick == 0 ? "left" : g_bind.stick == 1 ? "right" : "none", g_bind.deadzone, g_bind.sensitivity,
+         g_bind.padIndex < 0 ? "any" : std::to_string(g_bind.padIndex + 1).c_str());
 }
 
-/* controller 1 from the keyboard and the first game controller, with the
- * Blast Corps port's default bindings:
- *   stick: arrows / left stick          A: X / pad A          B: C / pad B or X
- *   Z: Z or Space / either trigger       START: Enter / Start  L, R: A, S / shoulders
- *   C buttons: I J K L / right stick     D-pad: T F G H / D-pad */
+/* every game controller SDL knows: detached ones closed, new ones opened (logged) */
+void scanPads() {
+    for (size_t i = 0; i < g_pads.size();)
+        if (!SDL_GameControllerGetAttached(g_pads[i])) {
+            logf("live: controller %u removed\n", unsigned(i + 1));
+            SDL_GameControllerClose(g_pads[i]);
+            g_pads.erase(g_pads.begin() + std::ptrdiff_t(i));
+        } else {
+            i++;
+        }
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (!SDL_IsGameController(i)) continue;
+        const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+        bool have = false;
+        for (SDL_GameController *p : g_pads) have |= SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(p)) == id;
+        if (have) continue;
+        SDL_GameController *p = SDL_GameControllerOpen(i);
+        if (p == nullptr) continue;
+        g_pads.push_back(p);
+        logf("live: controller %u: %s%s\n", unsigned(g_pads.size()), SDL_GameControllerName(p) ? SDL_GameControllerName(p) : "?",
+             SDL_GameControllerHasRumble(p) ? " (can rumble)" : "");
+    }
+}
+
+/* the controllers that play ([controller] pad) */
+std::vector<SDL_GameController *> activePads() {
+    std::vector<SDL_GameController *> out;
+    if (g_bind.padIndex < 0) out = g_pads;
+    else if (size_t(g_bind.padIndex) < g_pads.size()) out.push_back(g_pads[size_t(g_bind.padIndex)]);
+    return out;
+}
+
+/* an axis as an N64 stick value (-80..80 at full tilt), 0 inside the dead zone; the sensitivity scales the stick */
+int padAxis(SDL_GameController *p, int a, bool stick) {
+    const int v = SDL_GameControllerGetAxis(p, SDL_GameControllerAxis(a));
+    if (v > -g_bind.deadzone && v < g_bind.deadzone) return 0;
+    if (!stick || g_bind.sensitivity == 100) return v * 80 / 32767;
+    return int(double(v) * 80.0 * g_bind.sensitivity / (100.0 * 32767.0));
+}
+
+bool padActive(SDL_GameController *p, const PadInput &in) {
+    if (in.button >= 0) return SDL_GameControllerGetButton(p, SDL_GameControllerButton(in.button)) != 0;
+    if (in.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || in.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
+        return SDL_GameControllerGetAxis(p, SDL_GameControllerAxis(in.axis)) > 12000;
+    return padAxis(p, in.axis, false) * in.dir > 40;
+}
+
+/* controller 1 from the keyboard and the playing game controllers, by the bindings (defaults: arrows / left stick
+ * the stick, X / A the A button, C / B or X the B button, Z or Space / either trigger Z, Enter / Start, A and S /
+ * shoulders L and R, I J K L / right stick the C buttons, T F G H / D-pad the D-pad) */
 void pollInput() {
     const Uint8 *k = SDL_GetKeyboardState(nullptr);
+    const bool altEnter = (SDL_GetModState() & KMOD_ALT) != 0;
+    auto keyDown = [&](int act) {
+        for (SDL_Scancode sc : g_bind.keys[act])
+            if (k[sc] && !(altEnter && sc == SDL_SCANCODE_RETURN)) return true;
+        return false;
+    };
     unsigned b = 0;
     int x = 0, y = 0;
-    if (k[SDL_SCANCODE_X]) b |= N_A;
-    if (k[SDL_SCANCODE_C]) b |= N_B;
-    if (k[SDL_SCANCODE_Z] || k[SDL_SCANCODE_SPACE]) b |= N_Z;
-    if (k[SDL_SCANCODE_RETURN] && !(SDL_GetModState() & KMOD_ALT)) b |= N_START;
-    if (k[SDL_SCANCODE_A]) b |= N_L;
-    if (k[SDL_SCANCODE_S]) b |= N_R;
-    if (k[SDL_SCANCODE_I]) b |= N_CU;
-    if (k[SDL_SCANCODE_K]) b |= N_CD;
-    if (k[SDL_SCANCODE_J]) b |= N_CL;
-    if (k[SDL_SCANCODE_L]) b |= N_CR;
-    if (k[SDL_SCANCODE_T]) b |= N_DU;
-    if (k[SDL_SCANCODE_G]) b |= N_DD;
-    if (k[SDL_SCANCODE_F]) b |= N_DL;
-    if (k[SDL_SCANCODE_H]) b |= N_DR;
-    if (k[SDL_SCANCODE_LEFT]) x -= 80;
-    if (k[SDL_SCANCODE_RIGHT]) x += 80;
-    if (k[SDL_SCANCODE_UP]) y += 80;
-    if (k[SDL_SCANCODE_DOWN]) y -= 80;
-    if (g_pad != nullptr) {
-        auto btn = [](SDL_GameControllerButton c) { return SDL_GameControllerGetButton(g_pad, c) != 0; };
-        if (btn(SDL_CONTROLLER_BUTTON_A)) b |= N_A;
-        if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) b |= N_B;
-        if (btn(SDL_CONTROLLER_BUTTON_START)) b |= N_START;
-        if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) b |= N_L;
-        if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) b |= N_R;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP)) b |= N_DU;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) b |= N_DD;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) b |= N_DL;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) b |= N_DR;
-        if (SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000 ||
-            SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 12000)
-            b |= N_Z;
-        int rx = axis(SDL_CONTROLLER_AXIS_RIGHTX), ry = axis(SDL_CONTROLLER_AXIS_RIGHTY);
-        if (rx < -40) b |= N_CL;
-        if (rx > 40) b |= N_CR;
-        if (ry < -40) b |= N_CU;
-        if (ry > 40) b |= N_CD;
-        int lx = axis(SDL_CONTROLLER_AXIS_LEFTX), ly = -axis(SDL_CONTROLLER_AXIS_LEFTY);
-        if (lx != 0 || ly != 0) x = lx, y = ly;
+    for (int i = 0; i < 14; i++)
+        if (keyDown(i)) b |= kButtonBits[i];
+    if (keyDown(A_STICK_LEFT)) x -= 80;
+    if (keyDown(A_STICK_RIGHT)) x += 80;
+    if (keyDown(A_STICK_UP)) y += 80;
+    if (keyDown(A_STICK_DOWN)) y -= 80;
+    for (SDL_GameController *p : activePads()) {
+        for (int i = 0; i < 14; i++)
+            for (const PadInput &in : g_bind.pad[i])
+                if (padActive(p, in)) b |= kButtonBits[i];
+        if (g_bind.stick >= 0) {
+            const bool right = g_bind.stick == 1;
+            int lx = padAxis(p, right ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_LEFTX, true);
+            int ly = -padAxis(p, right ? SDL_CONTROLLER_AXIS_RIGHTY : SDL_CONTROLLER_AXIS_LEFTY, true);
+            if (lx != 0 || ly != 0) x = lx, y = ly;
+        }
     }
     g_button = (unsigned short) b;
     g_stickX = (signed char) std::max(-80, std::min(80, x));
     g_stickY = (signed char) std::max(-80, std::min(80, y));
+}
+
+/* ---- the Rumble Pak's motor (--play: os_hw.c's Rumble Pak, through the exe) ---------------
+ * The game runs the motor in pulses (4BC70.c rumble_motors_run: on above a strength, off below another, and between
+ * them on and off by turns), as the pak's motor would feel them.  The controller gets the share of the last 8
+ * retraces the motor ran as its strength, renewed while it lasts, and is stopped once the motor has been off for
+ * 8 retraces. */
+bool g_motor;
+unsigned g_motorBits, g_motorLevel, g_motorRenew, g_motorCalls;
+bool g_noRumbleLogged;
+
+bool canRumble() {
+    for (SDL_GameController *p : activePads())
+        if (SDL_GameControllerHasRumble(p)) return true;
+    return false;
+}
+
+void rumbleRetrace() {
+    g_motorBits = ((g_motorBits << 1) | (g_motor ? 1u : 0u)) & 0xFF;
+    unsigned on = 0;
+    for (unsigned b = g_motorBits; b; b &= b - 1) on++;
+    const unsigned level = on * 0xFFFFu / 8;
+    if (level == g_motorLevel && (level == 0 || ++g_motorRenew < 30)) return;
+    g_motorLevel = level;
+    g_motorRenew = 0;
+    for (SDL_GameController *p : activePads()) {
+        if (!SDL_GameControllerHasRumble(p)) continue;
+        /* (the low-frequency motor at the level, the high-frequency one at half: one motor, as in the pak) */
+        SDL_GameControllerRumble(p, Uint16(level), Uint16(level / 2), level ? 250 : 0);
+        g_motorCalls++;
+    }
 }
 
 JfgViRegs g_lastRegs;
@@ -584,18 +809,51 @@ void pumpEvents() {
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE)) g_quit = true;
         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12 && !e.key.repeat) markCheckpoint();
-        if (e.type == SDL_CONTROLLERDEVICEADDED) openPad();
-        if (e.type == SDL_CONTROLLERDEVICEREMOVED && g_pad != nullptr && !SDL_GameControllerGetAttached(g_pad)) {
-            SDL_GameControllerClose(g_pad);
-            g_pad = nullptr;
-        }
+        if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) scanPads();
     }
     pollInput();
+    rumbleRetrace();
 }
 
 /* ---- pacing ------------------------------------------------------------------- */
 LARGE_INTEGER g_freq, g_t0;
 unsigned g_vi0;
+
+/* the pacing's record, logged at the end (jfg_live_end): the real time between paced retraces, how often the
+ * pacing had to start over (more than 0.25 s behind), and the game's own frames (graphics tasks) per second */
+struct PaceStats {
+    std::vector<float> ms;      /* the time between one paced retrace's release and the next's */
+    LARGE_INTEGER last{}, first{};
+    unsigned firstVi = 0, lastVi = 0, firstTasks = 0, restarts = 0;
+} g_pst;
+
+void paceRecord(LARGE_INTEGER now, unsigned vi) {
+    if (g_pst.first.QuadPart == 0) {
+        g_pst.first = now;
+        g_pst.firstVi = vi;
+        g_pst.firstTasks = g_tasks;
+    } else {
+        g_pst.ms.push_back(float(double(now.QuadPart - g_pst.last.QuadPart) * 1000.0 / double(g_freq.QuadPart)));
+    }
+    g_pst.last = now;
+    g_pst.lastVi = vi;
+}
+
+void paceReport() {
+    if (g_pst.ms.size() < 2) return;
+    std::vector<float> s = g_pst.ms;
+    std::sort(s.begin(), s.end());
+    double sum = 0;
+    unsigned late = 0;
+    for (float m : s) sum += m, late += m > 20.0f;
+    auto pct = [&](double p) { return s[std::min(s.size() - 1, size_t(p * double(s.size() - 1) + 0.5))]; };
+    const double secs = double(g_pst.last.QuadPart - g_pst.first.QuadPart) / double(g_freq.QuadPart);
+    logf("live: pacing: %u retraces in %.2f s (%.3f a second; the N64: 60); between retraces mean %.3f ms, median %.3f, "
+         "95%% %.3f, 99%% %.3f, max %.3f; %u over 20 ms; %u restarts (over 0.25 s behind); game frames %.2f a second\n",
+         g_pst.lastVi - g_pst.firstVi, secs, secs > 0 ? (g_pst.lastVi - g_pst.firstVi) / secs : 0.0, sum / double(s.size()),
+         pct(0.5), pct(0.95), pct(0.99), s.back(), late, g_pst.restarts,
+         secs > 0 ? (g_tasks - g_pst.firstTasks) / secs : 0.0);
+}
 
 void pace(unsigned vi) {
     LARGE_INTEGER now;
@@ -603,6 +861,7 @@ void pace(unsigned vi) {
     if (g_t0.QuadPart == 0) {
         g_t0 = now;
         g_vi0 = vi;
+        paceRecord(now, vi);
         return;
     }
     const double due = double(vi - g_vi0) / 60.0;
@@ -610,6 +869,8 @@ void pace(unsigned vi) {
     if (t > due + 0.25) { /* far behind (a level load, a stall): start over */
         g_t0 = now;
         g_vi0 = vi;
+        g_pst.restarts++;
+        paceRecord(now, vi);
         return;
     }
     while (t < due) {
@@ -618,7 +879,9 @@ void pace(unsigned vi) {
         QueryPerformanceCounter(&now);
         t = double(now.QuadPart - g_t0.QuadPart) / double(g_freq.QuadPart);
     }
+    paceRecord(now, vi);
 }
+
 
 } // namespace
 
@@ -677,7 +940,8 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
         return 0;
     }
     g_hwnd = wm.info.win.window;
-    openPad();
+    bindingsLoad();
+    scanPads();
     if (!winMode.empty()) logf("live: window mode %s\n", winMode.c_str());
     const std::string play = envVar("JFG_PLAYBACK");
     if (!play.empty()) {
@@ -851,10 +1115,25 @@ JFG_EXPORT void jfg_live_counters(unsigned *get, const unsigned *set) {
     }
 }
 
+/* --play's Rumble Pak (jfg_live.h) */
+JFG_EXPORT int jfg_live_can_rumble(void) {
+    return g_app != nullptr && canRumble() ? 1 : 0;
+}
+
+JFG_EXPORT void jfg_live_rumble(int on) {
+    g_motor = on != 0;
+    if (g_motor && !g_noRumbleLogged && !canRumble()) {
+        g_noRumbleLogged = true;
+        logf("live: the Rumble Pak's motor runs, but no playing game controller can rumble\n");
+    }
+}
+
 JFG_EXPORT void jfg_live_end(void) {
     logf("live: %u gfx tasks (%u not drawn: bad addresses), %u frames dumped, %u addresses of the exe's data "
          "rewritten; RT64 interrupts SP %u DP %u\n",
          g_tasks, g_badTasks, g_dumps, g_rewrites, g_spIntr, g_dpIntr);
+    if (g_cfg.pace) paceReport();
+    if (g_motorCalls) logf("live: %u rumble changes sent to the game controller\n", g_motorCalls);
     logf("live: %u triangles named a vertex no G_VTX of their task loaded (%u lists logged)\n", g_unloadedTris,
          g_unloadedLogged);
     if (g_rec != nullptr) {
@@ -864,7 +1143,11 @@ JFG_EXPORT void jfg_live_end(void) {
         logf("live: recording ended at retrace %u: %u reads, %u changes, %u checkpoints\n", g_vi, g_reads, g_recLines,
              g_marks);
     }
-    if (g_pad != nullptr) SDL_GameControllerClose(g_pad);
+    for (SDL_GameController *p : g_pads) {
+        if (g_motorLevel) SDL_GameControllerRumble(p, 0, 0, 0);
+        SDL_GameControllerClose(p);
+    }
+    g_pads.clear();
     if (g_app != nullptr) g_app->end();
     if (g_window != nullptr) SDL_DestroyWindow(g_window);
     SDL_Quit();

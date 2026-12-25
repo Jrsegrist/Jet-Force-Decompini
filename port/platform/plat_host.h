@@ -73,4 +73,12 @@ extern const HostLive *host_live;
 int host_input_scripted(void);
 void host_input_read(unsigned index, unsigned short *buttons, signed char *x, signed char *y);
 
+/* --play (stage 4): the FlashRAM kept in a save file and a Rumble Pak in controller 1.  Without --play none of
+ * these is called and the devices are as in the runner's runs (flash reads as erased, no pak). */
+void plat_play_init(unsigned char *flash, int rumble_pak); /* os_hw.c: the 128 KB image (N64 order); pak 0/1/2=auto */
+void plat_play_flush(void);                                /* os_hw.c: at the end, the image to the file if changed */
+void host_save_write(const unsigned char *image, unsigned size); /* host.c: the save file, through a temporary file */
+int host_rumble_available(void);                           /* host.c: the window's game controller can rumble */
+void host_rumble(int on);                                  /* host.c: the Rumble Pak's motor, to that controller */
+
 #endif

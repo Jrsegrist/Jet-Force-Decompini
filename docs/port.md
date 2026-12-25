@@ -2263,4 +2263,49 @@ read.
    - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL
      build.
 4. The audio microcode interpreter, saves, rumble.
+
+   **Stage 4: saves, live play, rumble** (round 144, play144). A new exe option, `--play`, for playing at real
+   speed (docs/play.md); the runner never passes it, so every runner run is the same as before.
+   - **`--play`** (port/platform/host.c): a window, no retrace limit and no watchdog (unless given), and the
+     settings in `jfg.ini` beside the exe (`--ini FILE` names another): `[game] rom`, `saves`, `rumble_pak`
+     (`auto`, `1`, `0`), `[video] api`, `scale`, and the controls (`[keyboard]`, `[controller]`, read by the
+     DLL from the file the exe names in `JFG_PLAY`). A missing ROM is a message box, not a console line. The
+     ini format and the controls' sections are the Blast Decorps port's (CREDITS.md).
+   - **The save device is the cartridge's FlashRAM** (1 Mbit, MX id 0x00C2001E; the library at 846F0): the
+     game writes six save slots at pages 0, 0x80, 0x100, 0x180, 0x200, 0x280 (gSaveFilePages), each eleven pages
+     of its 0x538-byte record and a checksum word at page base + 0x7F, and its settings at page 0x380. In play
+     mode os_hw.c answers the MX command set (status, id, read, page program, sector and chip erase) from a
+     128 KB image kept in the N64's byte order: the port's memory is little-endian, so each page DMA swaps by
+     the record's field widths (the settings page, the record pages and the checksum page each have a width
+     table, checked against 128 and 0x538 bytes at start). The image is `saves\jfg.fla` (the emulators' `.fla`
+     format), read at start and written through a temporary file 30 retraces after the game's last flash
+     command, and at exit. A file of the wrong size is left alone and nothing is saved. Without `--play` the
+     old FlashRAM (status only, no image) is unchanged.
+   - **The save proof** (a scripted run, then a second run from the boot): the first run goes to the file
+     select, starts game 1, confirms the name and quits; at retrace 2189 the game erases sector 0 and programs
+     pages 0-0xA and 0x7F, and the file is written once. Its checksum page holds the byte sum in big-endian
+     order. The second run reads the file (73 page reads, no writes, file unchanged); slot 1 shows the saved
+     game with its play time where the first run showed a new game, and A on it opens the game's options for
+     that game instead of the name keyboard.
+   - **Rumble** (os_hw.c, ultralib J motor.c's protocol): with a Rumble Pak in, the PIF status of controller 1
+     answers 0x01, reads of the pak's id area answer 0x80, write replies carry __osContDataCrc of the data,
+     and writes to 0xC000 run the motor, which the DLL plays on the game controller(s) with SDL rumble (on for
+     the share of the last eight retraces the motor ran, renewed while it runs). `rumble_pak = auto` has the
+     pak in only while a playing game controller can rumble.
+   - **Controls** (port/live/live_rt64.cpp): every connected game controller (one by default, `pad = N` or
+     `any`), a dead zone (7000) and a sensitivity (100: the stick's full N64 range, ±80, at full tilt), and the
+     Blast Decorps port's default map (docs/play.md). A virtual SDL controller and a synthetic keyboard, both
+     driven by retrace, checked every default binding and a rebound ini against what the game read (a test
+     hook, not committed).
+   - **Pacing**: the DLL logs a `live: pacing:` line at the end of a paced run (retraces, rate, frame times).
+     Measured on this machine (AMD Radeon integrated graphics, D3D12, window 960x720) with scenario 06's input
+     under `--play` for 22000 retraces: 60.000 retraces a second over 366.65 s; between retraces mean 16.667 ms,
+     median 16.667, 95% 18.139, 99% 21.526, max 85.352; 460 (2.1%) over 20 ms; no restart; the game drew 54.96
+     frames a second (its own rate: a frame takes one retrace or more). The motor never ran in that run: the game
+     raises rumble when the player is hit (func_8003733C) and in races, not when she fires, and scenario 06 has
+     no hit; the pak itself was found and driven (101 reads, 194 writes: osMotorInit and the motor stops).
+     With scenario 11's input under `--play` (the ants, from the boot, a Rumble Pak in, and a test build's
+     virtual SDL controller that logs its rumble calls) the motor first runs at retrace 37550: 39 starts, in
+     the game's two-on, two-off pulses, and the controller got rumble calls rising to half strength and back to
+     0 after each hit (181 reads, 438 writes).
 5. Whole-game verification against an emulator; then options.
