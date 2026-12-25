@@ -45,6 +45,9 @@ typedef void (*JfgLiveInputFn)(unsigned short *buttons, signed char *stick_x, si
 typedef void (*JfgLiveEndFn)(void);
 /* saved states: the renderer's two frame counts (NULL: not wanted); jfg_live_counters, optional */
 typedef void (*JfgLiveCountersFn)(unsigned *get, const unsigned *set);
+/* sound: one AI buffer, frames 16-bit L,R pairs (host order) at rate Hz; jfg_live_audio, optional
+   (port/live/live_audio.cpp; the exe gives it only in a paced, shown window that saves no pictures) */
+typedef void (*JfgLiveAudioFn)(const short *lr, unsigned frames, unsigned rate);
 
 #ifdef __cplusplus
 }

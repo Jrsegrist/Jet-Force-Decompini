@@ -2263,4 +2263,77 @@ read.
    - No module was installed for the first time; no port fault was found; port/live is unchanged, so no DLL
      build.
 4. The audio microcode interpreter, saves, rumble.
+
+   **Stage 4: audio** (round 144). Audio tasks were dropped until now; they are run by an interpreter of the
+   game's audio microcode, and the AI's buffers can be heard in the window or written to a WAV file.
+
+   - **The microcode.** The audio task's OSTask names the boot code at 0x8009F250 (ROM 0x9FE50, 0x180 bytes), the
+     microcode text at 0x8009DA10 (ROM 0x9E610, 0xF80 bytes, loaded at IMEM 0x080) and its data at 0x800AFC10 (ROM
+     0xB0810, 0x800 bytes, loaded at DMEM 0). It is n_audio's command set (the game builds its lists with
+     n_audio's `n_a*` macros) in a build of its own: a fixed frame of 0x170 bytes (184 samples), no segment table
+     (a command's DMA address is its word's low 24 bits), DMEM offsets relative to the sample buffers at 0x500.
+     The boot code is Rare's: before it loads the microcode it tests the RSP (vector flags, registers the OS leaves
+     set) and writes 8 bytes back to its own image at the OSTask's ucode_boot address (a jump past the test for the
+     next boot); it does not change the microcode or the sound. The port's OSTask holds host pointers for
+     ucode_boot and ucode (stage 2 links the microcodes as host data), so nothing may DMA to them: the
+     interpreter takes the microcode's data from the ROM and skips the boot code's write.
+   - **DMEM**: 0x000-0x7FF the microcode's data (word 0 and word 8 relocated by the text's address at the start;
+     a jump table of 16 entries at 0x010; constants at 0x030-0x0BF; the resampler's 64 four-tap filters at
+     0x0C0); 0x2C0 the command buffer (0x140 bytes, 40 commands, per DMA); 0x400 the LOADADPCM table; 0x500 the
+     sample buffers; 0x9E0/0xB50 the dry left/right and 0xCC0/0xE30 the wet left/right pairs; 0xFA0 a command's
+     state block; 0xFB0-0xFCF the resampler's address vectors; 0xFC0 the OSTask; 0xFE0-0xFF1 SETVOL's values;
+     0xFF8 the data's address; 0xFFC SETLOOP's address.
+   - **Commands** (w0's top byte; "buf" is a DMEM offset from 0x500, "addr" a 24-bit RDRAM address):
+
+     | # | Command | w0 | w1 | What it does |
+     | --- | --- | --- | --- | --- |
+     | 0 | GAIN | buf (low half) | gain: fraction << 16, integer | buf = sat(sat(buf * integer) * fraction >> 16) over a frame |
+     | 1 | ADPCM | state addr | flags << 28 (1 start from zeros, 2 from SETLOOP's state), bytes << 16, input alignment << 12, out buf | 9-byte frames (scale << 4, predictor; 16 residuals of 4 bits) into 16-sample blocks with the LOADADPCM codebook; the output begins with the 16-sample state, the last 16 samples are saved (32 bytes) |
+     | 2 | CLEARBUFF | buf | byte count (16 at least) | zero a buffer |
+     | 3 | ENVMIXER | flags << 16 (1 start), right volume (low half) | state addr (80 bytes) | the frame at 0x500 into the dry and wet pairs, each side's volume ramping by its rate to its target (clamped), times the dry and wet gains; bit 0 of the parameters at 0xFEC/0xFEE inverts a side |
+     | 4 | LOADBUFF | count << 12, buf | addr | RDRAM to DMEM (no DMA for count 0) |
+     | 5 | RESAMPLE | state addr (16 bytes: 4 samples and the position's fraction) | first << 30 (1 zero state), pitch << 14 (UQ1.15), input offset << 2, output (0: 0x500, else 0x670) | 4-tap polyphase resampler over a frame of output; filter phase (position & 0xFFFF) >> 10 |
+     | 6 | SAVEBUFF | count << 12, buf | addr | DMEM to RDRAM |
+     | 7 | (overlay) | | | loads an overlay into IMEM; never used by the game |
+     | 8 | (overlay words) | word | word | stores both at 0xFF0/0xFF4; never used |
+     | 9 | SETVOL | flags << 16 (4, 2), value | two values | every call sets 0xFE0-0xFE4; flag 4 sets 0xFE6-0xFEA; flags 4 and 2 also 0xFF0, 0xFEC, 0xFEE (the envelope mixer's start values) |
+     | 10 | DMEMMOVE | from buf | to buf << 16, byte count | copy within DMEM (16 bytes at least) |
+     | 11 | LOADADPCM | byte count (low half) | addr | the codebook or filter table to DMEM 0x400 |
+     | 12 | MIXER | gain (low half) | in buf << 16, out buf | out = sat((out * 0x7FFF * 2 + 0x8000 + in * gain * 2) >> 16) over a frame |
+     | 13 | INTERLEAVE | | | the dry pair into L,R pairs at 0x500 (two frames) |
+     | 14 | POLEF | flags << 16, gain or buf (low half) | state addr; top byte selects 0x670 | when the table's first word is 0: n_audio's two-pole low-pass on 0x500 or 0x670 (row 1 scaled by gain * 4 / 65536; the microcode reads its "no state" flag from bit 14 of the gain, as it tests bit 16 of w0 << 2); otherwise a second-order filter on the buffer in w0 (bypassed when the table's words 1-2 are 0) |
+     | 15 | SETLOOP | | addr | the ADPCM loop state's address, kept at 0xFFC |
+
+     A list is fetched 0x140 bytes at a time; every command takes 8 bytes. An empty list (data_size 0) would make
+     the microcode fetch with a length of -1; the interpreter runs nothing for it (the game never sends one).
+   - **RDRAM byte order** (port/platform/audio_out.c): the game's C writes the command list as host-order words and
+     the codebooks, filter coefficients and loop states as host-order s16 (assets.c swaps the banks' books and loop
+     states); sample data, the microcode's state blocks, the delay lines and the AI buffers stay in N64 order, as no
+     C reads them. The interpreter's bus converts the first group to the RSP's big-endian view; its DMA kinds name
+     which is which.
+   - **The interpreter**, port/platform/audio_asp.c, adapted from the Blast Decorps port's aspmain.c (CREDITS.md):
+     each command is the microcode's operations in its order with a model of the vector unit (accumulator width
+     and clamping, VCO/VCC/VCE), not a reimplementation of n_audio. It runs in os_hw.c's osSpTaskStartGo for an
+     M_AUDTASK, before the task's completion (which still comes in virtual time, as before). The RSP's DMEM and
+     vector registers are platform data, so a saved state carries them.
+   - **Test oracle**: cxd4's RSP interpreter (CC0; built in a scratch folder only, never committed) running the
+     ROM's own boot code and microcode on tasks captured with `--audio-capture FILE` (each task's words, DMEM before
+     it, and every DMA with its bytes). Of the first 1000 tasks from power-on (the title and its music, 42 MB of
+     RSP writes) all 1000 match exactly, every written byte, and DMEM 0x800-0xFBF matches after each task. A second capture, scenario 07's input from power-on through
+     the intro to the first level's village edge (13156 tasks, 530 MB of RSP writes), matches in all 13156 tasks too.
+     Those lists use ADPCM, CLEARBUFF, ENVMIXER, LOADBUFF, RESAMPLE, SAVEBUFF, SETVOL, DMEMMOVE, LOADADPCM, MIXER,
+     INTERLEAVE and SETLOOP; GAIN and POLEF did not come up in them and are checked only by reading.
+     (A first try differed in every task: the boot code's write landed in the microcode text, because the
+     harness placed both at the port's host pointers, which are 0x60 apart; at their N64 addresses, as on the
+     console, it does not.)
+   - **Sound.** os_hw.c's osAiSetNextBuffer hands each accepted buffer to audio_out.c at osViClock / dacrate Hz
+     (22018 Hz in NTSC). `--wav FILE` writes them to a 16-bit stereo WAV (any run). The window plays them through
+     SDL in jfg_live.dll (port/live/live_audio.cpp, an optional export `jfg_live_audio`): a queue held near 60 ms
+     with a slight resampling (at most 0.5%) so the sound neither runs dry nor drifts behind. Sound plays only in
+     a paced window that is on the screen: not with `--no-pace`, `JFG_WINDOW=hidden`, `--dump-frames` or
+     `--dump-every`, `--mute`, `--no-audio` or `--no-asp` (which drops audio tasks as before). Headless runs and the
+     runner's `window = fast` scenarios are silent.
+   - **Timing.** Running the tasks changes no game timing: completion is still signalled in virtual time, and the
+     game never reads what the microcode writes except the AI buffers' addresses. The runner's scenarios are
+     headless or `window = fast`, so they stay silent; the interpreter runs in them all the same.
 5. Whole-game verification against an emulator; then options.

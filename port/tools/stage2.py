@@ -1774,7 +1774,7 @@ def main():
                 jobs.append((gname, ex.submit(compile_cached, out, p, [s1.CLANG] + game_flags + inc + extra,
                                               args.clean, deps + (all_flags,))))
         for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c")):
-            if p.endswith("/host.c"):
+            if p.endswith(("/host.c", "/audio_hostio.c")):   # (audio_hostio.c: the audio's files and sound, stage 4)
                 flags = [s1.CLANG] + HOST_CFLAGS
             else:
                 flags = [s1.CLANG] + COMMON + s1.GAME_INC + PLAT_FLAGS

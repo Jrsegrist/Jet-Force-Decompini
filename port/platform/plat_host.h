@@ -66,6 +66,8 @@ typedef struct HostLive {
     void (*gfx_task)(unsigned ucode, unsigned ucode_data, unsigned dl, unsigned dl_size);
     int (*vi)(const HostViRegs *regs, unsigned vi_count); /* 0: the window was closed */
     void (*input)(unsigned short *buttons, signed char *stick_x, signed char *stick_y);
+    /* aud144: the AI's buffers (16-bit L,R pairs, host order) at rate Hz; NULL: no sound (audio_hostio.c) */
+    void (*audio)(const short *lr, unsigned frames, unsigned rate);
 } HostLive;
 extern const HostLive *host_live;
 

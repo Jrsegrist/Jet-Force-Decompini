@@ -460,3 +460,17 @@ written from what the code does.
 | DKR file | Used for |
 | --- | --- |
 | `include/f3ddkr.h` | gDkrDmaDisplayList, moved from `src/69050.c` to `src/69050.h` |
+
+### Round 144 (aud144), the port's audio
+
+Adapted from the Blast Decorps port ([Jrsegrist/Blast-Decorps](https://github.com/Jrsegrist/Blast-Decorps),
+`blastcorps/port`; MIT, by the same author):
+
+| File | From | What was kept |
+| --- | --- | --- |
+| `port/platform/audio_asp.c`, `audio_asp.h` | `src/audio/aspmain.c`, `aspmain.h` | the RSP vector-unit model, the DMA and the command loop; the commands are JFG's microcode, written from its instruction stream |
+| `port/platform/audio_out.c` | `src/audio/port_audio.c` | the bus between the interpreter and RDRAM, the capture records |
+| `port/platform/audio_hostio.c`, `audio_hostio.h` | `src/audio/port_audio.c` | the WAV writer |
+| `port/live/live_audio.cpp` | `src/live/live_rt64.cpp` (liveAudio) | the SDL queue held near a target with a slight resampling |
+
+The test oracle (cxd4's RSP interpreter, CC0) was only built in a scratch folder; nothing of it is in this repository.
