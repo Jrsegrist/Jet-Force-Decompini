@@ -41,6 +41,17 @@ typedef asp_s64 s64_;
 #define SCRATCH 0xFA0
 #define FRAME 0x170
 
+/* The vector unit's primitives are always inlined (the platform layer is compiled with -fno-inline-functions): at
+ * each call the operation and the element selector are constants, so the per-lane switches and the selector fold
+ * away, and the loads and stores move whole lanes when the element and the address are even.  The results are the
+ * same as one byte at a time (round 145: checked against main's interpreter on recorded tasks; the interpreter had
+ * taken about a third of a hidden run's time). */
+#if defined(__GNUC__) || defined(__clang__)
+#define ASP_INLINE static inline __attribute__((always_inline))
+#else
+#define ASP_INLINE static inline
+#endif
+
 static void zero_bytes(void *d, u32_ n) {
     u8_ *p = d;
     while (n--) *p++ = 0;
@@ -48,26 +59,26 @@ static void zero_bytes(void *d, u32_ n) {
 
 /* ------------------------------------------------------------ DMEM access */
 
-static inline u32_ lbu(const AspState *s, u32_ a) {
+ASP_INLINE u32_ lbu(const AspState *s, u32_ a) {
     return s->dmem[a & 0xFFF];
 }
-static inline u32_ lhu(const AspState *s, u32_ a) {
+ASP_INLINE u32_ lhu(const AspState *s, u32_ a) {
     return (lbu(s, a) << 8) | lbu(s, a + 1);
 }
-static inline s32_ lh(const AspState *s, u32_ a) {
+ASP_INLINE s32_ lh(const AspState *s, u32_ a) {
     return (s16_) lhu(s, a);
 }
-static inline u32_ lw(const AspState *s, u32_ a) {
+ASP_INLINE u32_ lw(const AspState *s, u32_ a) {
     return (lhu(s, a) << 16) | lhu(s, a + 2);
 }
-static inline void sb(AspState *s, u32_ a, u32_ v) {
+ASP_INLINE void sb(AspState *s, u32_ a, u32_ v) {
     s->dmem[a & 0xFFF] = (u8_) v;
 }
-static inline void sh(AspState *s, u32_ a, u32_ v) {
+ASP_INLINE void sh(AspState *s, u32_ a, u32_ v) {
     sb(s, a, v >> 8);
     sb(s, a + 1, v);
 }
-static inline void sw(AspState *s, u32_ a, u32_ v) {
+ASP_INLINE void sw(AspState *s, u32_ a, u32_ v) {
     sh(s, a, v >> 16);
     sh(s, a + 2, v);
 }
@@ -88,9 +99,13 @@ static void dma_read(AspState *s, const AspBus *b, u32_ mem, u32_ dram, u32_ len
     mem &= 0x1FF8;
     dram &= 0xFFFFF8;
     for (r = 0; r < rows; r++) {
-        b->read(b->ctx, dram, buf, len, kind);
-        if (!(mem & 0x1000)) /* (IMEM: not modelled; this microcode never loads it) */
-            for (i = 0; i < len; i++) s->dmem[(mem + i) & 0xFFF] = buf[i];
+        if (!(mem & 0x1000) && mem + len <= 0x1000) {
+            b->read(b->ctx, dram, s->dmem + mem, len, kind); /* (no wrap: straight into DMEM) */
+        } else {
+            b->read(b->ctx, dram, buf, len, kind);
+            if (!(mem & 0x1000)) /* (IMEM: not modelled; this microcode never loads it) */
+                for (i = 0; i < len; i++) s->dmem[(mem + i) & 0xFFF] = buf[i];
+        }
         mem = (mem & 0x1000) | ((mem + len) & 0xFFF);
         dram = (dram + len + skip) & 0xFFFFF8;
     }
@@ -104,10 +119,14 @@ static void dma_write(AspState *s, const AspBus *b, u32_ mem, u32_ dram, u32_ le
     mem &= 0x1FF8;
     dram &= 0xFFFFF8;
     for (r = 0; r < rows; r++) {
-        if (mem & 0x1000) zero_bytes(buf, len);
-        else
-            for (i = 0; i < len; i++) buf[i] = s->dmem[(mem + i) & 0xFFF];
-        b->write(b->ctx, dram, buf, len, ASP_DMA_DATA);
+        if (!(mem & 0x1000) && mem + len <= 0x1000) {
+            b->write(b->ctx, dram, s->dmem + mem, len, ASP_DMA_DATA); /* (no wrap: straight from DMEM) */
+        } else {
+            if (mem & 0x1000) zero_bytes(buf, len);
+            else
+                for (i = 0; i < len; i++) buf[i] = s->dmem[(mem + i) & 0xFFF];
+            b->write(b->ctx, dram, buf, len, ASP_DMA_DATA);
+        }
         mem = (mem & 0x1000) | ((mem + len) & 0xFFF);
         dram = (dram + len + skip) & 0xFFFFF8;
     }
@@ -119,45 +138,45 @@ static void dma_write(AspState *s, const AspBus *b, u32_ mem, u32_ dram, u32_ le
 
 typedef s16_ Vec[8];
 
-static inline void vcopy(s16_ *d, const s16_ *src) {
+ASP_INLINE void vcopy(s16_ *d, const s16_ *src) {
     int i;
     for (i = 0; i < 8; i++) d[i] = src[i];
 }
 
-static inline u8_ vbyte(const s16_ *v, int b) {
+ASP_INLINE u8_ vbyte(const s16_ *v, int b) {
     u16_ x = (u16_) v[(b >> 1) & 7];
     return (b & 1) ? (u8_) x : (u8_) (x >> 8);
 }
-static inline void vsetbyte(s16_ *v, int b, u8_ x) {
+ASP_INLINE void vsetbyte(s16_ *v, int b, u8_ x) {
     u16_ o = (u16_) v[(b >> 1) & 7];
     o = (b & 1) ? (u16_) ((o & 0xFF00) | x) : (u16_) ((o & 0x00FF) | (x << 8));
     v[(b >> 1) & 7] = (s16_) o;
 }
 
 /* element selector e (0..15) applied to lane i */
-static inline int esel(int e, int i) {
+ASP_INLINE int esel(int e, int i) {
     if (e < 2) return i;
     if (e < 4) return (i & ~1) | (e & 1);
     if (e < 8) return (i & ~3) | (e & 3);
     return e & 7;
 }
 
-static inline s64_ acc48(s64_ a) {
+ASP_INLINE s64_ acc48(s64_ a) {
     return (s64_) ((unsigned long long) a << 16) >> 16;
 }
-static inline u16_ acc_h(s64_ a) {
+ASP_INLINE u16_ acc_h(s64_ a) {
     return (u16_) (a >> 32);
 }
-static inline u16_ acc_m(s64_ a) {
+ASP_INLINE u16_ acc_m(s64_ a) {
     return (u16_) (a >> 16);
 }
-static inline u16_ acc_l(s64_ a) {
+ASP_INLINE u16_ acc_l(s64_ a) {
     return (u16_) a;
 }
 
 /* the accumulator read-out of the multiply instructions: the middle (slice 1)
  * or low (slice 0) 16 bits, clamped when the accumulator doesn't fit */
-static inline u16_ acc_sat(s64_ a, int slice, u16_ neg, u16_ pos) {
+ASP_INLINE u16_ acc_sat(s64_ a, int slice, u16_ neg, u16_ pos) {
     s16_ h = (s16_) acc_h(a);
     s16_ m = (s16_) acc_m(a);
     if (h < 0) {
@@ -168,13 +187,13 @@ static inline u16_ acc_sat(s64_ a, int slice, u16_ neg, u16_ pos) {
     return slice ? acc_m(a) : acc_l(a);
 }
 
-static inline s16_ clamp16(s32_ x) {
+ASP_INLINE s16_ clamp16(s32_ x) {
     return x > 32767 ? 32767 : x < -32768 ? -32768 : (s16_) x;
 }
 
 enum { MULF, MACF, MUDL, MADL, MUDM, MADM, MUDN, MADN, MUDH, MADH };
 
-static void vmul(AspVU *u, int op, int vd, int vs, int vt, int e) {
+ASP_INLINE void vmul(AspVU *u, int op, int vd, int vs, int vt, int e) {
     Vec t, r;
     int i;
     for (i = 0; i < 8; i++) t[i] = u->v[vt][esel(e, i)];
@@ -219,19 +238,19 @@ static void vmul(AspVU *u, int op, int vd, int vs, int vt, int e) {
 #define VMADH(d, s_, t, e) vmul(u, MADH, d, s_, t, e)
 
 /* VSAR: read out one slice of the accumulator (e 8 high, 9 middle, 10 low) */
-static void vsar(AspVU *u, int vd, int e) {
+ASP_INLINE void vsar(AspVU *u, int vd, int e) {
     int i;
     for (i = 0; i < 8; i++)
         u->v[vd][i] = (s16_) (e == 8 ? acc_h(u->acc[i]) : e == 9 ? acc_m(u->acc[i]) : e == 10 ? acc_l(u->acc[i]) : 0);
 }
 #define VSAR(d, e) vsar(u, d, e)
 
-static inline void set_accl(AspVU *u, int i, u16_ x) {
+ASP_INLINE void set_accl(AspVU *u, int i, u16_ x) {
     u->acc[i] = (u->acc[i] & ~(s64_) 0xFFFF) | x;
 }
 
 /* VADD / VSUB: saturating, with the carry/borrow from VCO, which they clear */
-static void vaddsub(AspVU *u, int sub, int vd, int vs, int vt, int e) {
+ASP_INLINE void vaddsub(AspVU *u, int sub, int vd, int vs, int vt, int e) {
     Vec t, r;
     int i;
     for (i = 0; i < 8; i++) t[i] = u->v[vt][esel(e, i)];
@@ -248,7 +267,7 @@ static void vaddsub(AspVU *u, int sub, int vd, int vs, int vt, int e) {
 #define VSUB(d, s_, t, e) vaddsub(u, 1, d, s_, t, e)
 
 /* VADDC: unsigned add, carry out to VCO */
-static void vaddc(AspVU *u, int vd, int vs, int vt, int e) {
+ASP_INLINE void vaddc(AspVU *u, int vd, int vs, int vt, int e) {
     Vec t, r;
     int i;
     u16_ co = 0;
@@ -266,7 +285,7 @@ static void vaddc(AspVU *u, int vd, int vs, int vt, int e) {
 #define VADDC(d, s_, t, e) vaddc(u, d, s_, t, e)
 
 enum { L_AND, L_OR, L_XOR };
-static void vlogic(AspVU *u, int op, int vd, int vs, int vt, int e) {
+ASP_INLINE void vlogic(AspVU *u, int op, int vd, int vs, int vt, int e) {
     Vec t, r;
     int i;
     for (i = 0; i < 8; i++) t[i] = u->v[vt][esel(e, i)];
@@ -284,7 +303,7 @@ static void vlogic(AspVU *u, int op, int vd, int vs, int vt, int e) {
 
 /* VGE / VLT: signed max / min; on equal lanes VCO decides (both of its bits
  * set: "not equal"); the comparison goes to VCC, VCO is cleared */
-static void vselect(AspVU *u, int lt, int vd, int vs, int vt, int e) {
+ASP_INLINE void vselect(AspVU *u, int lt, int vd, int vs, int vt, int e) {
     Vec t, r;
     int i;
     u16_ cc = 0;
@@ -307,7 +326,7 @@ static void vselect(AspVU *u, int lt, int vd, int vs, int vt, int e) {
 
 /* VMOV vd[de], vt[e]: one lane of the selected vt; the accumulator's low
  * slice takes the whole selected vt */
-static void vmov(AspVU *u, int vd, int de, int vt, int e) {
+ASP_INLINE void vmov(AspVU *u, int vd, int de, int vt, int e) {
     Vec t;
     int i;
     for (i = 0; i < 8; i++) t[i] = u->v[vt][esel(e, i)];
@@ -316,27 +335,49 @@ static void vmov(AspVU *u, int vd, int de, int vt, int e) {
 }
 #define VMOV(d, de, t, e) vmov(u, d, de, t, e)
 
-/* loads and stores (element = starting register byte) */
-static void lqv(AspState *s, int vt, int e, u32_ a) {
+/* loads and stores (element = starting register byte).  With an even element and an even address every lane is
+ * moved whole (its two bytes, high first, each address wrapped as before); otherwise byte by byte. */
+ASP_INLINE void lqv(AspState *s, int vt, int e, u32_ a) {
     int end = 16 + e - (int) (a & 15), b;
     if (end > 16) end = 16;
+    if (!((a | (u32_) e) & 1)) {
+        for (b = e; b < end; b += 2, a += 2) s->vu.v[vt][b >> 1] = (s16_) lhu(s, a);
+        return;
+    }
     for (b = e; b < end; b++) vsetbyte(s->vu.v[vt], b, (u8_) lbu(s, a++));
 }
-static void lrv(AspState *s, int vt, int e, u32_ a) {
+ASP_INLINE void lrv(AspState *s, int vt, int e, u32_ a) {
     int b = 16 - ((int) (a & 15) - e);
+    if (!((a | (u32_) e) & 1)) {
+        a &= ~15u;
+        for (; b < 16; b += 2, a += 2) s->vu.v[vt][(b >> 1) & 7] = (s16_) lhu(s, a);
+        return;
+    }
     a &= ~15u;
     for (; b < 16; b++) vsetbyte(s->vu.v[vt], b & 15, (u8_) lbu(s, a++));
 }
-static void lnv(AspState *s, int vt, int e, u32_ a, int n) { /* lsv/llv/ldv */
+ASP_INLINE void lnv(AspState *s, int vt, int e, u32_ a, int n) { /* lsv/llv/ldv */
     int b;
+    if (!((a | (u32_) e) & 1)) {
+        for (b = e; b < e + n; b += 2, a += 2) s->vu.v[vt][(b >> 1) & 7] = (s16_) lhu(s, a);
+        return;
+    }
     for (b = e; b < e + n; b++) vsetbyte(s->vu.v[vt], b & 15, (u8_) lbu(s, a++));
 }
-static void snv(AspState *s, int vt, int e, u32_ a, int n) { /* ssv/slv/sdv */
+ASP_INLINE void snv(AspState *s, int vt, int e, u32_ a, int n) { /* ssv/slv/sdv */
     int b;
+    if (!((a | (u32_) e) & 1)) {
+        for (b = e; b < e + n; b += 2, a += 2) sh(s, a, (u16_) s->vu.v[vt][(b >> 1) & 7]);
+        return;
+    }
     for (b = e; b < e + n; b++) sb(s, a++, vbyte(s->vu.v[vt], b & 15));
 }
-static void sqv(AspState *s, int vt, int e, u32_ a) {
+ASP_INLINE void sqv(AspState *s, int vt, int e, u32_ a) {
     int end = e + (16 - (int) (a & 15)), b;
+    if (!((a | (u32_) e) & 1)) {
+        for (b = e; b < end; b += 2, a += 2) sh(s, a, (u16_) s->vu.v[vt][(b >> 1) & 7]);
+        return;
+    }
     for (b = e; b < end; b++) sb(s, a++, vbyte(s->vu.v[vt], b & 15));
 }
 #define LQV(vt, e, a) lqv(s, vt, e, a)

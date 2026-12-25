@@ -26,6 +26,7 @@ HOSTONLY static unsigned g_cap_max;
 HOSTONLY static unsigned g_cap_n;
 HOSTONLY static int g_mute;
 HOSTONLY static int g_no_asp;
+HOSTONLY static int g_sound_test;
 HOSTONLY static int g_live_on;
 HOSTONLY static short *g_buf;
 HOSTONLY static unsigned g_buf_cap;
@@ -42,6 +43,11 @@ int port_audio_option(int argc, char **argv, int *i) {
         g_mute = 1;
     } else if (!strcmp(a, "--no-asp")) {
         g_no_asp = 1;
+    } else if (!strcmp(a, "--sound-test")) {
+        /* the window's sound path in any paced window (hidden or saving pictures too), with silence queued to the
+           device and the queue's figures logged every minute (jfg_live.dll reads JFG_SOUND_TEST) */
+        g_sound_test = 1;
+        SetEnvironmentVariableA("JFG_SOUND_TEST", "1");
     } else {
         return 0;
     }
@@ -52,9 +58,10 @@ int port_audio_live_wanted(int paced, int dumps) {
     char w[32];
     DWORD n = GetEnvironmentVariableA("JFG_WINDOW", w, sizeof w);
     int hidden = n > 0 && n < sizeof w && !strcmp(w, "hidden");
-    g_live_on = paced && !dumps && !hidden && !g_mute && !g_no_asp && !host_opts.audio_off;
-    host_log("audio: %s\n", g_live_on ? "sound on (the window plays the AI's buffers)"
-                                      : "no sound in this run (hidden, unpaced, saving pictures or muted)");
+    g_live_on = paced && (g_sound_test || (!dumps && !hidden)) && !g_mute && !g_no_asp && !host_opts.audio_off;
+    host_log("audio: %s\n", !g_live_on ? "no sound in this run (hidden, unpaced, saving pictures or muted)"
+                            : g_sound_test ? "sound test (the window's sound path, silence to the device)"
+                                           : "sound on (the window plays the AI's buffers)");
     return g_live_on;
 }
 

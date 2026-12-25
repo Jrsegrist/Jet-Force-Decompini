@@ -54,6 +54,10 @@ The defaults (they are Blast Corps port's defaults; change them in `jfg.ini`, se
 | L, R | A, S | left and right shoulder buttons |
 | C buttons | I J K L (up, left, down, right) | right stick |
 | D-pad | T F G H (up, left, down, right) | D-pad |
+| (quit the port) | Esc | |
+
+In the game, Start pauses and opens the pause menu; Z there saves the game (the line at the bottom of the menu
+says so). The keyboard works on its own, with no controller connected.
 
 The stick: the controller's dead zone (`deadzone = 7000` of 32767) and `sensitivity = 100` (the N64 stick's
 full range at full tilt) can be changed in `[controller]`; `stick = right` plays the N64 stick from the right
@@ -78,3 +82,16 @@ moment the game asks for it; the game asks when it starts, so connect the contro
 
 `jfg.ini` is read at the start. Besides the controls and the paths above: `[video] api = d3d12` or `vulkan`,
 and `scale = 3` (the window is 320x240 times this; it can be resized).
+
+## Known problems
+
+- Quit with Esc or the game window's close button. Closing the black console window instead ends the port at
+  once, without its last write of the save: a save the game made in the last half second before is lost (any
+  earlier save is already in the file).
+- Quitting does not save your progress: only the game saves (Z in the pause menu, and when a new game starts). The port writes what the game saved.
+- In the room after the opening space flight only a rotating card is drawn (the game reads that picture back
+  from memory, which the renderer does not do yet).
+- Places further into the game than the test runner's scenarios (docs/runner.md) may still go wrong.
+- The sound can break up for a moment when the game or the window stalls (a load, a slow frame); it does not
+  fall behind over a long game.
+- The Rumble Pak is looked for when the game starts: connect the controller first (see Rumble).

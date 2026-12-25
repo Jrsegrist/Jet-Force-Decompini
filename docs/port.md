@@ -2287,6 +2287,15 @@ read.
      order. The second run reads the file (73 page reads, no writes, file unchanged); slot 1 shows the saved
      game with its play time where the first run showed a new game, and A on it opens the game's options for
      that game instead of the name keyboard.
+   - **Play checks** (round 145, pol145; hidden windows): with scenario 06's input under `--play` and no save,
+     the game saves after the name entry, Start in the first level opens the pause menu, and Z there saves the
+     game (sector 0 erased and pages 0-0xA and 0x7F programmed again, the file written; the checksum page
+     big-endian, the record's play time a plausible big-endian word). A paced second run from the boot loads
+     that game (the file select's game 1, then the first level) and is closed by a WM_CLOSE to the window: it
+     stops at once with exit code 0 after the save's last write (nothing was left to write). A paced run with no
+     input file, driven only by key messages to the window (Enter, X, an arrow), reaches the name keyboard and
+     types on it, and Esc ends it the same way. Closing the console window instead ends the process without
+     that last write (host.c sets no console handler): a known problem in docs/play.md.
    - **Rumble** (os_hw.c, ultralib J motor.c's protocol): with a Rumble Pak in, the PIF status of controller 1
      answers 0x01, reads of the pak's id area answer 0x80, write replies carry __osContDataCrc of the data,
      and writes to 0xC000 run the motor, which the DLL plays on the game controller(s) with SDL rumble (on for
@@ -2377,8 +2386,31 @@ read.
      with a slight resampling (at most 0.5%) so the sound neither runs dry nor drifts behind. Sound plays only in
      a paced window that is on the screen: not with `--no-pace`, `JFG_WINDOW=hidden`, `--dump-frames` or
      `--dump-every`, `--mute`, `--no-audio` or `--no-asp` (which drops audio tasks as before). Headless runs and the
-     runner's `window = fast` scenarios are silent.
+     runner's `window = fast` scenarios are silent. `--sound-test` (round 145) takes the window's sound path in
+     any paced window, hidden or saving pictures too, but queues silence, and the DLL logs the queue's figures
+     every minute (`live: sound queue minute N`: its mean, least and greatest length, the resampler's mean step,
+     frames in and out): a check of the queue's drift with no sound out loud. A 12-minute run of scenario 44's
+     input under `--play` (the boot, the story, the first level, the village, eleven levels by goto; hidden,
+     paced, `--sound-test --wav`) kept the queue's mean at 58-69 ms in every minute but one, with no drop and no
+     reset: no drift and no growing delay. In minute 10 one 0.5 s stall of the window (its pacing's one
+     restart) raised the queue to 210 ms (mean 95), and the resampler took it back to 69 ms the next minute.
+     The queue ran dry for a moment in six of the eleven minutes (a least length of 0), around the game's
+     slower frames; in the WAV (63 MB, never committed) no 30-second stretch is silent.
    - **Timing.** Running the tasks changes no game timing: completion is still signalled in virtual time, and the
      game never reads what the microcode writes except the AI buffers' addresses. The runner's scenarios are
      headless or `window = fast`, so they stay silent; the interpreter runs in them all the same.
+   - **Speed** (round 145, pol145). The interpreter took about half of a hidden run's time: scenarios 01, 05 and
+     07 from the power-on, as the runner runs them, took 3.9, 125.2 and 183.4 s (312.5 s), and 2.1, 54.9 and
+     101.2 s (158.3 s) with `--no-asp`. The platform layer is compiled with `-fno-inline-functions`, so each
+     vector operation was a call with a switch per lane, and the vector loads and stores went a byte at a time.
+     Now the vector unit's primitives are always inlined (the operation and element are constants at each call,
+     so the switches fold away), the loads and stores move whole lanes when the element and address are even,
+     a DMA that does not wrap goes straight to or from DMEM, and the bus copies N64-order data in one go. The same
+     runs take 2.9, 81.8 and 125.6 s (210.3 s), with every picture identical. Checked bit for bit: scenario 07's
+     13156 tasks captured with main's exe and replayed through main's and the new interpreter side by side (a
+     scratch tool: every DMA read served from the capture, every write and DMEM compared) are identical, at 1345
+     instead of 5281 microseconds a task (3.9 times faster); and 16000 random tasks (random DMEM, vector
+     registers, RDRAM and lists of every command, GAIN and POLEF too) give identical states, while each of three
+     planted one-line mistakes is caught. The runner keeps running the tasks (no `--no-asp`), so its scenarios
+     go on checking the interpreter and their saved states.
 5. Whole-game verification against an emulator; then options.

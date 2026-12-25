@@ -76,7 +76,9 @@ static void bus_read(void *ctx, u32 addr, u8 *dst, u32 len, int kind) {
             }
             break;
         default:
-            for (i = 0; i < len; i++) dst[i] = *ram(addr + i);
+            if (addr + len <= 0x800000) PORT_MEMCPY(dst, ram(addr), len);
+            else
+                for (i = 0; i < len; i++) dst[i] = *ram(addr + i);
             break;
     }
     if (g_capturing) cap_range("RD  ", addr, dst, len, kind);
@@ -86,7 +88,9 @@ static void bus_write(void *ctx, u32 addr, const u8 *src, u32 len, int kind) {
     u32 i;
     (void) ctx;
     addr &= 0x7FFFFF;
-    for (i = 0; i < len; i++) *ram(addr + i) = src[i];
+    if (addr + len <= 0x800000) PORT_MEMCPY(ram(addr), src, len);
+    else
+        for (i = 0; i < len; i++) *ram(addr + i) = src[i];
     if (g_capturing) cap_range("WR  ", addr, src, len, kind);
 }
 

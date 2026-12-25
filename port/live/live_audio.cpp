@@ -6,7 +6,9 @@
  * device queue near 60 ms against clock drift, and a queue that grew past
  * 0.3 s (a stall, a load, play-back) is dropped.  The exe gives the DLL
  * buffers only in a paced, shown window that saves no pictures
- * (port/platform/audio_hostio.c), so test runs stay silent.
+ * (port/platform/audio_hostio.c), so test runs stay silent; the exe's
+ * --sound-test takes this path in any paced window but queues silence, and
+ * logs the queue's figures every minute (a check of the queue's drift).
  *
  * From the Blast Corps port's src/live/live_rt64.cpp, liveAudio
  * (github.com/Jrsegrist/Blast-Decorps, blastcorps/port; MIT, by the same
@@ -47,6 +49,35 @@ void logf(const char *fmt, ...) {
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), buf, DWORD(strlen(buf)), &n, nullptr);
 }
 
+/* the exe's --sound-test (JFG_SOUND_TEST): the same path, silence queued, and the queue's figures every minute */
+int g_test = -1;
+struct QueueStats {
+    double sumMs = 0, minMs = 1e9, maxMs = 0, sumStep = 0;
+    unsigned calls = 0, minute = 0;
+    unsigned long long in = 0, out = 0, inAll = 0, outAll = 0;
+    LARGE_INTEGER start{};
+} g_qs;
+
+void queueStats(double queuedMs, double step, unsigned frames, size_t outFrames) {
+    LARGE_INTEGER now, freq;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&freq);
+    if (g_qs.start.QuadPart == 0) g_qs.start = now;
+    g_qs.sumMs += queuedMs, g_qs.sumStep += step, g_qs.calls++;
+    g_qs.minMs = std::min(g_qs.minMs, queuedMs), g_qs.maxMs = std::max(g_qs.maxMs, queuedMs);
+    g_qs.in += frames, g_qs.out += outFrames, g_qs.inAll += frames, g_qs.outAll += outFrames;
+    const double secs = double(now.QuadPart - g_qs.start.QuadPart) / double(freq.QuadPart);
+    if (secs < 60.0 * (g_qs.minute + 1)) return;
+    g_qs.minute++;
+    logf("live: sound queue minute %u: %u buffers, queue mean %.1f ms (min %.1f, max %.1f), step mean %.5f, "
+         "frames in %llu out %llu; since the start %.1f s: in %llu (%.1f a second) out %llu (%.1f a second), "
+         "%u drops, %u resets\n",
+         g_qs.minute, g_qs.calls, g_qs.sumMs / g_qs.calls, g_qs.minMs, g_qs.maxMs, g_qs.sumStep / g_qs.calls, g_qs.in,
+         g_qs.out, secs, g_qs.inAll, double(g_qs.inAll) / secs, g_qs.outAll, double(g_qs.outAll) / secs, g_drops,
+         g_resets);
+    g_qs.sumMs = 0, g_qs.minMs = 1e9, g_qs.maxMs = 0, g_qs.sumStep = 0, g_qs.calls = 0, g_qs.in = 0, g_qs.out = 0;
+}
+
 bool openAudio(unsigned rate) {
     if (g_dev != 0 && rate == g_rate) return true;
     if (g_failed) return false;
@@ -76,6 +107,10 @@ bool openAudio(unsigned rate) {
 } // namespace
 
 JFG_EXPORT void jfg_live_audio(const short *lr, unsigned frames, unsigned rate) {
+    if (g_test < 0) {
+        g_test = GetEnvironmentVariableA("JFG_SOUND_TEST", nullptr, 0) != 0;
+        if (g_test) logf("live: sound test: silence to the device, the queue logged every minute\n");
+    }
     if (frames == 0 || rate == 0 || !openAudio(rate)) return;
     const double target = rate * 0.060; /* queue length held near 60 ms */
     double queued = double(SDL_GetQueuedAudioSize(g_dev)) / 4.0;
@@ -103,5 +138,9 @@ JFG_EXPORT void jfg_live_audio(const short *lr, unsigned frames, unsigned rate) 
     g_pos = p - double(frames);
     g_prev[0] = lr[(frames - 1) * 2];
     g_prev[1] = lr[(frames - 1) * 2 + 1];
+    if (g_test) {
+        queueStats(queued * 1000.0 / rate, step, frames, g_out.size() / 2);
+        std::fill(g_out.begin(), g_out.end(), int16_t(0));
+    }
     if (!g_out.empty() && SDL_QueueAudio(g_dev, g_out.data(), Uint32(g_out.size() * 2)) != 0) g_drops++;
 }
