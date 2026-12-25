@@ -23,7 +23,8 @@ run time, and every tool that reads the ROM prints to the terminal or writes out
 | `tools/stage2.py` | stage 2's build: the headless i686 exe with the platform layer and its generated tables; run |
 | `platform/host.c`, `platform/plat_host.h` | stage 2's host side: options, the ROM, the N64 address space, main's data image, fibers, the fault reporter and watchdog, scripted input (`--input`) |
 | `platform/os_thread.c`, `platform/plat.h` | threads, messages, events, timers and the virtual clock (libultra's scheduler, on fibers) |
-| `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table), a minimal FlashRAM, the PIF (SI), SP/DP tasks (dropped, counted), the AI FIFO |
+| `platform/os_hw.c` | osInitialize, caches, VI, PI (the ROM, byte order by table), a minimal FlashRAM, the PIF (SI), SP/DP tasks (graphics tasks to the window, audio tasks to the interpreter), the AI FIFO |
+| `platform/audio_asp.c`, `audio_out.c`, `audio_hostio.c` | stage 4: the audio microcode's interpreter, its bus to RDRAM and the capture, the AI's buffers to a WAV or the window (docs/port.md "Stage 4: audio") |
 | `platform/assets.c` | the load layer: each asset's schema (its record types, from the C that reads it), applied to every DMA from the ROM and to every inflated asset |
 | `platform/runlink.c` | the module trap and the loader's bookkeeping (option A, as far as the boot needs) |
 | `game/handwritten.c`, `game/inflate.c` | C for hand-written assembly the boot reaches (16-bit angle maths, matrices, the random generator, the inflate block decoder) |
@@ -112,8 +113,8 @@ order changed. The 64-bit build waits for the N64-pointer marks (Blast Corps wen
   and audio tasks, a summary every 60 retraces) and stops at the first graphics task (`--gfx N`), a
   trap (`STUB`), a fault (with the return addresses on the stack, named by the script) or the
   watchdog (8 s without progress). `--no-audio` keeps the audio manager's thread from starting; with
-  audio on (the default) the banks are in host order and the audio tasks are dropped (silent until
-  the microcode interpreter, stage 4). `--stubs N` lets N traps return 0 before the run stops (a
+  audio on (the default) the banks are in host order and the audio tasks run on the microcode
+  interpreter (stage 4; `--no-asp` drops them, `--wav FILE` writes the sound). `--stubs N` lets N traps return 0 before the run stops (a
   survey of what is still missing, not a faithful run).
 
 ## Stage 3a: a window

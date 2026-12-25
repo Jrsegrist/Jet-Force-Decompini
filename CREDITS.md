@@ -470,3 +470,17 @@ From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorp
 | `port/play/jfg.ini` | the settings file's layout and its `[keyboard]` and `[controller]` sections, with the same names and defaults (`src/live/live_setup.cpp`, bc.ini) |
 | `port/live/live_rt64.cpp` | the bindings parser (key names, controller inputs, `stick`, `deadzone`, `sensitivity`, `pad`) and the N64 pad made from them (`src/live/live_setup.cpp`, `src/live/live_input.cpp`) |
 | `port/platform/host.c` | `--play`'s reading of `[game]` and `[video]` (as bc.exe reads bc.ini, `src/live/live_setup.cpp`) and the whole-file save reading and writing (`src/platform/plat_host.c` host_read_file / host_write_file; here the write goes through a temporary file) |
+
+### Round 144 (aud144), the port's audio
+
+Adapted from the Blast Decorps port ([Jrsegrist/Blast-Decorps](https://github.com/Jrsegrist/Blast-Decorps),
+`blastcorps/port`; MIT, by the same author):
+
+| File | From | What was kept |
+| --- | --- | --- |
+| `port/platform/audio_asp.c`, `audio_asp.h` | `src/audio/aspmain.c`, `aspmain.h` | the RSP vector-unit model, the DMA and the command loop; the commands are JFG's microcode, written from its instruction stream |
+| `port/platform/audio_out.c` | `src/audio/port_audio.c` | the bus between the interpreter and RDRAM, the capture records |
+| `port/platform/audio_hostio.c`, `audio_hostio.h` | `src/audio/port_audio.c` | the WAV writer |
+| `port/live/live_audio.cpp` | `src/live/live_rt64.cpp` (liveAudio) | the SDL queue held near a target with a slight resampling |
+
+The test oracle (cxd4's RSP interpreter, CC0) was only built in a scratch folder; nothing of it is in this repository.

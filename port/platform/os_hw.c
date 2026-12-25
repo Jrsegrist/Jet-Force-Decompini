@@ -759,16 +759,21 @@ static void complete(u32 delay, int dp) {
     }
 }
 
-/* Tasks are accepted and dropped (stage 3 draws them, stage 4 runs the audio
- * microcode); the game hears that they finished in virtual time. */
+void port_audio_task(OSTask *t);                         /* aud144: audio_out.c */
+void port_audio_ai_buffer(void *buf, u32 size, u32 rate); /* aud144: audio_out.c */
+
+/* Graphics tasks are drawn by the window (or dropped), audio tasks run now
+ * (audio_out.c, the audio microcode's interpreter); the game hears that they
+ * finished in virtual time. */
 void osSpTaskStartGo(OSTask *t) {
     if (t == NULL) t = g_sp_task;
     if (t->t.type == M_AUDTASK) {
         if (plat_stats.aud_tasks++ == 0) {
             host_milestone("first audio task");
-            host_log("trace: vi %u first audio task: data %08X+%X (dropped)\n", (unsigned) plat_vi_count,
+            host_log("trace: vi %u first audio task: data %08X+%X\n", (unsigned) plat_vi_count,
                      (unsigned) osVirtualToPhysical(t->t.data_ptr), (unsigned) t->t.data_size);
         }
+        port_audio_task(t); /* aud144 */
         complete(host_opts.aud_cycles, 0);
         return;
     }
@@ -865,7 +870,6 @@ s32 osAiSetFrequency(u32 frequency) {
 }
 
 s32 osAiSetNextBuffer(void *buf, u32 size) {
-    (void) buf;
     size &= 0x3FFF8;
     ai_update();
     if (g_ai_len[0] == 0) {
@@ -876,6 +880,7 @@ s32 osAiSetNextBuffer(void *buf, u32 size) {
     } else {
         return -1;
     }
+    if (g_ai_dacrate != 0) port_audio_ai_buffer(buf, size, (u32) osViClock / g_ai_dacrate); /* aud144: to be heard */
     return 0;
 }
 

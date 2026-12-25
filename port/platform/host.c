@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "plat_host.h"
+#include "audio_hostio.h" /* aud144: the audio options and sound */
 #include "../live/jfg_live.h"
 
 #define RDRAM_BASE 0x80000000u
@@ -1024,6 +1025,9 @@ static void live_start(void) {
     g_live_counters = (JfgLiveCountersFn) (void *) GetProcAddress(m, "jfg_live_counters");
     g_live_can_rumble = (JfgLiveCanRumbleFn) (void *) GetProcAddress(m, "jfg_live_can_rumble");
     g_live_rumble = (JfgLiveRumbleFn) (void *) GetProcAddress(m, "jfg_live_rumble");
+    /* aud144: sound only in a paced, shown window that saves no pictures (audio_hostio.c decides) */
+    if (port_audio_live_wanted(g_live_cfg.pace, g_live_cfg.dump_count || g_live_cfg.dump_every))
+        g_live.audio = (JfgLiveAudioFn) (void *) GetProcAddress(m, "jfg_live_audio");
     if (start == NULL || g_live.gfx_task == NULL || g_live.vi == NULL || g_live.input == NULL || g_live_end == NULL)
         host_fatal("--window: %s lacks an entry point", path);
     g_live_cfg.version = JFG_LIVE_VERSION;
@@ -1202,6 +1206,8 @@ static void usage(void) {
            "  --stubs N    let N traps return before stopping (a diagnostic)\n"
            "  --switches N log the first N thread switches (default 64)\n"
            "  --no-audio   never start the audio manager's thread (a diagnostic)\n"
+           "  --wav FILE   the AI's sound to FILE; --mute: none in the window; --no-asp: drop audio tasks;\n"
+           "  --audio-capture FILE [--audio-capture-max N]  audio tasks' inputs and results (test oracle)\n"
            "  --input FILE controller 1 from FILE, one line per read: \"BUTTONS X Y\", \"@READ BUTTONS X Y\"\n"
            "  --window     draw in a window (jfg_live.dll: SDL2 and RT64, next to the exe); Esc closes it\n"
            "  --api A      the window's graphics API (default d3d12)\n"
@@ -1266,6 +1272,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--stubs") && i + 1 < argc) host_opts.stub_limit = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--switches") && i + 1 < argc) host_opts.trace_switches = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--no-audio")) host_opts.audio_off = 1;
+        else if (port_audio_option(argc, argv, &i)) {} /* aud144: --wav, --mute, --no-asp, --audio-capture */
         else if (!strcmp(argv[i], "--input") && i + 1 < argc) input_load(argv[++i]);
         /* (jfg_live.dll reads these two from the environment: port/live/live_rt64.cpp) */
         else if (!strcmp(argv[i], "--hidden")) SetEnvironmentVariableA("JFG_WINDOW", "hidden");

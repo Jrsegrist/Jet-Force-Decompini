@@ -50,6 +50,9 @@ typedef void (*JfgLiveCountersFn)(unsigned *get, const unsigned *set);
  * file to the DLL as the environment variable JFG_PLAY=FILE (its [keyboard] and [controller] bindings). */
 typedef int (*JfgLiveCanRumbleFn)(void);
 typedef void (*JfgLiveRumbleFn)(int on);
+/* sound: one AI buffer, frames 16-bit L,R pairs (host order) at rate Hz; jfg_live_audio, optional
+   (port/live/live_audio.cpp; the exe gives it only in a paced, shown window that saves no pictures) */
+typedef void (*JfgLiveAudioFn)(const short *lr, unsigned frames, unsigned rate);
 
 #ifdef __cplusplus
 }
