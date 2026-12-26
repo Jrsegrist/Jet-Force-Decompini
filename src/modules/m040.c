@@ -57,12 +57,12 @@ typedef struct M040Part {
     /* 0x16 */ s16 unk16;
 } M040Part;
 typedef struct M040PartRef {
-    /* 0x0 */ M040Part *part;
+    /* 0x0 */ M040Part * N64P part;
     /* 0x4 */ u8 pad4[4];
 } M040PartRef;
 typedef struct M040Model {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M040PartRef *parts;
+    /* 0x18 */ M040PartRef * N64P parts;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 attachCount;
 } M040Model;
@@ -72,13 +72,13 @@ typedef struct M040Attach {
     /* 0x4 */ s32 kind; /* the low byte: the part */
 } M040Attach;
 typedef struct M040Instance {
-    /* 0x00 */ M040Model *model;
+    /* 0x00 */ M040Model * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 unkB;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M040Attach *attach;
-    /* 0x78 */ s16 *unk78[2]; /* indexed by unkB */
+    /* 0x74 */ M040Attach * N64P attach;
+    /* 0x78 */ s16 * N64P unk78[2]; /* indexed by unkB */
 } M040Instance;
 
 extern void *D_800FF3F8[];      /* the menu's images */
@@ -138,7 +138,7 @@ void func_m040_00000(void) {
 
 extern Gfx *D_800FF398;
 extern Mtx *D_800FF39C;
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern void func_80040D64(Gfx **dl, Mtx **mtx);
 extern void func_m038_00000(void);
 extern void func_80055B80(Gfx **dl);

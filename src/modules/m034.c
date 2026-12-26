@@ -7,23 +7,23 @@
  */
 #include "module.h"
 
-extern void *D_800F2CB0;    /* DKR gObjectMemoryPool */
-extern void *gParticlePtrList;
-extern void *gRacers;
-extern void *D_800F2D18;
-extern s16 *D_800F2CF8;     /* DKR gAssetsLvlObjTranslationTable */
+extern void * N64P D_800F2CB0;    /* DKR gObjectMemoryPool */
+extern void * N64P gParticlePtrList;
+extern void * N64P gRacers;
+extern void * N64P D_800F2D18;
+extern s16 * N64P D_800F2CF8;     /* DKR gAssetsLvlObjTranslationTable */
 extern s32 D_800F2CFC;      /* DKR gAssetsLvlObjTranslationTableLength */
 extern s32 D_800F2C68;      /* the spawn heap's size */
-extern void *D_800F2C64;    /* DKR gSpawnObjectHeap */
-extern s32 *D_800F2C74;     /* DKR gAssetsObjectHeadersTable */
+extern void * N64P D_800F2C64;    /* DKR gSpawnObjectHeap */
+extern s32 * N64P D_800F2C74;     /* DKR gAssetsObjectHeadersTable */
 extern s32 D_800F2C78;      /* DKR gAssetsObjectHeadersTableLength */
-extern void *D_800F2C98;    /* DKR gLoadedObjectHeaders */
-extern s16 *D_800F2C9C;     /* DKR gObjectHeaderReferences */
-extern s32 *gAssetsMiscSection;
-extern s32 *gAssetsMiscTable;
+extern void * N64P D_800F2C98;    /* DKR gLoadedObjectHeaders */
+extern s16 * N64P D_800F2C9C;     /* DKR gObjectHeaderReferences */
+extern s32 * N64P gAssetsMiscSection;
+extern s32 * N64P gAssetsMiscTable;
 extern s32 gAssetsMiscTableLength;
-extern void *gObjPtrList;
-extern void *D_800F2CB4;
+extern void * N64P gObjPtrList;
+extern void * N64P D_800F2CB4;
 extern f32 D_800F2C88;      /* DKR gObjectUpdateRateF */
 
 extern void set_world_shading(s32, s32, s16, s16, s32);  /* DKR set_world_shading */

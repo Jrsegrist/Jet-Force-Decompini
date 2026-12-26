@@ -45,10 +45,10 @@ void guPerspectiveF(f32 mf[4][4], u16 *perspNorm, f32 fovy, f32 aspect, f32 near
     }
 }
 
-extern u32 *D_800FD820[2]; // JFG: m002's two buffers (one halfword per screen pixel)
+extern u32 * N64P D_800FD820[2]; // JFG: m002's two buffers (one halfword per screen pixel)
 extern s32 D_800FD82C;     // JFG: frames to wait first
 extern s32 D_800FD830;     // JFG: which buffer is drawn to
-extern u8 *D_800FECB0;     // JFG: the previous frame's image
+extern u8 * N64P D_800FECB0;     // JFG: the previous frame's image
 extern s32 D_800FEAD4[];   // JFG: the run lengths, in bytes: zero, non-zero, zero, ...
 
 #ifdef NON_MATCHING

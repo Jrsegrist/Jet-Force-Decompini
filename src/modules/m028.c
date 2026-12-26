@@ -18,7 +18,7 @@ typedef struct M028Setup {
     /* 0x0E */ s16 strength;
     /* 0x10 */ u8 unk10;
     /* 0x11 */ u8 pad11[0x14 - 0x11];
-    /* 0x14 */ Object *owner;
+    /* 0x14 */ Object * N64P owner;
 } M028Setup;
 
 /* The level entry the beam object is spawned from. Size 0x2C */
@@ -30,7 +30,7 @@ typedef struct M028BeamEntry {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ u8 padA[0x10 - 0xA];
-    /* 0x10 */ Object *owner;
+    /* 0x10 */ Object * N64P owner;
     /* 0x14 */ s16 shape[3][3];
     /* 0x26 */ s16 strength;
     /* 0x28 */ u8 unk28;
@@ -62,7 +62,7 @@ typedef struct M028Vertex {
 typedef struct M028BeamState {
     /* 0x000 */ M028Tri tris[96];
     /* 0x600 */ u8 verts[0xA38 - 0x600]; /* the model's vertices (M028Vertex; init's colour loop runs past the end) */
-    /* 0xA38 */ Object *owner;
+    /* 0xA38 */ Object * N64P owner;
     /* 0xA3C */ s32 unkA3C[3];
     /* 0xA48 */ Vec3f end; /* where the beam ends */
     /* 0xA54 */ f32 unkA54;

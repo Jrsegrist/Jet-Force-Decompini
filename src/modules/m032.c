@@ -25,9 +25,9 @@ typedef struct M032Pose {
 typedef struct M032Lines {
     /* 0x00 */ s16 objectID; /* -1 ends the table */
     /* 0x02 */ s16 yaw;      /* added to the setup's facing */
-    /* 0x04 */ M032Pose *poses; /* by kind */
-    /* 0x08 */ M032Line *lines;
-    /* 0x0C */ s8 *reactions; /* by the part hit: 0 or 1 picks the kind by the hit's flag, else at random */
+    /* 0x04 */ M032Pose * N64P poses; /* by kind */
+    /* 0x08 */ M032Line * N64P lines;
+    /* 0x0C */ s8 * N64P reactions; /* by the part hit: 0 or 1 picks the kind by the hit's flag, else at random */
     /* 0x10 */ f32 unk10; /* kind 13: the frame of sound 0xFA */
     /* 0x14 */ f32 unk14; /* kind 13: the frame of m007's effect */
     /* 0x18 */ f32 unk18; /* kind 13: emitters unk20 between these frames */
@@ -105,12 +105,12 @@ typedef struct M032Model {
     /* 0x4E */ s8 unk4E;
 } M032Model;
 typedef struct M032Inst {
-    /* 0x00 */ M032Model *model;
+    /* 0x00 */ M032Model * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ u8 *matrices[5];
+    /* 0x10 */ u8 * N64P matrices[5];
 } M032Inst;
 
 typedef struct M032BobSetup {
@@ -156,7 +156,7 @@ extern void func_8005F5AC(Object *obj, s32 updateRate);
 extern void light_intensity_set(M032Light *light, u8 intensity);
 
 extern M032Lines rl_m032_02F24[]; /* the lines of each character */
-extern Object *rl_m032_031CC;     /* the character the player is talking to */
+extern Object * N64P rl_m032_031CC;     /* the character the player is talking to */
 
 void func_m032_0241C(Object *obj, s16 sound, s8 variants);
 

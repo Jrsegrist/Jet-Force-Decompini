@@ -8,10 +8,10 @@
 
 /* A work buffer: the path nodes kept for one target (size 0x10) */
 typedef struct M155Buffer {
-    /* 0x0 */ Object *obj; /* the target, or NULL: free */
+    /* 0x0 */ Object * N64P obj; /* the target, or NULL: free */
     /* 0x4 */ s16 x;       /* where it was when they were built */
     /* 0x6 */ s16 z;
-    /* 0x8 */ void *data;  /* the nodes */
+    /* 0x8 */ void * N64P data;  /* the nodes */
     /* 0xC */ u8 unkC;
     /* 0xD */ u8 unkD;
     /* 0xE */ u8 count;    /* of nodes */
@@ -90,16 +90,16 @@ typedef struct M155Enemy {
     /* 0x19 */ u8 pad19;
     /* 0x1A */ u8 state;
     /* 0x1B */ u8 pad1B[0x24 - 0x1B];
-    /* 0x24 */ Object *home;
-    /* 0x28 */ Object *next;
+    /* 0x24 */ Object * N64P home;
+    /* 0x28 */ Object * N64P next;
     /* 0x2C */ u8 pad2C[0x38 - 0x2C];
     /* 0x38 */ f32 goalX;
     /* 0x3C */ f32 goalY;
     /* 0x40 */ f32 goalZ;
     /* 0x44 */ u8 pad44[0x64 - 0x44];
-    /* 0x64 */ Object *target;
+    /* 0x64 */ Object * N64P target;
     /* 0x68 */ u8 pad68[0xB0 - 0x68];
-    /* 0xB0 */ M155Flags *flags;
+    /* 0xB0 */ M155Flags * N64P flags;
 } M155Enemy;
 #else
 /* The current enemy's state (its object's unk68) */
@@ -157,8 +157,8 @@ extern s32 func_80049C84(f32 a, f32 b); /* the angle of (a, b) */
 /* .bss, still assembly */
 extern s16 rl_m155_04F64; /* where the player was last spotted */
 extern s16 rl_m155_04F66;
-extern M155Enemy *rl_m155_04F70;
-extern M155Flags *rl_m155_04F7C;
+extern M155Enemy * N64P rl_m155_04F70;
+extern M155Flags * N64P rl_m155_04F7C;
 extern M155Buffer rl_m155_04F98[4];
 #define sLastX rl_m155_04F64
 #define sLastZ rl_m155_04F66
@@ -203,7 +203,7 @@ typedef struct M155Node {
 } M155Node;
 
 extern s32 rl_m155_03C70;       /* .data (still assembly): how many nodes there are */
-extern M155Node *rl_m155_04D50; /* .bss (still assembly): the nodes */
+extern M155Node * N64P rl_m155_04D50; /* .bss (still assembly): the nodes */
 
 /*
  * Adds a path node: a new one while there are fewer than 64, else it replaces the one with the
@@ -242,7 +242,7 @@ static void soldier_path_node_add(s16 x, s16 z, s16 arg2, s16 arg3, s32 arg4, u3
 /* A region of the level, as 001B4 uses it (module 3's) */
 typedef struct M155Region {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ struct M155Region *next; /* the regions inside it */
+    /* 0x10 */ struct M155Region * N64P next; /* the regions inside it */
     /* 0x14 */ u32 flags; /* 0x10: a hole in the one it is in */
 } M155Region;
 
@@ -271,20 +271,20 @@ typedef struct M155Point {
 
 /* A region as 00FC4 walks them (module 3's) */
 typedef struct M155Area {
-    /* 0x00 */ M155Point *points; /* its crossing points */
+    /* 0x00 */ M155Point * N64P points; /* its crossing points */
     /* 0x04 */ u32 count;         /* of them */
     /* 0x08 */ u8 pad8[0x10 - 0x8];
-    /* 0x10 */ struct M155Area *next;
+    /* 0x10 */ struct M155Area * N64P next;
     /* 0x14 */ u32 flags; /* 1: in use, 4: skip, 8: has its own nodes */
     /* 0x18 */ u8 pad18[0x20 - 0x18];
-    /* 0x20 */ Object *obj;
+    /* 0x20 */ Object * N64P obj;
     /* 0x24 */ u8 pad24[4];
     /* 0x28 */ u8 unk28; /* what module 3's 04260 gets when the enemy is inside */
     /* 0x29 */ u8 unk29;
     /* 0x2A */ u8 unk2A;
 } M155Area;
 
-extern M155Area *rl_m155_04F80; /* .bss (still assembly): the enemy's region */
+extern M155Area * N64P rl_m155_04F80; /* .bss (still assembly): the enemy's region */
 
 /* What an object's unk5C points at, as 00268 uses it: its extent */
 typedef struct M155Extent {
@@ -305,7 +305,7 @@ typedef struct M155Interaction {
 
 extern f32 func_80097140(f32 x);        /* sqrtf */
 extern s32 func_80049D80(s32 a, s32 b); /* the difference of two angles */
-extern Object *rl_m155_04F6C;           /* .bss (still assembly): the enemy's target */
+extern Object * N64P rl_m155_04F6C;           /* .bss (still assembly): the enemy's target */
 extern s32 rl_m155_04F8C;
 extern s16 rl_m155_04F90;
 
@@ -505,7 +505,7 @@ typedef struct M155Home {
     /* 0x37 */ u8 timer;
     /* 0x38 */ u8 order[2]; /* for each side */
     /* 0x3A */ u8 pad3A[0x58 - 0x3A];
-    /* 0x58 */ Object *first;
+    /* 0x58 */ Object * N64P first;
     /* 0x5C */ u8 pad5C[0x64 - 0x5C];
     /* 0x64 */ u8 unk64;
     /* 0x65 */ u8 pad65[0x7A - 0x65];
@@ -519,15 +519,15 @@ typedef struct M155Member {
     /* 0x00 */ u8 pad0[0x15];
     /* 0x15 */ u8 unk15;
     /* 0x16 */ u8 pad16[0x28 - 0x16];
-    /* 0x28 */ Object *next;
+    /* 0x28 */ Object * N64P next;
     /* 0x2C */ u8 pad2C[0x64 - 0x2C];
     /* 0x64 */ s32 unk64;
     /* 0x68 */ u8 pad68[0xB0 - 0x68];
-    /* 0xB0 */ M155MemberPath *path;
+    /* 0xB0 */ M155MemberPath * N64P path;
 } M155Member;
 
-extern M155Home *rl_m155_04F78; /* .bss (still assembly): the current enemy's troop */
-extern M155Area *rl_m155_04F80;
+extern M155Home * N64P rl_m155_04F78; /* .bss (still assembly): the current enemy's troop */
+extern M155Area * N64P rl_m155_04F80;
 extern M155Area *func_m003_0569C(s32 id);
 extern s32 func_m003_056D4(M155Area *area);
 extern void *troop_list_get(s32 *count);
@@ -617,7 +617,7 @@ typedef struct M155TroopInfo {
 extern M155TroopInfo *func_m003_0D2C0(Object *obj);
 
 extern s32 rl_m155_04F8C;
-extern M155Node *rl_m155_04D50;
+extern M155Node * N64P rl_m155_04D50;
 
 #ifdef NON_MATCHING
 /*
@@ -688,14 +688,14 @@ extern void rl_m155_01274(Object *target);
 #define func_m155_01274 rl_m155_01274
 #endif
 
-extern Object *rl_m155_04F74;        /* the current enemy's troop home */
+extern Object * N64P rl_m155_04F74;        /* the current enemy's troop home */
 extern s32 rl_m155_04F94;
-extern M155TroopInfo *rl_m155_04FD8; /* what module 3 gives for the current enemy */
+extern M155TroopInfo * N64P rl_m155_04FD8; /* what module 3 gives for the current enemy */
 extern s32 func_m003_056F4(s16 x, s16 z);
 extern s32 rl_m155_04F88;
 extern s16 rl_m155_04F68;
 extern s16 rl_m155_04F6A;
-extern M155Node *rl_m155_04F84;
+extern M155Node * N64P rl_m155_04F84;
 
 /*
  * Makes obj the current enemy: its state, troop, region and flags (allocated the first time); with
@@ -783,7 +783,7 @@ typedef struct M155Entry {
 } M155Entry;
 
 extern u8 rl_m155_03CD0[0x1080]; /* the path search's work areas: the ring of 32 entries */
-extern u8 *rl_m155_04D58;        /* the ring's next entry */
+extern u8 * N64P rl_m155_04D58;        /* the ring's next entry */
 extern s32 rl_m155_04D5C;        /* the current search */
 extern s32 rl_m155_04F60;        /* set when the ring is full */
 
@@ -1138,8 +1138,8 @@ void func_m155_026D8(M155Node *node, s16 x, s16 z, s16 *outX, s16 *outZ) {
 }
 
 extern s32 rl_m155_03C70;        /* .data (still assembly): how many nodes there are */
-extern M155Node *rl_m155_04D50;  /* .bss (still assembly): the nodes */
-extern Object *rl_m155_04F6C;    /* .bss (still assembly): the enemy's target */
+extern M155Node * N64P rl_m155_04D50;  /* .bss (still assembly): the nodes */
+extern Object * N64P rl_m155_04F6C;    /* .bss (still assembly): the enemy's target */
 extern s32 rl_m155_018C4(M155Node *node);
 extern void rl_m155_026D8(M155Node *node, s16 x, s16 z, s16 *outX, s16 *outZ);
 
@@ -1170,7 +1170,7 @@ static void func_m155_02748(s16 x, s16 z, s16 *outX, s16 *outZ) {
 
 extern s16 rl_m155_04F68;        /* .bss (still assembly): the enemy's home point */
 extern s16 rl_m155_04F6A;
-extern M155Node *rl_m155_04F84;  /* .bss (still assembly): the node it is heading for, or NULL */
+extern M155Node * N64P rl_m155_04F84;  /* .bss (still assembly): the node it is heading for, or NULL */
 extern s32 func_80049D80(s32 a, s32 b); /* the difference of two angles */
 
 /*

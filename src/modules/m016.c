@@ -111,7 +111,7 @@ typedef struct Racer {
     /* 0x14A */ s8 unk14A;
     /* 0x14B */ s8 unk14B;
     /* 0x14C */ u8 pad14C[0x16C - 0x14C];
-    /* 0x16C */ Object *unk16C;
+    /* 0x16C */ Object * N64P unk16C;
     /* 0x170 */ f32 unk170;
     /* 0x174 */ f32 unk174;
     /* 0x178 */ f32 unk178;
@@ -175,11 +175,11 @@ typedef struct Racer {
     /* 0x354 */ f32 unk354;
     /* 0x358 */ f32 unk358;
     /* 0x35C */ f32 unk35C;
-    /* 0x360 */ RacerPose *pose;
+    /* 0x360 */ RacerPose * N64P pose;
     /* 0x364 */ u8 pad364[0x4AC - 0x364];
     /* 0x4AC */ f32 unk4AC;
     /* 0x4B0 */ u8 pad4B0[0x510 - 0x4B0];
-    /* 0x510 */ Object *unk510;
+    /* 0x510 */ Object * N64P unk510;
     /* 0x514 */ u8 pad514[0x520 - 0x514];
     /* 0x520 */ u32 unk520;
     /* 0x524 */ u8 pad524[0x532 - 0x524];
@@ -222,12 +222,12 @@ typedef struct Racer {
     /* 0x592 */ s16 unk592;
     /* 0x594 */ f32 unk594;
     /* 0x598 */ u8 pad598[0x5BC - 0x598];
-    /* 0x5BC */ void *unk5BC;
+    /* 0x5BC */ void * N64P unk5BC;
     /* 0x5C0 */ s32 unk5C0;
     /* 0x5C4 */ f32 unk5C4;
     /* 0x5C8 */ s16 unk5C8;
     /* 0x5CA */ s16 unk5CA;
-    /* 0x5CC */ void *held;
+    /* 0x5CC */ void * N64P held;
     /* 0x5D0 */ u8 pad5D0[0x5EE - 0x5D0];
     /* 0x5EE */ u8 unk5EE;
     /* 0x5EF */ u8 pad5EF[0x5F0 - 0x5EF];
@@ -241,14 +241,14 @@ typedef struct M016Model {
 } M016Model;
 
 typedef struct M016ModelInst {
-    /* 0x000 */ M016Model *model;
+    /* 0x000 */ M016Model * N64P model;
     /* 0x004 */ u8 pad4[0xA - 0x4];
     /* 0x00A */ s8 unkA;
     /* 0x00B */ s8 unkB;
     /* 0x00C */ u8 padC[0x10 - 0xC];
-    /* 0x010 */ void *unk10[2];
+    /* 0x010 */ void * N64P unk10[2];
     /* 0x018 */ u8 pad18[0x70 - 0x18];
-    /* 0x070 */ Vec3f *vertices;
+    /* 0x070 */ Vec3f * N64P vertices;
 } M016ModelInst;
 
 #define MODEL_INST(obj, i) ((M016ModelInst *) (obj)->modelInstances[i])
@@ -279,7 +279,7 @@ typedef struct M016Part {
 
 /* A list of body parts with its settings */
 typedef struct M016PartSet {
-    /* 0x00 */ M016Part **parts;
+    /* 0x00 */ M016Part * N64P * N64P parts;
 #ifdef PORT_HOST
     /* 0x04 */ u8 unk4[4];
 #else
@@ -354,7 +354,7 @@ typedef struct M016Obj58 {
     /* 0x75 */ u8 unk75;
     /* 0x76 */ u8 pad76[0x80 - 0x76];
     /* 0x80 */ f32 unk80;
-    /* 0x84 */ u8 *unk84;
+    /* 0x84 */ u8 * N64P unk84;
 } M016Obj58;
 #define OBJ58(obj) (*(M016Obj58 **) ((u8 *) (obj) + 0x58))
 
@@ -374,7 +374,7 @@ typedef struct M016Buttons {
 extern u16 D_800FD7A8[];
 extern M016WeaponInfo gWeaponInfo[];
 extern u32 D_800A197C[4]; /* the button for each weapon slot */
-extern M016Buttons *D_800A18B0;
+extern M016Buttons * N64P D_800A18B0;
 extern u8 D_800A4FC4;
 extern u8 D_800A5070;
 extern u8 D_800A5078;
@@ -486,7 +486,7 @@ typedef struct M016Interact {
     /* 0x08 */ u8 pad8[0x32 - 0x8];
     /* 0x32 */ s16 numHits;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M016Hit *hits;
+    /* 0x40 */ M016Hit * N64P hits;
 } M016Interact;
 
 #define INTERACT(obj) ((M016Interact *) (obj)->interactObj)

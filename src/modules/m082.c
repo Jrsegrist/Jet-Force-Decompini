@@ -33,7 +33,7 @@ typedef struct M082State {
 
 /* Kept in the object at 0x88: the glow spawned while it opens */
 typedef struct M082Glow {
-    /* 0x00 */ Object *obj;
+    /* 0x00 */ Object * N64P obj;
     /* 0x04 */ s32 timer;
 } M082Glow;
 
@@ -137,7 +137,7 @@ extern void func_m007_02824(void);
 
 /* The module's .data (still assembly): the thing spawned last, then the views of the kinds */
 struct M082Linked;
-extern struct M082Linked *rl_m082_017A0;
+extern struct M082Linked * N64P rl_m082_017A0;
 extern Vec3f rl_m082_017A4[6]; /* x: distance, y: radius, z: height */
 
 /* The camera */
@@ -280,12 +280,12 @@ typedef struct M082Tex {
     /* 0x16 */ s16 unk16;
 } M082Tex;
 typedef struct M082TexEntry {
-    /* 0x0 */ M082Tex *tex;
+    /* 0x0 */ M082Tex * N64P tex;
     /* 0x4 */ u8 pad4[4];
 } M082TexEntry;
 typedef struct M082Model {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M082TexEntry *textures;
+    /* 0x18 */ M082TexEntry * N64P textures;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 count;
 } M082Model;
@@ -295,13 +295,13 @@ typedef struct M082Anim {
     /* 0x4 */ s32 unk4;
 } M082Anim;
 typedef struct M082Inst {
-    /* 0x00 */ M082Model *model;
+    /* 0x00 */ M082Model * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 dirty;
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M082Anim *anims;
-    /* 0x78 */ s16 *out[2];
+    /* 0x74 */ M082Anim * N64P anims;
+    /* 0x78 */ s16 * N64P out[2];
 } M082Inst;
 
 static void opener_batches_write(M082Model *model, M082Inst *inst, M082State *state, UNUSED s32 arg3);

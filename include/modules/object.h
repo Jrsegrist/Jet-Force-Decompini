@@ -69,7 +69,7 @@ typedef struct ObjectHeader {
     /* 0x20 */ u8 pad20[0x22 - 0x20];
     /* 0x22 */ s8 particleCount;
     /* 0x23 */ u8 pad23[0x50 - 0x23];
-    /* 0x50 */ ObjectHeaderUnk50 *unk50;
+    /* 0x50 */ ObjectHeaderUnk50 * N64P unk50;
     /* 0x54 */ f32 shadowScale; /* (m087 scales it with the object) */
 } ObjectHeader;
 
@@ -96,23 +96,23 @@ typedef struct Object {
     /* 0x39 */ u8 opacity;                       /* (DKR) */
     /* 0x3A */ s8 modelIndex;                    /* (DKR) */
     /* 0x3B */ s8 animationID;                   /* (DKR) */
-    /* 0x3C */ LevelObjectEntryCommon *level_entry; /* (DKR) */
-    /* 0x40 */ ObjectHeader *header;             /* (DKR) */
-    /* 0x44 */ struct Vertex *curVertData;       /* (DKR) the vertices being drawn (m066 double-buffers them) */
+    /* 0x3C */ LevelObjectEntryCommon * N64P level_entry; /* (DKR) */
+    /* 0x40 */ ObjectHeader * N64P header;             /* (DKR) */
+    /* 0x44 */ struct Vertex * N64P curVertData;       /* (DKR) the vertices being drawn (m066 double-buffers them) */
     /* 0x48 */ s16 behaviorId;                   /* (DKR) */
     /* 0x4A */ s16 objectID;                     /* (DKR) */
-    /* 0x4C */ ObjectInteraction *interactObj;   /* (DKR) */
-    /* 0x50 */ f32 *shadow;                      /* (DKR: ShadowData, whose first field is its scale) */
-    /* 0x54 */ ObjectShading *shading;           /* (DKR) */
+    /* 0x4C */ ObjectInteraction * N64P interactObj;   /* (DKR) */
+    /* 0x50 */ f32 * N64P shadow;                      /* (DKR: ShadowData, whose first field is its scale) */
+    /* 0x54 */ ObjectShading * N64P shading;           /* (DKR) */
     /* 0x58 */ u8 pad58[0x5C - 0x58];
-    /* 0x5C */ ObjectUnk5C *unk5C;
+    /* 0x5C */ ObjectUnk5C * N64P unk5C;
     /* 0x60 */ u8 pad60[0x68 - 0x60];
-    /* 0x68 */ void *unk68;                      /* behaviour data, for behaviours that allocate it */
-    /* 0x6C */ void **modelInstances;                     /* model instances? */
-    /* 0x70 */ void *unk70;                      /* m131: its joint angles */
-    /* 0x74 */ s32 *light;                       /* points at the handle of the object's light (or 0) */
+    /* 0x68 */ void * N64P unk68;                      /* behaviour data, for behaviours that allocate it */
+    /* 0x6C */ void * N64P * N64P modelInstances;                     /* model instances? */
+    /* 0x70 */ void * N64P unk70;                      /* m131: its joint angles */
+    /* 0x74 */ s32 * N64P light;                       /* points at the handle of the object's light (or 0) */
     /* 0x78 */ u8 pad78[0x7C - 0x78];
-    /* 0x7C */ u8 *unk7C;
+    /* 0x7C */ u8 * N64P unk7C;
     /* 0x80 */ u8 pad80[0x84 - 0x80];
     /* 0x84 */ u32 particleEmittersEnabled;      /* bit mask for obj_spawn_particle (DKR's use) */
     /* 0x88 */ u8 state[0xA0 - 0x88];            /* behaviour state kept in the object (OBJ_STATE) */

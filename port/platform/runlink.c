@@ -60,7 +60,7 @@ typedef struct {
     s32 module;
 } PortModuleSlot;
 
-extern PortModuleEntry *gRunlinkModules;
+extern PortModuleEntry * N64P gRunlinkModules;
 extern PortModuleSlot D_800FEAD8[16];
 extern s32 gForcedColourTag2;
 void *mempool_alloc_safe(s32 size, u32 colourTag);
@@ -397,7 +397,7 @@ s32 runlink_module_install(s32 module) {
     return TRUE;
 }
 
-extern u16 *D_800FEB58; /* the unload timers (10-bit timer, 6 bits: cleared together here) */
+extern u16 * N64P D_800FEB58; /* the unload timers (10-bit timer, 6 bits: cleared together here) */
 extern s32 D_800A38F0;  /* set while a module is unloaded into a slot */
 
 static PortModuleSlot *slot_of(s32 module) {
@@ -518,6 +518,38 @@ s32 port_rl_guard(s32 module) {
 
 /* the trap itself: the caller's return address and arguments stay where they
  * are, and the target returns straight to the caller */
+#if defined(__x86_64__)
+/* stage 5 (docs/port.md), the x86_64 build: the argument registers (rcx rdx r8 r9, xmm0-xmm3) kept across the
+ * lookup, the stack 16-byte aligned with its 32-byte home area for the call */
+__asm__(".text\n"
+        ".globl func_80054530\n"
+        "func_80054530:\n"
+        "    movq (%rsp), %rax\n"
+        "    pushq %rcx\n"
+        "    pushq %rdx\n"
+        "    pushq %r8\n"
+        "    pushq %r9\n"
+        "    subq $104, %rsp\n"
+        "    movdqu %xmm0, 32(%rsp)\n"
+        "    movdqu %xmm1, 48(%rsp)\n"
+        "    movdqu %xmm2, 64(%rsp)\n"
+        "    movdqu %xmm3, 80(%rsp)\n"
+        "    movl %eax, %ecx\n"
+        "    call port_rl_resolve\n"
+        "    movdqu 32(%rsp), %xmm0\n"
+        "    movdqu 48(%rsp), %xmm1\n"
+        "    movdqu 64(%rsp), %xmm2\n"
+        "    movdqu 80(%rsp), %xmm3\n"
+        "    addq $104, %rsp\n"
+        "    popq %r9\n"
+        "    popq %r8\n"
+        "    popq %rdx\n"
+        "    popq %rcx\n"
+        "    testq %rax, %rax\n"
+        "    jz 1f\n"
+        "    jmpq *%rax\n"
+        "1:  ret\n");
+#else
 __asm__(".text\n"
         ".globl _func_80054530\n"
         "_func_80054530:\n"
@@ -530,3 +562,4 @@ __asm__(".text\n"
         "    jmp *%eax\n"
         "1:  xorl %edx, %edx\n"
         "    ret\n");
+#endif

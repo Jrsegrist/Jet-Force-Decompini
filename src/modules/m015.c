@@ -110,7 +110,7 @@ typedef struct Racer {
     /* 0x14A */ s8 unk14A;
     /* 0x14B */ s8 unk14B;
     /* 0x14C */ u8 pad14C[0x16C - 0x14C];
-    /* 0x16C */ Object*unk16C;
+    /* 0x16C */ Object* N64P unk16C;
     /* 0x170 */ f32 unk170;
     /* 0x174 */ f32 unk174;
     /* 0x178 */ f32 unk178;
@@ -172,11 +172,11 @@ typedef struct Racer {
     /* 0x354 */ f32 unk354;
     /* 0x358 */ f32 unk358;
     /* 0x35C */ f32 unk35C;
-    /* 0x360 */ RacerPose*pose;
+    /* 0x360 */ RacerPose* N64P pose;
     /* 0x364 */ u8 pad364[0x4AC - 0x364];
     /* 0x4AC */ f32 unk4AC;
     /* 0x4B0 */ u8 pad4B0[0x510 - 0x4B0];
-    /* 0x510 */ Object*unk510;
+    /* 0x510 */ Object* N64P unk510;
     /* 0x514 */ u8 pad514[0x520 - 0x514];
     /* 0x520 */ u32 unk520;
     /* 0x524 */ u8 pad524[0x532 - 0x524];
@@ -219,12 +219,12 @@ typedef struct Racer {
     /* 0x592 */ s16 unk592;
     /* 0x594 */ f32 unk594;
     /* 0x598 */ u8 pad598[0x5BC - 0x598];
-    /* 0x5BC */ void*unk5BC;
+    /* 0x5BC */ void* N64P unk5BC;
     /* 0x5C0 */ s32 unk5C0;
     /* 0x5C4 */ f32 unk5C4;
     /* 0x5C8 */ s16 unk5C8;
     /* 0x5CA */ s16 unk5CA;
-    /* 0x5CC */ void*held;
+    /* 0x5CC */ void* N64P held;
     /* 0x5D0 */ u8 pad5D0[0x5EE - 0x5D0];
     /* 0x5EE */ u8 unk5EE;
     /* 0x5EF */ u8 pad5EF[0x5F0 - 0x5EF];
@@ -246,7 +246,7 @@ typedef struct M015TexAnim {
 } M015TexAnim;
 
 typedef struct M015ModelTexture {
-    M015Texture *texture;
+    M015Texture * N64P texture;
     u32 unk4;
 } M015ModelTexture;
 
@@ -254,7 +254,7 @@ typedef struct M015Model {
     /* 0x000 */ u8 pad0[0x11 - 0x0];
     /* 0x011 */ u8 unk11;
     /* 0x012 */ u8 pad12[0x18 - 0x12];
-    /* 0x018 */ M015ModelTexture*textures;
+    /* 0x018 */ M015ModelTexture* N64P textures;
     /* 0x01C */ u8 pad1C[0x2C - 0x1C];
     /* 0x02C */ u8 numTexAnims;
     /* 0x02D */ u8 unk2D;
@@ -269,20 +269,20 @@ typedef struct M015Joints {
 } M015Joints;
 
 typedef struct M015ModelInst {
-    /* 0x000 */ M015Model*model;
+    /* 0x000 */ M015Model* N64P model;
     /* 0x004 */ u8 pad4[0xA - 0x4];
     /* 0x00A */ s8 unkA;
     /* 0x00B */ s8 unkB;
     /* 0x00C */ u8 padC[0x10 - 0xC];
-    /* 0x010 */ void*unk10[2];
+    /* 0x010 */ void* N64P unk10[2];
     /* 0x018 */ u8 pad18[0x5E - 0x18];
     /* 0x05E */ s16 unk5E;
     /* 0x060 */ u8 pad60[0x68 - 0x60];
-    /* 0x068 */ M015Joints*joints;
+    /* 0x068 */ M015Joints* N64P joints;
     /* 0x06C */ u8 pad6C[0x70 - 0x6C];
-    /* 0x070 */ Vec3f*vertices;
-    /* 0x074 */ M015TexAnim*texAnims;
-    /* 0x078 */ s16*texFrames[2];
+    /* 0x070 */ Vec3f* N64P vertices;
+    /* 0x074 */ M015TexAnim* N64P texAnims;
+    /* 0x078 */ s16* N64P texFrames[2];
 } M015ModelInst;
 
 /* The two angles func_8004944C reads */
@@ -305,7 +305,7 @@ typedef struct M015Interact {
     /* 0x08 */ u8 pad8[0x32 - 0x8];
     /* 0x32 */ s16 numHits;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M015Hit *hits;
+    /* 0x40 */ M015Hit * N64P hits;
 } M015Interact;
 
 #define INTERACT(obj) ((M015Interact *) (obj)->interactObj)
@@ -353,7 +353,7 @@ typedef struct M015Buttons {
     /* 0x1C */ u32 unk1C;
     /* 0x20 */ u32 unk20;
 } M015Buttons;
-extern M015Buttons *D_800A18B0;
+extern M015Buttons * N64P D_800A18B0;
 extern s32 gPlayerButtonsHeld; /* buttons pressed */
 extern s32 gPlayerButtonsPressed; /* buttons held */
 extern f32 func_80049BEC(f32 rate, s32 updateRate);
@@ -432,7 +432,7 @@ typedef struct M015Part {
 
 /* A list of body parts with its settings (passed to racer_pose_begin) */
 typedef struct M015PartSet {
-    /* 0x00 */ M015Part **parts;
+    /* 0x00 */ M015Part * N64P * N64P parts;
 #ifdef PORT_HOST
     /* 0x04 */ u8 unk4[4];
 #else
@@ -703,7 +703,7 @@ typedef struct M015Obj58 {
     /* 0x75 */ u8 unk75;
     /* 0x76 */ u8 pad76[0x80 - 0x76];
     /* 0x80 */ f32 unk80;
-    /* 0x84 */ u8 *unk84;
+    /* 0x84 */ u8 * N64P unk84;
 } M015Obj58;
 #define OBJ58(obj) (*(M015Obj58 **) ((u8 *) (obj) + 0x58))
 

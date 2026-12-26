@@ -58,9 +58,9 @@ typedef struct M023ObjInfo {
 
 typedef struct M023Object {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ M023ObjInfo *unk40;
+    /* 0x40 */ M023ObjInfo * N64P unk40;
     /* 0x44 */ u8 pad44[0x10];
-    /* 0x54 */ M023ObjLight *unk54;
+    /* 0x54 */ M023ObjLight * N64P unk54;
     /* 0x58 */ u8 pad58[0x49];
     /* 0xA1 */ u8 unkA1;
 } M023Object;

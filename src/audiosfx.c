@@ -10,13 +10,13 @@
 
 /* JFG: a sound state (DKR ALSoundState; JFG's is larger) (0x48 bytes) */
 typedef struct SfxState {
-    /* 0x00 */ struct SfxState *next;
-    /* 0x04 */ struct SfxState *prev;
-    /* 0x08 */ ALSound *sound;
+    /* 0x00 */ struct SfxState * N64P next;
+    /* 0x04 */ struct SfxState * N64P prev;
+    /* 0x08 */ ALSound * N64P sound;
     /* 0x0C */ u8 voice[0x1C];
     /* 0x28 */ f32 slideMult;
     /* 0x2C */ f32 pitch;
-    /* 0x30 */ struct SfxState **userHandle;
+    /* 0x30 */ struct SfxState * N64P * N64P userHandle;
     /* 0x34 */ s32 retries;
     /* 0x38 */ s16 volume;
     /* 0x3A */ s16 envVolume; // JFG: the envelope level of the current phase
@@ -32,7 +32,7 @@ typedef struct SfxState {
 /* JFG: a sound player event (DKR ALSndpEvent's common form) */
 typedef struct SfxEvent {
     /* 0x00 */ s16 type;
-    /* 0x04 */ SfxState *state;
+    /* 0x04 */ SfxState * N64P state;
     /* 0x08 */ s32 param;
     /* 0x0C */ s32 padC;
 } SfxEvent;
@@ -40,9 +40,9 @@ typedef struct SfxEvent {
 /* JFG: the retrigger event (DKR ALSndpEvent's retrigger form) */
 typedef struct SfxRetriggerEvent {
     /* 0x00 */ s16 type;
-    /* 0x04 */ SfxState *state;
+    /* 0x04 */ SfxState * N64P state;
     /* 0x08 */ s32 soundIndex;
-    /* 0x0C */ ALBank *bank;
+    /* 0x0C */ ALBank * N64P bank;
 } SfxRetriggerEvent;
 
 /* JFG: n_audio's event queue */
@@ -56,7 +56,7 @@ typedef struct SfxEventQueue {
 /* JFG: an event as the queue holds it (its type read unsigned) */
 typedef struct SfxQueuedEvent {
     /* 0x00 */ u16 type;
-    /* 0x04 */ SfxState *state;
+    /* 0x04 */ SfxState * N64P state;
     /* 0x08 */ s32 param;
     /* 0x0C */ s32 padC;
 } SfxQueuedEvent;
@@ -70,16 +70,16 @@ typedef struct SfxEventListItem {
 
 /* JFG: the sound player (DKR SoundPlayer) */
 typedef struct SfxPlayer {
-    /* 0x00 */ struct SfxPlayer *next; // the n_audio player node
-    /* 0x04 */ void *clientData;
-    /* 0x08 */ s32 (*handler)(void *);
+    /* 0x00 */ struct SfxPlayer * N64P next; // the n_audio player node
+    /* 0x04 */ void * N64P clientData;
+    /* 0x08 */ s32 (* N64P handler)(void *);
     /* 0x0C */ s32 callTime;
     /* 0x10 */ s32 samplesLeft;
     /* 0x14 */ SfxEventQueue evtq;
     /* 0x2C */ SfxEvent nextEvent;
-    /* 0x3C */ void *drvr;
-    /* 0x40 */ SfxState *lastSoundState;
-    /* 0x44 */ SfxState *soundStatesArray;
+    /* 0x3C */ void * N64P drvr;
+    /* 0x40 */ SfxState * N64P lastSoundState;
+    /* 0x44 */ SfxState * N64P soundStatesArray;
     /* 0x48 */ s32 maxSystemSoundChannels;
     /* 0x4C */ s32 frameTime;
     /* 0x50 */ s32 nextDelta;
@@ -92,17 +92,17 @@ typedef struct SfxConfig {
     /* 0x00 */ s32 maxSounds;
     /* 0x04 */ s32 maxEvents;
     /* 0x08 */ s32 maxChannels;
-    /* 0x0C */ ALHeap *heap;
+    /* 0x0C */ ALHeap * N64P heap;
     /* 0x10 */ u16 numGroups;
 } SfxConfig;
 
-extern SfxState *D_800A95A0;  // DKR gSoundStateLists.allocHead: the allocated sound states
-extern SfxState *D_800A95A4;  // DKR gSoundStateLists.allocTail
-extern SfxState *D_800A95A8;  // DKR gSoundStateLists.freeHead
-extern SfxPlayer *D_800A95AC; // DKR gSoundPlayerPtr
+extern SfxState * N64P D_800A95A0;  // DKR gSoundStateLists.allocHead: the allocated sound states
+extern SfxState * N64P D_800A95A4;  // DKR gSoundStateLists.allocTail
+extern SfxState * N64P D_800A95A8;  // DKR gSoundStateLists.freeHead
+extern SfxPlayer * N64P D_800A95AC; // DKR gSoundPlayerPtr
 extern s32 D_800A95B0;        // DKR gSoundGlobalVolume
 extern s16 D_800A95B4;        // DKR gNumActiveSounds
-extern u16 *D_80104FC8;       // DKR gSoundGroupVolume
+extern u16 * N64P D_80104FC8;       // DKR gSoundGroupVolume
 #define SFX_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define SFX_MIN(a, b) ((a) < (b) ? (a) : (b))
 /* A sound's volume: its group's volume times the envelope level, the sound's and the sample's volume (DKR) */

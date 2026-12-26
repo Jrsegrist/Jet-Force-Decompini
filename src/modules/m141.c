@@ -23,7 +23,7 @@ typedef struct M141Enemy {
     /* 0x04 */ u8 pad4[0x1A - 0x4];
     /* 0x1A */ u8 mission;
     /* 0x1B */ u8 pad1B[0x24 - 0x1B];
-    /* 0x24 */ Object *home;
+    /* 0x24 */ Object * N64P home;
     /* 0x28 */ u8 pad28[0x38 - 0x28];
     /* 0x38 */ f32 x;
     /* 0x3C */ f32 y;

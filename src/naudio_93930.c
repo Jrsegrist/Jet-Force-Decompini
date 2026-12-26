@@ -9,7 +9,7 @@
 /* JFG: the resampler state (only what is used here) */
 typedef struct NResampler {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ void *state;
+    /* 0x40 */ void * N64P state;
     /* 0x44 */ f32 ratio;
     /* 0x48 */ s32 noResample; // copy the decoded samples instead
     /* 0x4C */ f32 delta;

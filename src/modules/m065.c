@@ -15,8 +15,8 @@ typedef struct M065Texture {
     /* 0x20 */ u16 pixels[1];
 } M065Texture;
 
-extern u8 *D_80102D60[]; /* heat buffers, by texture */
-extern u8 *D_80102D78[]; /* the other heat buffers */
+extern u8 * N64P D_80102D60[]; /* heat buffers, by texture */
+extern u8 * N64P D_80102D78[]; /* the other heat buffers */
 
 /*
  * NON_MATCHING (487 -> 344 aligned diffs, ROM length, with the first loop's dead copy in g):

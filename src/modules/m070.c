@@ -27,7 +27,7 @@ typedef struct M070State {
 
 typedef struct M070Object {
     u8 pad0[0x68];
-    M070State *unk68;
+    M070State * N64P unk68;
 } M070Object;
 
 extern void func_80054EA0(u32 *, u32 *);

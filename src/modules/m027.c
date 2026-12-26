@@ -20,24 +20,24 @@ typedef struct M027Vertex {
 } M027Vertex;
 
 typedef struct M027Colours {
-    /* 0x00 */ u8 *base; /* r, g, b per vertex */
-    /* 0x04 */ s16 *bits; /* one bit per vertex, cleared */
+    /* 0x00 */ u8 * N64P base; /* r, g, b per vertex */
+    /* 0x04 */ s16 * N64P bits; /* one bit per vertex, cleared */
 } M027Colours;
 
 typedef struct M027Segment {
-    /* 0x00 */ M027Vertex *verts;
+    /* 0x00 */ M027Vertex * N64P verts;
     /* 0x04 */ u8 pad4[0x20];
     /* 0x24 */ s16 numVerts;
     /* 0x26 */ u8 pad26[0xC];
     /* 0x32 */ u8 unk32;
     /* 0x33 */ u8 pad33;
-    /* 0x34 */ M027Colours *colours;
+    /* 0x34 */ M027Colours * N64P colours;
     /* 0x38 */ u8 pad38[0x10];
 } M027Segment;
 
 typedef struct M027Model {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ M027Segment *segments;
+    /* 0x04 */ M027Segment * N64P segments;
     /* 0x08 */ u8 pad8[0x12];
     /* 0x1A */ s16 numSegments;
 } M027Model;

@@ -14,7 +14,7 @@
 #define M059_END -4
 
 typedef struct M059Line {
-    /* 0x0 */ char *text; /* NULL: free */
+    /* 0x0 */ char * N64P text; /* NULL: free */
     /* 0x4 */ s16 timer;
     /* 0x6 */ s16 x;
     /* 0x8 */ s16 y;

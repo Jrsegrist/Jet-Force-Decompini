@@ -8,7 +8,7 @@
 
 /* JFG: a parameter update (libultra ALParam, from synthInternals.h) */
 typedef struct NParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0C */ s32 data;
@@ -16,7 +16,7 @@ typedef struct NParam {
 
 /* JFG: a parameter update block as allocated (libultra ALStartParamAlt's size) */
 typedef struct NParamBlock {
-    /* 0x00 */ NParam *next;
+    /* 0x00 */ NParam * N64P next;
     /* 0x04 */ u8 pad4[0x24 - 0x4];
 } NParamBlock;
 
@@ -26,8 +26,8 @@ typedef struct NSynConfig {
     /* 0x04 */ s32 maxPVoices;
     /* 0x08 */ s32 maxUpdates;
     /* 0x0C */ s32 maxFXbusses;
-    /* 0x10 */ void *dmaproc;
-    /* 0x14 */ ALHeap *heap;
+    /* 0x10 */ void * N64P dmaproc;
+    /* 0x14 */ ALHeap * N64P heap;
     /* 0x18 */ s32 outputRate;
     /* 0x1C */ u8 fxType[4];
 } NSynConfig;
@@ -35,7 +35,7 @@ typedef struct NSynConfig {
 /* JFG: a physical voice (only what is used here; 0xC0 bytes) */
 typedef struct NPVoiceLink {
     /* 0x00 */ ALLink node;
-    /* 0x08 */ void *vvoice;
+    /* 0x08 */ void * N64P vvoice;
     /* 0x0C */ u8 padC[0xC0 - 0xC];
 } NPVoiceLink;
 
@@ -44,7 +44,7 @@ typedef struct NBusFilter {
     /* 0x00 */ s16 fc;
     /* 0x02 */ s16 fgain;
     /* 0x04 */ u8 pad4[0x2C - 0x4];
-    /* 0x2C */ void *fstate[2];
+    /* 0x2C */ void * N64P fstate[2];
     /* 0x34 */ u8 pad34[4];
 } NBusFilter;
 
@@ -53,32 +53,32 @@ typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ s32 sourceCount;
     /* 0x18 */ s32 maxSources;
-    /* 0x1C */ NPVoiceLink **sources;
-    /* 0x20 */ void *fx;
+    /* 0x1C */ NPVoiceLink * N64P * N64P sources;
+    /* 0x20 */ void * N64P fx;
     /* 0x24 */ u8 pad24[0x44 - 0x24];
-    /* 0x44 */ NBusFilter *filter;
+    /* 0x44 */ NBusFilter * N64P filter;
 } NAuxBus;
 
 /* JFG: the main bus (0x14 bytes) */
 typedef struct NMainBus {
-    /* 0x00 */ void *source;
-    /* 0x04 */ void *handler;
+    /* 0x00 */ void * N64P source;
+    /* 0x04 */ void * N64P handler;
     /* 0x08 */ u8 pad8[0x14 - 0x8];
 } NMainBus;
 
 /* JFG: the n_audio synthesizer (libultra ALSynth) */
 typedef struct NSynth {
-    /* 0x00 */ ALPlayer *head;
+    /* 0x00 */ ALPlayer * N64P head;
     /* 0x04 */ ALLink pFreeList;
     /* 0x0C */ ALLink pAllocList;
     /* 0x14 */ ALLink pLameList;
     /* 0x1C */ s32 paramSamples;
     /* 0x20 */ s32 curSamples;
     /* 0x24 */ ALDMANew dma;
-    /* 0x28 */ ALHeap *heap;
-    /* 0x2C */ NParam *paramList;
-    /* 0x30 */ NMainBus *mainBus;
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x28 */ ALHeap * N64P heap;
+    /* 0x2C */ NParam * N64P paramList;
+    /* 0x30 */ NMainBus * N64P mainBus;
+    /* 0x34 */ NAuxBus * N64P auxBus;
     /* 0x38 */ s32 numPVoices;
     /* 0x3C */ s32 maxAuxBusses;
     /* 0x40 */ s32 outputRate;
@@ -87,7 +87,7 @@ typedef struct NSynth {
     /* 0x4C */ s32 sv_first;
 } NSynth;
 
-extern NSynth *D_800A97C4; // the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // the n_audio synthesizer
 extern s32 D_800A97D0;      // JFG: parameters in use
 extern s32 D_800A97D4;      // JFG: the most parameters in use
 extern f32 D_800AF870;      // microseconds per second (.rodata)

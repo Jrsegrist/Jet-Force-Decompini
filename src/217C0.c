@@ -15,7 +15,7 @@ typedef struct ObjectLight {
     /* 0x08 */ f32 homeX;
     /* 0x0C */ f32 homeY;
     /* 0x10 */ f32 homeZ;
-    /* 0x14 */ struct Object *owner;
+    /* 0x14 */ struct Object * N64P owner;
     /* 0x18 */ f32 posX;
     /* 0x1C */ f32 posY;
     /* 0x20 */ f32 posZ;
@@ -38,8 +38,8 @@ typedef struct ObjectLight {
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
     /* 0x60 */ f32 dir[3]; // JFG: the direction from the angles unk58/unk5A (and the owner's rotation)
-    /* 0x6C */ void *trackLight; // a TrackLight (12D50.c)
-    /* 0x70 */ u8 *unk70; // JFG: 0x200 bytes of the light buffer
+    /* 0x6C */ void * N64P trackLight; // a TrackLight (12D50.c)
+    /* 0x70 */ u8 * N64P unk70; // JFG: 0x200 bytes of the light buffer
 } ObjectLight;
 
 /* Size: 0x18 bytes (DKR: ObjectHeader24) */
@@ -70,8 +70,8 @@ typedef struct ObjectHeader {
     /* 0x25 */ s8 numLightSources;
     /* 0x26 */ u8 numCoronas; // JFG
     /* 0x27 */ u8 pad27[0x48 - 0x27];
-    /* 0x48 */ struct ObjectHeaderLight *lights;
-    /* 0x4C */ struct ObjectHeaderCorona *coronas; // JFG
+    /* 0x48 */ struct ObjectHeaderLight * N64P lights;
+    /* 0x4C */ struct ObjectHeaderCorona * N64P coronas; // JFG
     /* 0x50 */ u8 pad50[0x90 - 0x50];
     /* 0x90 */ f32 shadeDiffuse;
     /* 0x94 */ f32 shadeAmbient;
@@ -124,9 +124,9 @@ typedef struct ModelHeader217 {
 
 /* JFG: an object model, reduced */
 typedef struct Model217 {
-    /* 0x00 */ ModelHeader217 *header;
+    /* 0x00 */ ModelHeader217 * N64P header;
     /* 0x04 */ u8 pad4[0x68 - 4];
-    /* 0x68 */ f32 (*attachPoints)[3];
+    /* 0x68 */ f32 (* N64P attachPoints)[3];
 } Model217;
 
 typedef struct Object {
@@ -138,16 +138,16 @@ typedef struct Object {
     /* 0x18 */ u8 pad18[0x3A - 0x18];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B;
-    /* 0x3C */ CoronaEntry *entry;
-    /* 0x40 */ ObjectHeader *header;
+    /* 0x3C */ CoronaEntry * N64P entry;
+    /* 0x40 */ ObjectHeader * N64P header;
     /* 0x44 */ u8 pad44[0x54 - 0x44];
-    /* 0x54 */ struct ShadeProperties *shading;
+    /* 0x54 */ struct ShadeProperties * N64P shading;
     /* 0x58 */ u8 pad58[0x68 - 0x58];
-    /* 0x68 */ void *unk68;
-    /* 0x6C */ Model217 **models;
+    /* 0x68 */ void * N64P unk68;
+    /* 0x6C */ Model217 * N64P * N64P models;
     /* 0x70 */ u8 pad70[0x74 - 0x70];
-    /* 0x74 */ ObjectLight **lightData;
-    /* 0x78 */ void **coronaData; // JFG
+    /* 0x74 */ ObjectLight * N64P * N64P lightData;
+    /* 0x78 */ void * N64P * N64P coronaData; // JFG
     /* 0x7C */ u8 pad7C[0xA0 - 0x7C];
     /* 0xA0 */ u8 freed;
     /* 0xA1 */ u8 unkA1;
@@ -160,10 +160,10 @@ void mempool_free(void *data);
 
 extern s32 gMaxLights;
 extern s32 gNumActiveLights;
-extern ObjectLight **gActiveLights;
-extern ObjectLight *gActiveLightAttrs;
-extern void *D_800A1010;
-extern u8 *D_800F5B20; // JFG: 0x200 bytes per light, plus a table at the start
+extern ObjectLight * N64P * N64P gActiveLights;
+extern ObjectLight * N64P gActiveLightAttrs;
+extern void * N64P D_800A1010;
+extern u8 * N64P D_800F5B20; // JFG: 0x200 bytes per light, plus a table at the start
 
 /**
  * Free all lights from RAM.
@@ -601,7 +601,7 @@ typedef struct DirLight {
     /* 0x15 */ u8 max;
     /* 0x16 */ u8 range;
     /* 0x17 */ u8 min;
-    /* 0x18 */ u8 *table;
+    /* 0x18 */ u8 * N64P table;
     /* 0x1C */ s16 angle1;
     /* 0x1E */ s16 angle0;
 } DirLight;
@@ -663,7 +663,7 @@ void objects_shade_all(void) {
 f32 light_falloff_scale(f32 scale, f32 arg1, f32 arg2, s32 type);
 f32 light_direction_calc(f32 dirX, f32 dirY, f32 dirZ, f32 diffX, f32 diffY, f32 diffZ, f32 distance);
 extern s32 gNumActiveLights;
-extern ObjectLight **gActiveLights;
+extern ObjectLight * N64P * N64P gActiveLights;
 
 /*
  * JFG: pick up to three point lights for an object's shading (the strongest replace the weakest), and dim
@@ -838,18 +838,18 @@ f32 light_direction_calc(f32 dirX, f32 dirY, f32 dirZ, f32 diffX, f32 diffY, f32
 /* JFG: a model, reduced */
 typedef struct ShadeModel {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ void *unk20;
+    /* 0x20 */ void * N64P unk20;
     /* 0x24 */ u8 pad24[0x4F - 0x24];
     /* 0x4F */ s8 unk4F;
     /* 0x50 */ u8 pad50[0x68 - 0x50];
-    /* 0x68 */ void *unk68;
-    /* 0x6C */ void *unk6C;
-    /* 0x70 */ void *unk70;
+    /* 0x68 */ void * N64P unk68;
+    /* 0x6C */ void * N64P unk6C;
+    /* 0x70 */ void * N64P unk70;
 } ShadeModel;
 
 typedef struct ShadeModelInstance {
-    /* 0x00 */ ShadeModel *model;
-    /* 0x04 */ void *unk4;
+    /* 0x00 */ ShadeModel * N64P model;
+    /* 0x04 */ void * N64P unk4;
 } ShadeModelInstance;
 
 /* JFG: the camera, reduced */

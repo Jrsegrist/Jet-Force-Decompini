@@ -19,7 +19,7 @@ typedef struct NSeqPlayer {
     /* 0x32 */ u8 pad32[2];
     /* 0x34 */ u8 maxChannels;
     /* 0x35 */ u8 pad35[0x64 - 0x35];
-    /* 0x64 */ NChanState *chanState;
+    /* 0x64 */ NChanState * N64P chanState;
 } NSeqPlayer;
 
 void func_800911E0(NSeqPlayer *seqp, s32 ticks, u8 status, u8 byte1, u8 byte2); // n_audio: send a MIDI message

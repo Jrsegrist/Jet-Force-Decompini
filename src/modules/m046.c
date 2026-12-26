@@ -22,7 +22,7 @@ typedef struct M046Marker {
 
 typedef struct M046Slot {
     /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ Object *obj;
+    /* 0x08 */ Object * N64P obj;
 } M046Slot;
 
 /* A rectangle for menu_fill_boxes, size 0xC */
@@ -35,32 +35,32 @@ typedef struct M046Rect {
 } M046Rect;
 
 typedef struct M046Colours {
-    /* 0x00 */ u8 *rgb;
-    /* 0x04 */ s16 *flags;
+    /* 0x00 */ u8 * N64P rgb;
+    /* 0x04 */ s16 * N64P flags;
 } M046Colours;
 
 /* Size 0x48 */
 typedef struct M046Batch {
-    /* 0x00 */ Vertex *verts;
+    /* 0x00 */ Vertex * N64P verts;
     /* 0x04 */ u8 pad4[0x24 - 0x4];
     /* 0x24 */ s16 numVerts;
     /* 0x26 */ u8 pad26[0x32 - 0x26];
     /* 0x32 */ u8 unk32;
     /* 0x33 */ u8 pad33;
-    /* 0x34 */ M046Colours *colours;
+    /* 0x34 */ M046Colours * N64P colours;
     /* 0x38 */ u8 pad38[0x48 - 0x38];
 } M046Batch;
 
 typedef struct M046Model {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ M046Batch *batches;
+    /* 0x04 */ M046Batch * N64P batches;
     /* 0x08 */ u8 pad8[0x1A - 0x8];
     /* 0x1A */ s16 numBatches;
 } M046Model;
 
 extern s32 D_800A74E0; /* markers in use */
 extern M046Marker D_801046A8[8];
-extern M046Slot **D_801045B0;
+extern M046Slot * N64P * N64P D_801045B0;
 extern s16 D_801046E8; /* overlay colour */
 extern s16 D_801046EA;
 extern s16 D_801046EC;

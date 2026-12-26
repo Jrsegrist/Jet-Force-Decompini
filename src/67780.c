@@ -101,7 +101,7 @@ void stop_all_threads_except_main(void) {
 extern s32 gLogStart;
 extern s32 gLogLine;
 extern s32 gLogWrapped;
-extern void *D_80102554;
+extern void * N64P D_80102554;
 extern u8 D_80102558[0x200];
 s32 write_controller_pak_file(s32 controllerIndex, s32 fileNumber, char *fileName, char *fileExt, u8 *dataToWrite,
                               s32 fileSize);
@@ -553,12 +553,12 @@ typedef struct CrashItem {
 } CrashItem;
 
 extern s32 D_800A64C0;
-extern char *D_800A64DC[16]; // JFG: the exception names, by cause code
+extern char * N64P D_800A64DC[16]; // JFG: the exception names, by cause code
 extern s32 D_800A333C;
-extern CrashItem *D_800A3340;
+extern CrashItem * N64P D_800A3340;
 extern s32 D_800A3344;
 extern s32 D_800A3348;
-extern char *D_800A334C[];
+extern char * N64P D_800A334C[];
 extern s32 gMainPoolFreeBytes;
 extern u8 D_80102550; // JFG: flags shown at the bottom of the crash screen
 u8 *level_header(void);
@@ -674,7 +674,7 @@ void crash_screen_draw(FaultThread *fault) {
 }
 
 void fb_size(s32 *width, s32 *height);
-extern u16 *gVideoLastFramebuffer;
+extern u16 * N64P gVideoLastFramebuffer;
 extern s32 D_800A651C; // JFG: the screen mode (nonzero: draw each glyph row twice)
 extern s32 D_800A6520; // JFG: the text colour set
 extern u16 D_800A6768[4];
@@ -768,7 +768,7 @@ void epc_printf(s32 arg0, s32 x, const char *format, ...) {
 }
 
 void fb_size(s32 *width, s32 *height);
-extern u16 *gVideoLastFramebuffer;
+extern u16 * N64P gVideoLastFramebuffer;
 
 /* JFG: clear the framebuffer to show next (0x8006837C). */
 void epc_clear_framebuffer(void) {

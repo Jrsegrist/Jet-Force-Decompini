@@ -22,7 +22,7 @@ typedef struct TroopObject TroopObject;
 /* The state of an object that heads a linked list of followers */
 typedef struct LeaderState {
     /* 0x00 */ u8 pad0[0x58];
-    /* 0x58 */ TroopObject *firstMember;
+    /* 0x58 */ TroopObject * N64P firstMember;
     /* 0x5C */ u8 pad5C[0x64 - 0x5C];
     /* 0x64 */ u8 unk64;
 } LeaderState;
@@ -32,7 +32,7 @@ typedef struct MemberState {
     /* 0x00 */ u8 pad0[0x15];
     /* 0x15 */ u8 unk15;
     /* 0x16 */ u8 pad16[0x28 - 0x16];
-    /* 0x28 */ TroopObject *next;
+    /* 0x28 */ TroopObject * N64P next;
     /* 0x2C */ u8 pad2C[0x64 - 0x2C];
     /* 0x64 */ s32 unk64;
     /* 0x68 */ u8 pad68[0xA8 - 0x68];
@@ -43,13 +43,13 @@ struct TroopObject {
     /* 0x00 */ u8 pad0[0x11];
     /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 pad12[0x68 - 0x12];
-    /* 0x68 */ LeaderState *state;
+    /* 0x68 */ LeaderState * N64P state;
     /* 0x6C */ u8 pad6C[0xA0 - 0x6C];
     /* 0xA0 */ u8 unkA0;
 };
 
 extern s32 D_800FE9F0;
-extern TroopObject **D_800A38E4;
+extern TroopObject * N64P * N64P D_800A38E4;
 
 /* The troop object list and its count (0x80050F44). */
 TroopObject **troop_list_get(s32 *count) {
@@ -149,16 +149,16 @@ typedef struct SpawnedObject {
     /* 0x00 */ u8 pad0[0x6];
     /* 0x06 */ s16 flags;
     /* 0x08 */ u8 pad8[0x3C - 0x8];
-    /* 0x3C */ void *levelEntry;
+    /* 0x3C */ void * N64P levelEntry;
     /* 0x40 */ u8 pad40[0x68 - 0x40];
-    /* 0x68 */ SpawnedState *state;
+    /* 0x68 */ SpawnedState * N64P state;
 } SpawnedObject;
 
 void *spawn_object(void *entry, s32 arg1);
 extern u8 D_800FE9B8[];
-extern SpawnedObject *D_800FEA08;
-extern SpawnedState *D_800FEA0C;
-extern s16 *D_800FEA10;
+extern SpawnedObject * N64P D_800FEA08;
+extern SpawnedState * N64P D_800FEA0C;
+extern s16 * N64P D_800FEA10;
 extern s32 D_800FEA14;
 
 /* JFG: spawn object id once per slot (troop_slot_get) and keep it and its state in D_800FEA08/D_800FEA0C. */
@@ -190,14 +190,14 @@ void troop_leader_spawn(s32 id) {
 }
 
 extern s32 D_800FE9A0;
-extern s32 *D_800FE9AC;
+extern s32 * N64P D_800FE9AC;
 
 void troop_buffer_push(s32 arg0) {
     D_800FE9AC[D_800FE9A0] = arg0;
     D_800FE9A0++;
 }
 
-extern TroopObject **D_800FE9A4;
+extern TroopObject * N64P * N64P D_800FE9A4;
 extern s32 D_800FE9A8;
 
 void troop_ring_add(TroopObject *obj) {
@@ -350,7 +350,7 @@ typedef struct ColourState {
 
 typedef struct ColourObject {
     /* 0x00 */ u8 pad0[0x68];
-    /* 0x68 */ ColourState *state;
+    /* 0x68 */ ColourState * N64P state;
 } ColourObject;
 
 /* JFG: pick a follower's three colour values by its mode and the leader's ratio (D_800FEA0C's 0xA6 / its 0x2A). */
@@ -437,7 +437,7 @@ typedef struct TroopMemberState {
     /* 0x42 */ s16 pointY;
     /* 0x44 */ s16 pointZ;
     /* 0x46 */ u8 pad46[0x58 - 0x46];
-    /* 0x58 */ TroopTarget *target;
+    /* 0x58 */ TroopTarget * N64P target;
     /* 0x5C */ u8 pad5C[0x66 - 0x5C];
     /* 0x66 */ s16 fromX;
     /* 0x68 */ s16 fromY;
@@ -448,7 +448,7 @@ typedef struct TroopMemberState {
 
 #define MEMBER ((TroopMemberState *) D_800FEA14)
 
-extern TroopWaypoint *D_800FEA9C;
+extern TroopWaypoint * N64P D_800FEA9C;
 extern u8 D_800FE9EE;
 f32 point_distance(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2);
 s32 rand_range(s32 min, s32 max);
@@ -569,7 +569,7 @@ typedef struct LeaderObject {
     /* 0x00 */ u8 pad0[0x48];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
-    /* 0x68 */ LeaderState2 *state;
+    /* 0x68 */ LeaderState2 * N64P state;
     /* 0x6C */ u8 pad6C[0xA0 - 0x6C];
     /* 0xA0 */ u8 freed;
 } LeaderObject;
@@ -643,13 +643,13 @@ typedef struct ChainNode {
     /* 0x00 */ u8 pad0[0x1E];
     /* 0x1E */ u8 unk1E;
     /* 0x1F */ u8 pad1F[0x28 - 0x1F];
-    /* 0x28 */ struct ChainNode *next;
+    /* 0x28 */ struct ChainNode * N64P next;
 } ChainNode;
 
 /* JFG: an entry of the chain table D_801045B0 */
 typedef struct ChainHead {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ ChainNode *first;
+    /* 0x20 */ ChainNode * N64P first;
 } ChainHead;
 
 /* JFG: the state of an object of behaviour 0x1B: up to four chains (-1: none) and a node index in each */
@@ -691,11 +691,11 @@ typedef struct TroopSetupObject {
     /* 0x10 */ f32 y;
     /* 0x14 */ f32 z;
     /* 0x18 */ u8 pad18[0x3C - 0x18];
-    /* 0x3C */ void *levelEntry;
+    /* 0x3C */ void * N64P levelEntry;
     /* 0x40 */ u8 pad40[0x48 - 0x40];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
-    /* 0x68 */ void *state;
+    /* 0x68 */ void * N64P state;
     /* 0x6C */ u8 pad6C[0xA0 - 0x6C];
     /* 0xA0 */ u8 freed;
 } TroopSetupObject;
@@ -709,7 +709,7 @@ s32 troop_member_waypoint_set(u8 point);
 /* The module trap called with these arguments for a result (aliases in undefined_syms.us.txt). */
 s32 func_80054530_fffr(f32 x, f32 y, f32 z, s32 arg3);
 s32 func_80054530_bbr(u8 a, u8 b, s32 c);
-extern ChainHead **D_801045B0;
+extern ChainHead * N64P * N64P D_801045B0;
 extern s32 D_800FEA98; // JFG: the number of way-points (D_800FEA9C)
 extern s32 D_800FEA18[16];
 
@@ -878,7 +878,7 @@ void func_80051EA4(void) {
     }
 }
 
-extern u32 *D_800A38E0;
+extern u32 * N64P D_800A38E0;
 u32 *asset_table_load(u32 assetIndex);
 
 void func_80052678(void) {
@@ -886,7 +886,7 @@ void func_80052678(void) {
 }
 
 extern s32 D_800FE9FC;
-extern u8 *D_800FEA00;
+extern u8 * N64P D_800FEA00;
 extern s32 D_800FEA04;
 s32 runlink_module_install(); // JFG: load a runlink module (also applies relocations)
 
@@ -965,7 +965,7 @@ typedef struct ModuleEntry {
     /* 0x18 */ s32 initOffset; // an init entry point offset, run once on load (-1 for none)
     /* 0x1C */ s32 runOffset; // an entry point offset (-1 for none)
 } ModuleEntry;
-extern ModuleEntry *gRunlinkModules;
+extern ModuleEntry * N64P gRunlinkModules;
 
 /* JFG: a module relocation (8 bytes) */
 typedef struct ModuleReloc {
@@ -975,7 +975,7 @@ typedef struct ModuleReloc {
     /* 0x07 */ u32 type : 4; // JFG: 3 = in the data section
 } ModuleReloc;
 
-extern u32 *D_800FEAA8; // JFG: the symbol table (module << 20 | offset)
+extern u32 * N64P D_800FEAA8; // JFG: the symbol table (module << 20 | offset)
 
 extern u8 gMusicPlayer[];
 extern u8 D_800B0B50[];
@@ -1145,7 +1145,7 @@ typedef struct ModuleSlot {
 } ModuleSlot;
 extern ModuleSlot D_800FEAD8[16];
 extern s32 gNumRunlinkModules;  // JFG: the number of modules
-extern ModuleReloc *D_800FEAA4; // JFG: the main segment's relocations
+extern ModuleReloc * N64P D_800FEAA4; // JFG: the main segment's relocations
 extern u32 D_800FEAB0;          // JFG: their number
 extern s32 gForcedColourTag2;   // JFG: the module being allocated (-1 for none)
 void mempool_free(void *data);
@@ -1274,7 +1274,7 @@ s32 runlink_module_install(s32 module) {
 }
 
 extern s32 gNumRunlinkModules; // JFG: the number of modules
-extern ModuleReloc *D_800FEAA4; // JFG: the main segment's relocations
+extern ModuleReloc * N64P D_800FEAA4; // JFG: the main segment's relocations
 extern u32 D_800FEAB0;          // JFG: their number
 extern u32 D_800FEAB8[5];       // JFG: the section addresses of the module being searched
 extern u8 gMusicPlayer[];
@@ -1368,7 +1368,7 @@ typedef struct UnloadTimer {
     u16 timer : 10;
     u16 unk : 6;
 } UnloadTimer;
-extern UnloadTimer *D_800FEB58;
+extern UnloadTimer * N64P D_800FEB58;
 extern s32 D_800A38F0; // JFG: set while a module is unloaded into a slot
 
 /* JFG: free a module (its code, or its slot's buffer) and point every loaded module's and the main segment's

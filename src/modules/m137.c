@@ -20,10 +20,10 @@ typedef struct M137Batch {
 
 /* A level segment (size 0x48) */
 typedef struct M137Segment {
-    /* 0x00 */ struct Vertex *vertices;
-    /* 0x04 */ struct Triangle *triangles;
+    /* 0x00 */ struct Vertex * N64P vertices;
+    /* 0x04 */ struct Triangle * N64P triangles;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ M137Batch *batches;
+    /* 0x0C */ M137Batch * N64P batches;
     /* 0x10 */ u8 pad10[0x28 - 0x10];
     /* 0x28 */ s16 numberOfBatches;
     /* 0x2A */ u8 pad2A[0x48 - 0x2A];
@@ -31,14 +31,14 @@ typedef struct M137Segment {
 
 typedef struct M137Level {
     /* 0x00 */ u8 pad0[0x4];
-    /* 0x04 */ M137Segment *segments;
+    /* 0x04 */ M137Segment * N64P segments;
     /* 0x08 */ u8 pad8[0x1A - 0x8];
     /* 0x1A */ s16 numberOfSegments;
 } M137Level;
 
 /* An object picked for reflecting */
 typedef struct M137Reflected {
-    /* 0x0 */ Object *obj;
+    /* 0x0 */ Object * N64P obj;
     /* 0x4 */ f32 value;
 } M137Reflected;
 
@@ -154,20 +154,20 @@ typedef struct M137InstModel {
     /* 0x12 */ u8 pad12[0x4E - 0x12];
     /* 0x4E */ s8 unk4E;
     /* 0x4F */ u8 pad4F[0x74 - 0x4F];
-    /* 0x74 */ Gfx *dlOpaque;
-    /* 0x78 */ Gfx *dlTranslucent;
+    /* 0x74 */ Gfx * N64P dlOpaque;
+    /* 0x78 */ Gfx * N64P dlTranslucent;
 } M137InstModel;
 
 typedef struct M137Instance {
-    /* 0x00 */ M137InstModel *model;
-    /* 0x04 */ void *vertices;
+    /* 0x00 */ M137InstModel * N64P model;
+    /* 0x04 */ void * N64P vertices;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
     /* 0x18 */ u8 pad18[0x78 - 0x18];
-    /* 0x78 */ void *texAnims[2];
+    /* 0x78 */ void * N64P texAnims[2];
 } M137Instance;
 
 typedef struct M137Header2 {
@@ -175,7 +175,7 @@ typedef struct M137Header2 {
     /* 0x1E */ s8 kind;
     /* 0x1F */ s8 numberOfModelIds;
     /* 0x20 */ u8 pad20[0xAC - 0x20];
-    /* 0xAC */ void **textures;
+    /* 0xAC */ void * N64P * N64P textures;
     /* 0xB0 */ u8 padB0[0xCC - 0xB0];
     /* 0xCC */ f32 lodDistance;
 } M137Header2;
@@ -187,7 +187,7 @@ typedef struct M137Player {
     /* 0x002 */ u8 pad2[0x78 - 0x2];
     /* 0x078 */ MtxF weaponMtx;
     /* 0x0B8 */ u8 padB8[0x564 - 0xB8];
-    /* 0x564 */ struct M137Pack *pack;
+    /* 0x564 */ struct M137Pack * N64P pack;
 } M137Player;
 
 typedef struct M137Pack {
@@ -203,13 +203,13 @@ typedef struct M137Weapon {
 
 typedef struct M137Holder {
     /* 0x0 */ u8 pad0[0x4];
-    /* 0x4 */ Object *weapon;
+    /* 0x4 */ Object * N64P weapon;
 } M137Holder;
 
 typedef struct M137Data40 {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ Gfx *dlOpaque;
-    /* 0x10 */ Gfx *dlTranslucent;
+    /* 0x0C */ Gfx * N64P dlOpaque;
+    /* 0x10 */ Gfx * N64P dlTranslucent;
 } M137Data40;
 
 typedef struct M137DataA2 {
@@ -246,7 +246,7 @@ typedef struct M137Texture {
 
 typedef struct M137Data28 {
     /* 0x000 */ Vertex verts[40]; /* two sets of 20 */
-    /* 0x190 */ M137Texture *texture;
+    /* 0x190 */ M137Texture * N64P texture;
     /* 0x194 */ u8 pad194[0x1B4 - 0x194];
     /* 0x1B4 */ u8 envR;
     /* 0x1B5 */ u8 envG;

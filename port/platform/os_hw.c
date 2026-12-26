@@ -20,7 +20,7 @@ extern const PortPiSwap port_pi_swaps[];
 extern const u32 port_pi_nswaps;
 
 extern u32 osViClock;
-extern OSPiHandle *__osPiTable;
+extern OSPiHandle * N64P __osPiTable;
 
 #define LOWMEM(off) (*(volatile u32 *) (0x80000300u + (off)))
 

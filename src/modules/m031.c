@@ -49,8 +49,8 @@ typedef struct M031Record {
 
 /* A racer's record (size 0x28) */
 typedef struct M031Racer {
-    /* 0x00 */ Object *next;     /* the checkpoint ahead */
-    /* 0x04 */ Object *previous; /* the checkpoint behind */
+    /* 0x00 */ Object * N64P next;     /* the checkpoint ahead */
+    /* 0x04 */ Object * N64P previous; /* the checkpoint behind */
     /* 0x08 */ s32 unk8;
     /* 0x0C */ s32 unkC;
     /* 0x10 */ f32 distance;     /* from the plane of the checkpoint behind */
@@ -65,7 +65,7 @@ typedef struct M031Racer {
     /* 0x1C */ s16 unk1C;
     /* 0x1E */ u8 unk1E;
     /* 0x1F */ s8 place;          /* in the race's best times */
-    /* 0x20 */ M031Record *record; /* its best time, or NULL */
+    /* 0x20 */ M031Record * N64P record; /* its best time, or NULL */
     /* 0x24 */ s32 unk24;
 } M031Racer;
 
@@ -870,7 +870,7 @@ typedef struct M031Entry {
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
     /* 0x0A */ s16 unkA;
-    /* 0x0C */ Object *owner;
+    /* 0x0C */ Object * N64P owner;
 } M031Entry;
 
 extern s32 func_8001B078(f32 x, f32 z, s32 arg2, f32 ***heights);
@@ -1001,7 +1001,7 @@ void func_m031_02064(Object *obj) {
     }
 }
 
-extern s16 *rl_m031_03DF8[]; /* (.data) per race: the pick-ups that can appear */
+extern s16 * N64P rl_m031_03DF8[]; /* (.data) per race: the pick-ups that can appear */
 
 /*
  * Every few seconds puts a random pick-up of the race's kinds at a random one of the objects 0x274 (never
@@ -1118,7 +1118,7 @@ void func_m031_0242C(s32 n, s32 step) {
 extern void menu_fill_box(s32 dl, s32 x1, s32 y1, s32 x2, s32 y2, s32 arg5);
 extern void func_8006FC54(s32 font);
 extern int func_800639E8(char *buf, char *fmt, ...); /* sprintf */
-extern char *rl_m031_04088[]; /* "1st" .. "4th" */
+extern char * N64P rl_m031_04088[]; /* "1st" .. "4th" */
 
 /*
  * Racer n's result panel: a box that opens with the fade (rl_m031_040EC), then its place, its time, the reward
@@ -1255,18 +1255,18 @@ extern void func_8004F02C(s32 dl, void *image, f32 x, f32 y, f32 xScale, f32 ySc
 extern s32 fb_mode(void);
 extern s32 options_split_vertical_get(void);
 extern s32 gVideoLastFramebuffer;
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 
 /* .data (still assembly): the race screen's layout */
 extern u8 rl_m031_03E18[][4];   /* each racer's colour */
 extern s16 rl_m031_03ED8[][10]; /* each racer's text positions (four players) */
-extern s16 *rl_m031_03F48[];    /* each racer's text positions (two players, the screen split vertically) */
-extern s16 *rl_m031_03F70[];    /* (two players, split horizontally) */
-extern void *rl_m031_0405C[];   /* the pick-ups' pictures */
-extern void *rl_m031_04068[];   /* the places' pictures */
-extern char *rl_m031_04078[];   /* "st", "nd", "rd", "th" */
-extern char *rl_m031_04088[];   /* "1st" .. "4th" */
-extern void *rl_m031_040A8[];   /* the countdown's pictures, per half second */
+extern s16 * N64P rl_m031_03F48[];    /* each racer's text positions (two players, the screen split vertically) */
+extern s16 * N64P rl_m031_03F70[];    /* (two players, split horizontally) */
+extern void * N64P rl_m031_0405C[];   /* the pick-ups' pictures */
+extern void * N64P rl_m031_04068[];   /* the places' pictures */
+extern char * N64P rl_m031_04078[];   /* "st", "nd", "rd", "th" */
+extern char * N64P rl_m031_04088[];   /* "1st" .. "4th" */
+extern void * N64P rl_m031_040A8[];   /* the countdown's pictures, per half second */
 
 /* Draws the race screen: each racer's laps, boosts, pick-up and place, the end fade and the countdown */
 void func_m031_02B88(s32 dl, UNUSED s32 arg1, UNUSED s32 arg2, s32 count) {
@@ -1529,7 +1529,7 @@ typedef struct M031HitShape {
     /* 0x00 */ u8 pad0[0x32];
     /* 0x32 */ s16 count;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M031Sphere *spheres;
+    /* 0x40 */ M031Sphere * N64P spheres;
 } M031HitShape;
 
 extern f32 func_80097140(f32 x); /* square root */

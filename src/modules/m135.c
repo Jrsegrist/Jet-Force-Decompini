@@ -14,8 +14,8 @@ typedef struct M135AnimPath {
 
 /* The aim point's behaviour data */
 typedef struct M135Aim {
-    /* 0x00 */ Object *target;
-    /* 0x04 */ M135AnimPath *path;
+    /* 0x00 */ Object * N64P target;
+    /* 0x04 */ M135AnimPath * N64P path;
 } M135Aim;
 
 /*
@@ -50,7 +50,7 @@ typedef struct M135Header {
 /* The camera's behaviour data */
 typedef struct M135Camera {
     /* 0x00 */ s32 flags; /* 1: turning backwards, 2: a target chosen, 4: confirmed */
-    /* 0x04 */ Object *targets[8];
+    /* 0x04 */ Object * N64P targets[8];
     /* 0x24 */ f32 zoom; /* 0 (the room) .. 1 (the target) */
     /* 0x28 */ f32 unk28;
     /* 0x2C */ f32 confirm;
@@ -131,13 +131,13 @@ extern s32 rl_m135_02A84[];
 extern M135AnimPath *anim_path_for_obj(Object *obj);
 extern f32 func_80049BEC(f32 rate, s32 updateRate);
 extern s16 angle_lerp(s16 from, s16 to, f32 t);
-extern u16 *gVideoLastFramebuffer;
+extern u16 * N64P gVideoLastFramebuffer;
 extern void func_800013FC(u16 sound, s32 handle, u8 volume);
 extern void func_80001500(s32 handle, f32 pitch);
 
 /* The screen camera's behaviour data */
 typedef struct M135ScreenCam {
-    /* 0x00 */ Object *camera; /* the room camera */
+    /* 0x00 */ Object * N64P camera; /* the room camera */
     /* 0x04 */ s16 x;
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 size;
@@ -156,12 +156,12 @@ typedef struct M135ScreenTex {
 } M135ScreenTex;
 
 typedef struct M135ScreenTexEntry {
-    /* 0x0 */ M135ScreenTex *texture;
+    /* 0x0 */ M135ScreenTex * N64P texture;
 } M135ScreenTexEntry;
 
 typedef struct M135ScreenModel {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M135ScreenTexEntry *textures;
+    /* 0x18 */ M135ScreenTexEntry * N64P textures;
 } M135ScreenModel;
 
 /* A player selector's behaviour data */
@@ -930,13 +930,13 @@ typedef struct M135Texture {
 
 /* A model's texture table entry (8 bytes) */
 typedef struct M135ModelTexture {
-    /* 0x0 */ M135Texture *texture;
+    /* 0x0 */ M135Texture * N64P texture;
     /* 0x4 */ u8 pad4[4];
 } M135ModelTexture;
 
 typedef struct M135Model {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M135ModelTexture *textures;
+    /* 0x18 */ M135ModelTexture * N64P textures;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 batchCount;
 } M135Model;
@@ -949,12 +949,12 @@ typedef struct M135TexAnim {
 } M135TexAnim;
 
 typedef struct M135Instance {
-    /* 0x00 */ M135Model *model;
+    /* 0x00 */ M135Model * N64P model;
     /* 0x04 */ u8 pad4[0xB - 0x4];
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M135TexAnim *texAnims;
-    /* 0x78 */ s16 *texOffsets[2];
+    /* 0x74 */ M135TexAnim * N64P texAnims;
+    /* 0x78 */ s16 * N64P texOffsets[2];
 } M135Instance;
 
 /* Sets the frames of the object's animated textures `texture` frames long to `frame` (the second one to

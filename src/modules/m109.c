@@ -26,9 +26,9 @@ typedef struct M109Setup {
     /* 0x12 */ s8 unk12;
     /* 0x13 */ s8 colour; /* -1: by strength */
     /* 0x14 */ f32 speed;
-    /* 0x18 */ Object *shooter;
-    /* 0x1C */ s32 *hitParticles; /* per surface */
-    /* 0x20 */ u16 *hitSounds;    /* per surface */
+    /* 0x18 */ Object * N64P shooter;
+    /* 0x1C */ s32 * N64P hitParticles; /* per surface */
+    /* 0x20 */ u16 * N64P hitSounds;    /* per surface */
 } M109Setup;
 
 typedef struct M109Shot {
@@ -43,9 +43,9 @@ typedef struct M109Shot {
     /* 0x68 */ u8 pad68[2];
     /* 0x6A */ s16 timer;
     /* 0x6C */ f32 scale;
-    /* 0x70 */ Object *shooter;
-    /* 0x74 */ s32 *hitParticles;
-    /* 0x78 */ u16 *hitSounds;
+    /* 0x70 */ Object * N64P shooter;
+    /* 0x74 */ s32 * N64P hitParticles;
+    /* 0x78 */ u16 * N64P hitSounds;
     /* 0x7C */ s8 unk7C;
     /* 0x7D */ s8 flybyPlayed;
     /* 0x80 */ f32 distance; /* flown */

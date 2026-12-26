@@ -15,13 +15,13 @@ typedef struct M102Setup {
     /* 0x0C */ s16 yRotation;
     /* 0x0E */ s16 xRotation;
     /* 0x10 */ f32 speed;
-    /* 0x14 */ Object *thrower;
+    /* 0x14 */ Object * N64P thrower;
     /* 0x18 */ u8 held;
     /* 0x19 */ u8 attachPoint;
 } M102Setup;
 
 typedef struct M102Bomb {
-    /* 0x0 */ Object *thrower;
+    /* 0x0 */ Object * N64P thrower;
     /* 0x4 */ s32 anim;
     /* 0x8 */ s16 timer;
     /* 0xA */ s16 spin;
@@ -44,7 +44,7 @@ typedef struct M102Model {
     /* 0x00 */ u8 pad0[0xA];
     /* 0x0A */ s8 animated;
     /* 0x0B */ u8 padB[0x68 - 0xB];
-    /* 0x68 */ Vec3f *points;
+    /* 0x68 */ Vec3f * N64P points;
 } M102Model;
 
 extern s32 func_80005064(s32);

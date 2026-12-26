@@ -484,3 +484,14 @@ Adapted from the Blast Decorps port ([Jrsegrist/Blast-Decorps](https://github.co
 | `port/live/live_audio.cpp` | `src/live/live_rt64.cpp` (liveAudio) | the SDL queue held near a target with a slight resampling |
 
 The test oracle (cxd4's RSP interpreter, CC0) was only built in a scratch folder; nothing of it is in this repository.
+
+### Round 145 (x64145), the port's x86_64 build
+
+From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorps, `blastcorps/port`):
+
+| Port file | What was adapted |
+| --- | --- |
+| `port/tools/ptrcheck64.py` | the pointer-width audit (`port/tools/ptrcheck64.py`): its kinds, the AST walk and the allow list |
+| `port/tools/ulhdr64.py` | marked copies of the SDK headers from a list (`port/tools/ulhdr64.py`) |
+| `port/tools/llfix64.py` | its rewrite 4, alignment over 4 lowered to 4 (`port/tools/llalign64.py`) |
+| `port/include/port_n64ptr.h` | the N64P mark (`port/include/port_n64ptr.h`, adapted earlier as its header says; first used now) |

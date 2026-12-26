@@ -69,7 +69,7 @@ COMMON = [
     "-fno-optimize-sibling-calls", "-fno-inline-functions", "-fno-auto-import"] + FP_FLAGS + [
     "-Xclang", "-disable-lifetime-markers", "-w", "-ferror-limit=50",
     "-Iport/include", "-include", "port_prelude.h",
-    "-D_LANGUAGE_C", "-D_FINALROM", "-DNDEBUG", "-DNON_MATCHING", "-DPORT_HOST",
+    "-D_LANGUAGE_C", "-D_FINALROM", "-DNDEBUG", "-DNON_MATCHING", "-DPORT_HOST", "-DPORT_N64PTR_HOST",
     "-D_MIPS_SZLONG=32", "-D_MIPS_SIM=1", "-DBUILD_VERSION=VERSION_I", '-DBUILD_VERSION_STRING="2.0I"',
 ]
 # -disable-lifetime-markers: IDO gives every block's locals their own frame slots for the whole function, and the

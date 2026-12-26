@@ -28,7 +28,7 @@ typedef struct M115PlayerData {
     /* 0x000 */ s8 unk0;
     /* 0x001 */ s8 unk1;
     /* 0x002 */ u8 pad2[0x5C0 - 0x2];
-    /* 0x5C0 */ Object *cutCamera;
+    /* 0x5C0 */ Object * N64P cutCamera;
 } M115PlayerData;
 
 extern s16 D_80104702;

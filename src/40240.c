@@ -863,7 +863,7 @@ typedef struct Vertex40 {
 } Vertex40;
 
 extern MtxF D_800FAAB0; // DKR: gCurrentModelMatrixF
-extern Mtx *D_800FAB30;
+extern Mtx * N64P D_800FAB30;
 extern f32 D_800FECC4; // JFG: the screen's aspect ratio
 s32 fb_mode(void);
 void func_8004924C(s32 angle, f32 scaleX, f32 scaleY, MtxF *out); // DKR: mtxf_billboard
@@ -1016,7 +1016,7 @@ void render_ortho_triangle_image(Gfx **dList, Mtx **mtx, Vertex40 **verts, Billb
 }
 
 extern MtxF D_800FAAB0;
-extern Mtx *D_800FAB30;
+extern Mtx * N64P D_800FAB30;
 extern MtxF gCurrentMVPMatrixF;
 
 /* JFG: keep a model matrix and upload it times the view-projection as the MVP matrix (0x800419AC). */
@@ -1063,7 +1063,7 @@ void mtx_model_rotate_translate_push(Gfx **dList, Mtx **mtx, f32 *pos, MtxF *rot
 
 extern MtxF D_800FAAB0; // DKR: gCurrentModelMatrixF
 extern MtxF gCurrentMVPMatrixF;
-extern Mtx *D_800FAB30;
+extern Mtx * N64P D_800FAB30;
 void func_80049874(f32 x, f32 y, f32 z, MtxF *out); // a scale matrix
 
 /* JFG: upload a scale matrix (unless the scale is 1) as the MVP matrix (0x80041BE0). */
@@ -1319,7 +1319,7 @@ void cam_fov_zoom_set(s32 index, f32 zoom) {
 }
 
 typedef struct MatrixListEntry {
-    /* 0x00 */ MtxF *mtx;  // JFG: a model instance's bone matrices
+    /* 0x00 */ MtxF * N64P mtx;  // JFG: a model instance's bone matrices
     /* 0x04 */ s16 count;  // JFG: how many (-1 ends the list)
 } MatrixListEntry;
 extern MatrixListEntry D_800FA658[];

@@ -10,7 +10,7 @@ typedef struct huft {
     u8 b; /* number of bits in this code or subcode */
     union {
         u16 n;          /* literal, length base, or distance base */
-        struct huft *t; /* pointer to next level of table */
+        struct huft * N64P t; /* pointer to next level of table */
     } v;
 } huft;
 

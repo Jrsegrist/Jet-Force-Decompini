@@ -9,15 +9,15 @@
 /* JFG: the n_audio load filter (only what is used here) */
 typedef struct NLoadFilter {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ ADPCM_STATE *state;
-    /* 0x10 */ ADPCM_STATE *lstate;
+    /* 0x0C */ ADPCM_STATE * N64P state;
+    /* 0x10 */ ADPCM_STATE * N64P lstate;
     /* 0x14 */ u32 loopStart;
     /* 0x18 */ u32 loopEnd;
     /* 0x1C */ u32 loopCount;
-    /* 0x20 */ ALWaveTable *table;
+    /* 0x20 */ ALWaveTable * N64P table;
     /* 0x24 */ s32 bookSize;
-    /* 0x28 */ s32 (*dma)(s32 addr, s32 len, void *state);
-    /* 0x2C */ void *dmaState;
+    /* 0x28 */ s32 (* N64P dma)(s32 addr, s32 len, void *state);
+    /* 0x2C */ void * N64P dmaState;
     /* 0x30 */ s32 sample;
     /* 0x34 */ s32 lastsam;
     /* 0x38 */ s32 first;

@@ -11,7 +11,7 @@
 
 /* A level name and the world it belongs to */
 typedef struct M019Level {
-    /* 0x0 */ char *name;
+    /* 0x0 */ char * N64P name;
     /* 0x4 */ s16 world;
     /* 0x6 */ s16 text;
 } M019Level;
@@ -22,7 +22,7 @@ extern Vertex *D_800FF3A0;
 extern s32 D_800FF3C8[]; /* the buttons pressed this frame, per player */
 extern s8 D_800FF3D8[];  /* the stick moves this frame, per player (x) */
 extern s8 D_800FF3DC[];  /* (y) */
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern u8 D_800A4FB4;
 extern s16 D_800A4FB8;
 extern u8 D_800A4FBC;

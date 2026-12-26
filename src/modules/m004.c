@@ -8,7 +8,7 @@
 /* A model copy and the buffers it owns */
 typedef struct M004Copy {
     /* 0x00 */ f32 scale;
-    /* 0x04 */ void *unk4;
+    /* 0x04 */ void * N64P unk4;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ s16 unkA;
     /* 0x0C */ u8 unkC;
@@ -16,16 +16,16 @@ typedef struct M004Copy {
     /* 0x0E */ u8 unkE;
     /* 0x0F */ u8 unkF;
     /* 0x10 */ u8 pad10[0x20 - 0x10];
-    /* 0x20 */ u8 *unk20; /* in unk24, aligned */
-    /* 0x24 */ void *unk24;
-    /* 0x28 */ void *unk28;
-    /* 0x2C */ void *unk2C;
-    /* 0x30 */ void *unk30;
-    /* 0x34 */ void *unk34; /* optional */
-    /* 0x38 */ void *buffers[10];
-    /* 0x60 */ void **model;
-    /* 0x64 */ void **model2;
-    /* 0x68 */ void *unk68;
+    /* 0x20 */ u8 * N64P unk20; /* in unk24, aligned */
+    /* 0x24 */ void * N64P unk24;
+    /* 0x28 */ void * N64P unk28;
+    /* 0x2C */ void * N64P unk2C;
+    /* 0x30 */ void * N64P unk30;
+    /* 0x34 */ void * N64P unk34; /* optional */
+    /* 0x38 */ void * N64P buffers[10];
+    /* 0x60 */ void * N64P * N64P model;
+    /* 0x64 */ void * N64P * N64P model2;
+    /* 0x68 */ void * N64P unk68;
     /* 0x6C */ u8 pad6C[0xAC - 0x6C];
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ f32 unkB0; /* the size the shadow texture was last made for (0036C) */
@@ -39,7 +39,7 @@ typedef struct M004Copy {
 /* What obj->pad60 points at: the objects attached to it */
 typedef struct M004Attached {
     /* 0x0 */ s32 count;
-    /* 0x4 */ Object *objs[1];
+    /* 0x4 */ Object * N64P objs[1];
 } M004Attached;
 
 /* The 0x20-byte header written before the copy's buffer */
@@ -53,7 +53,7 @@ typedef struct M004Block {
     /* 0x06 */ s16 unk6;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ s16 unkA;
-    /* 0x0C */ void *unkC;
+    /* 0x0C */ void * N64P unkC;
     /* 0x10 */ s16 unk10;
     /* 0x12 */ s16 unk12;
     /* 0x14 */ s16 unk14;
@@ -76,14 +76,14 @@ typedef struct M004Shadow {
     /* 0x0D */ u8 unkD;
     /* 0x0E */ u8 unkE;
     /* 0x0F */ u8 padF[0x1C - 0xF];
-    /* 0x1C */ M004Copy *copy;
+    /* 0x1C */ M004Copy * N64P copy;
 } M004Shadow;
 
 static s32 copy_alloc(Object *obj, M004Copy *copy);
 static void copy_models(Object *obj, M004Copy *copy, s32 arg2, s32 arg3);
 extern u8 rl_m004_01660[];
 extern s8 rl_m004_01728;             /* the number of copies waiting */
-extern M004Copy *rl_m004_01880[];     /* the copies waiting */
+extern M004Copy * N64P rl_m004_01880[];     /* the copies waiting */
 static void shadow_texture_blur(M004Copy *copy);
 extern s32 func_8004DA10(void *arg0, void *arg1, s32 arg2, void *arg3); /* starts a task */
 extern s32 func_80096910(OSMesgQueue *mq, OSMesg *msg, s32 flag);
@@ -240,27 +240,27 @@ typedef struct M004Model {
     /* 0x00 */ u8 pad0[0x2F];
     /* 0x2F */ u8 numSpheres;
     /* 0x30 */ u8 pad30[0x38 - 0x30];
-    /* 0x38 */ M004Sphere *spheres;
+    /* 0x38 */ M004Sphere * N64P spheres;
 } M004Model;
 
 /* A matrix with two words after it */
 typedef struct M004Mtx {
     /* 0x00 */ f32 m[4][4];
-    /* 0x40 */ M004Light *light; /* the light it was made for (0036C) */
+    /* 0x40 */ M004Light * N64P light; /* the light it was made for (0036C) */
     /* 0x44 */ s32 unk44; /* the low byte: the grey of the copy drawn with it */
 } M004Mtx;
 
 /* A model instance, as drawn here */
 typedef struct M004Inst {
-    /* 0x00 */ M004Model *model;
-    /* 0x04 */ void *triangles;
+    /* 0x00 */ M004Model * N64P model;
+    /* 0x04 */ void * N64P triangles;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ s8 unkA; /* set: the copy is only queued again (0036C) */
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *vertices[2];
+    /* 0x10 */ void * N64P vertices[2];
     /* 0x18 */ u8 pad18[0x70 - 0x18];
-    /* 0x70 */ Vec3f *centres; /* the spheres' centres */
+    /* 0x70 */ Vec3f * N64P centres; /* the spheres' centres */
 } M004Inst;
 
 /* The behaviour state of an object with a copy (OBJ_STATE) */

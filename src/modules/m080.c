@@ -26,11 +26,11 @@ typedef struct M080Texture {
 typedef struct M080State {
     /* 0x000 */ Triangle tris[8];
     /* 0x080 */ Vertex verts[2][6];
-    /* 0x0F8 */ M080Texture *texture;
+    /* 0x0F8 */ M080Texture * N64P texture;
     /* 0x0FC */ u8 unkFC;
     /* 0x0FD */ u8 unkFD;
     /* 0x0FE */ u8 unkFE;
-    /* 0x100 */ Object *target;
+    /* 0x100 */ Object * N64P target;
     /* 0x104 */ u16 unk104;
     /* 0x106 */ s16 unk106;
     /* 0x108 */ f32 unk108;

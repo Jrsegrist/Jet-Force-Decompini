@@ -30,7 +30,7 @@ typedef struct Obj7EData {
     /* 0x130 */ s16 unk130;
     /* 0x132 */ u8 unk132;
     /* 0x133 */ u8 modelIndex;
-    /* 0x134 */ struct ObjContact7E *contacts; // JFG: up to 10 records of what touched the object (unk132 used)
+    /* 0x134 */ struct ObjContact7E * N64P contacts; // JFG: up to 10 records of what touched the object (unk132 used)
 } Obj7EData;
 
 typedef struct Obj7E {
@@ -51,16 +51,16 @@ typedef struct Obj7E {
     /* 0x30 */ u8 pad30[0x3A - 0x30];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B[0x40 - 0x3B];
-    /* 0x40 */ Obj7EHeader *header;
+    /* 0x40 */ Obj7EHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 type;
     /* 0x4A */ s16 unk4A;
-    /* 0x4C */ struct Obj7EFlags *flags;
+    /* 0x4C */ struct Obj7EFlags * N64P flags;
     /* 0x50 */ u8 pad50[0x5C - 0x50];
-    /* 0x5C */ Obj7EData *data;
+    /* 0x5C */ Obj7EData * N64P data;
     /* 0x60 */ u8 pad60[0x68 - 0x60];
-    /* 0x68 */ struct Obj7EState *state;
-    /* 0x6C */ struct Obj7EModel **modelInstances;
+    /* 0x68 */ struct Obj7EState * N64P state;
+    /* 0x6C */ struct Obj7EModel * N64P * N64P modelInstances;
 } Obj7E;
 
 /* JFG: one collision sphere of a model: centred on a vertex (0xC bytes) */
@@ -100,24 +100,24 @@ typedef struct Plane7E {
 
 /* JFG: a model's collision edge info (only the fields used here) */
 typedef struct ModelEdges7E {
-    /* 0x00 */ EdgeRecord7E *records; // per triangle
-    /* 0x04 */ u32 *cellMasks;        // JFG: per triangle, the box cells it touches (as box_range_cell_mask)
-    /* 0x08 */ u8 *edgeFlags; // JFG: per triangle, bit n = edge n is a collision edge
-    /* 0x0C */ Plane7E *planes;
+    /* 0x00 */ EdgeRecord7E * N64P records; // per triangle
+    /* 0x04 */ u32 * N64P cellMasks;        // JFG: per triangle, the box cells it touches (as box_range_cell_mask)
+    /* 0x08 */ u8 * N64P edgeFlags; // JFG: per triangle, bit n = edge n is a collision edge
+    /* 0x0C */ Plane7E * N64P planes;
 } ModelEdges7E;
 
 typedef struct ModelHeader7E {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 numBatches;
     /* 0x18 */ u8 pad18[0x20 - 0x18];
-    /* 0x20 */ Triangle7E *triangles;
-    /* 0x24 */ ModelBatch7E *batches;
+    /* 0x20 */ Triangle7E * N64P triangles;
+    /* 0x24 */ ModelBatch7E * N64P batches;
     /* 0x28 */ u8 pad28[0x38 - 0x28];
-    /* 0x38 */ ModelSphereDef *spheres;
+    /* 0x38 */ ModelSphereDef * N64P spheres;
     /* 0x3C */ u8 pad3C[0x4E - 0x3C];
     /* 0x4E */ s8 animated; // JFG: sphere positions come from the animated vertex list
     /* 0x4F */ u8 pad4F[0x60 - 0x4F];
-    /* 0x60 */ ModelEdges7E *edges;
+    /* 0x60 */ ModelEdges7E * N64P edges;
 } ModelHeader7E;
 
 /* JFG: a vertex (0xA bytes) */
@@ -127,12 +127,12 @@ typedef struct Vertex7E {
 } Vertex7E;
 
 typedef struct Obj7EModel {
-    /* 0x00 */ ModelHeader7E *header;
-    /* 0x04 */ Vertex7E *vertices;
+    /* 0x00 */ ModelHeader7E * N64P header;
+    /* 0x04 */ Vertex7E * N64P vertices;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ ModelEdges7E *edges; // JFG: this instance's own edge info (else the header's)
+    /* 0x0C */ ModelEdges7E * N64P edges; // JFG: this instance's own edge info (else the header's)
     /* 0x10 */ u8 pad10[0x70 - 0x10];
-    /* 0x70 */ f32 *animVerts; // JFG: x, y, z per sphere
+    /* 0x70 */ f32 * N64P animVerts; // JFG: x, y, z per sphere
     /* 0x74 */ u8 pad74[0x8C - 0x74];
     /* 0x8C */ s16 bboxMin[3];
     /* 0x92 */ s16 bboxMax[3];
@@ -150,17 +150,17 @@ typedef struct Obj7EState {
     /* 0x02 */ u8 pad2[0x1C - 0x2];
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ u8 pad20[0x70 - 0x20];
-    /* 0x70 */ struct Obj7E *unk70; // JFG: for object type 0xA2, an object of type 0x76 (func_800809F4)
+    /* 0x70 */ struct Obj7E * N64P unk70; // JFG: for object type 0xA2, an object of type 0x76 (func_800809F4)
 } Obj7EState;
 
 extern s32 D_801047E0;
-extern Obj7E **D_801047E4;
-extern void *D_801047E8;
-extern void *D_801047EC;
-extern s32 *D_801047F4; // JFG: per entry, an object address (> 0) or 0 for a triangle
-extern s16 *D_801047F8; // JFG: per entry, the batch of the triangle
-extern s16 *D_801047FC; // JFG: per entry, the triangle
-extern struct ObjEdge *D_80104800; // JFG: the object edge list
+extern Obj7E * N64P * N64P D_801047E4;
+extern void * N64P D_801047E8;
+extern void * N64P D_801047EC;
+extern s32 * N64P D_801047F4; // JFG: per entry, an object address (> 0) or 0 for a triangle
+extern s16 * N64P D_801047F8; // JFG: per entry, the batch of the triangle
+extern s16 * N64P D_801047FC; // JFG: per entry, the triangle
+extern struct ObjEdge * N64P D_80104800; // JFG: the object edge list
 
 /* JFG: an object entry of D_801047F4 holds the object's KSEG0 address with bit 31 cleared (so it reads > 0; a
    triangle entry's record address keeps bit 31 set). Under IDO this is the original spelling. On a host build
@@ -245,8 +245,8 @@ typedef struct SphereSet {
     /* 0x32 */ s16 count;
     /* 0x34 */ f32 unk34;
     /* 0x38 */ f32 unk38;
-    /* 0x3C */ void *unk3C; // JFG: the object that last hit the set (func_8007C2E8's first argument, func_8007D168)
-    /* 0x40 */ CollisionSphere *spheres;
+    /* 0x3C */ void * N64P unk3C; // JFG: the object that last hit the set (func_8007C2E8's first argument, func_8007D168)
+    /* 0x40 */ CollisionSphere * N64P spheres;
 } SphereSet;
 
 void func_800492DC(Obj7E *obj, Vec3f *v);
@@ -505,28 +505,28 @@ typedef struct ObjColl7A {
     /* 0x28 */ u8 pad28[0x2C - 0x28];
     /* 0x2C */ s16 unk2C;
     /* 0x2E */ u8 pad2E[0x40 - 0x2E];
-    /* 0x40 */ CollHeader7A *header;
+    /* 0x40 */ CollHeader7A * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 type;
     /* 0x4A */ u8 pad4A[0x4C - 0x4A];
-    /* 0x4C */ SphereSet *set;
+    /* 0x4C */ SphereSet * N64P set;
     /* 0x50 */ u8 pad50[0x54 - 0x50];
-    /* 0x54 */ f32 *unk54;
+    /* 0x54 */ f32 * N64P unk54;
     /* 0x58 */ u8 pad58[0x5C - 0x58];
-    /* 0x5C */ Obj7EData *data;
+    /* 0x5C */ Obj7EData * N64P data;
     /* 0x60 */ u8 pad60[0x68 - 0x60];
-    /* 0x68 */ void *state;
+    /* 0x68 */ void * N64P state;
     /* 0x6C */ u8 pad6C[0x7C - 0x6C];
-    /* 0x7C */ u8 *unk7C; // JFG: bit 1 cleared when a shot pushes the object
+    /* 0x7C */ u8 * N64P unk7C; // JFG: bit 1 cleared when a shot pushes the object
     /* 0x80 */ u8 pad80[0x8C - 0x80];
-    /* 0x8C */ struct ObjColl7A *unk8C; // JFG: the owner (types 0xA4 and 0xA5)
+    /* 0x8C */ struct ObjColl7A * N64P unk8C; // JFG: the owner (types 0xA4 and 0xA5)
 } ObjColl7A;
 
 /* JFG: what func_8007C2E8 reports per hit (as LineObjHit) */
 typedef struct HitRec7A {
-    /* 0x00 */ ObjColl7A *obj;
-    /* 0x04 */ SphereSet *set;
-    /* 0x08 */ CollisionSphere *part; // the sphere hit, or the set itself
+    /* 0x00 */ ObjColl7A * N64P obj;
+    /* 0x04 */ SphereSet * N64P set;
+    /* 0x08 */ CollisionSphere * N64P part; // the sphere hit, or the set itself
     /* 0x0C */ f32 dist2;
     /* 0x10 */ f32 x;
     /* 0x14 */ f32 y;
@@ -539,11 +539,11 @@ typedef struct CollState18 {
     /* 0x00 */ u32 noStats : 1; // JFG: hits on it count for no stats
     /* 0x00 */ u32 pad0b : 3;
     /* 0x04 */ u8 pad4[0x24 - 0x4];
-    /* 0x24 */ ObjColl7A *unk24;
+    /* 0x24 */ ObjColl7A * N64P unk24;
     /* 0x28 */ u8 pad28[0x55 - 0x28];
     /* 0x55 */ u8 unk55;
     /* 0x56 */ u8 pad56[0x64 - 0x56];
-    /* 0x64 */ ObjColl7A *lastOwner; // JFG: a shot's owner, three times in ten
+    /* 0x64 */ ObjColl7A * N64P lastOwner; // JFG: a shot's owner, three times in ten
     /* 0x68 */ u8 pad68[0xA6 - 0x68];
     /* 0xA6 */ s16 unkA6; // JFG: no collisions unless > 0
 } CollState18;
@@ -555,7 +555,7 @@ typedef struct CollState24 {
 
 typedef struct CollState98 {
     /* 0x000 */ u8 pad0[0xA38];
-    /* 0xA38 */ ObjColl7A *owner;
+    /* 0xA38 */ ObjColl7A * N64P owner;
     /* 0xA3C */ u8 padA3C[0xA48 - 0xA3C];
     /* 0xA48 */ f32 x;
     /* 0xA4C */ f32 y;
@@ -566,7 +566,7 @@ typedef struct CollState98 {
 
 typedef struct CollStateAE {
     /* 0x000 */ u8 pad0[0x6C4];
-    /* 0x6C4 */ ObjColl7A *owner;
+    /* 0x6C4 */ ObjColl7A * N64P owner;
     /* 0x6C8 */ f32 x;
     /* 0x6CC */ f32 y;
     /* 0x6D0 */ f32 z;
@@ -577,7 +577,7 @@ typedef struct CollStateA2 {
     /* 0x5C */ s32 unk5C;
     /* 0x60 */ u8 unk60;
     /* 0x61 */ u8 pad61[0x70 - 0x61];
-    /* 0x70 */ ObjColl7A *owner;
+    /* 0x70 */ ObjColl7A * N64P owner;
     /* 0x74 */ u8 pad74[0x7C - 0x74];
     /* 0x7C */ s8 weapon;
 } CollStateA2;
@@ -587,12 +587,12 @@ typedef struct CollStateA3 {
     /* 0x0C */ s32 unkC;
     /* 0x10 */ u8 unk10;
     /* 0x11 */ u8 pad11[0x18 - 0x11];
-    /* 0x18 */ ObjColl7A *owner;
+    /* 0x18 */ ObjColl7A * N64P owner;
 } CollStateA3;
 
 typedef struct CollState9E {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ ObjColl7A *owner;
+    /* 0x20 */ ObjColl7A * N64P owner;
     /* 0x24 */ u8 pad24[0x39 - 0x24];
     /* 0x39 */ s8 weapon;
 } CollState9E;
@@ -601,16 +601,16 @@ typedef struct CollStateA8 {
     /* 0x00 */ u8 pad0[0x8];
     /* 0x08 */ s8 weapon;
     /* 0x09 */ u8 pad9[0xC - 0x9];
-    /* 0x0C */ ObjColl7A *owner;
+    /* 0x0C */ ObjColl7A * N64P owner;
 } CollStateA8;
 
 typedef struct CollStateOwn0 {
-    /* 0x00 */ ObjColl7A *owner;
+    /* 0x00 */ ObjColl7A * N64P owner;
 } CollStateOwn0;
 
 typedef struct CollStateOwn10 {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ ObjColl7A *owner;
+    /* 0x10 */ ObjColl7A * N64P owner;
 } CollStateOwn10;
 
 typedef struct CollState40 {
@@ -1631,11 +1631,11 @@ typedef struct CollObj {
     /* 0x00 */ u8 pad0[0x10];
     /* 0x10 */ Vec3f pos;
     /* 0x1C */ u8 pad1C[0x40 - 0x1C];
-    /* 0x40 */ CollObjHeader *header;
+    /* 0x40 */ CollObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 type;
     /* 0x4A */ u8 pad4A[0x4C - 0x4A];
-    /* 0x4C */ CollInteract *interactObj;
+    /* 0x4C */ CollInteract * N64P interactObj;
 } CollObj;
 
 /* JFG: a line test start point (with two scales) */
@@ -1757,11 +1757,11 @@ s32 line_count_solid_hits(CollObj *self, Vec3f *start, Vec3f *end, f32 *dist, s3
 /* JFG: an object hit by the player's aim line, as func_8007BCD0 reads it */
 typedef struct AimObj {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ CollObjHeader *header;
+    /* 0x40 */ CollObjHeader * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 type;
     /* 0x4A */ s16 unk4A;
-    /* 0x4C */ struct AimInteract *interact;
+    /* 0x4C */ struct AimInteract * N64P interact;
     /* 0x50 */ u8 pad50[0x93 - 0x50];
     /* 0x93 */ u8 unk93[4]; // JFG: per player
     /* 0x97 */ u8 unk97[4]; // JFG: per player: the part index, or 0xFF
@@ -1791,14 +1791,14 @@ typedef struct AimTarget {
     /* 0x0C */ u8 padC[0x2F - 0xC];
     /* 0x2F */ u8 enabled;
     /* 0x30 */ u8 pad30[0x40 - 0x30];
-    /* 0x40 */ AimPart *parts;
+    /* 0x40 */ AimPart * N64P parts;
 } AimTarget;
 
 /* JFG: what func_8007C2E8 reports for the object hit */
 typedef struct AimHit {
-    /* 0x00 */ AimObj *obj;
-    /* 0x04 */ AimTarget *target;
-    /* 0x08 */ AimPart *part;
+    /* 0x00 */ AimObj * N64P obj;
+    /* 0x04 */ AimTarget * N64P target;
+    /* 0x08 */ AimPart * N64P part;
     /* 0x0C */ u8 padC[4];
     /* 0x10 */ Vec3f pos;
 } AimHit;
@@ -1819,7 +1819,7 @@ typedef struct AimRacer {
     /* 0x002 */ u8 pad2[0xC4 - 0x2];
     /* 0x0C4 */ s32 soundHandle;
     /* 0x0C8 */ u8 padC8[0x1A8 - 0xC8];
-    /* 0x1A8 */ AimObj *targets[6];
+    /* 0x1A8 */ AimObj * N64P targets[6];
     /* 0x1C0 */ u8 targetParts[6];
     /* 0x1C6 */ s16 unk1C6; // JFG: the aim angles
     /* 0x1C8 */ s16 unk1C8;
@@ -1836,15 +1836,15 @@ typedef struct AimModelHeader {
 } AimModelHeader;
 
 typedef struct AimModel {
-    /* 0x00 */ AimModelHeader *header;
+    /* 0x00 */ AimModelHeader * N64P header;
 } AimModel;
 
 typedef struct AimSelf {
     /* 0x00 */ u8 pad0[0x3A];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B[0x68 - 0x3B];
-    /* 0x68 */ AimRacer *racer;
-    /* 0x6C */ AimModel **modelInstances;
+    /* 0x68 */ AimRacer * N64P racer;
+    /* 0x6C */ AimModel * N64P * N64P modelInstances;
 } AimSelf;
 
 AimChar *char_record_lookup(s32 player, s32 character);
@@ -2016,9 +2016,9 @@ s32 func_8007BCD0(AimSelf *self, f32 range, f32 *dist) {
 
 /* JFG: a hit func_8007C2E8 reports (0x1C bytes; *hitObj points at the nearest) */
 typedef struct LineObjHit {
-    /* 0x00 */ CollObj *obj;
-    /* 0x04 */ SphereSet *set;
-    /* 0x08 */ void *part; // the set itself, or the collision sphere hit
+    /* 0x00 */ CollObj * N64P obj;
+    /* 0x04 */ SphereSet * N64P set;
+    /* 0x08 */ void * N64P part; // the set itself, or the collision sphere hit
     /* 0x0C */ f32 dist2;  // the squared distance along the line
     /* 0x10 */ Vec3f pos;
 } LineObjHit;
@@ -2339,7 +2339,7 @@ typedef struct PushObj {
     /* 0x00 */ u8 pad0[0x48];
     /* 0x48 */ s16 type;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
-    /* 0x68 */ void *data;
+    /* 0x68 */ void * N64P data;
 } PushObj;
 
 /* JFG: push the player (horizontally) out of every sphere of another object's set its spheres overlap (0x8007CCF0). */
@@ -2458,15 +2458,15 @@ typedef struct PairObj7D {
     /* 0x18 */ u8 pad18[0x39 - 0x18];
     /* 0x39 */ u8 unk39;
     /* 0x3A */ u8 pad3A[0x40 - 0x3A];
-    /* 0x40 */ PairHeader7D *header;
+    /* 0x40 */ PairHeader7D * N64P header;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s16 type;
     /* 0x4A */ s16 unk4A;
-    /* 0x4C */ SphereSet *set;
+    /* 0x4C */ SphereSet * N64P set;
     /* 0x50 */ u8 pad50[0x54 - 0x50];
-    /* 0x54 */ f32 *unk54;
+    /* 0x54 */ f32 * N64P unk54;
     /* 0x58 */ u8 pad58[0x68 - 0x58];
-    /* 0x68 */ void *state;
+    /* 0x68 */ void * N64P state;
     /* 0x6C */ u8 pad6C[0xA0 - 0x6C];
     /* 0xA0 */ u8 unkA0; // JFG: set: no pair collisions
 } PairObj7D;
@@ -2480,13 +2480,13 @@ typedef struct PairPlayer7D {
     /* 0x004 */ u8 pad4[0x190 - 0x4];
     /* 0x190 */ u8 flags190;
     /* 0x191 */ u8 pad191[0x50C - 0x191];
-    /* 0x50C */ PairObj7D *unk50C;
+    /* 0x50C */ PairObj7D * N64P unk50C;
 } PairPlayer7D;
 
 /* JFG: the state of a shot-like object (types 0x40, 0x99-0x9C, 0xA1), the fields used here */
 typedef struct PairShot7D {
-    /* 0x00 */ PairObj7D *owner;
-    /* 0x04 */ PairObj7D *prevOwner;
+    /* 0x00 */ PairObj7D * N64P owner;
+    /* 0x04 */ PairObj7D * N64P prevOwner;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ u8 padA[0x82 - 0xA];
     /* 0x82 */ u8 flags;
@@ -2497,7 +2497,7 @@ typedef struct PairBeam7D {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 unk1;
     /* 0x02 */ u8 pad2[0xA0 - 0x2];
-    /* 0xA0 */ PairObj7D *owner;
+    /* 0xA0 */ PairObj7D * N64P owner;
 } PairBeam7D;
 
 /* JFG: the state of an object of type 0x18 (a troop member, m003's M003Member), the fields used here: IDO's bits 8
@@ -2962,7 +2962,7 @@ typedef struct RacerObj {
     /* 0x10 */ f32 y;
     /* 0x14 */ f32 z;
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ RacerInfo *racer;
+    /* 0x68 */ RacerInfo * N64P racer;
 } RacerObj;
 
 RacerObj **get_racer_objects(s32 *numRacers);
@@ -3046,7 +3046,7 @@ typedef struct PlayerObject {
     /* 0x00 */ u8 pad0[0x48];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[0x68 - 0x4A];
-    /* 0x68 */ PlayerState *state;
+    /* 0x68 */ PlayerState * N64P state;
 } PlayerObject;
 
 void *func_80054530(); // a module function (patched in by the runtime linker)
@@ -3434,7 +3434,7 @@ void func_8007EB6C(f32 *a, f32 *b, s32 mask1, s32 mask2, Obj7E *exclude) {
 
 /* JFG: what the sweep tests fill in (12D50.c's SweepHit) */
 typedef struct SweepHit7E {
-    /* 0x00 */ Obj7E *obj;
+    /* 0x00 */ Obj7E * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ f32 normal[3];
     /* 0x1C */ f32 unk1C; // JFG: the squared length of the move up to the contact
@@ -3679,7 +3679,7 @@ typedef struct ObjEdge {
     /* 0x0C */ f32 x1, y1, z1;
     /* 0x18 */ f32 dirX, dirY, dirZ; // the unit vector from the first end to the second
     /* 0x24 */ f32 length;
-    /* 0x28 */ Obj7E *obj;
+    /* 0x28 */ Obj7E * N64P obj;
     /* 0x2C */ s16 batch;
     /* 0x2E */ s16 unk2E; // JFG: set from the triangle's flag bit (edge << 2)
 } ObjEdge;
@@ -3981,7 +3981,7 @@ void func_800805F4(void) {
 
 /* JFG: what func_800809F4 fills in (12D50.c's TrackLineHit, 0x2C bytes) */
 typedef struct ObjLineHit7E {
-    /* 0x00 */ Obj7E *obj;
+    /* 0x00 */ Obj7E * N64P obj;
     /* 0x04 */ f32 pos[3];
     /* 0x10 */ f32 plane[4];
     /* 0x20 */ f32 dist;
@@ -4297,7 +4297,7 @@ typedef struct EdgeHit7E {
     /* 0x00 */ f32 x0, y0, z0; // the edge's ends, in the object's space
     /* 0x0C */ f32 x1, y1, z1;
     /* 0x18 */ f32 along;      // where the line crosses it, 0..1 from the first end
-    /* 0x1C */ Plane7E *plane; // the plane of the edge's triangle
+    /* 0x1C */ Plane7E * N64P plane; // the plane of the edge's triangle
 } EdgeHit7E;
 
 /**
@@ -4801,23 +4801,23 @@ typedef struct ObjHeight {
     /* 0x04 */ f32 a;
     /* 0x08 */ f32 b;
     /* 0x0C */ f32 c;
-    /* 0x10 */ Obj7E *obj;
+    /* 0x10 */ Obj7E * N64P obj;
 } ObjHeight;
 
 typedef struct ModelPlanes7E {
-    /* 0x00 */ u8 *faces; // JFG: 14 bytes per triangle, the plane index first
+    /* 0x00 */ u8 * N64P faces; // JFG: 14 bytes per triangle, the plane index first
     /* 0x04 */ u8 pad4[0xC - 0x4];
-    /* 0x0C */ f32 (*normals)[4];
+    /* 0x0C */ f32 (* N64P normals)[4];
 } ModelPlanes7E;
 
 typedef struct ModelHeader2D8 {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 numberOfBatches;
     /* 0x18 */ u8 pad18[0x20 - 0x18];
-    /* 0x20 */ Triangle7E *triangles;
-    /* 0x24 */ struct ModelBatch2D8 *batches;
+    /* 0x20 */ Triangle7E * N64P triangles;
+    /* 0x24 */ struct ModelBatch2D8 * N64P batches;
     /* 0x28 */ u8 pad28[0x60 - 0x28];
-    /* 0x60 */ ModelPlanes7E *planes;
+    /* 0x60 */ ModelPlanes7E * N64P planes;
 } ModelHeader2D8;
 
 typedef struct ModelBatch2D8 {
@@ -4829,14 +4829,14 @@ typedef struct ModelBatch2D8 {
 } ModelBatch2D8;
 
 typedef struct ObjModel2D8 {
-    /* 0x00 */ ModelHeader2D8 *header;
-    /* 0x04 */ Vertex7E *vertices;
+    /* 0x00 */ ModelHeader2D8 * N64P header;
+    /* 0x04 */ Vertex7E * N64P vertices;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ ModelPlanes7E *planes; // JFG: this instance's own planes (else the header's)
+    /* 0x0C */ ModelPlanes7E * N64P planes; // JFG: this instance's own planes (else the header's)
 } ObjModel2D8;
 
 extern ObjHeight D_80104C68[20];
-extern ObjHeight *D_80104DF8[20];
+extern ObjHeight * N64P D_80104DF8[20];
 void func_8004A2FC(f32 *mtx, f32 *in, f32 *out);
 
 #ifdef NON_MATCHING
@@ -5111,7 +5111,7 @@ typedef struct MassObject {
     /* 0x00 */ u8 pad0[0x1C];
     /* 0x1C */ Vec3f velocity;
     /* 0x28 */ u8 pad28[0x4C - 0x28];
-    /* 0x4C */ MassInfo *info;
+    /* 0x4C */ MassInfo * N64P info;
 } MassObject;
 
 /* JFG: the velocity of two objects together, each weighted by its share of the total mass. */

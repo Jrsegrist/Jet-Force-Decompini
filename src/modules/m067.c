@@ -9,7 +9,7 @@
 typedef struct M067Missile {
     /* 0x0 */ u8 pad0[4];
     /* 0x4 */ f32 thrust;
-    /* 0x8 */ void *flame;
+    /* 0x8 */ void * N64P flame;
 } M067Missile;
 
 /* A jump in progress */
@@ -41,11 +41,11 @@ typedef struct M067ShotSetup {
     /* 0x0E */ s16 xRotation;
     /* 0x10 */ f32 scale;
     /* 0x14 */ f32 speed;
-    /* 0x18 */ Object *owner;
+    /* 0x18 */ Object * N64P owner;
 } M067ShotSetup;
 
 typedef struct M067Shot {
-    /* 0x0 */ Object *owner;
+    /* 0x0 */ Object * N64P owner;
     /* 0x4 */ s16 timer;
     /* 0x6 */ u8 strength;
     /* 0x7 */ u8 unk7;
@@ -99,7 +99,7 @@ typedef struct M067State {
     /* 0x2C */ s16 yRotation2;
     /* 0x2E */ s16 xRotation2;
     /* 0x30 */ s32 headAngle; /* turns after the player */
-    /* 0x34 */ M067Event *events;
+    /* 0x34 */ M067Event * N64P events;
     /* 0x38 */ s32 unk38; /* the time since the last event */
     /* 0x3C */ u8 unk3C[6];
     /* 0x42 */ s16 joints[47]; /* the model's joint commands, rebuilt every frame */
@@ -147,7 +147,7 @@ extern s32 func_80009A04(Object *obj, f32 dx, f32 dy, f32 dz); /* DKR objMoveXYZ
 /* The level's fog */
 extern void func_8001BC2C(s32 arg0, s16 *fogNear, s16 *fogFar, s16 *arg3, u8 *r, u8 *g, u8 *b, u8 *arg7);
 
-extern Object *rl_m067_04574[2]; /* the two enemies of a pair */
+extern Object * N64P rl_m067_04574[2]; /* the two enemies of a pair */
 extern s32 rl_m067_0456C;
 extern void rl_m067_0025C(void);
 extern s32 runlink_module_loaded(s32 arg0);
@@ -391,7 +391,7 @@ void func_m067_00728(Object *obj, UNUSED M067State *s) {
 /* The points of the enemy's model that its events happen at */
 typedef struct M067Points {
     /* 0x00 */ u8 pad0[0x70];
-    /* 0x70 */ Vec3f *points;
+    /* 0x70 */ Vec3f * N64P points;
 } M067Points;
 
 /* The level entry of a piece an event throws out */
@@ -559,7 +559,7 @@ typedef struct M067MissileSetup {
     /* 0x16 */ s16 unk16;
     /* 0x18 */ s16 unk18;
     /* 0x1A */ s16 unk1A;
-    /* 0x1C */ Object *target;
+    /* 0x1C */ Object * N64P target;
 } M067MissileSetup;
 
 /* One of the enemy's hit spheres (size 0x34) */
@@ -585,21 +585,21 @@ typedef struct M067Interaction {
     /* 0x18 */ u8 pad18[0x31 - 0x18];
     /* 0x31 */ u8 hitSphere; /* the sphere hit (0xFF: none) */
     /* 0x32 */ u8 pad32[0x40 - 0x32];
-    /* 0x40 */ M067Sphere *spheres;
+    /* 0x40 */ M067Sphere * N64P spheres;
 } M067Interaction;
 
 /* The enemy's model instance, as used here */
 typedef struct M067Instance {
-    /* 0x00 */ void *model;
+    /* 0x00 */ void * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 unkB;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *unk10[2];
+    /* 0x10 */ void * N64P unk10[2];
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ Vec3f *points;  /* where the shots start */
+    /* 0x68 */ Vec3f * N64P points;  /* where the shots start */
     /* 0x6C */ u8 pad6C[0x70 - 0x6C];
-    /* 0x70 */ Vec3f *points2;
+    /* 0x70 */ Vec3f * N64P points2;
 } M067Instance;
 
 /* The player's state, as used here */
@@ -1147,7 +1147,7 @@ typedef struct M067MissileState {
     /* 0x02 */ u8 unk2;
     /* 0x03 */ u8 unk3;
     /* 0x04 */ f32 thrust;
-    /* 0x08 */ void *flame;
+    /* 0x08 */ void * N64P flame;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;
@@ -1156,7 +1156,7 @@ typedef struct M067MissileState {
     /* 0x1A */ s16 unk1A;
     /* 0x1C */ s16 unk1C;
     /* 0x1E */ s16 unk1E;
-    /* 0x20 */ Object *target;
+    /* 0x20 */ Object * N64P target;
 } M067MissileState;
 
 /* A model vertex (size 0xA) */
@@ -1170,9 +1170,9 @@ typedef struct M067Vertex {
 /* The missile's model */
 typedef struct M067Model {
     /* 0x00 */ u8 pad0[0x1C];
-    /* 0x1C */ M067Vertex *vertices;
+    /* 0x1C */ M067Vertex * N64P vertices;
     /* 0x20 */ u8 pad20[0x30 - 0x20];
-    /* 0x30 */ u16 *flameVertex; /* the vertex the flame comes from */
+    /* 0x30 */ u16 * N64P flameVertex; /* the vertex the flame comes from */
 } M067Model;
 
 extern void *effect_mesh_create(s16 x, s16 y, s16 z, s16 arg3, s16 arg4, f32 arg5, f32 arg6, s32 arg7, s32 arg8,

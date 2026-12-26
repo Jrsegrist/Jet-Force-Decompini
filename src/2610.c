@@ -11,13 +11,13 @@ typedef struct AMDMABuffer {
     /* 0x00 */ ALLink node;
     /* 0x08 */ u32 startAddr;
     /* 0x0C */ u32 lastFrame;
-    /* 0x10 */ u8 *ptr;
+    /* 0x10 */ u8 * N64P ptr;
 } AMDMABuffer;
 /* DKR AMDMAState */
 typedef struct AudioMgrHandle {
     /* 0x00 */ u8 initialised;
-    /* 0x04 */ AMDMABuffer *firstUsed;
-    /* 0x08 */ AMDMABuffer *firstFree;
+    /* 0x04 */ AMDMABuffer * N64P firstUsed;
+    /* 0x08 */ AMDMABuffer * N64P firstFree;
 } AudioMgrHandle;
 #define NUM_DMA_BUFFERS 76
 extern AMDMABuffer dmaBuffs[NUM_DMA_BUFFERS];
@@ -27,7 +27,7 @@ extern OSMesgQueue audDMAMessageQ;
 typedef struct AudioMsgGen {
     s16 type;
 } AudioMsgGen;
-extern void *gAudioSched;
+extern void * N64P gAudioSched;
 extern u8 audioStack[];         // DKR: audioStack (the scheduler client)
 extern OSMesgQueue D_800F1AF4;  // DKR: __am.audioFrameMsgQ
 extern OSMesgQueue D_800F1B0C;  // DKR: __am.audioReplyMsgQ
@@ -39,11 +39,11 @@ typedef struct AMSynConfig {
     /* 0x04 */ s32 maxPVoices;
     /* 0x08 */ s32 maxUpdates;
     /* 0x0C */ s32 maxFXbusses;
-    /* 0x10 */ void *dmaproc;
-    /* 0x14 */ ALHeap *heap;
+    /* 0x10 */ void * N64P dmaproc;
+    /* 0x14 */ ALHeap * N64P heap;
     /* 0x18 */ s32 outputRate;
     /* 0x1C */ u8 fxType[4];
-    /* 0x20 */ s32 *params[4];
+    /* 0x20 */ s32 * N64P params[4];
 } AMSynConfig;
 
 /* JFG's custom reverb parameters (copied to the stack for each custom FX bus) */
@@ -52,7 +52,7 @@ typedef struct AMFxParams {
 } AMFxParams;
 
 extern AMFxParams D_800A06F4;
-extern ALHeap *D_800E97A4;          // DKR: gAudioHeap
+extern ALHeap * N64P D_800E97A4;          // DKR: gAudioHeap
 extern s32 gVideoRefreshRate;
 extern s32 D_800F2168;              // DKR: frameSize
 extern s32 D_800F216C;              // DKR: minFrameSize
@@ -182,12 +182,12 @@ s32 func_80001EE8(void) {
 
 /* DKR OSScTask (the audio task) */
 typedef struct AMTask {
-    /* 0x00 */ void *next;
+    /* 0x00 */ void * N64P next;
     /* 0x04 */ u32 state;
     /* 0x08 */ u32 flags;
-    /* 0x0C */ void *framebuffer;
+    /* 0x0C */ void * N64P framebuffer;
     /* 0x10 */ OSTask list;
-    /* 0x50 */ OSMesgQueue *msgQ;
+    /* 0x50 */ OSMesgQueue * N64P msgQ;
     /* 0x54 */ OSMesg msg;
     /* 0x58 */ s32 unk58;
     /* 0x5C */ s32 unk5C;
@@ -202,19 +202,19 @@ typedef struct AMTask {
 typedef struct AMAudioMgr {
     /* 0x000 */ OSThread thread;
     /* 0x1B0 */ u8 pad1B0[0x280 - 0x1B0];
-    /* 0x280 */ Acmd *ACMDList[2];
-    /* 0x288 */ Acmd *ACMDListNormal[2];
-    /* 0x290 */ Acmd *ACMDListHQ[2];
+    /* 0x280 */ Acmd * N64P ACMDList[2];
+    /* 0x288 */ Acmd * N64P ACMDListNormal[2];
+    /* 0x290 */ Acmd * N64P ACMDListHQ[2];
     /* 0x298 */ AMTask task;
     /* 0x308 */ s16 frameSamples[3];
-    /* 0x310 */ s16 *data[3];
-    /* 0x31C */ s16 *dataNormal[3];
-    /* 0x328 */ s16 *dataHQ[3];
+    /* 0x310 */ s16 * N64P data[3];
+    /* 0x31C */ s16 * N64P dataNormal[3];
+    /* 0x328 */ s16 * N64P dataHQ[3];
 } AMAudioMgr;
 #define gAudioMgr (*(AMAudioMgr *) &sAudioMgrThread)
 
 extern AudioMgrHandle dmaState;
-extern AMDMABuffer *D_800A06C0; // JFG: the extra sample DMA buffers of the high quality mode
+extern AMDMABuffer * N64P D_800A06C0; // JFG: the extra sample DMA buffers of the high quality mode
 extern s32 D_800A06C4;          // DKR: curAcmdList
 extern s32 D_800A06C8;          // JFG: the output buffer being filled (0 to 2)
 extern s32 D_800A06CC;          // JFG: the output buffer being played

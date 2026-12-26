@@ -20,9 +20,9 @@ typedef struct M096Setup {
 /* The flare's data (its object's unk68) */
 typedef struct M096Flare {
     /* 0x00 */ s32 unk0;
-    /* 0x04 */ f32 *light;
+    /* 0x04 */ f32 * N64P light;
     /* 0x08 */ s32 unk8;
-    /* 0x0C */ Object *stuck; /* the object it sticks to */
+    /* 0x0C */ Object * N64P stuck; /* the object it sticks to */
     /* 0x10 */ f32 localX;    /* where, in that object's space */
     /* 0x14 */ f32 localY;
     /* 0x18 */ f32 localZ;

@@ -25,9 +25,9 @@ typedef struct NKeyMap {
 } NKeyMap;
 
 typedef struct NSound {
-    /* 0x00 */ NEnvelope *envelope;
-    /* 0x04 */ NKeyMap *keyMap;
-    /* 0x08 */ void *wavetable;
+    /* 0x00 */ NEnvelope * N64P envelope;
+    /* 0x04 */ NKeyMap * N64P keyMap;
+    /* 0x08 */ void * N64P wavetable;
     /* 0x0C */ u8 samplePan;
     /* 0x0D */ u8 sampleVolume;
 } NSound;
@@ -47,7 +47,7 @@ typedef struct NInstrument {
     /* 0x0B */ u8 vibDelay;
     /* 0x0C */ s16 bendRange;
     /* 0x0E */ s16 soundCount;
-    /* 0x10 */ NSound *soundArray[1];
+    /* 0x10 */ NSound * N64P soundArray[1];
 } NInstrument;
 
 typedef struct NBank {
@@ -55,13 +55,13 @@ typedef struct NBank {
     /* 0x02 */ u8 flags;
     /* 0x03 */ u8 pad3;
     /* 0x04 */ s32 sampleRate;
-    /* 0x08 */ NInstrument *percussion;
-    /* 0x0C */ NInstrument *instArray[1];
+    /* 0x08 */ NInstrument * N64P percussion;
+    /* 0x0C */ NInstrument * N64P instArray[1];
 } NBank;
 
 /* JFG: a sequence player's channel state (0x34 bytes) */
 typedef struct NChanState {
-    /* 0x00 */ NInstrument *instrument;
+    /* 0x00 */ NInstrument * N64P instrument;
     /* 0x04 */ s16 bendRange;
     /* 0x06 */ u8 unk6;
     /* 0x07 */ u8 pan;
@@ -102,15 +102,15 @@ typedef struct NChanState {
 /* JFG: an n_audio voice (0x1C bytes) */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ void *clientPrivate;
+    /* 0x10 */ void * N64P clientPrivate;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
 } NVoice;
 
 /* JFG: a sequence player's voice state */
 typedef struct NVoiceState {
-    /* 0x00 */ struct NVoiceState *next;
+    /* 0x00 */ struct NVoiceState * N64P next;
     /* 0x04 */ NVoice voice;
-    /* 0x20 */ NSound *sound;
+    /* 0x20 */ NSound * N64P sound;
     /* 0x24 */ s32 envEndTime;
     /* 0x28 */ u8 pad28[0x30 - 0x28];
     /* 0x30 */ u8 envGain;
@@ -127,8 +127,8 @@ typedef struct NVoiceState {
 typedef struct NEvent {
     /* 0x00 */ s16 type;
     /* 0x02 */ u8 pad2[2];
-    /* 0x04 */ void *msg0; // JFG: the voice, or the voice state of an oscillator event
-    /* 0x08 */ void *msg1; // JFG: an oscillator's state
+    /* 0x04 */ void * N64P msg0; // JFG: the voice, or the voice state of an oscillator event
+    /* 0x08 */ void * N64P msg1; // JFG: an oscillator's state
     /* 0x0C */ u8 padC[4];
 } NEvent;
 
@@ -156,16 +156,16 @@ typedef struct NSeqPlayer {
     /* 0x35 */ u8 pad35[0x48 - 0x35];
     /* 0x48 */ NEventQueue evtq;
     /* 0x60 */ s32 frameTime;
-    /* 0x64 */ NChanState *chanState;
-    /* 0x68 */ NVoiceState *vAllocHead;
-    /* 0x6C */ NVoiceState *vAllocTail;
-    /* 0x70 */ NVoiceState *vFreeList;
-    /* 0x74 */ void *initOsc;
-    /* 0x78 */ void *updateOsc;
-    /* 0x7C */ void (*stopOsc)(void *oscState);
+    /* 0x64 */ NChanState * N64P chanState;
+    /* 0x68 */ NVoiceState * N64P vAllocHead;
+    /* 0x6C */ NVoiceState * N64P vAllocTail;
+    /* 0x70 */ NVoiceState * N64P vFreeList;
+    /* 0x74 */ void * N64P initOsc;
+    /* 0x78 */ void * N64P updateOsc;
+    /* 0x7C */ void (* N64P stopOsc)(void *oscState);
     /* 0x80 */ f32 unk80;
     /* 0x84 */ f32 unk84;
-    /* 0x88 */ void *msgQ;
+    /* 0x88 */ void * N64P msgQ;
     /* 0x8C */ u8 maxVoices;
     /* 0x8D */ u8 voiceCount;
 } NSeqPlayer;

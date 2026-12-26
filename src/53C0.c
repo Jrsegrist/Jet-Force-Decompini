@@ -24,7 +24,7 @@ typedef struct Object_Racer {
     /* 0x068 */ u8 pad68[0xA4 - 0x68];
     /* 0x0A4 */ u16 fogFlags; // JFG: a bit per player: draw with the flash fog colour
     /* 0x0A6 */ u8 padA6[0xFC - 0xA6];
-    /* 0x0FC */ struct Object *target; // JFG: the level's 0x61 object
+    /* 0x0FC */ struct Object * N64P target; // JFG: the level's 0x61 object
     /* 0x100 */ u8 pad100[0x122 - 0x100];
     /* 0x122 */ s16 prevRotation[3]; // JFG: the angles at the start of the frame
     /* 0x128 */ u8 pad128[0x140 - 0x128];
@@ -37,7 +37,7 @@ typedef struct Object_Racer {
     /* 0x198 */ u8 pad198[0x1FA - 0x198];
     /* 0x1FA */ u8 unk1FA;
     /* 0x1FB */ u8 pad1FB[0x50C - 0x1FB];
-    /* 0x50C */ struct Object *companion; // JFG: a single player's companion (object 0x81)
+    /* 0x50C */ struct Object * N64P companion; // JFG: a single player's companion (object 0x81)
     /* 0x510 */ u8 pad510[0x53C - 0x510];
     /* 0x53C */ s8 unk53C;
     /* 0x53D */ u8 pad53D[0x544 - 0x53D];
@@ -100,7 +100,7 @@ typedef struct ObjectHeader {
     /* 0x34 */ s32 unk34;
     /* 0x38 */ s32 unk38;
     /* 0x3C */ s32 unk3C;
-    /* 0x40 */ struct ObjHeaderParticleEntry *objectParticles;
+    /* 0x40 */ struct ObjHeaderParticleEntry * N64P objectParticles;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s32 unk48;
     /* 0x4C */ s32 unk4C;
@@ -122,8 +122,8 @@ typedef struct ObjectHeader {
     /* 0xA5 */ s8 scrollV;
     /* 0xA6 */ u8 numberOfModelIds;
     /* 0xA7 */ u8 unkA7; // JFG: blocks of 0x24 bytes for the object's unk80
-    /* 0xA8 */ u16 *modelIds;
-    /* 0xAC */ void **assets; // JFG: the loaded model, texture or sprite of each ID
+    /* 0xA8 */ u16 * N64P modelIds;
+    /* 0xAC */ void * N64P * N64P assets; // JFG: the loaded model, texture or sprite of each ID
     /* 0xB0 */ s32 unkB0;
     /* 0xB4 */ s16 collRot[3]; // JFG: the collision spheres' set-up (obj_collision_spheres_init)
     /* 0xBA */ u8 collArg2;
@@ -134,20 +134,20 @@ typedef struct ObjectHeader {
     /* 0xC8 */ f32 collArg10;
     /* 0xCC */ f32 farDistance; // JFG: > 0: past this distance the next attachment is drawn (func_8000CC64)
     /* 0xD0 */ s32 unkD0; // 0: none
-    /* 0xD4 */ void *unkD4;
+    /* 0xD4 */ void * N64P unkD4;
     /* 0xD8 */ s16 unkD8; // -1: none
 } ObjectHeader;
 
 /* JFG: what an object's attachment list points at, reduced */
 typedef struct ObjectAttachment {
-    /* 0x00 */ struct ObjectModel53 *model;
-    /* 0x04 */ u8 *vertices;
+    /* 0x00 */ struct ObjectModel53 * N64P model;
+    /* 0x04 */ u8 * N64P vertices;
     /* 0x08 */ s8 unk8; // nonzero: the animation loops
     /* 0x09 */ s8 prevUnk8;
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ u8 *matrices[5]; // JFG: 64-byte joint matrices, one buffer per matrixIndex
+    /* 0x10 */ u8 * N64P matrices[5]; // JFG: 64-byte joint matrices, one buffer per matrixIndex
     /* 0x24 */ u16 animIndex;
     /* 0x26 */ u16 prevAnimIndex;
     /* 0x28 */ f32 unk28;
@@ -161,13 +161,13 @@ typedef struct ObjectAttachment {
     /* 0x48 */ u8 pad48[0x5C - 0x48];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
-    /* 0x60 */ u8 *animData;
-    /* 0x64 */ u8 *prevAnimData;
-    /* 0x68 */ f32 *point; // JFG: a point (x, y, z) of the model
+    /* 0x60 */ u8 * N64P animData;
+    /* 0x64 */ u8 * N64P prevAnimData;
+    /* 0x68 */ f32 * N64P point; // JFG: a point (x, y, z) of the model
     /* 0x6C */ u8 pad6C[0x78 - 0x6C];
-    /* 0x78 */ s16 *texOffsets[2];
-    /* 0x80 */ void *unk80;
-    /* 0x84 */ void *unk84;
+    /* 0x78 */ s16 * N64P texOffsets[2];
+    /* 0x80 */ void * N64P unk80;
+    /* 0x84 */ void * N64P unk84;
     /* 0x88 */ s16 unk88;
     /* 0x8A */ s16 unk8A;
 } ObjectAttachment;
@@ -188,24 +188,24 @@ typedef struct Object {
     /* 0x3B */ s8 animIndex;
     /* 0x3C */ s32 levelEntry; // JFG: the level object entry it was spawned from
 
-    /* 0x40 */ struct ObjectHeader *header;
-    /* 0x44 */ u8 *vertices; // JFG: the vertices of the attachment last drawn (func_8000CC64)
+    /* 0x40 */ struct ObjectHeader * N64P header;
+    /* 0x44 */ u8 * N64P vertices; // JFG: the vertices of the attachment last drawn (func_8000CC64)
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ s16 unk4A;
-    /* 0x4C */ struct ObjectPoints *unk4C;
-    /* 0x50 */ struct ObjectSprite *sprite;
-    /* 0x54 */ void *shade; // JFG: the lighting the object is drawn with
-    /* 0x58 */ void *unk58; // JFG: a ripple it makes (ripple_step_frame)
-    /* 0x5C */ ObjectUnk5C *unk5C;
-    /* 0x60 */ struct ObjectUnk60 *unk60;
-    /* 0x64 */ struct ObjectSpriteSlot *spriteSlots;
-    /* 0x68 */ Object_Racer *racer;
-    /* 0x6C */ struct ObjectAttachment **attachments; // JFG
-    /* 0x70 */ struct ParticleEmitter *particleEmitter;
-    /* 0x74 */ void *unk74; // JFG: header unk25 words
-    /* 0x78 */ void *unk78; // JFG: header unk26 words
-    /* 0x7C */ u8 *unk7C;
-    /* 0x80 */ void *unk80; // JFG: header unkA7 blocks of 0x24 bytes
+    /* 0x4C */ struct ObjectPoints * N64P unk4C;
+    /* 0x50 */ struct ObjectSprite * N64P sprite;
+    /* 0x54 */ void * N64P shade; // JFG: the lighting the object is drawn with
+    /* 0x58 */ void * N64P unk58; // JFG: a ripple it makes (ripple_step_frame)
+    /* 0x5C */ ObjectUnk5C * N64P unk5C;
+    /* 0x60 */ struct ObjectUnk60 * N64P unk60;
+    /* 0x64 */ struct ObjectSpriteSlot * N64P spriteSlots;
+    /* 0x68 */ Object_Racer * N64P racer;
+    /* 0x6C */ struct ObjectAttachment * N64P * N64P attachments; // JFG
+    /* 0x70 */ struct ParticleEmitter * N64P particleEmitter;
+    /* 0x74 */ void * N64P unk74; // JFG: header unk25 words
+    /* 0x78 */ void * N64P unk78; // JFG: header unk26 words
+    /* 0x7C */ u8 * N64P unk7C;
+    /* 0x80 */ void * N64P unk80; // JFG: header unkA7 blocks of 0x24 bytes
     /* 0x84 */ u8 pad84[0x88 - 0x84];
     /* 0x88 */ s32 setupIndex;    // JFG: a setup point's player
     /* 0x8C */ s32 setupEntrance; // JFG: a setup point's entrance
@@ -220,8 +220,8 @@ typedef struct Object {
     /* 0xA1 */ u8 padA1;
     /* 0xA2 */ u8 unkA2; // JFG: nonzero: func_80007C68 calls particles_offset_by_position
     /* 0xA3 */ u8 padA3;
-    /* 0xA4 */ struct Object *prev;
-    /* 0xA8 */ struct Object *next;
+    /* 0xA4 */ struct Object * N64P prev;
+    /* 0xA8 */ struct Object * N64P next;
     /* 0xAC */ f32 prevAnimFrame;
     /* 0xB0 */ f32 animSpeed;
 } Object;
@@ -246,18 +246,18 @@ typedef struct Triangle {
     /* 0x04 */ s16 uv[3][2];
 } Triangle;
 
-extern Gfx *gObjectCurrDisplayList;
-extern Mtx *gObjectCurrMatrix;
-extern Vertex *gObjectCurrVertexList;
+extern Gfx * N64P gObjectCurrDisplayList;
+extern Mtx * N64P gObjectCurrMatrix;
+extern Vertex * N64P gObjectCurrVertexList;
 
 extern f32 gObjectOffsetY;
 
-extern Object **gObjPtrList;
-extern Object *(*gRacers)[10]; // Official Name: playerlist
-extern Object **gRacersByPort;
+extern Object * N64P * N64P gObjPtrList;
+extern Object *(* N64P gRacers)[10]; // Official Name: playerlist
+extern Object * N64P * N64P gRacersByPort;
 extern Vec3s gEnvmapPos[2];
-extern s32 *gAssetsMiscSection;    // Official Name: Ftables
-extern s32 *gAssetsMiscTable;      // Official Name: Findex
+extern s32 * N64P gAssetsMiscSection;    // Official Name: Ftables
+extern s32 * N64P gAssetsMiscTable;      // Official Name: Findex
 extern s32 gAssetsMiscTableLength; // Official Name: Fmax
 extern s32 gNumRacers;
 extern s32 gObjectCount;
@@ -297,8 +297,8 @@ void clear_object_pointers(void) {
 }
 
 extern s32 D_800F2D14;
-extern Object **D_800F2CB4; // JFG: a second object list (D_800F2CB8 entries)
-extern void *D_800F2CF0[2];
+extern Object * N64P * N64P D_800F2CB4; // JFG: a second object list (D_800F2CB8 entries)
+extern void * N64P D_800F2CF0[2];
 void gParticlePtrList_flush(void);
 void func_80007C68(Object *obj, s32 arg1);
 void mempool_free(void *data);
@@ -330,7 +330,7 @@ void free_all_objects(void) {
     mempool_free(D_800F2CF0[1]);
 }
 
-extern Object *D_800A0834; // JFG: an object the searches skip
+extern Object * N64P D_800A0834; // JFG: an object the searches skip
 extern f32 D_800AA3FC;     // the search's starting distance (5000000000.0f), ahead of this file's .rodata split
 Object **objGetObjList(s32 *arg0, s32 *cnt);
 f32 point_distance_squared(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2);
@@ -413,10 +413,10 @@ void func_80004C64(u8 arg0) {
     D_800A0898 = arg0;
 }
 
-extern u16 *D_800F2C9C;           // DKR: gObjectHeaderReferences
-extern ObjectHeader **D_800F2C98; // DKR: gLoadedObjectHeaders
-extern s32 *D_800F2C74;           // DKR: gAssetsObjectHeadersTable
-extern void *D_800F2CB0;          // DKR: gObjectMemoryPool
+extern u16 * N64P D_800F2C9C;           // DKR: gObjectHeaderReferences
+extern ObjectHeader * N64P * N64P D_800F2C98; // DKR: gLoadedObjectHeaders
+extern s32 * N64P D_800F2C74;           // DKR: gAssetsObjectHeadersTable
+extern void * N64P D_800F2CB0;          // DKR: gObjectMemoryPool
 void *mempool_alloc_pool(void *pool, s32 size);
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
@@ -486,8 +486,8 @@ ObjectHeader *load_object_header(s32 index) {
     return address;
 }
 
-extern u16 *D_800F2C9C;           // DKR: gObjectHeaderReferences
-extern ObjectHeader **D_800F2C98; // DKR: gLoadedObjectHeaders
+extern u16 * N64P D_800F2C9C;           // DKR: gObjectHeaderReferences
+extern ObjectHeader * N64P * N64P D_800F2C98; // DKR: gLoadedObjectHeaders
 void tex_free(void *tex);
 void sprite_free(void *sprite);
 void free_3d_model(void *model);
@@ -659,7 +659,7 @@ typedef struct AttachSpawnEntry {
     /* 0x04 */ s16 x;
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 z;
-    /* 0x0C */ Object *parent;
+    /* 0x0C */ Object * N64P parent;
 } AttachSpawnEntry;
 
 /* JFG: a setup point's level entry, reduced */
@@ -696,10 +696,10 @@ extern u8 D_800A4FD8;  // JFG: the multiplayer game type
 extern u8 D_800A4FB4;
 extern u8 D_800A4FC0;
 extern s8 D_800A503C;
-extern s16 *D_800A0930[9]; // JFG: the player object IDs by character, per spawn table
+extern s16 * N64P D_800A0930[9]; // JFG: the player object IDs by character, per spawn table
 extern s16 D_800A0954[8];
 extern s16 D_800A0964[8];
-extern Object *D_800F2C64; // JFG: the buffer an attachment object is built in
+extern Object * N64P D_800F2C64; // JFG: the buffer an attachment object is built in
 extern s32 D_800F2C68;     // JFG: its size in bytes
 
 /**
@@ -946,8 +946,8 @@ typedef struct ObjectHeaderAsset {
     /* 0x1E */ u8 pad1E[0xC0 - 0x1E];
 } ObjectHeaderAsset;
 
-extern s16 *D_800F2CF8; // JFG: object type -> header index
-extern s32 *D_800F2C74; // JFG: header offsets
+extern s16 * N64P D_800F2CF8; // JFG: object type -> header index
+extern s32 * N64P D_800F2C74; // JFG: header offsets
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 
 /* JFG: load an object type's header and return one of its fields. */
@@ -964,14 +964,14 @@ s16 obj_header_field_get(s32 type) {
 /* JFG: an object's child objects (obj->unk60) */
 typedef struct ObjectUnk60 {
     /* 0x00 */ s32 count;
-    /* 0x04 */ Object *children[10]; // JFG: [0] is the object carried at the model's joints
+    /* 0x04 */ Object * N64P children[10]; // JFG: [0] is the object carried at the model's joints
     /* 0x2C */ s32 unk2C;
-    /* 0x30 */ u8 *unk30; // JFG: header numChildren blocks of 0x40 bytes
+    /* 0x30 */ u8 * N64P unk30; // JFG: header numChildren blocks of 0x40 bytes
 } ObjectUnk60;
 
 /* JFG: an object's sprite slot (0x14 bytes) */
 typedef struct ObjectSpriteSlot {
-    /* 0x00 */ u8 *sprite; // the first byte is the frame count
+    /* 0x00 */ u8 * N64P sprite; // the first byte is the frame count
     /* 0x04 */ s8 unk4;
     /* 0x05 */ u8 unk5;
     /* 0x06 */ u8 pad6[2];
@@ -983,7 +983,7 @@ typedef struct ObjectSpriteSlot {
 /* JFG: an object's sprite block (obj_sprite_init) */
 typedef struct ObjectSprite {
     /* 0x00 */ f32 unk0;
-    /* 0x04 */ void *texture;
+    /* 0x04 */ void * N64P texture;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ u16 unkA;
     /* 0x0C */ u8 unkC;
@@ -1023,7 +1023,7 @@ typedef struct ObjectPoints {
     /* 0x18 */ u8 pad18[0x32 - 0x18];
     /* 0x32 */ s16 count;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ ObjectPoint *points;
+    /* 0x40 */ ObjectPoint * N64P points;
 } ObjectPoints;
 
 /* JFG: the object's lighting block as spawn_object sets it up */
@@ -1038,13 +1038,13 @@ typedef struct ObjectShade53 {
 } ObjectShade53;
 
 extern s32 D_800A333C; // JFG: what the game is updating (the crash screen reports it)
-extern Object *D_800A3340;
-extern char *D_800A3344;
+extern Object * N64P D_800A3340;
+extern char * N64P D_800A3344;
 extern s32 D_800A3348;
 extern s32 D_800F2C78;     // JFG: the number of object types
-extern Object *D_800F2C64; // JFG: the buffer an object is built in
+extern Object * N64P D_800F2C64; // JFG: the buffer an object is built in
 extern s32 D_800F2C68;     // JFG: its size in bytes
-extern void *D_800F2CA0;   // JFG: the sprite texture loaded for the object being spawned
+extern void * N64P D_800F2CA0;   // JFG: the sprite texture loaded for the object being spawned
 extern u8 D_800A0974;
 extern s32 D_800F2EA0[16]; // JFG: the last 16 objects spawned (behaviour << 16 | type), -1 a frame
 s32 obj_type_model_flags(s32 id);
@@ -1592,7 +1592,7 @@ s32 func_8000740C(Object *obj, u8 *arg1) {
 }
 
 extern u8 D_800A4FC4;
-extern void *D_800F2CA0;
+extern void * N64P D_800F2CA0;
 void *load_texture(s32 id);
 
 /* JFG: set up the object's sprite block from its header and load its texture; returns the block's size (0 on failure). */
@@ -1644,7 +1644,7 @@ typedef struct ModelTexture {
 } ModelTexture;
 
 typedef struct ModelTextureEntry {
-    /* 0x00 */ ModelTexture *texture;
+    /* 0x00 */ ModelTexture * N64P texture;
     /* 0x04 */ u8 pad4[4];
 } ModelTextureEntry;
 
@@ -1672,32 +1672,32 @@ typedef struct ObjectModel53 {
     /* 0x11 */ u8 hasTexAnims;
     /* 0x12 */ u8 pad12[0x16 - 0x12];
     /* 0x16 */ s16 numberOfBatches;
-    /* 0x18 */ ModelTextureEntry *textures;
+    /* 0x18 */ ModelTextureEntry * N64P textures;
     /* 0x1C */ u8 pad1C[0x20 - 0x1C];
-    /* 0x20 */ Triangle *triangles;
-    /* 0x24 */ ModelBatch *batches;
+    /* 0x20 */ Triangle * N64P triangles;
+    /* 0x24 */ ModelBatch * N64P batches;
     /* 0x28 */ u8 pad28[0x2C - 0x28];
     /* 0x2C */ u8 numTexAnims;
     /* 0x2D */ u8 unk2D; // JFG: sizes an object's property data (0x28 bytes each)
     /* 0x2E */ u8 pad2E;
     /* 0x2F */ u8 numPoints;
-    /* 0x30 */ u16 (*unk30)[2]; // JFG: per point, [1] is its joint index
+    /* 0x30 */ u16 (* N64P unk30)[2]; // JFG: per point, [1] is its joint index
     /* 0x34 */ u8 pad34[0x38 - 0x34];
-    /* 0x38 */ ModelPoint *points;
+    /* 0x38 */ ModelPoint * N64P points;
     /* 0x3C */ u8 pad3C[0x4E - 0x3C];
     /* 0x4E */ s8 numAnims;
     /* 0x4F */ u8 pad4F;
-    /* 0x50 */ s8 **anims;
+    /* 0x50 */ s8 * N64P * N64P anims;
     /* 0x54 */ u8 pad54[0x5C - 0x54];
-    /* 0x5C */ s16 *animIds;
+    /* 0x5C */ s16 * N64P animIds;
     /* 0x60 */ u8 pad60[0x64 - 0x60];
     /* 0x64 */ u8 unk64; // nonzero: animated another way
     /* 0x65 */ u8 pad65[0x74 - 0x65];
-    /* 0x74 */ Gfx *dl;
-    /* 0x78 */ Gfx *dlTransparent;
+    /* 0x74 */ Gfx * N64P dl;
+    /* 0x78 */ Gfx * N64P dlTransparent;
     /* 0x7C */ s32 lastPart; // JFG: nonzero: the model is drawn as parts 0 to lastPart (func_8000CC64)
     /* 0x80 */ u8 pad80[0x84 - 0x80];
-    /* 0x84 */ Gfx **parts;
+    /* 0x84 */ Gfx * N64P * N64P parts;
 } ObjectModel53;
 
 /* JFG: set up the object's point states (one per model point, 40 more for type 0xE6) after the
@@ -1790,7 +1790,7 @@ s32 func_8000773C(Object *obj, s32 arg1) {
 }
 
 extern s32 D_800F2C78;     // JFG: the number of object types
-extern Object *D_800F2C64; // JFG: the buffer an attachment object is built in
+extern Object * N64P D_800F2C64; // JFG: the buffer an attachment object is built in
 extern s32 D_800F2C68;     // JFG: its size in bytes
 s32 obj_type_model_flags(s32 id);
 void *mempool_alloc(s32 size, u32 colourTag);
@@ -1878,7 +1878,7 @@ Object *obj_spawn_attachment(s32 objID) {
     return result;
 }
 
-extern Object **gParticlePtrList;
+extern Object * N64P * N64P gParticlePtrList;
 extern s32 gFreeListCount;
 extern s32 gFreedObjectIds[16];
 extern u8 gFreedObjectIdIndex;
@@ -1947,81 +1947,81 @@ void gParticlePtrList_flush(void) {
 
 /* JFG: what obj_destroy frees in the objects' state blocks (obj->racer), by kind; offsets only */
 typedef struct ObjState53 {
-    /* 0x000 */ void *unk0;
-    /* 0x004 */ void *unk4;
-    /* 0x008 */ void *unk8;
-    /* 0x00C */ void *unkC;
-    /* 0x010 */ void *unk10;
-    /* 0x014 */ void *unk14;
+    /* 0x000 */ void * N64P unk0;
+    /* 0x004 */ void * N64P unk4;
+    /* 0x008 */ void * N64P unk8;
+    /* 0x00C */ void * N64P unkC;
+    /* 0x010 */ void * N64P unk10;
+    /* 0x014 */ void * N64P unk14;
     /* 0x018 */ u8 pad18[0x1C - 0x18];
-    /* 0x01C */ void *unk1C;
-    /* 0x020 */ void *unk20;
-    /* 0x024 */ struct Object *unk24;
-    /* 0x028 */ struct Object *unk28;
-    /* 0x02C */ void *unk2C;
+    /* 0x01C */ void * N64P unk1C;
+    /* 0x020 */ void * N64P unk20;
+    /* 0x024 */ struct Object * N64P unk24;
+    /* 0x028 */ struct Object * N64P unk28;
+    /* 0x02C */ void * N64P unk2C;
     /* 0x030 */ u8 pad30[0x50 - 0x30];
-    /* 0x050 */ struct Object *unk50;
+    /* 0x050 */ struct Object * N64P unk50;
     /* 0x054 */ u8 pad54[0x58 - 0x54];
-    /* 0x058 */ struct Object *unk58;
+    /* 0x058 */ struct Object * N64P unk58;
     /* 0x05C */ u8 pad5C[0x74 - 0x5C];
-    /* 0x074 */ void *unk74;
-    /* 0x078 */ void *unk78;
-    /* 0x07C */ void *unk7C;
-    /* 0x080 */ void *unk80;
-    /* 0x084 */ void *unk84;
+    /* 0x074 */ void * N64P unk74;
+    /* 0x078 */ void * N64P unk78;
+    /* 0x07C */ void * N64P unk7C;
+    /* 0x080 */ void * N64P unk80;
+    /* 0x084 */ void * N64P unk84;
     /* 0x088 */ u8 pad88[0x90 - 0x88];
-    /* 0x090 */ void *unk90;
+    /* 0x090 */ void * N64P unk90;
     /* 0x094 */ u8 pad94[0xA8 - 0x94];
-    /* 0x0A8 */ struct Object *unkA8;
+    /* 0x0A8 */ struct Object * N64P unkA8;
     /* 0x0AC */ u8 padAC[0xB0 - 0xAC];
-    /* 0x0B0 */ void *unkB0;
-    /* 0x0B4 */ struct Object *unkB4;
-    /* 0x0B8 */ void *unkB8;
-    /* 0x0BC */ void *unkBC;
-    /* 0x0C0 */ void *unkC0;
-    /* 0x0C4 */ void *unkC4;
-    /* 0x0C8 */ void *unkC8;
-    /* 0x0CC */ void *unkCC;
-    /* 0x0D0 */ void *unkD0;
-    /* 0x0D4 */ void *unkD4;
-    /* 0x0D8 */ void *unkD8;
+    /* 0x0B0 */ void * N64P unkB0;
+    /* 0x0B4 */ struct Object * N64P unkB4;
+    /* 0x0B8 */ void * N64P unkB8;
+    /* 0x0BC */ void * N64P unkBC;
+    /* 0x0C0 */ void * N64P unkC0;
+    /* 0x0C4 */ void * N64P unkC4;
+    /* 0x0C8 */ void * N64P unkC8;
+    /* 0x0CC */ void * N64P unkCC;
+    /* 0x0D0 */ void * N64P unkD0;
+    /* 0x0D4 */ void * N64P unkD4;
+    /* 0x0D8 */ void * N64P unkD8;
     /* 0x0DC */ u8 padDC[0xE8 - 0xDC];
-    /* 0x0E8 */ void *unkE8;
-    /* 0x0EC */ void *unkEC;
-    /* 0x0F0 */ void *unkF0;
+    /* 0x0E8 */ void * N64P unkE8;
+    /* 0x0EC */ void * N64P unkEC;
+    /* 0x0F0 */ void * N64P unkF0;
     /* 0x0F4 */ u8 padF4[0xFD - 0xF4];
     /* 0x0FD */ u8 unkFD;
     /* 0x0FE */ u8 padFE[0x100 - 0xFE];
-    /* 0x100 */ struct Object *unk100;
+    /* 0x100 */ struct Object * N64P unk100;
     /* 0x104 */ u8 pad104[0x190 - 0x104];
-    /* 0x190 */ void *unk190;
+    /* 0x190 */ void * N64P unk190;
     /* 0x194 */ u8 pad194[0x4F8 - 0x194];
-    /* 0x4F8 */ void *unk4F8[3];
-    /* 0x504 */ void *unk504;
+    /* 0x4F8 */ void * N64P unk4F8[3];
+    /* 0x504 */ void * N64P unk504;
     /* 0x508 */ u8 pad508[0x550 - 0x508];
-    /* 0x550 */ void *unk550;
-    /* 0x554 */ void *unk554;
-    /* 0x558 */ void *unk558;
-    /* 0x55C */ struct Object *unk55C;
-    /* 0x560 */ struct Object *unk560;
+    /* 0x550 */ void * N64P unk550;
+    /* 0x554 */ void * N64P unk554;
+    /* 0x558 */ void * N64P unk558;
+    /* 0x55C */ struct Object * N64P unk55C;
+    /* 0x560 */ struct Object * N64P unk560;
     /* 0x564 */ u8 pad564[0x598 - 0x564];
-    /* 0x598 */ void *effects[4];
+    /* 0x598 */ void * N64P effects[4];
     /* 0x5A8 */ u8 pad5A8[0x5BC - 0x5A8];
-    /* 0x5BC */ struct Object *unk5BC;
+    /* 0x5BC */ struct Object * N64P unk5BC;
     /* 0x5C0 */ u8 pad5C0[0x5D0 - 0x5C0];
-    /* 0x5D0 */ void *unk5D0;
-    /* 0x5D4 */ void *unk5D4;
-    /* 0x5D8 */ void *unk5D8;
-    /* 0x5DC */ void *unk5DC;
-    /* 0x5E0 */ void *unk5E0;
-    /* 0x5E4 */ void *unk5E4;
-    /* 0x5E8 */ void *unk5E8;
+    /* 0x5D0 */ void * N64P unk5D0;
+    /* 0x5D4 */ void * N64P unk5D4;
+    /* 0x5D8 */ void * N64P unk5D8;
+    /* 0x5DC */ void * N64P unk5DC;
+    /* 0x5E0 */ void * N64P unk5E0;
+    /* 0x5E4 */ void * N64P unk5E4;
+    /* 0x5E8 */ void * N64P unk5E8;
     /* 0x5EC */ u8 pad5EC[0x6E8 - 0x5EC];
-    /* 0x6E8 */ void *unk6E8;
+    /* 0x6E8 */ void * N64P unk6E8;
     /* 0x6EC */ u8 pad6EC[0xF30 - 0x6EC];
-    /* 0xF30 */ void *unkF30[4];
+    /* 0xF30 */ void * N64P unkF30[4];
     /* 0xF40 */ u8 padF40[0xFC4 - 0xF40];
-    /* 0xFC4 */ void *unkFC4;
+    /* 0xFC4 */ void * N64P unkFC4;
 } ObjState53;
 
 /* JFG: a state block that starts with a count (kind 23) or an argument byte (kind 18) */
@@ -2627,7 +2627,7 @@ void func_80007C68(Object *obj, UNUSED s32 arg1) {
 INCLUDE_ASM("asm/nonmatchings/53C0", func_80007C68);
 #endif
 
-extern void **D_800F2D18; // JFG: the animated objects
+extern void * N64P * N64P D_800F2D18; // JFG: the animated objects
 
 /* JFG: take an object off the animated list (the last one takes its place). */
 void anim_obj_list_remove(void *obj) {
@@ -2652,7 +2652,7 @@ typedef struct ObjSpriteAnim {
     /* 0x04 */ struct {
         u8 pad0[0x12];
         u16 numFrames; // in 1/256 frames
-    } *texture;
+    } * N64P texture;
     /* 0x08 */ u16 frame;
     /* 0x0A */ u16 speed;
 } ObjSpriteAnim;
@@ -2848,8 +2848,8 @@ typedef struct ModelInstance53 {
     /* 0x00 */ u8 pad0[0xB];
     /* 0x0B */ s8 outIndex;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ ModelTexAnim *texAnims;
-    /* 0x78 */ s16 *texOffsets[2];
+    /* 0x74 */ ModelTexAnim * N64P texAnims;
+    /* 0x78 */ s16 * N64P texOffsets[2];
 } ModelInstance53;
 
 typedef struct ObjectTexAnimState {
@@ -3099,8 +3099,8 @@ s32 move_object(Object *obj, f32 xPos, f32 yPos, f32 zPos) {
 /* JFG: an object drawn from its own display lists */
 typedef struct ObjectDisplayLists {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ Gfx *dl;
-    /* 0x10 */ Gfx *dlTransparent;
+    /* 0x0C */ Gfx * N64P dl;
+    /* 0x10 */ Gfx * N64P dlTransparent;
     /* 0x14 */ u8 pad14[0x1C - 0x14];
     /* 0x1C */ u8 unk1C;
 } ObjectDisplayLists;
@@ -3327,7 +3327,7 @@ typedef struct StripData {
 
 /* JFG: the data of a type 37 object: a chain of beams between five joint pairs of another object */
 typedef struct ChainData {
-    /* 0x00 */ Object *target;
+    /* 0x00 */ Object * N64P target;
     /* 0x04 */ u8 pad4[0x10 - 0x4];
     /* 0x10 */ s16 joints[6];
     /* 0x1C */ u8 pad1C[0x23 - 0x1C];
@@ -3338,7 +3338,7 @@ typedef struct ChainData {
 typedef struct FlapData {
     /* 0x000 */ Triangle tris[8];
     /* 0x080 */ Vertex vertices[12];
-    /* 0x0F8 */ void *texture;
+    /* 0x0F8 */ void * N64P texture;
     /* 0x0FC */ u8 frame;
     /* 0x0FD */ u8 kind;
     /* 0x0FE */ u8 padFE[0x10C - 0xFE];
@@ -3899,8 +3899,8 @@ void func_8000BE5C(Object *obj, ObjectAttachment *inst, ObjectModel53 *model, s3
 
 /* JFG: one piece of a muzzle flash (16 bytes) */
 typedef struct MuzzlePart {
-    /* 0x00 */ Vertex *vertices;
-    /* 0x04 */ Triangle *triangles;
+    /* 0x00 */ Vertex * N64P vertices;
+    /* 0x04 */ Triangle * N64P triangles;
     /* 0x08 */ f32 scale;
     /* 0x0C */ u8 lastVertex;
     /* 0x0D */ u8 numTriangles;
@@ -3913,7 +3913,7 @@ typedef struct MuzzleRacer {
     /* 0x000 */ s8 player;
     /* 0x001 */ s8 character;
     /* 0x002 */ u8 pad2[0x24 - 0x2];
-    /* 0x024 */ Object *unk24;
+    /* 0x024 */ Object * N64P unk24;
     /* 0x028 */ u8 pad28[0x78 - 0x28];
     /* 0x078 */ f32 unk78[16];
     /* 0x0B8 */ u8 padB8[0x1FA - 0xB8];
@@ -3924,7 +3924,7 @@ typedef struct MuzzleRacer {
     /* 0x540 */ u32 unk540_lo : 25;
     /* 0x544 */ f32 unk544[3];
     /* 0x550 */ u8 pad550[0x560 - 0x550];
-    /* 0x560 */ Object *unk560;
+    /* 0x560 */ Object * N64P unk560;
 } MuzzleRacer;
 
 typedef struct MuzzleGun {
@@ -4258,7 +4258,7 @@ typedef struct DrawPlayer53 {
 /* JFG: a behaviour 0x18 object's data, the fields func_8000CC64 reads */
 typedef struct DrawMarkTarget53 {
     /* 0x00 */ u8 pad0[0x24];
-    /* 0x24 */ struct Object *owner;
+    /* 0x24 */ struct Object * N64P owner;
     /* 0x28 */ u8 pad28[0xA6 - 0x28];
     /* 0xA6 */ s16 unkA6; // <= 0: no marker lines
 } DrawMarkTarget53;
@@ -4854,7 +4854,7 @@ Object **get_racer_objects(s32 *numRacers) {
 }
 
 extern s32 D_800F2D1C;
-extern void **D_800F2D18;
+extern void * N64P * N64P D_800F2D18;
 
 void obj_queue_add(void *obj) {
     D_800F2D18[D_800F2D1C] = obj;
@@ -4862,7 +4862,7 @@ void obj_queue_add(void *obj) {
 }
 
 extern s32 D_800F2D1C;
-extern void **D_800F2D18;
+extern void * N64P * N64P D_800F2D18;
 
 void **obj_queue_get(s32 *count) {
     *count = D_800F2D1C;
@@ -6444,8 +6444,8 @@ void obj_loop_pickup_trigger(Object *obj, s32 updateRate);
 void func_800104C0(Object *obj, s32 updateRate);
 void obj_anim_triggers_fire(Object *obj);
 extern s32 D_800A333C; // JFG: what the game is updating (the crash screen reports it)
-extern Object *D_800A3340;
-extern char *D_800A3344;
+extern Object * N64P D_800A3340;
+extern char * N64P D_800A3344;
 extern s32 D_800A3348;
 
 /**
@@ -6868,11 +6868,11 @@ typedef struct BounceObject53 {
     /* 0x20 */ f32 vy;
     /* 0x24 */ f32 vz;
     /* 0x28 */ u8 pad28[0x40 - 0x28];
-    /* 0x40 */ struct BounceHeader53 *header;
+    /* 0x40 */ struct BounceHeader53 * N64P header;
     /* 0x44 */ u8 pad44[0x5C - 0x44];
-    /* 0x5C */ struct BounceObjData53 *data;
+    /* 0x5C */ struct BounceObjData53 * N64P data;
     /* 0x60 */ u8 pad60[0x7C - 0x60];
-    /* 0x7C */ struct Bounce53 *bounce;
+    /* 0x7C */ struct Bounce53 * N64P bounce;
     /* 0x80 */ u8 pad80[0x84 - 0x80];
     /* 0x84 */ s32 unk84; // JFG: the particle func_8005F5AC emits
 } BounceObject53;
@@ -6910,9 +6910,9 @@ typedef struct BounceParams53 {
 
 typedef struct BounceHeader53 {
     /* 0x00 */ u8 pad0[0x50];
-    /* 0x50 */ BounceShape53 *shape;
+    /* 0x50 */ BounceShape53 * N64P shape;
     /* 0x54 */ u8 pad54[0xD0 - 0x54];
-    /* 0xD0 */ BounceParams53 *params;
+    /* 0xD0 */ BounceParams53 * N64P params;
 } BounceHeader53;
 
 /* JFG: an object's bounce state (obj->unk7C) */
@@ -6923,14 +6923,14 @@ typedef struct Bounce53 {
     /* 0x04 */ f32 normal[3]; // JFG: the last hit's normal
     /* 0x10 */ f32 surfaceY; // JFG: from track_height_at (0x2000)
     /* 0x14 */ f32 speed;
-    /* 0x18 */ void *sound; // JFG: the sound it is playing
-    /* 0x1C */ BounceObject53 *other;
+    /* 0x18 */ void * N64P sound; // JFG: the sound it is playing
+    /* 0x1C */ BounceObject53 * N64P other;
     /* 0x20 */ s32 exclude; // JFG: func_8001CE10's last argument
 } Bounce53;
 
 /* JFG: what func_80016208 fills in (12D50.c's SweepHit, 0x28 bytes) */
 typedef struct BounceHit53 {
-    /* 0x00 */ BounceObject53 *obj;
+    /* 0x00 */ BounceObject53 * N64P obj;
     /* 0x04 */ f32 pos[3]; // JFG: here the contact normal
     /* 0x10 */ f32 normal[3];
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
@@ -7529,7 +7529,7 @@ void obj_list_unlink(Object *obj) {
 /* JFG: the blocks of the object types that keep a pointer to another object, reduced */
 typedef struct ObjectLinks53 {
     /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ Object *target; // type 0x99
+    /* 0x04 */ Object * N64P target; // type 0x99
     /* 0x08 */ s16 unk8;       // types 0x9B, 0xA1
     /* 0x0A */ u8 padA[0xD - 0xA];
     /* 0x0D */ u8 unkD;
@@ -7538,7 +7538,7 @@ typedef struct ObjectLinks53 {
     /* 0x1B */ u8 unk1B;
     /* 0x1C */ u8 pad1C[0x23 - 0x1C];
     /* 0x23 */ u8 unk23; // type 0x25
-    /* 0x24 */ Object *unk24; // types 0x9E, 0x18
+    /* 0x24 */ Object * N64P unk24; // types 0x9E, 0x18
     /* 0x28 */ u8 pad28[0x2C - 0x28];
     /* 0x2C */ u16 kind;
 } ObjectLinks53;
@@ -7728,7 +7728,7 @@ typedef struct ObjectSoundSource53 {
     /* 0xAC */ u8 active;
 } ObjectSoundSource53;
 
-extern void *D_800A089C; // JFG: the sound of the nearest type 0xA7 object
+extern void * N64P D_800A089C; // JFG: the sound of the nearest type 0xA7 object
 ObjectCamera53 *cam_get_cameras(void);
 u8 camera_count_get(void);
 void audspat_play_sound_at_position(u16 soundId, f32 x, f32 y, f32 z, u8 flags, void **handlePtr);

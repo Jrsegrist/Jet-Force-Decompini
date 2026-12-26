@@ -13,31 +13,31 @@ typedef struct NOutputLP {
     /* 0x04 */ u8 pad4[4];
     /* 0x08 */ u8 fccoef[0x20];
     /* 0x28 */ s32 first;
-    /* 0x2C */ void *stateL;
-    /* 0x30 */ void *stateR;
+    /* 0x2C */ void * N64P stateL;
+    /* 0x30 */ void * N64P stateR;
 } NOutputLP;
 
 /* JFG: an n_audio auxiliary bus (0x48 bytes) */
 typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x44];
-    /* 0x44 */ NOutputLP *outputLP;
+    /* 0x44 */ NOutputLP * N64P outputLP;
 } NAuxBus;
 
 typedef struct NFilter {
-    /* 0x00 */ void *source;
-    /* 0x04 */ Acmd *(*handler)(s32 sampleOffset, Acmd *p, s32 bus);
+    /* 0x00 */ void * N64P source;
+    /* 0x04 */ Acmd *(* N64P handler)(s32 sampleOffset, Acmd *p, s32 bus);
 } NFilter;
 
 typedef struct NSynth {
     /* 0x00 */ u8 pad0[0x30];
-    /* 0x30 */ NFilter *auxPull;
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x30 */ NFilter * N64P auxPull;
+    /* 0x34 */ NAuxBus * N64P auxBus;
     /* 0x38 */ u8 pad38[4];
     /* 0x3C */ s32 maxAuxBusses;
     /* 0x40 */ s32 outputRate;
 } NSynth;
 
-extern NSynth *D_800A97C4;  // the n_audio synthesizer
+extern NSynth * N64P D_800A97C4;  // the n_audio synthesizer
 extern u8 D_80105014[2];    // JFG: per reverb: routing flag A
 extern u8 D_80105016[2];    // JFG: per reverb: routing flag B
 

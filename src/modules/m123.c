@@ -26,8 +26,8 @@ typedef struct M123Setup {
 } M123Setup;
 
 typedef struct M123Light {
-    /* 0x0 */ void *light;
-    /* 0x4 */ void *beam;
+    /* 0x0 */ void * N64P light;
+    /* 0x4 */ void * N64P beam;
     /* 0x8 */ u8 mode;
     /* 0x9 */ u8 y_rotation;
     /* 0xA */ u8 x_rotation;

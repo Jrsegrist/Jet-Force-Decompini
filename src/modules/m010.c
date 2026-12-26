@@ -45,7 +45,7 @@ typedef struct M010Spark {
     /* 0x12 */ u8 vi11;
     /* 0x13 */ u8 vi12;
     /* 0x14 */ s16 uv1[3][2];
-    /* 0x20 */ u8 *texture;
+    /* 0x20 */ u8 * N64P texture;
     /* 0x24 */ M010Colour colour1;
     /* 0x28 */ M010Colour colour2;
     /* 0x2C */ Vec3f pos;

@@ -27,8 +27,8 @@ typedef struct M142Seg {
 
 /* A node while building (size 0x14) */
 typedef struct M142Node {
-    /* 0x00 */ struct M142Node *front;
-    /* 0x04 */ struct M142Node *back; /* NULL: a leaf */
+    /* 0x00 */ struct M142Node * N64P front;
+    /* 0x04 */ struct M142Node * N64P back; /* NULL: a leaf */
     /* 0x08 */ f32 slope;              /* the splitting line y = slope * x + intercept */
     /* 0x0C */ f32 intercept;
     /* 0x10 */ u16 first;              /* its segments in sSegs */
@@ -48,13 +48,13 @@ typedef struct M142Split {
 /* A node of the finished tree (size 0x14) */
 typedef struct M142TreeNode {
     /* 0x00 */ union {
-        struct M142TreeNode *front;
+        struct M142TreeNode * N64P front;
         struct {
             s16 first; /* in the shape's segs */
             u16 count;
         } leaf;
     } u;
-    /* 0x04 */ struct M142TreeNode *back;
+    /* 0x04 */ struct M142TreeNode * N64P back;
     /* 0x08 */ f32 slope;
     /* 0x0C */ f32 intercept;
     /* 0x10 */ u8 isLeaf;
@@ -62,13 +62,13 @@ typedef struct M142TreeNode {
 
 /* The shape the tree is built for */
 typedef struct M142Shape {
-    /* 0x00 */ M142Point *points;
+    /* 0x00 */ M142Point * N64P points;
     /* 0x04 */ s32 pointCount;
     /* 0x08 */ u8 pad8[0x10 - 0x8];
-    /* 0x10 */ struct M142Shape *next;
+    /* 0x10 */ struct M142Shape * N64P next;
     /* 0x14 */ u32 flags;
-    /* 0x18 */ M142TreeNode *tree;
-    /* 0x1C */ M142Seg *segs; /* the leaves' segments, after the nodes */
+    /* 0x18 */ M142TreeNode * N64P tree;
+    /* 0x1C */ M142Seg * N64P segs; /* the leaves' segments, after the nodes */
 } M142Shape;
 
 #define MAX_SEGS 0xC00

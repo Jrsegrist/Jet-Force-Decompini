@@ -16,7 +16,7 @@ typedef struct NLPFilter {
     /* 0x94 */ u8 pad94[4];
     /* 0x98 */ u8 table[0x20]; // the coefficient table the RSP loads
     /* 0xB8 */ s32 flags;    // the pole filter flags (2: reinitialise)
-    /* 0xBC */ void *state;
+    /* 0xBC */ void * N64P state;
 } NLPFilter;
 
 extern f32 D_800AF970; // .rodata

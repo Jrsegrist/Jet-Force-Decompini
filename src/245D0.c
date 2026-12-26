@@ -10,7 +10,7 @@ typedef struct Corona {
     /* 0x07 */ s8 opacity;
     /* 0x08 */ f32 scale;
     /* 0x0C */ f32 pos[3];
-    /* 0x18 */ struct CoronaOwner *owner;
+    /* 0x18 */ struct CoronaOwner * N64P owner;
     /* 0x1C */ f32 offset[3];    // from the owner (or the position when it has none)
     /* 0x28 */ f32 direction[3];
     /* 0x34 */ s8 attachPoint;   // an attach point of the owner's model, or -1
@@ -18,7 +18,7 @@ typedef struct Corona {
     /* 0x36 */ u8 dirty;         // 1: the position, 2: the direction
     /* 0x37 */ s8 screenRect;
     /* 0x38 */ u8 colour[4];
-    /* 0x3C */ void *sprite; // JFG: a sprite
+    /* 0x3C */ void * N64P sprite; // JFG: a sprite
     /* 0x40 */ f32 unk40;
     /* 0x44 */ f32 unk40Inv;
     /* 0x48 */ f32 unk48;
@@ -52,7 +52,7 @@ void coronas_free_all(void) {
 }
 
 extern s32 D_800A1108; // JFG: how many coronas are active
-extern void *D_800A1110; // JFG: one sprite all coronas use
+extern void * N64P D_800A1110; // JFG: one sprite all coronas use
 
 /* JFG: the description of one of an object's coronas (an object header's). Size: 0x20 bytes */
 typedef struct CoronaHeader {
@@ -170,9 +170,9 @@ typedef struct CoronaModelHeader {
 
 /* JFG: a model instance, reduced */
 typedef struct CoronaModel {
-    /* 0x00 */ CoronaModelHeader *header;
+    /* 0x00 */ CoronaModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0x68 - 0x4];
-    /* 0x68 */ f32 (*attachPoints)[3];
+    /* 0x68 */ f32 (* N64P attachPoints)[3];
 } CoronaModel;
 
 /* JFG: the object a corona is attached to, reduced */
@@ -183,7 +183,7 @@ typedef struct CoronaOwner {
     /* 0x18 */ u8 pad18[0x3A - 0x18];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B[0x6C - 0x3B];
-    /* 0x6C */ CoronaModel **models;
+    /* 0x6C */ CoronaModel * N64P * N64P models;
 } CoronaOwner;
 
 void func_800496B0(s32 arg0, s16 *rotation, f32 *in, f32 *out); // DKR: vec3f_rotate
@@ -421,9 +421,9 @@ typedef struct SpriteTransform {
     /* 0x28 */ f32 unk28;
 } SpriteTransform;
 
-extern Gfx *D_800F5B50;
-extern Mtx *D_800F5B54;
-extern void *D_800F5B58;
+extern Gfx * N64P D_800F5B50;
+extern Mtx * N64P D_800F5B54;
+extern void * N64P D_800F5B58;
 void render_sprite_billboard(Gfx **dList, Mtx **matrices, void *verts, SpriteTransform *trans, void *sprite, s32 flags, u8 alpha);
 
 /* JFG: draw a flare's sprites along a direction from a point, each tinted and scaled. */

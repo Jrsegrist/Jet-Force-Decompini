@@ -32,9 +32,9 @@ s32 get_language(void);
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 char *string_to_font_codes(char *inString, char *outString, s32 stringLength);
 
-extern OSMesgQueue *sControllerMesgQueue;
+extern OSMesgQueue * N64P sControllerMesgQueue;
 extern OSPfs pfs[MAXCONTROLLERS];
-extern s8 *gPakFileList;
+extern s8 * N64P gPakFileList;
 extern u8 gN64FontCodes[];
 extern u8 gRumblePresent; // Bits 0, 1, 2, and 3 of the bit pattern correspond to Controllers 1, 2, 3, and 4.
 

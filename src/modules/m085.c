@@ -29,7 +29,7 @@ typedef struct M085Camera {
 typedef struct M085PlayerData {
     /* 0x000 */ s8 cameraIndex;
     /* 0x001 */ u8 pad1[0x5C0 - 0x1];
-    /* 0x5C0 */ Object *cutCamera;
+    /* 0x5C0 */ Object * N64P cutCamera;
 } M085PlayerData;
 
 /* The game's cameras (0x4C bytes each) */

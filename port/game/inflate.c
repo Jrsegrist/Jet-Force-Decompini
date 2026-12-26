@@ -8,8 +8,8 @@
  * unused here). */
 #include "ultra64.h"
 
-extern u8 *gzip_inflate_input;
-extern u8 *gzip_inflate_output;
+extern u8 * N64P gzip_inflate_input;
+extern u8 * N64P gzip_inflate_output;
 extern u32 gzip_bit_buffer;
 extern u32 gzip_num_bits;
 

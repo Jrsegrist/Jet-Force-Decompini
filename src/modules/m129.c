@@ -25,7 +25,7 @@ typedef struct M129State {
     /* 0x0E */ u8 nextState; /* after the wait (state 6) */
     /* 0x0F */ u8 timer;
     /* 0x10 */ s32 sound;
-    /* 0x14 */ Object *beams;
+    /* 0x14 */ Object * N64P beams;
     /* 0x18 */ u8 spawnBeams;
     /* 0x19 */ u8 fogR; /* the fog before the pad dimmed it */
     /* 0x1A */ u8 fogG;
@@ -102,18 +102,18 @@ typedef struct M129BeamState {
 /* What object->shadow points at here */
 typedef struct M129Shadow {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ void *unk34;
+    /* 0x34 */ void * N64P unk34;
     /* 0x38 */ u8 pad38[0x60 - 0x38];
-    /* 0x60 */ s32 *unk60;
-    /* 0x64 */ s32 *unk64;
-    /* 0x68 */ s32 *unk68;
+    /* 0x60 */ s32 * N64P unk60;
+    /* 0x64 */ s32 * N64P unk64;
+    /* 0x68 */ s32 * N64P unk68;
 } M129Shadow;
 
 typedef struct M129ShadowData {
     /* 0x00 */ u8 pad0[0xC];
     /* 0x0C */ u8 flags;
     /* 0x0D */ u8 padD[0x1C - 0xD];
-    /* 0x1C */ M129Shadow *shadow;
+    /* 0x1C */ M129Shadow * N64P shadow;
 } M129ShadowData;
 
 extern void func_8001BC2C(s32 player, s16 *near, s16 *far, s16 *arg3, u8 *r, u8 *g, u8 *b, u8 *arg7); /* DKR get_fog_settings */

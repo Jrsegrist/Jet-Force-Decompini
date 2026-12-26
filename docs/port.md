@@ -2414,3 +2414,100 @@ read.
      planted one-line mistakes is caught. The runner keeps running the tasks (no `--no-asp`), so its scenarios
      go on checking the interpreter and their saved states.
 5. Whole-game verification against an emulator; then options.
+
+## Stage 5: x86_64
+
+A second build of stage 2 for **x86_64 Windows** (`port/tools/stage2.py --x64`, into build/port/stage2x64), with
+N64 RAM still at 0x80000000 and every record in N64 memory in its N64 layout. The 32-bit build is unchanged and
+stays the runner's default; the x86_64 exe is run with `port/runner/run64.py` (runner.py's own code; only the build
+differs, see below).
+
+**Toolchain.** The same as stage 1: Ubuntu's clang 18.1.3 (Apache-2.0 with the LLVM exception) with
+`--target=x86_64-w64-mingw32`, and mingw-w64's x86_64 gcc driver, binutils and runtime from apt for the link (the
+GNU tools are only run; the mingw-w64 runtime and headers the exe links are under permissive licences). The window's
+DLL is the same CMake project built with **MSVC x64**: `env ARCH=x64 bash port/tools/live_build.sh DIR`
+(`JFG_ARCH=x64` in port/live/CMakeLists.txt picks the x64 SDL2, DXC and RT64 libraries; x86 stays the default).
+
+**The design: 4-byte pointers in memory, host-width pointers in registers.** clang's `__ptr32 __uptr` (a 4-byte,
+zero-extended pointer; `-fms-extensions`) is the mark `N64P` (port/include/port_n64ptr.h; include/n64ptr.h makes
+it empty for IDO, and it is empty in the 32-bit build and in stage 1, `-DPORT_N64PTR_HOST`). The C keeps a pointer
+in memory in a 4-byte slot as on the N64; pointers in registers, arguments and return values are 8 bytes, and
+loading a `__ptr32` zero-extends it. Everything the game points at is below 4 GB: N64 RAM, the exe image at
+0x40000000 (no high-entropy ASLR, no relocations) and the fibers' stacks at 0x58000000.
+
+- **In src/ (the only src/ change, `make check` byte-identical):** `N64P` on every pointer field of a record and on
+  every extern that lives in N64 memory (main's data image, module data in assembly): 2,177 marks put in by
+  `port/tools/mark64.py` from the survey, and a few by hand where a declarator has no star of its own
+  (`} * N64P obj;`, the extern list of src/3430.c). The host declarations of the platform that alias N64 memory
+  carry it too (os_thread.c's queue pointers, os_hw.c's `__osPiTable`, runlink.c's module table externs).
+- **ultralib** (no licence file: never copied into the repository): `port/tools/ulhdr64.py` writes marked copies of
+  its headers and sources into build/ from the list `port/tools/ultralib_n64ptr.txt` (file, line, name: 170 lines
+  in 20 files, ten of them typedefs such as `OSMesg` and the audio callbacks).
+- **Everything else, at build time:** `port/tools/src64.py` reads clang's AST of every translation unit (the
+  32-bit flags, where the C compiles cleanly) and writes marked copies of src/, include/, port/game/ and ultralib
+  into build/port/src64: every variable, field and typedef all its pointer levels; parameters and return types all
+  levels but the outermost (a parameter whose address the C takes: all levels); casts all but the outermost
+  (`*(u8 **) p` reads 4 bytes); `sizeof(T *)` 4; function pointers their own `(*` only. A cast whose type comes from
+  a macro parameter (`OBJ_FIELD(obj, T **, 0x78)`) is marked at the argument. 5,886 marks in 281 files.
+- **`port/tools/llfix64.py`, an LLVM IR pass** between `clang -S -emit-llvm` and code generation, for what clang 18
+  gets wrong or x86_64 does differently: (1) a call through a `__ptr32` function pointer loads 8 bytes or crashes
+  the backend: the callee is cast to a host pointer first; (2) an N64 pointer passed in a variadic position or to a
+  function without a prototype (main's module calls through func_80054530) is widened; (3) `sext i32` to a
+  pointer becomes zext (an address >= 0x80000000 would sign-extend), and negative pointer constants their 32-bit
+  value; (4) alignment above 4 becomes 4 on memory accesses and external globals (N64 data is 4-aligned; from
+  Blast Decorps' llalign64.py), and above 8 becomes 8 on the globals a file defines (as the 32-bit build places
+  them: a display list in the exe's data must stay 8-aligned, since the RSP, and RT64, read display lists at
+  8-byte addresses; at 4 a G_DL into one ran from the 8-byte boundary below it, through other data); stack slots
+  and functions keep theirs; (5) a host address in an N64 pointer of a static initializer becomes a 32-bit
+  relocation. The IR is the front end's, before any optimisation (`-Xclang -disable-llvm-passes`): there each int
+  to pointer conversion is still its own `sext` + `inttoptr` (the optimiser folds the `sext` into the arithmetic
+  around it, out of the pass's reach); the fixed IR is then optimised at -O1, as the 32-bit build, and generated.
+- **The platform's assembly for x86_64** (port/platform/host.c, runlink.c, the guards of stage2.py): the fiber
+  switch saves the Win64 callee-saved registers (rbx, rbp, rdi, rsi, r12-r15, xmm6-15), MXCSR and the x87 control
+  word, and the TEB's stack fields through gs; the module trap and guards keep rcx/rdx/r8/r9 and xmm0-3 with the
+  stack 16-aligned; x86_64 symbols have no leading underscore. A fault anywhere on a game thread (a fiber) is
+  reported with its registers and frames, also inside a DLL: Windows can't unwind an x64 exception out of a fiber
+  to the process's handler, so the run would otherwise end with no word (exit 0xC0000005, which WSL shows as 5).
+
+**The checks.** `port/tools/ptrcheck64.py` (adapted from Blast Decorps') lists every host-width pointer left where
+N64 memory is: FIELD and FNPTR (record fields), VAR (externs no C file defines), CAST, SIZEOF and PADD (pointer
+arithmetic through a signed int), plus SEXT, VARG and KNR, which llfix64.py rewrites (informational). The host-only
+records of the platform are listed in `port/tools/ptrcheck64_allow.txt` with the reason. `--src64 DIR` checks the
+copies the x86_64 build compiles. `port/tools/layout64.py` compiles every translation unit for i686 (the sources)
+and x86_64 (the copies) with `-fdump-record-layouts-simple` and compares the size, alignment and field offsets of
+every record declared in src/, include/, port/game/ and ultralib (records matched by name, or by file and line for
+unnamed ones). Only ultralib's printf record differs (`_Pft`, a local of `_Printf` on the host stack, whose long
+double is already not the N64's in the 32-bit build); it is left out by name.
+
+**The survey (round 145).** ptrcheck64.py over the 355 files the port compiles, before any mark: 2,282 findings
+at 2,609 places: FIELD 1,596 (game 772, modules 642, ultralib 158, platform 24), VAR 312 (game 224, modules 76,
+platform 8, ultralib 4), CAST 311 (game 199, modules 112), FNPTR 40, PADD 16, SIZEOF 7; SEXT 353 informational.
+Blast Decorps marked the same kinds by hand in its sources (`N64P` on fields and pinned globals, `N64FN` u32 fields
+for function pointers, `N64_IPTR`/`N64_A32` on the int casts, `N64_DPTR` in initializers). Here only the
+declarations of N64 memory are marked in src/; casts, sizeofs, locals and parameters are the build-time copies'
+work, function pointers keep their types (llfix64.py fixes the calls) and initializers need nothing (fix 5).
+After the marks: ptrcheck64 over the sources leaves CAST 311, SIZEOF 7, PADD 16 and the 46 files whose locals
+clang rejects as they are (all src64.py's work); over the copies (`--src64`): **0** (KNR 137, VARG 31, SEXT 350,
+PADD 16 informational). layout64.py: **879 records the same, 0 different**. stage2.py --x64: 357 files, 513 of
+513 main call sites matched.
+
+**Running it.** `python3 port/runner/run64.py --out C:\...\r64 --live-dir C:\...\x64 --states NAMES` builds
+`stage2.py --x64` into build/port/runner64, copies the x64 DLLs from the live folder's b/ (building them with
+ARCH=x64 when missing) and runs runner.py's scenarios with that exe.
+
+**Round 145's result.** With `--states`, the x86_64 exe matches the references in **26 of the 60 scenarios**
+(01-22 and 45-48); the 32-bit build, from the same sources, in 60 of 60. The game goes another way in
+22_level236_east: its checkpoints still pass, but the pictures differ from retrace 94730 (0.005, growing to 1.7 at
+99300), and the N64 RAM of the state saved at 99214 differs in 112,000 words against about 73,000 in every earlier
+state (those are the exe's own addresses kept in N64 memory, which differ between the two exes). Every scenario
+that goes on from 22's state (23-43, 50-60) fails from its first checkpoint; 44 and 49 (from 08's state, with a
+level change) fail at some checkpoints after the change (44 at 36100 and 38900, 49 at 37500).
+The cause is not found yet: the game code of both builds is the same C (only pointer widths differ), so the
+suspects are what the two targets compute differently, such as float to unsigned conversions (x86_64 converts
+through 64 bits) and the C library's math functions. Some pictures differ below the tolerance from the start
+(01_boot_logos at 750 by 0.37), possibly the x64 build of RT64 (not checked).
+
+Two lessons of the round. A display list in the exe's data must stay 8-aligned (llfix64.py rule 4). And a tool
+that reads the C's declarations as text must skip the mark: stage2.py's parse_decl took `N64P` for the type of
+`T * N64P f`, so the module data views (MODULE_DATA_VIEWS) stopped following pointer fields, 208 runs of module
+data widths were missing from image_tab.c and both builds went another way from scenario 07 on.

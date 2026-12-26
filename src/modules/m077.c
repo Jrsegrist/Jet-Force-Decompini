@@ -55,7 +55,7 @@ typedef struct M077PartModel {
 } M077PartModel;
 
 typedef struct M077Part {
-    /* 0x0 */ M077PartModel *model;
+    /* 0x0 */ M077PartModel * N64P model;
     /* 0x4 */ u32 matrices;
 } M077Part;
 

@@ -26,7 +26,7 @@ typedef struct AnimObjectSub50 {
     /* 0x0C */ u8 unkC;
     /* 0x0D */ u8 unkD;
     /* 0x0E */ u8 padE[0x1C - 0xE];
-    /* 0x1C */ struct AnimObjectSub50 *unk1C;
+    /* 0x1C */ struct AnimObjectSub50 * N64P unk1C;
     /* 0x20 */ u8 pad20[0xAC - 0x20];
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ u8 padB0[0xBA - 0xB0];
@@ -54,7 +54,7 @@ typedef struct AnimTexture {
 
 /* JFG: a texture list entry (8 bytes) */
 typedef struct AnimTextureEntry {
-    /* 0x00 */ AnimTexture *texture;
+    /* 0x00 */ AnimTexture * N64P texture;
     /* 0x04 */ u32 flags;
 } AnimTextureEntry;
 
@@ -62,14 +62,14 @@ typedef struct AnimModelHeader {
     /* 0x00 */ u8 pad0[0x10];
     /* 0x10 */ u8 numTextures;
     /* 0x11 */ u8 pad11[0x18 - 0x11];
-    /* 0x18 */ AnimTextureEntry *textures;
+    /* 0x18 */ AnimTextureEntry * N64P textures;
 } AnimModelHeader;
 
 /* JFG: a model instance of an object (its model header and per-texture flags) */
 typedef struct AnimModelInstance {
-    /* 0x00 */ AnimModelHeader *header;
+    /* 0x00 */ AnimModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0x74 - 0x4];
-    /* 0x74 */ AnimTextureEntry *textures; // JFG: flags: the low byte is the header texture's index
+    /* 0x74 */ AnimTextureEntry * N64P textures; // JFG: flags: the low byte is the header texture's index
 } AnimModelInstance;
 
 typedef struct AnimObject {
@@ -88,23 +88,23 @@ typedef struct AnimObject {
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B;
     /* 0x3C */ s32 unk3C;
-    /* 0x40 */ AnimObjectHeader *header;
+    /* 0x40 */ AnimObjectHeader * N64P header;
     /* 0x44 */ u8 pad44[4];
     /* 0x48 */ s16 behaviorId;
     /* 0x4A */ u8 pad4A[2];
-    /* 0x4C */ AnimModel *model;
-    /* 0x50 */ AnimObjectSub50 *unk50;
+    /* 0x4C */ AnimModel * N64P model;
+    /* 0x50 */ AnimObjectSub50 * N64P unk50;
     /* 0x54 */ u8 pad54[0x5C - 0x54];
     /* 0x5C */ s32 unk5C;
     /* 0x60 */ u8 pad60[0x68 - 0x60];
-    /* 0x68 */ AnimObjectSub68 *unk68;
-    /* 0x6C */ AnimModelInstance **models;
+    /* 0x68 */ AnimObjectSub68 * N64P unk68;
+    /* 0x6C */ AnimModelInstance * N64P * N64P models;
     /* 0x70 */ u8 pad70[0x74 - 0x70];
-    /* 0x74 */ void **unk74;
-    /* 0x78 */ void **unk78;
+    /* 0x74 */ void * N64P * N64P unk74;
+    /* 0x78 */ void * N64P * N64P unk78;
     /* 0x7C */ u8 pad7C[0x84 - 0x7C];
     /* 0x84 */ u32 unk84;
-    /* 0x88 */ void *audioPoint;
+    /* 0x88 */ void * N64P audioPoint;
     /* 0x8C */ s32 unk8C;
     /* 0x90 */ u8 pad90[0x9F - 0x90];
     /* 0x9F */ u8 unk9F;
@@ -123,8 +123,8 @@ typedef struct AnimNode {
     /* 0x1E */ u8 unk1E;
     /* 0x1F */ u8 pad1F;
     /* 0x20 */ f32 unk20;
-    /* 0x24 */ struct AnimNode *prev;
-    /* 0x28 */ struct AnimNode *next;
+    /* 0x24 */ struct AnimNode * N64P prev;
+    /* 0x28 */ struct AnimNode * N64P next;
 } AnimNode;
 
 typedef struct AnimPath {
@@ -134,16 +134,16 @@ typedef struct AnimPath {
     /* 0x04 */ s16 unk4;
     /* 0x06 */ u8 unk6;
     /* 0x07 */ u8 unk7;
-    /* 0x08 */ AnimObject *obj;
+    /* 0x08 */ AnimObject * N64P obj;
     /* 0x0C */ f32 unkC;
     /* 0x10 */ f32 unk10;
     /* 0x14 */ u8 unk14;
     /* 0x15 */ u8 unk15;
     /* 0x16 */ u8 flags; // JFG: 0x80 = the path loops
     /* 0x17 */ u8 numNodes;
-    /* 0x18 */ AnimNode *curNode;
+    /* 0x18 */ AnimNode * N64P curNode;
     /* 0x1C */ f32 unk1C;
-    /* 0x20 */ AnimNode *nodes;
+    /* 0x20 */ AnimNode * N64P nodes;
     /* 0x24 */ u8 unk24;
     /* 0x25 */ u8 unk25;
     /* 0x26 */ u8 unk26;
@@ -154,14 +154,14 @@ typedef struct AnimPath {
     /* 0x2C */ f32 unk2C;
     /* 0x30 */ f32 unk30;
 } AnimPath;
-extern AnimPath **D_801045B0;
+extern AnimPath * N64P * N64P D_801045B0;
 
 void free_object(AnimObject *object);
 void mempool_free(void *data);
 void audspat_point_stop(void *point);
 void audspat_play_sound_at_position(u16 soundId, f32 x, f32 y, f32 z, u8 flags, void **handlePtr);
 
-extern s32 *D_801047C8;
+extern s32 * N64P D_801047C8;
 extern s32 D_801047CC;
 extern s32 D_801047D0;
 
@@ -276,7 +276,7 @@ s32 command_list_length() { // JFG: no parameters (the caller passes &D_800A74C8
     return total;
 }
 
-extern s32 *D_800A74BC;
+extern s32 * N64P D_800A74BC;
 
 /* JFG: start reading the data at D_800A74BC (its first word's low 24 bits are the offset to the start). */
 void sequence_commands_begin(void) {
@@ -626,10 +626,10 @@ typedef struct AnimEntry {
     /* 0x04 */ u8 pad4[0xC];
 } AnimEntry;
 
-extern s32 *D_801045B4;
-extern CamPoint *D_801045B8[4];
+extern s32 * N64P D_801045B4;
+extern CamPoint * N64P D_801045B8[4];
 struct ALSoundState; // audio.h's SoundHandle
-extern struct ALSoundState *D_801045C8[16]; // the sequences' sound handles
+extern struct ALSoundState * N64P D_801045C8[16]; // the sequences' sound handles
 extern AnimTrigger D_80104608[8];
 extern AnimSlot D_801046A8[8];
 extern AnimEntry D_80104708[12];
@@ -693,7 +693,7 @@ void sequence_sounds_stop_all(void) {
     }
 }
 
-extern void *D_800A74B0;
+extern void * N64P D_800A74B0;
 extern s32 D_800A74B8;
 void mempool_free(void *data);
 void sequence_stop(void);
@@ -1045,7 +1045,7 @@ void input_player_enable(s32 player);
 
 /* JFG: the level model's textures, as func_80077ABC reads them */
 typedef struct AnimLevelModel {
-    /* 0x00 */ AnimTextureEntry *textures;
+    /* 0x00 */ AnimTextureEntry * N64P textures;
     /* 0x04 */ u8 pad4[0x18 - 0x4];
     /* 0x18 */ s16 numTextures;
 } AnimLevelModel;

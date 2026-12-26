@@ -88,7 +88,7 @@ typedef struct M061ColourCycle {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4];
-    /* 0x0C */ void *source;
+    /* 0x0C */ void * N64P source;
 } M061ColourCycle;
 
 /* A menu item (D_800FF780, size 0x20; the main segment's MenuItem), as used here */
@@ -594,7 +594,7 @@ typedef struct M061Sprite {
 } M061Sprite;
 
 extern u8 D_800A4FCC; /* the number of cameras */
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern M061Queue D_800FF1D0[];
 extern Vertex *D_800FF3A0;
 extern Object *D_800FF3F8[]; /* the menu's images */

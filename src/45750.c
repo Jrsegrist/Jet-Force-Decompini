@@ -121,7 +121,7 @@ typedef union MipsInstr {
     } i;
 } MipsInstr;
 
-extern MipsInstr *D_800A3360[5];
+extern MipsInstr * N64P D_800A3360[5];
 
 /* JFG: in each of five code areas, rewrite the first `addiu rt, rs, 0x666` of 64 words into `or rt, ra, zero`
  * and flush the caches for it. */
@@ -156,7 +156,7 @@ typedef struct OSSched OSSched;
 void osCreateScheduler(OSSched *sc, void *stack, OSPri priority, u8 mode, u8 numFields);
 extern OSSched D_800FB440;    // the scheduler
 extern u8 D_800FD748[];       // the scheduler thread's stack top
-extern void *D_800A3324;
+extern void * N64P D_800A3324;
 extern s8 D_800FD7BC;
 extern s32 D_800A3530;        // set while the game is booting (see asset_loading.c)
 void mempool_init_main(void);
@@ -227,7 +227,7 @@ void func_80044F24(s32 step) {
 }
 
 /* JFG: the main loop's frame state (DKR main_game_loop's globals) */
-extern Gfx *gfx;
+extern Gfx * N64P gfx;
 extern u8 vtx[];
 extern u8 gGameCurrMatrix[];
 extern u8 gGameCurrTriList[];
@@ -244,13 +244,13 @@ typedef struct Tri45 {
 extern s32 D_800A3338;        // JFG: the motion blur is on
 extern s32 D_800A32AC;        // JFG: the last RDP wait result (8 = the frame's list was not run)
 extern s32 gSPTaskNum;        // DKR: gSPTaskNum, the buffer set in use
-extern Gfx *gDisplayLists[2];    // DKR: gDisplayLists
-extern Mtx *gMatrixHeap[2];    // DKR: gMatrixHeap
-extern Vtx45 *gVertexHeap[2];  // DKR: gVertexHeap
-extern Tri45 *gTriangleHeap[2];  // DKR: gTriangleHeap
+extern Gfx * N64P gDisplayLists[2];    // DKR: gDisplayLists
+extern Mtx * N64P gMatrixHeap[2];    // DKR: gMatrixHeap
+extern Vtx45 * N64P gVertexHeap[2];  // DKR: gVertexHeap
+extern Tri45 * N64P gTriangleHeap[2];  // DKR: gTriangleHeap
 extern s32 D_800FECB0;        // JFG: the previous frame's image
 extern s32 gVideoLastFramebuffer;
-extern u16 *gVideoDepthBuffer;
+extern u16 * N64P gVideoDepthBuffer;
 extern u8 D_800A321C;
 extern s16 D_800A3220;
 extern s16 D_800A3224;
@@ -486,7 +486,7 @@ typedef struct ScreenRect {
 
 extern s32 D_800A3378;
 extern ScreenRect D_800FD750[8];
-extern u16 *gVideoDepthBuffer;
+extern u16 * N64P gVideoDepthBuffer;
 void fb_size(s32 *width, s32 *height);
 
 /* JFG: queue the square of half-size `size` around (x, y), clipped to the screen; returns its index or -1. */
@@ -753,7 +753,7 @@ extern s32 Time;
 extern s16 D_800A32BC;
 extern s32 D_800FD7C4;
 extern s32 D_800A32B8;
-extern Gfx *gfx;
+extern Gfx * N64P gfx;
 extern u8 vtx[];
 extern u8 gGameCurrMatrix[];
 extern u8 gGameCurrTriList[];
@@ -965,7 +965,7 @@ extern s16 D_800A3278;
 extern s16 D_800A327C;
 extern s8 D_800A3284;
 extern s8 D_800A3288;
-extern GameStats *gSettingsPtr;
+extern GameStats * N64P gSettingsPtr;
 extern u8 D_800A32A0;
 extern u8 D_800A3304[];
 s32 level_redirect_get(s16 level, s16 *newLevel, s16 *arg2, s16 *arg3, s16 *arg4);
@@ -1525,7 +1525,7 @@ void func_80047608(s32 arg0, s32 level, UNUSED s32 arg2) {
     level_goto(level, D_800A3260, 0, arg0, 1, 0);
 }
 
-extern GameStats *gSettingsPtr;
+extern GameStats * N64P gSettingsPtr;
 
 /* Sets the current level and world from the current character's level (0x80047674). */
 void settings_level_from_character(void) {
@@ -2014,7 +2014,7 @@ void mark_read_save_file(s32 saveFileIndex) {
     gSaveDataFlags |= (0x80000000 | (saveFileIndex & 7));
 }
 
-extern u8 *gSavefileData;
+extern u8 * N64P gSavefileData;
 
 /* Marks all save files to be read into the given buffer (0x800483F8). */
 void mark_read_all_save_files(u8 *games) {
@@ -2022,7 +2022,7 @@ void mark_read_all_save_files(u8 *games) {
     gSaveDataFlags |= 0x8000000;
 }
 
-extern u8 *gSavefileData;
+extern u8 * N64P gSavefileData;
 
 /* Returns the buffer all save files are read into (0x8004841C). */
 u8 *get_all_save_files_ptr(void) {
@@ -2132,7 +2132,7 @@ s32 char_id_of_player(s32 player) {
 }
 
 extern s16 D_800A3268;
-extern s8 *D_800FD7B8;
+extern s8 * N64P D_800FD7B8;
 extern s8 D_800A3298;
 void objflags_clear_all(void);
 void objflags_select_region(void);

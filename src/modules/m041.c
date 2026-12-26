@@ -29,14 +29,14 @@ typedef struct M041MenuItem {
 
 /* A model instance (the object's modelInstances entries) */
 typedef struct M041Instance {
-    /* 0x00 */ void *model;
+    /* 0x00 */ void * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *matrices[2];
+    /* 0x10 */ void * N64P matrices[2];
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ f32 *bounds;
+    /* 0x68 */ f32 * N64P bounds;
 } M041Instance;
 
 /* The hub player's state (module 135's player object's unk68) */

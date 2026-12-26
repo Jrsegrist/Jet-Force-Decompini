@@ -46,13 +46,13 @@ typedef struct M007Hint {
     /* 0x02 */ M007Choice choices[1]; /* count of them */
 } M007Hint;
 
-extern M007Hint *rl_m007_02A50; /* the hint table */
-extern void *rl_m007_02A54; /* the hint texts */
+extern M007Hint * N64P rl_m007_02A50; /* the hint table */
+extern void * N64P rl_m007_02A54; /* the hint texts */
 extern s32 rl_m007_02A6C, rl_m007_02A70, rl_m007_02A74;
 
 /* The module's .data (still assembly), by each variable's module offset */
 extern s32 rl_m007_02A24, rl_m007_02A28, rl_m007_02A2C, rl_m007_02A30, rl_m007_02A34;
-extern Object *rl_m007_02A60;
+extern Object * N64P rl_m007_02A60;
 #define sHintActive rl_m007_02A24
 #define sHintSpecial rl_m007_02A28
 #define sHintTriedToEnd rl_m007_02A2C
@@ -62,7 +62,7 @@ extern Object *rl_m007_02A60;
 extern s32 rl_m007_02A20; /* the text's fade (0..256) */
 /* A page of a long hint (size 0x10) */
 typedef struct M007PageRec {
-    /* 0x00 */ u8 *text;      /* an offset in the file until loaded */
+    /* 0x00 */ u8 * N64P text;      /* an offset in the file until loaded */
     /* 0x04 */ s16 condition; /* shown when it holds */
     /* 0x06 */ s16 cond2;     /* A does the action when it holds */
     /* 0x08 */ s16 action;    /* the kind in the top 4 bits */
@@ -82,19 +82,19 @@ typedef struct M007Pages {
 typedef struct M007Shown {
     /* 0x00 */ s16 hint;
     /* 0x02 */ s16 kind;
-    /* 0x04 */ void *data;
+    /* 0x04 */ void * N64P data;
 } M007Shown;
 
 /* A loaded hint text (size 8) */
 typedef struct M007Text {
     /* 0x00 */ s32 id;
-    /* 0x04 */ void *data;
+    /* 0x04 */ void * N64P data;
 } M007Text;
 
 extern s32 rl_m007_02A44; /* the kind of hint shown */
 extern s32 rl_m007_02A48; /* texts loaded */
-extern void *rl_m007_02A58;
-extern M007Pages *rl_m007_02A5C;
+extern void * N64P rl_m007_02A58;
+extern M007Pages * N64P rl_m007_02A5C;
 extern M007Text rl_m007_02C58[32];
 extern M007Shown rl_m007_02D58[16];
 

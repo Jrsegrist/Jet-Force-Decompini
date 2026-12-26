@@ -13,7 +13,7 @@ typedef struct NPVoiceRef {
 
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ NPVoiceRef *pvoice;
+    /* 0x08 */ NPVoiceRef * N64P pvoice;
 } NVoice;
 
 typedef struct NSynth {
@@ -22,7 +22,7 @@ typedef struct NSynth {
 } NSynth;
 
 typedef struct NParam {
-    /* 0x00 */ struct NParam *next;
+    /* 0x00 */ struct NParam * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0C */ union {
@@ -38,16 +38,16 @@ typedef struct NLowPass {
     /* 0x04 */ u8 pad4[4];
     /* 0x08 */ s16 fccoef[16];
     /* 0x28 */ s32 first;
-    /* 0x2C */ void *fstate;
-    /* 0x30 */ void *fstate2;
+    /* 0x2C */ void * N64P fstate;
+    /* 0x30 */ void * N64P fstate2;
     /* 0x34 */ u8 pad34[4];
 } NLowPass;
 
 /* JFG: a resampler of an effect delay (0x38 bytes) */
 typedef struct NResampler {
     /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ void *state;
-    /* 0x18 */ void *lstate;
+    /* 0x14 */ void * N64P state;
+    /* 0x18 */ void * N64P lstate;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
     /* 0x24 */ f32 delta;
     /* 0x28 */ s32 first;
@@ -65,20 +65,20 @@ typedef struct NDelay {
     /* 0x14 */ f32 rsval;
     /* 0x18 */ s32 rsdelta;
     /* 0x1C */ f32 rsgain;
-    /* 0x20 */ NLowPass *lp;
-    /* 0x24 */ NResampler *rs;
+    /* 0x20 */ NLowPass * N64P lp;
+    /* 0x24 */ NResampler * N64P rs;
 } NDelay;
 
 /* JFG: an effect (0x30 bytes; libultra ALFx) */
 typedef struct NFx {
     /* 0x00 */ u32 length;
-    /* 0x04 */ NDelay *delay;
+    /* 0x04 */ NDelay * N64P delay;
     /* 0x08 */ u8 section_count;
     /* 0x09 */ u8 pad9[0x20 - 0x9];
-    /* 0x20 */ s16 *base;
-    /* 0x24 */ s16 *lineB;
-    /* 0x28 */ s16 *input;
-    /* 0x2C */ s16 *inputB;
+    /* 0x20 */ s16 * N64P base;
+    /* 0x24 */ s16 * N64P lineB;
+    /* 0x28 */ s16 * N64P input;
+    /* 0x2C */ s16 * N64P inputB;
 } NFx;
 
 /* JFG: the synthesizer configuration (only the fields used here) */
@@ -86,27 +86,27 @@ typedef struct NSynConfig {
     /* 0x00 */ u8 pad0[0x18];
     /* 0x18 */ s32 outputRate;
     /* 0x1C */ u8 fxType[4];
-    /* 0x20 */ s32 *params[4];
+    /* 0x20 */ s32 * N64P params[4];
 } NSynConfig;
 
 /* JFG: an n_audio physical voice (libultra PVoice, n_ layout) */
 typedef struct NPVoice {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ void *dc_state;
-    /* 0x10 */ void *dc_lstate;
+    /* 0x0C */ void * N64P dc_state;
+    /* 0x10 */ void * N64P dc_lstate;
     /* 0x14 */ u8 pad14[0x28 - 0x14];
-    /* 0x28 */ void *dc_dma;
-    /* 0x2C */ void *dc_dmaState;
+    /* 0x28 */ void * N64P dc_dma;
+    /* 0x2C */ void * N64P dc_dmaState;
     /* 0x30 */ u8 pad30[4];
     /* 0x34 */ s32 dc_memin;
     /* 0x38 */ s32 dc_first;
     /* 0x3C */ s32 dc_lastsam;
-    /* 0x40 */ void *rs_state;
+    /* 0x40 */ void * N64P rs_state;
     /* 0x44 */ f32 rs_ratio;
     /* 0x48 */ s32 rs_upitch;
     /* 0x4C */ f32 rs_delta;
     /* 0x50 */ s32 rs_first;
-    /* 0x54 */ void *em_state;
+    /* 0x54 */ void * N64P em_state;
     /* 0x58 */ s16 em_pan;
     /* 0x5A */ s16 em_volume;
     /* 0x5C */ s16 em_cvolL;
@@ -121,8 +121,8 @@ typedef struct NPVoice {
     /* 0x70 */ s32 em_delta;
     /* 0x74 */ s32 em_segEnd;
     /* 0x78 */ s32 em_first;
-    /* 0x7C */ void *em_ctrlList;
-    /* 0x80 */ void *em_ctrlTail;
+    /* 0x7C */ void * N64P em_ctrlList;
+    /* 0x80 */ void * N64P em_ctrlTail;
     /* 0x84 */ s32 em_motion;
     /* 0x88 */ u8 pad88[4];
     /* 0x8C */ u8 unk8C;
@@ -131,10 +131,10 @@ typedef struct NPVoice {
     /* 0x92 */ s16 unk92;
     /* 0x94 */ u8 pad94[0xB8 - 0x94];
     /* 0xB8 */ s32 unkB8;
-    /* 0xBC */ void *unkBC;
+    /* 0xBC */ void * N64P unkBC;
 } NPVoice;
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 extern s32 D_800A97E0[];   // JFG: the default effect parameters
 extern f32 D_800AF890;
 extern f32 D_800AF894;

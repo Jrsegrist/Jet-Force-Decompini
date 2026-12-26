@@ -21,7 +21,7 @@ typedef struct M066Batch {
 } M066Batch;
 
 typedef struct M066Texture {
-    /* 0x00 */ void *texture;
+    /* 0x00 */ void * N64P texture;
     /* 0x04 */ u8 pad4[4];
 } M066Texture;
 
@@ -30,16 +30,16 @@ typedef struct M066Model {
     /* 0x12 */ s16 numVertices;
     /* 0x14 */ u8 pad14[0x16 - 0x14];
     /* 0x16 */ s16 numBatches;
-    /* 0x18 */ M066Texture *textures;
-    /* 0x1C */ Vertex *vertices;
-    /* 0x20 */ Triangle *triangles;
-    /* 0x24 */ M066Batch *batches;
+    /* 0x18 */ M066Texture * N64P textures;
+    /* 0x1C */ Vertex * N64P vertices;
+    /* 0x20 */ Triangle * N64P triangles;
+    /* 0x24 */ M066Batch * N64P batches;
 } M066Model;
 
 /* What obj->modelInstances[obj->modelIndex] points at */
 typedef struct M066ModelInstance {
-    /* 0x00 */ M066Model *model;
-    /* 0x04 */ Vertex *vertices; /* the vertices to render */
+    /* 0x00 */ M066Model * N64P model;
+    /* 0x04 */ Vertex * N64P vertices; /* the vertices to render */
 } M066ModelInstance;
 
 typedef struct M066Setup {
@@ -53,7 +53,7 @@ typedef struct M066Setup {
 
 /* obj->unk68 */
 typedef struct M066Data {
-    /* 0x00 */ Vertex *vertices[2];
+    /* 0x00 */ Vertex * N64P vertices[2];
     /* 0x08 */ u8 buffer; /* the copy written last */
     /* 0x09 */ u8 pathIndex;
     /* 0x0A */ u8 alpha;
@@ -62,7 +62,7 @@ typedef struct M066Data {
 /* An animation path (D_801045B0) */
 typedef struct M066Path {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ Object *obj;
+    /* 0x08 */ Object * N64P obj;
     /* 0x0C */ u8 padC[0x16 - 0xC];
     /* 0x16 */ u8 flags;
 } M066Path;
@@ -78,7 +78,7 @@ typedef struct M066Light {
     /* 0x44 */ f32 intensity;
 } M066Light;
 
-extern M066Path **D_801045B0;
+extern M066Path * N64P * N64P D_801045B0;
 
 extern void *func_8004A57C(s32 size, u32 colour); /* DKR mempool_alloc_safe */
 extern M066Light *light_find_strongest_at(f32 x, f32 y, f32 z);

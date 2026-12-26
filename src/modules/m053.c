@@ -25,7 +25,7 @@ struct M053Water;
 struct M053Cam;
 struct M053Anim;
 struct M053State;
-extern s16 *rl_m053_03820; /* .bss (still assembly): the camera commands */
+extern s16 * N64P rl_m053_03820; /* .bss (still assembly): the camera commands */
 extern u8 D_800A4FC4;      /* a multiplayer game */
 extern u8 D_800A4FB4;
 static void func_m053_014F4(s16 *angles, struct M053Steer *s, f32 speed, s32 angle, f32 updateRateF);
@@ -135,7 +135,7 @@ typedef struct M053Vehicle {
     /* 0x354 */ f32 unk354;
     /* 0x358 */ f32 unk358;
     /* 0x35C */ f32 unk35C;
-    /* 0x360 */ M053Pose *pose;
+    /* 0x360 */ M053Pose * N64P pose;
     /* 0x364 */ u8 pad364[0x532 - 0x364];
     /* 0x532 */ u8 unk532;
     /* 0x533 */ u8 pad533[0x540 - 0x533];
@@ -153,19 +153,19 @@ typedef struct M053Vehicle {
     /* 0x58E */ u8 pad58E[0x594 - 0x58E];
     /* 0x594 */ f32 unk594;
     /* 0x598 */ u8 pad598[0x5BC - 0x598];
-    /* 0x5BC */ void *unk5BC;
+    /* 0x5BC */ void * N64P unk5BC;
     /* 0x5C0 */ u8 pad5C0[0x5E0 - 0x5C0];
     /* 0x5E0 */ s32 sounds[3]; /* positioned sound handles */
 } M053Vehicle;
 
 /* A model instance (obj->modelInstances[i]), as used here */
 typedef struct M053ModelInst {
-    /* 0x000 */ void *model;
+    /* 0x000 */ void * N64P model;
     /* 0x004 */ u8 pad4[0xA - 0x4];
     /* 0x00A */ s8 unkA;
     /* 0x00B */ s8 unkB;
     /* 0x00C */ u8 padC[0x10 - 0xC];
-    /* 0x010 */ void *unk10[2];
+    /* 0x010 */ void * N64P unk10[2];
 } M053ModelInst;
 
 /* The controller's button masks for the actions */
@@ -175,7 +175,7 @@ typedef struct M053Buttons {
 
 extern u8 D_800A4FD8;
 extern s8 D_800A503C;
-extern M053Buttons *D_800A18B0;
+extern M053Buttons * N64P D_800A18B0;
 extern s32 gPlayerButtonsHeld;
 extern s32 gPlayerButtonsPressed;
 extern s32 gPlayerStickX;
@@ -649,7 +649,7 @@ extern s32 player_stick_aim_update(s16 *angles, M053Steer *s, s16 arg2, s16 arg3
 extern s16 angle_lerp(s16 from, s16 to, f32 t);
 extern f32 func_80049BEC(f32 rate, s32 updateRate);
 extern s32 func_8004966C(s16 angle); /* sine */
-extern s16 *rl_m053_03820;          /* .bss (still assembly): the camera commands */
+extern s16 * N64P rl_m053_03820;          /* .bss (still assembly): the camera commands */
 
 /* Steering the vehicle and its camera while the button is held (called from 00038) */
 static void func_m053_014F4(s16 *angles, M053Steer *s, UNUSED f32 speed, UNUSED s32 angle, f32 updateRateF) {
@@ -962,7 +962,7 @@ typedef struct M053Interact {
     /* 0x08 */ u8 pad8[0x32 - 0x8];
     /* 0x32 */ s16 hitCount;
     /* 0x34 */ u8 pad34[0x40 - 0x34];
-    /* 0x40 */ M053Hit *hits;
+    /* 0x40 */ M053Hit * N64P hits;
 } M053Interact;
 
 /* The part of the vehicle's state that 021E4 uses */
@@ -1025,13 +1025,13 @@ typedef struct M053Ripple {
     /* 0x75 */ u8 unk75;
     /* 0x76 */ u8 pad76[0x80 - 0x76];
     /* 0x80 */ f32 levelY; /* the level height under it */
-    /* 0x84 */ u8 *child;  /* its child effect (its first byte holds flags) */
+    /* 0x84 */ u8 * N64P child;  /* its child effect (its first byte holds flags) */
 } M053Ripple;
 
 /* An object with ripple data at 0x58 */
 typedef struct M053RippleObj {
     /* 0x00 */ u8 pad0[0x58];
-    /* 0x58 */ M053Ripple *ripple;
+    /* 0x58 */ M053Ripple * N64P ripple;
 } M053RippleObj;
 
 /* The vehicle's state, as far as 0230C uses it */
@@ -1086,7 +1086,7 @@ typedef struct M053Cam {
 } M053Cam;
 
 extern s32 func_8004966C(s16 angle); /* sine */
-extern s16 *rl_m053_03820;          /* .bss (still assembly): the camera commands */
+extern s16 * N64P rl_m053_03820;          /* .bss (still assembly): the camera commands */
 
 /* Eases the camera's offsets towards the vehicle's angles and writes them as camera commands (called from
    00038) */

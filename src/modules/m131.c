@@ -15,7 +15,7 @@ typedef struct M131Setup {
     /* 0x0C */ s16 yRotation;
     /* 0x0E */ s16 xRotation;
     /* 0x10 */ f32 speed;
-    /* 0x14 */ Object *shooter;
+    /* 0x14 */ Object * N64P shooter;
 } M131Setup;
 
 typedef struct M131Shot {
@@ -27,7 +27,7 @@ typedef struct M131Shot {
     /* 0x11 */ u8 glow; /* counts up to 0xFF while the glow particles run */
     /* 0x12 */ s16 timer;
     /* 0x14 */ f32 swingRadius;
-    /* 0x18 */ Object *shooter;
+    /* 0x18 */ Object * N64P shooter;
 } M131Shot;
 
 typedef struct M131State {

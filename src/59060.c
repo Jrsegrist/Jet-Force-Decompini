@@ -78,8 +78,8 @@ MenuItem D_800FF780[54];   // JFG: the menu items
 
 extern u8 gLanguage;
 
-extern s32 *D_800A51AC; // JFG: the menu text table (count, then one offset per language)
-extern char **gMenuText;
+extern s32 * N64P D_800A51AC; // JFG: the menu text table (count, then one offset per language)
+extern char * N64P * N64P gMenuText;
 s32 *asset_table_load(u32 assetIndex);
 s32 asset_load(u32 assetIndex, u32 address, s32 assetOffset, s32 size);
 
@@ -133,7 +133,7 @@ void load_menu_text(s32 language) {
 
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 extern u8 D_800A51A0;
-extern s16 *D_800A51D0;   // JFG: the menu item types (ending with -1)
+extern s16 * N64P D_800A51D0;   // JFG: the menu item types (ending with -1)
 extern s16 D_800A51D4;    // JFG: the number of menu items
 extern s16 D_800A51D8;    // JFG: the number of loaded menu items
 
@@ -454,7 +454,7 @@ s32 menu_set_results(s32 *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 arg4) {
 }
 
 extern u8 D_800A5194; // JFG: a blink counter
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 void fb_scale_coords(s32 *x, s32 *y);
 s32 get_language(void);
 void load_menu_text(s32 language);
@@ -538,7 +538,7 @@ typedef struct FontTexture {
     /* 0x01 */ u8 height;
     /* 0x02 */ u8 pad2[0xA - 0x2];
     /* 0x0A */ s16 numberOfCommands;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
 } FontTexture;
 
 /* DKR include/f3ddkr.h: G_DMADL (7) runs numberOfCommands commands from address. */
@@ -908,9 +908,9 @@ typedef struct MenuObjectHeader {
 
 typedef struct MenuObject {
     /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ MenuObjectHeader *header;
+    /* 0x40 */ MenuObjectHeader * N64P header;
     /* 0x44 */ u8 pad44[0x6C - 0x44];
-    /* 0x6C */ MenuModelInstance **modelInstances;
+    /* 0x6C */ MenuModelInstance * N64P * N64P modelInstances;
 } MenuObject;
 
 void *load_texture(s32 assetIndex);
@@ -1025,16 +1025,16 @@ typedef struct MenuDrawModelHeader {
     /* 0x00 */ u8 pad0[0x4E];
     /* 0x4E */ s8 unk4E;
     /* 0x4F */ u8 pad4F[0x74 - 0x4F];
-    /* 0x74 */ u8 *dl;
+    /* 0x74 */ u8 * N64P dl;
 } MenuDrawModelHeader;
 
 typedef struct MenuDrawModel {
-    /* 0x00 */ MenuDrawModelHeader *header;
-    /* 0x04 */ u8 *vertices;
+    /* 0x00 */ MenuDrawModelHeader * N64P header;
+    /* 0x04 */ u8 * N64P vertices;
     /* 0x08 */ u8 pad8[3];
     /* 0x0B */ s8 frame;
     /* 0x0C */ u8 padC[4];
-    /* 0x10 */ u8 *frames[1];
+    /* 0x10 */ u8 * N64P frames[1];
 } MenuDrawModel;
 
 /* A menu item's loaded asset: an object or a model */
@@ -1147,7 +1147,7 @@ typedef struct SpawnEntry {
 
 typedef struct LevelSpawnTable {
     /* 0x00 */ s32 level; // negative ends the table
-    /* 0x04 */ s16 (*lists[3])[4];
+    /* 0x04 */ s16 (* N64P lists[3])[4];
 } LevelSpawnTable;
 
 /**
@@ -1251,7 +1251,7 @@ s32 func_8005A79C(void) {
     return 0;
 }
 
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern u16 D_800A5918[];
 
 /* Returns the name text of a world (0x8005A7A4). */

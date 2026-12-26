@@ -9,8 +9,8 @@
 
 /************ .data ************/
 
-extern ALCSPlayer *gMusicPlayer;  // Official Name: tuneSeqPlayer
-extern ALCSPlayer *gJinglePlayer; // Official Name: ambientSeqPlayer
+extern ALCSPlayer * N64P gMusicPlayer;  // Official Name: tuneSeqPlayer
+extern ALCSPlayer * N64P gJinglePlayer; // Official Name: ambientSeqPlayer
 extern u8 gMusicBaseVolume;
 extern u8 gCanPlayMusic;
 extern s32 audioPrevCount;
@@ -23,18 +23,18 @@ extern u8 gBlockVoiceLimitChange;
 
 /************ .bss ************/
 
-extern ALSeqFile *gSequenceTable;
+extern ALSeqFile * N64P gSequenceTable;
 extern u8 gCurrentSequenceID;
 extern u8 gCurrentJingleID;
-extern ALBankFile *gSoundBank; // Official Name: sfxBankPtr
-extern SoundData *gSoundTable; // Official Name: sfxIndex
+extern ALBankFile * N64P gSoundBank; // Official Name: sfxBankPtr
+extern SoundData * N64P gSoundTable; // Official Name: sfxIndex
 extern s32 gSoundCount;        // Official Name: maxSound
 extern u32 gSoundTableSize;    // Official Name: sfxIndexSize
 extern s16 sMusicTempo;
 extern u8 gJinglePlaying;
 extern u32 gDynamicMusicChannelMask;
 extern s32 gMusicTempo;
-extern u32 *gSequenceLengths; // JFG: byte length of each sequence
+extern u32 * N64P gSequenceLengths; // JFG: byte length of each sequence
 
 /******************************/
 
@@ -107,7 +107,7 @@ typedef struct MusicData {
     u8 reverb;
 } MusicData;
 
-extern MusicData *gSeqSoundTable;
+extern MusicData * N64P gSeqSoundTable;
 extern s32 gMusicFadeTimer;        // JFG: music fade: ticks left
 extern s32 gJingleFadeTimer;        // JFG: jingle fade: ticks left
 extern s32 gMusicFadeTarget;        // JFG: music fade: base volume
@@ -178,14 +178,14 @@ void music_jingle_volume_fade_stop(void) {
 /* JFG's sequence player (n_audio) has its target sequence at 0x18 */
 typedef struct N_ALCSPlayerHead {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ ALCSeq *target;
+    /* 0x18 */ ALCSeq * N64P target;
 } N_ALCSPlayerHead;
 
 /* DKR src/audio.h */
 typedef struct DelayedSound {
     /* 0x00 */ u16 soundId;
     /* 0x02 */ s16 timer;
-    /* 0x04 */ SoundHandle *handlePtr;
+    /* 0x04 */ SoundHandle * N64P handlePtr;
 } DelayedSound;
 
 extern OSMesgQueue D_800E9780; // JFG: a queue polled each tick
@@ -195,7 +195,7 @@ extern s32 gDelayedSoundsCount;
 extern DelayedSound gDelayedSounds[8];
 extern u8 gMusicSequenceData[];
 extern u8 gJingleSequenceData[];
-extern ALCSeq *D_800E9670; // JFG: the music sequence
+extern ALCSeq * N64P D_800E9670; // JFG: the music sequence
 extern ALCSeq gJingleSequence;
 extern u8 D_800A06B0;
 extern u8 D_800A06B4;

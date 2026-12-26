@@ -36,9 +36,9 @@ typedef struct M106Tank {
     /* 0x02 */ s16 unk2;
     /* 0x04 */ Vec3f effectPos;
     /* 0x10 */ Vec3f effectDir;
-    /* 0x1C */ void *effect; /* a module 81 effect */
+    /* 0x1C */ void * N64P effect; /* a module 81 effect */
     /* 0x20 */ f32 unk20;
-    /* 0x24 */ Object *child;
+    /* 0x24 */ Object * N64P child;
     /* 0x28 */ s16 unk28;
     /* 0x2A */ s16 unk2A;
     /* 0x2C */ f32 unk2C;
@@ -50,8 +50,8 @@ typedef struct M106Tank {
     /* 0x38 */ M106Flares u38;
     /* 0x3A */ u8 unk3A; /* random */
     /* 0x3B */ u8 unk3B;
-    /* 0x3C */ struct M106Flare *flare1;
-    /* 0x40 */ struct M106Flare *flare2;
+    /* 0x3C */ struct M106Flare * N64P flare1;
+    /* 0x40 */ struct M106Flare * N64P flare2;
     /* 0x44 */ s32 sound1;
     /* 0x48 */ s32 sound2;
     /* 0x4C */ s32 sound3;

@@ -52,7 +52,7 @@ typedef struct M052Player {
     /* 0x18F */ u8 pad18F[0x19C - 0x18F];
     /* 0x19C */ s8 unk19C;
     /* 0x19D */ u8 pad19D[0x1A8 - 0x19D];
-    /* 0x1A8 */ M052Item *items[6];
+    /* 0x1A8 */ M052Item * N64P items[6];
     /* 0x1C0 */ u8 pad1C0[0x1C6 - 0x1C0];
     /* 0x1C6 */ s16 unk1C6;
     /* 0x1C8 */ s16 unk1C8;
@@ -95,7 +95,7 @@ typedef struct M052Player {
     /* 0x580 */ u8 pad580[0x585 - 0x580];
     /* 0x585 */ s8 weapon;
     /* 0x586 */ u8 pad586[0x5BC - 0x586];
-    /* 0x5BC */ void *unk5BC;
+    /* 0x5BC */ void * N64P unk5BC;
 } M052Player;
 
 /* The object whose level entry gives the arena's centre and radius (state block 0xFC) */
@@ -127,14 +127,14 @@ typedef struct M052Pos {
 } M052Pos;
 
 typedef struct M052ModelInstance {
-    /* 0x00 */ M052ModelData *model;
+    /* 0x00 */ M052ModelData * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *matrices[2];
+    /* 0x10 */ void * N64P matrices[2];
     /* 0x18 */ u8 pad18[0x70 - 0x18];
-    /* 0x70 */ M052Pos *unk70;
+    /* 0x70 */ M052Pos * N64P unk70;
 } M052ModelInstance;
 
 typedef struct M052Shadow {
@@ -153,7 +153,7 @@ typedef struct M052Shape {
 } M052Shape;
 
 typedef struct M052ShapeSet {
-    /* 0x00 */ M052Shape **shapes;
+    /* 0x00 */ M052Shape * N64P * N64P shapes;
     /* 0x04 */ u8 unk4;
     /* 0x05 */ u8 unk5;
     /* 0x06 */ u8 unk6;
@@ -189,7 +189,7 @@ typedef struct M052Rates {
 extern s32 gPlayerButtonsHeld;
 extern s32 gPlayerButtonsPressed;
 extern s32 gPlayerInputLocked;
-extern u32 *D_800A18B0; /* button masks: [1] next weapon, [2] previous weapon, [3] jump */
+extern u32 * N64P D_800A18B0; /* button masks: [1] next weapon, [2] previous weapon, [3] jump */
 extern u32 D_800A197C[4]; /* the buttons that pick a weapon */
 extern u8 D_800A5070;
 extern u8 D_800A5078;

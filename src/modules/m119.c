@@ -21,7 +21,7 @@ typedef struct M119Object {
     f32 unk10;
     f32 unk14;
     u8 pad18[0x68 - 0x18];
-    M119PlayerData *unk68;
+    M119PlayerData * N64P unk68;
 } M119Object;
 
 extern void runlink_unload_timer_set(s32 module, u16 timer, u8 value);

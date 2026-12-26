@@ -132,7 +132,7 @@ typedef struct M087State {
     /* 0x0B */ s8 unkB;
     /* 0x0C */ f32 floorY;
     /* 0x10 */ f32 shadowScale;
-    /* 0x14 */ Object *unk14; /* what it stands on */
+    /* 0x14 */ Object * N64P unk14; /* what it stands on */
     /* 0x18 */ s32 flag; /* its object flag (set once broken) */
     /* 0x1C */ s32 unk1C;
 } M087State;

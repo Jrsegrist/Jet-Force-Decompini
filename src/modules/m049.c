@@ -18,7 +18,7 @@ typedef struct M049Texture {
     /* 0x06 */ s16 unk6;
     /* 0x08 */ u16 unk8;
     /* 0x0A */ s16 cmdSize;
-    /* 0x0C */ Gfx *cmd;
+    /* 0x0C */ Gfx * N64P cmd;
     /* 0x10 */ s16 unk10;
     /* 0x12 */ s16 unk12;
     /* 0x14 */ s16 unk14;
@@ -36,7 +36,7 @@ typedef struct M049Texture {
 /* The shadow's own state */
 typedef struct M049Shadow {
     /* 0x00 */ f32 scale;
-    /* 0x04 */ M049Texture *current;
+    /* 0x04 */ M049Texture * N64P current;
     /* 0x08 */ s16 unk8;
     /* 0x0A */ s16 unkA;
     /* 0x0C */ u8 flags;
@@ -44,8 +44,8 @@ typedef struct M049Shadow {
     /* 0x0E */ u8 unkE;
     /* 0x0F */ u8 unkF;
     /* 0x10 */ u8 pad10[0x20 - 0x10];
-    /* 0x20 */ M049Texture *textures[2];
-    /* 0x28 */ void *allocations[2];
+    /* 0x20 */ M049Texture * N64P textures[2];
+    /* 0x28 */ void * N64P allocations[2];
     /* 0x30 */ f32 size;
     /* 0x34 */ u8 width;
     /* 0x35 */ u8 height;
@@ -60,7 +60,7 @@ typedef struct M049ShadowData {
     /* 0x0D */ u8 padD;
     /* 0x0E */ u8 unkE;
     /* 0x0F */ u8 padF[0x1C - 0xF];
-    /* 0x1C */ M049Shadow *shadow;
+    /* 0x1C */ M049Shadow * N64P shadow;
 } M049ShadowData;
 
 typedef struct M049Sphere {
@@ -72,15 +72,15 @@ typedef struct M049ModelHeader {
     /* 0x00 */ u8 pad0[0x2F];
     /* 0x2F */ u8 numSpheres;
     /* 0x30 */ u8 pad30[0x38 - 0x30];
-    /* 0x38 */ M049Sphere *spheres;
+    /* 0x38 */ M049Sphere * N64P spheres;
 } M049ModelHeader;
 
 typedef struct M049Model {
-    /* 0x00 */ M049ModelHeader *header;
+    /* 0x00 */ M049ModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 animated;
     /* 0x0B */ u8 padB[0x70 - 0xB];
-    /* 0x70 */ Vec3f *positions; /* of the spheres */
+    /* 0x70 */ Vec3f * N64P positions; /* of the spheres */
 } M049Model;
 
 #define SHADOW_DATA(obj) ((M049ShadowData *) (obj)->shadow)

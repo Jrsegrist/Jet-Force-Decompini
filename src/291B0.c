@@ -13,7 +13,7 @@ typedef struct SpawnEntry {
     /* 0x50 */ u8 unk50;
     /* 0x54 */ s32 unk54;
 } SpawnEntry;
-extern SpawnEntry **D_800F6B04;
+extern SpawnEntry * N64P * N64P D_800F6B04;
 extern s32 D_800F6B08;
 void *spawn_object(SpawnEntry *entry, s32 arg1);
 
@@ -41,11 +41,11 @@ typedef struct Emitter {
 } Emitter;
 typedef struct EmitterObject {
     /* 0x00 */ u8 pad0[0x70];
-    /* 0x70 */ Emitter *emitters;
+    /* 0x70 */ Emitter * N64P emitters;
 } EmitterObject;
 typedef struct EmitterHeader {
     /* 0x00 */ u8 pad0[0xC];
-    /* 0x0C */ s16 *emitterIDs;
+    /* 0x0C */ s16 * N64P emitterIDs;
     /* 0x10 */ u8 pad10[0x20];
     /* 0x30 */ u8 emitterCount;
 } EmitterHeader;
@@ -119,13 +119,13 @@ typedef struct ExplosionEvent {
 /* JFG: the level entry of a light object (also the explosions) */
 typedef struct LevelObjectEntry_LightObj {
     /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ s16 *triggerStart; // per particle trigger: the time span it runs
-    /* 0x14 */ s16 *triggerEnd;
-    /* 0x18 */ ExplosionSpawn *spawns; // repeated spawns: the time span and the interval
-    /* 0x1C */ s16 *spawnEnd;
-    /* 0x20 */ u8 *spawnStart;
-    /* 0x24 */ u8 *spawnInterval;
-    /* 0x28 */ ExplosionEvent *events;
+    /* 0x10 */ s16 * N64P triggerStart; // per particle trigger: the time span it runs
+    /* 0x14 */ s16 * N64P triggerEnd;
+    /* 0x18 */ ExplosionSpawn * N64P spawns; // repeated spawns: the time span and the interval
+    /* 0x1C */ s16 * N64P spawnEnd;
+    /* 0x20 */ u8 * N64P spawnStart;
+    /* 0x24 */ u8 * N64P spawnInterval;
+    /* 0x28 */ ExplosionEvent * N64P events;
     /* 0x2C */ u8 pad2C[4];
     /* 0x30 */ u8 numTriggers;
     /* 0x31 */ u8 numFlags; // the number of spawns
@@ -152,7 +152,7 @@ typedef struct ColourCycle29 {
     /* 0x00 */ s32 index;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4]; // set by the colour cycle
-    /* 0x0C */ s32 *table;   // table[0]: the number of steps
+    /* 0x0C */ s32 * N64P table;   // table[0]: the number of steps
 } ColourCycle29;
 
 /* JFG: the state of a light object */
@@ -160,11 +160,11 @@ typedef struct LightObjState {
     /* 0x00 */ s16 unk0;
     /* 0x02 */ u8 pad2[2];
     /* 0x04 */ f32 unk4;
-    /* 0x08 */ void *light;
-    /* 0x0C */ void *corona;
+    /* 0x08 */ void * N64P light;
+    /* 0x0C */ void * N64P corona;
     /* 0x10 */ ColourCycle29 cycle;
-    /* 0x20 */ LevelObjectEntry_LightObj *entry;
-    /* 0x24 */ u8 *flags;
+    /* 0x20 */ LevelObjectEntry_LightObj * N64P entry;
+    /* 0x24 */ u8 * N64P flags;
     /* 0x28 */ u8 pad28[8];
     /* 0x30 */ u8 flagBuffer[1];
 } LightObjState;
@@ -178,9 +178,9 @@ typedef struct LightObj {
     /* 0x10 */ f32 y;
     /* 0x14 */ f32 z;
     /* 0x18 */ u8 pad18[0x3C - 0x18];
-    /* 0x3C */ void *unk3C;
+    /* 0x3C */ void * N64P unk3C;
     /* 0x40 */ u8 pad40[0x68 - 0x40];
-    /* 0x68 */ LightObjState *state;
+    /* 0x68 */ LightObjState * N64P state;
     /* 0x6C */ u8 pad6C[0x84 - 0x6C];
     /* 0x84 */ s32 triggers; // the particle triggers to run
 } LightObj;
@@ -471,7 +471,7 @@ void obj_init_col_vertices(u8 *obj, u8 *entry) {
 /* JFG: a shockwave ring's state (obj_init_col_vertices sets it up) */
 typedef struct ShockState {
     /* 0x000 */ ColVertex verts[2][20]; // double-buffered: an inner and an outer vertex for each of 10 angles
-    /* 0x190 */ u8 *texture;
+    /* 0x190 */ u8 * N64P texture;
     /* 0x194 */ f32 radius;
     /* 0x198 */ f32 innerRadius;
     /* 0x19C */ f32 speed;
@@ -671,7 +671,7 @@ typedef struct ChromaSpriteState {
     /* 0x0A */ u8 padA[6];
     /* 0x10 */ u8 colourCycle1[0x10];
     /* 0x20 */ u8 colourCycle2[0x10];
-    /* 0x30 */ void *entry;
+    /* 0x30 */ void * N64P entry;
 } ChromaSpriteState;
 typedef struct ChromaSpriteObject {
     /* 0x00 */ u8 pad0[4];
@@ -685,8 +685,8 @@ typedef struct ChromaSpriteObject {
     /* 0x3A */ u8 pad3A[2];
     /* 0x3C */ s32 unk3C;
     /* 0x40 */ u8 pad40[0x28];
-    /* 0x68 */ ChromaSpriteState *data;
-    /* 0x6C */ void **sprite;
+    /* 0x68 */ ChromaSpriteState * N64P data;
+    /* 0x6C */ void * N64P * N64P sprite;
 } ChromaSpriteObject;
 typedef struct ChromaSpriteEntry {
     /* 0x00 */ u8 pad0[4];
@@ -786,7 +786,7 @@ typedef struct Zone {
     /* 0x1C */ s16 unk1C; // frames left (0: unused)
     /* 0x1E */ u8 unk1E;
     /* 0x1F */ s8 unk1F; // weapon for the kill count (100: none)
-    /* 0x20 */ void *unk20; // the object that made the zone
+    /* 0x20 */ void * N64P unk20; // the object that made the zone
 } Zone;
 extern Zone D_800F6B60[16];
 extern s32 D_800A11B4;
@@ -912,17 +912,17 @@ typedef struct ZoneObj {
     /* 0x20 */ f32 velY;
     /* 0x24 */ f32 velZ;
     /* 0x28 */ u8 pad28[0x18];
-    /* 0x40 */ ZoneObjHeader *header;
+    /* 0x40 */ ZoneObjHeader * N64P header;
     /* 0x44 */ u8 pad44[4];
     /* 0x48 */ s16 behaviourID;
     /* 0x4A */ u8 pad4A[2];
-    /* 0x4C */ ZoneHitData *hitData;
+    /* 0x4C */ ZoneHitData * N64P hitData;
     /* 0x50 */ u8 pad50[0xC];
-    /* 0x5C */ ZoneState *state;
+    /* 0x5C */ ZoneState * N64P state;
     /* 0x60 */ u8 pad60[8];
-    /* 0x68 */ void *unk68; // ZoneCrate, ZoneRacer or ZoneOwner by behaviour
+    /* 0x68 */ void * N64P unk68; // ZoneCrate, ZoneRacer or ZoneOwner by behaviour
     /* 0x6C */ u8 pad6C[0x10];
-    /* 0x7C */ ZonePush *push;
+    /* 0x7C */ ZonePush * N64P push;
     /* 0x80 */ u8 pad80[8];
     /* 0x88 */ s32 unk88;
 } ZoneObj;
@@ -933,8 +933,8 @@ struct DamageObject;
 struct BoxObject;
 extern s32 D_800A333C;
 extern s32 D_800A3348;
-extern ZoneObj *D_800A3340;
-extern void *D_800A3344;
+extern ZoneObj * N64P D_800A3340;
+extern void * N64P D_800A3344;
 ZoneObj **objGetObjList(s32 *start, s32 *end);
 f32 sqrtf(f32 x);
 s32 func_80049C84(f32 x, f32 z); // arctangent as a 16-bit angle
@@ -1268,7 +1268,7 @@ typedef struct SphereObject {
     /* 0x28 */ u8 pad28[0x32 - 0x28];
     /* 0x32 */ s16 numSpheres;
     /* 0x34 */ u8 pad34[0xC];
-    /* 0x40 */ HitSphere *spheres;
+    /* 0x40 */ HitSphere * N64P spheres;
 } SphereObject;
 
 f32 sqrtf(f32 x);
@@ -1340,7 +1340,7 @@ typedef struct DamageObject {
     /* 0x31 */ s8 lastPart;
     /* 0x32 */ s16 numParts;
     /* 0x34 */ u8 pad34[0xC];
-    /* 0x40 */ HitPart *parts;
+    /* 0x40 */ HitPart * N64P parts;
 } DamageObject;
 
 /* JFG: applies damage to the object, or shared out over its hit parts (scaled by each one's percent);
@@ -1412,7 +1412,7 @@ typedef struct BoxObject {
     /* 0x18 */ u8 pad18[0x3A - 0x18];
     /* 0x3A */ s8 modelIndex;
     /* 0x3B */ u8 pad3B[0x6C - 0x3B];
-    /* 0x6C */ BoxModel **models;
+    /* 0x6C */ BoxModel * N64P * N64P models;
 } BoxObject;
 
 /* JFG: whether a sphere (x, y, z, radius) touches the object's current model's bounding box (turned by its yaw,

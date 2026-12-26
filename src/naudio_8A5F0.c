@@ -12,14 +12,14 @@ typedef struct NCMidiHdr {
 
 /* JFG: a compact sequence (libultra ALCSeq) */
 typedef struct NCSeq {
-    /* 0x00 */ NCMidiHdr *base;
+    /* 0x00 */ NCMidiHdr * N64P base;
     /* 0x04 */ u32 validTracks;
     /* 0x08 */ f32 qnpt;
     /* 0x0C */ u32 lastTicks;
     /* 0x10 */ u32 lastDeltaTicks;
     /* 0x14 */ s32 deltaFlag;
-    /* 0x18 */ u8 *curLoc[16];
-    /* 0x58 */ u8 *curBUPtr[16];
+    /* 0x18 */ u8 * N64P curLoc[16];
+    /* 0x58 */ u8 * N64P curBUPtr[16];
     /* 0x98 */ u8 curBULen[16];
     /* 0xA8 */ u8 lastStatus[16];
     /* 0xB8 */ u32 evtDeltaTicks[16];

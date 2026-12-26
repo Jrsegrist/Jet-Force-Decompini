@@ -61,13 +61,13 @@ extern int func_800639E8(char *buf, char *fmt, ...); /* sprintf */
 extern s32 D_800A4FDC;
 extern s32 gMenuTimer;
 extern u8 D_800A4FEC;  /* the game is over */
-extern char **gMenuText; /* the game's texts */
+extern char * N64P * N64P gMenuText; /* the game's texts */
 extern s32 gVideoLastFramebuffer;
 extern u16 D_800FF1B8;
 
 /* .data, still assembly */
 extern u32 rl_m069_01D48[4];          /* the players' colours (RGBA) */
-extern M069Point *rl_m069_01DD0[4];   /* the score lines' positions, by the number of players */
+extern M069Point * N64P rl_m069_01DD0[4];   /* the score lines' positions, by the number of players */
 extern u32 rl_m069_01EF8[4];          /* the crosshair colours */
 extern s8 rl_m069_01F08[14][5];       /* the crosshair lines: x0, y0, x1, y1, colour */
 extern s8 rl_m069_01F50[12][2];       /* the crosshair vertices */
@@ -76,7 +76,7 @@ extern Triangle rl_m069_01F68[4];     /* the crosshair triangles */
 /* .rodata, still assembly */
 
 /* .bss, still assembly */
-extern Object *rl_m069_02000[4]; /* the targets */
+extern Object * N64P rl_m069_02000[4]; /* the targets */
 extern s32 rl_m069_02010;        /* the winner, or < 0 */
 extern s32 rl_m069_02014;        /* the banner's opacity */
 
@@ -135,8 +135,8 @@ extern void music_volume_fade(f32 volume, u8 arg1);
 extern void func_80047608(s32 arg0, s32 arg1, s32 arg2);
 static void func_m069_00A84(Object *obj, M069Score *score, s32 x, s32 y, s32 held, s32 pressed,
                             s32 updateRate);
-extern f32 *rl_m069_01D38[4]; /* the targets' positions in front of the camera, by the number of players */
-extern void *rl_m069_01DE4;   /* the banner image */
+extern f32 * N64P rl_m069_01D38[4]; /* the targets' positions in front of the camera, by the number of players */
+extern void * N64P rl_m069_01DE4;   /* the banner image */
 extern s16 rl_m069_01DFC[4];  /* the banner images, by winner */
 
 /* Runs the game: moves the targets with the camera, then the results, the banner and the way out */
@@ -277,7 +277,7 @@ void func_m069_000A8(s32 count, s32 updateRate) {
    gives the record that word, see 2BAA0.c's TrackHit2BAA0) */
 #ifdef PORT_HOST
 typedef struct M069Hit {
-    /* 0x00 */ Object *obj;
+    /* 0x00 */ Object * N64P obj;
     /* 0x04 */ Vec3f pos;
     /* 0x10 */ Vec3f normal;
     /* 0x1C */ f32 unk1C;
@@ -312,9 +312,9 @@ typedef struct M069Shot {
     /* 0x12 */ u8 pad12;
     /* 0x13 */ u8 player;
     /* 0x14 */ f32 speed;
-    /* 0x18 */ Object *owner;
-    /* 0x1C */ u8 *unk1C;
-    /* 0x20 */ u8 *unk20;
+    /* 0x18 */ Object * N64P owner;
+    /* 0x1C */ u8 * N64P unk1C;
+    /* 0x20 */ u8 * N64P unk20;
 } M069Shot;
 
 extern s8 D_800A5020; /* the stick mode: 0 points the crosshair, 1 and 2 steer it (1 inverted) */

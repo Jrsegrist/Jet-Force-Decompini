@@ -13,7 +13,7 @@ typedef struct NInstrument {
 typedef struct NBank {
     /* 0x00 */ s16 instCount;
     /* 0x02 */ u8 pad2[0xC - 0x2];
-    /* 0x0C */ NInstrument *instArray[1];
+    /* 0x0C */ NInstrument * N64P instArray[1];
 } NBank;
 
 /* JFG: a compact sequence player's channel state (0x34 bytes) */
@@ -26,11 +26,11 @@ typedef struct NChanState {
 /* JFG: an n_audio compact sequence player (only the fields used here) */
 typedef struct NSeqPlayer {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ NBank *bank;
+    /* 0x20 */ NBank * N64P bank;
     /* 0x24 */ u8 pad24[0x64 - 0x24];
-    /* 0x64 */ NChanState *chanState;
+    /* 0x64 */ NChanState * N64P chanState;
     /* 0x68 */ u8 pad68[0x88 - 0x68];
-    /* 0x88 */ void *msgQ;
+    /* 0x88 */ void * N64P msgQ;
 } NSeqPlayer;
 
 /* JFG: set the message queue a sequence player posts its messages to. */
@@ -55,8 +55,8 @@ void func_8008A50C(NSeqPlayer *seqp, s32 chan, u8 msg) {
     seqp->chanState[chan].msg = msg;
 }
 
-extern void *D_800A97C0; // JFG: the audio globals (libultra alGlobals)
-extern void *D_800A97C4; // JFG: the n_audio synthesizer (its first member)
+extern void * N64P D_800A97C0; // JFG: the audio globals (libultra alGlobals)
+extern void * N64P D_800A97C4; // JFG: the n_audio synthesizer (its first member)
 void func_8008A730(void *config);
 void func_8008EA90(void);
 

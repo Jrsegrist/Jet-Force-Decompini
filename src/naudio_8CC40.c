@@ -14,7 +14,7 @@ typedef struct NPVoice {
 /* JFG: an n_audio voice (only the fields used here) */
 typedef struct NVoice {
     /* 0x00 */ u8 pad0[0x8];
-    /* 0x08 */ NPVoice *pvoice;
+    /* 0x08 */ NPVoice * N64P pvoice;
     /* 0x0C */ u8 padC[0x1A - 0xC];
     /* 0x1A */ s16 unityPitch;
 } NVoice;
@@ -27,7 +27,7 @@ typedef struct NSynth {
 
 /* JFG: a voice start with all its settings (libultra ALStartParamAlt, n_ form; see naudio_90DF0.c) */
 typedef struct NStartParamAlt {
-    /* 0x00 */ struct NStartParamAlt *next;
+    /* 0x00 */ struct NStartParamAlt * N64P next;
     /* 0x04 */ s32 delta;
     /* 0x08 */ s16 type;
     /* 0x0A */ s16 unity;
@@ -39,13 +39,13 @@ typedef struct NStartParamAlt {
     /* 0x15 */ u8 lpGain;
     /* 0x18 */ f32 lpCutoff;
     /* 0x1C */ s32 samples;
-    /* 0x20 */ void *wave;
+    /* 0x20 */ void * N64P wave;
 } NStartParamAlt;
 
 #define N_FILTER_START_VOICE_ALT 13
 #define N_FILTER_ADD_UPDATE 3
 
-extern NSynth *D_800A97C4; // JFG: the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // JFG: the n_audio synthesizer
 NStartParamAlt *func_8008AF34(void);                           // n_audio: allocate a parameter update
 s32 func_8008B124(s32 micros);                                 // n_audio: microseconds to whole sample frames
 s32 func_80090B14(NPVoice *pvoice, s32 paramID, void *param); // n_audio: the envelope mixer's param handler

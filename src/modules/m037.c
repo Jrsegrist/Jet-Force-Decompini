@@ -28,7 +28,7 @@ typedef struct M037Settings {
     /* 0x4BC */ M037Words2 unk4BC;
 } M037Settings;
 
-extern M037Settings *gMenuText;
+extern M037Settings * N64P gMenuText;
 extern void menu_assetgroup_load(s16 *assets); /* loads menu textures */
 extern void menu_assetgroup_reset(s16 *assets);
 extern void menu_assetgroup_free(s16 *assets); /* frees menu textures */
@@ -148,7 +148,7 @@ typedef struct M037Texture {
     /* 0x16 */ s16 scale;
 } M037Texture;
 typedef struct M037TexEntry {
-    /* 0x0 */ M037Texture *texture;
+    /* 0x0 */ M037Texture * N64P texture;
     /* 0x4 */ u8 pad4[4];
 } M037TexEntry;
 typedef struct M037Batch {
@@ -161,22 +161,22 @@ typedef struct M037Batch {
 typedef struct M037Model {
     /* 0x00 */ u8 pad0[0x16];
     /* 0x16 */ s16 batchCount;
-    /* 0x18 */ M037TexEntry *textures;
+    /* 0x18 */ M037TexEntry * N64P textures;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];
-    /* 0x24 */ M037Batch *batches;
+    /* 0x24 */ M037Batch * N64P batches;
     /* 0x28 */ u8 pad28[4];
     /* 0x2C */ u8 partCount;
 } M037Model;
 typedef struct M037Instance {
-    /* 0x00 */ M037Model *model;
+    /* 0x00 */ M037Model * N64P model;
     /* 0x04 */ u8 pad4[6];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x18 - 0xC];
-    /* 0x18 */ Vertex *vertices[2];
+    /* 0x18 */ Vertex * N64P vertices[2];
     /* 0x20 */ u8 pad20[0x74 - 0x20];
-    /* 0x74 */ M037Part *parts;
-    /* 0x78 */ s16 *angles[2];
+    /* 0x74 */ M037Part * N64P parts;
+    /* 0x78 */ s16 * N64P angles[2];
 } M037Instance;
 
 extern Gfx *D_800FF398;
@@ -760,7 +760,7 @@ typedef struct M037ColourCycle {
     /* 0x00 */ s32 unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ u8 colour[4];
-    /* 0x0C */ void *source;
+    /* 0x0C */ void * N64P source;
 } M037ColourCycle;
 
 extern s8 D_800FF3E0; /* the stick's left/right */

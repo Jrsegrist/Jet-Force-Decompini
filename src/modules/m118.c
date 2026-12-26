@@ -10,7 +10,7 @@ typedef struct M118PlayerData {
     /* 0x000 */ u8 pad0[0x10D];
     /* 0x10D */ u8 inRobot; /* 1 while the player controls the robot */
     /* 0x10E */ u8 pad10E[0x50C - 0x10E];
-    /* 0x50C */ Object *robot;
+    /* 0x50C */ Object * N64P robot;
 } M118PlayerData;
 
 /* The robot's own data (its object's unk68) */

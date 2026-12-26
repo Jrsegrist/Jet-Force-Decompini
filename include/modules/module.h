@@ -111,7 +111,7 @@ typedef struct LightParams {
    modules' frames give HitResult 0x28 bytes: under IDO the last word lands in the caller's next declared word.
    A host build (PORT_HOST) gives it the word, so the write stays inside the struct; the ROM is unchanged. */
 typedef struct HitResult {
-    /* 0x00 */ Object *obj; /* the object hit, or NULL for the level */
+    /* 0x00 */ Object * N64P obj; /* the object hit, or NULL for the level */
     /* 0x04 */ Vec3f pos;
     /* 0x10 */ Vec3f normal;
     /* 0x1C */ u8 pad1C[0x24 - 0x1C];

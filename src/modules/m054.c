@@ -62,7 +62,7 @@ typedef struct M054Craft {
     /* 0x34C */ f32 speed;
     /* 0x350 */ f32 boost;
     /* 0x354 */ u8 pad354[0x598 - 0x354];
-    /* 0x598 */ M054Model *models[2];
+    /* 0x598 */ M054Model * N64P models[2];
     /* 0x5A0 */ u8 pad5A0[0x5A8 - 0x5A0];
     /* 0x5A8 */ s8 modelPhase[4];
     /* 0x5AC */ u8 modelScale[4];
@@ -85,7 +85,7 @@ typedef struct M054Shot {
     /* 0x12 */ u8 pad12;
     /* 0x13 */ s8 unk13;
     /* 0x14 */ f32 speed;
-    /* 0x18 */ Object *owner;
+    /* 0x18 */ Object * N64P owner;
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ s32 unk20;
 } M054Shot;

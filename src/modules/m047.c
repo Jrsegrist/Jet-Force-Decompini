@@ -48,7 +48,7 @@ extern void func_8006FCA8(Gfx **dl, s32 x, s32 y, char *text, s32 flags);
 extern s32 func_800706D4(char *text, s32 x, s32 font); /* DKR get_text_width */
 extern void func_m157_00000(Gfx **dl, u8 shape, s32 x, s32 y, s32 width, s32 height, u32 colour);
 
-extern char **gMenuText; /* the game's texts */
+extern char * N64P * N64P gMenuText; /* the game's texts */
 
 static M047Subtitle sSubtitles[5];
 
@@ -158,8 +158,8 @@ typedef struct M047Key {
     /* 0x18 */ s16 spin[3]; /* angle speeds (y, x, z) */
     /* 0x1E */ u8 pad1E[0x20 - 0x1E];
     /* 0x20 */ f32 speed;
-    /* 0x24 */ struct M047Key *prev;
-    /* 0x28 */ struct M047Key *next;
+    /* 0x24 */ struct M047Key * N64P prev;
+    /* 0x28 */ struct M047Key * N64P next;
 } M047Key;
 
 /*
@@ -272,14 +272,14 @@ typedef struct M047Actor {
     /* 0x00 */ u8 pad0;
     /* 0x01 */ u8 target;    /* rotation mode 3: the actor to face */
     /* 0x02 */ u8 pad2[0x8 - 0x2];
-    /* 0x08 */ Object *obj;
+    /* 0x08 */ Object * N64P obj;
     /* 0x0C */ f32 animSpeed;
     /* 0x10 */ f32 smoothing; /* 1: turn straight to the path's rotation */
     /* 0x14 */ u8 backwards; /* play the animation backwards */
     /* 0x15 */ u8 rotMode;   /* 1: spin, 2: face along the path, 3: face the target, else the keys' rotation */
     /* 0x16 */ u8 flags;     /* 2: the actor to follow, 4: not moved along the path */
     /* 0x17 */ u8 pad17;
-    /* 0x18 */ M047Key *key; /* the key before the object */
+    /* 0x18 */ M047Key * N64P key; /* the key before the object */
     /* 0x1C */ f32 t;        /* how far to the next key (0..1) */
     /* 0x20 */ u8 pad20[0x24 - 0x20];
     /* 0x24 */ u8 alphaFrom;
@@ -305,7 +305,7 @@ typedef struct M047Unk5C {
     /* 0x12E */ s16 saved; /* the start transform is saved */
 } M047Unk5C;
 
-extern M047Actor **D_801045B0; /* the actors */
+extern M047Actor * N64P * N64P D_801045B0; /* the actors */
 extern s32 D_800A74D4;
 extern s32 func_80015510(f32 x, f32 y, f32 z); /* the level segment at a position */
 extern s32 func_80049C84(f32 x, f32 z);         /* arctangent as a 16-bit angle */
@@ -542,7 +542,7 @@ typedef struct M047Header {
     /* 0x1E */ s8 noAnim;
 } M047Header;
 
-extern Object *D_801045B8;
+extern Object * N64P D_801045B8;
 
 /* Animates the actor's object, fades its opacity from alphaFrom to alphaTo over fadeLength, and makes it the
    one to follow if flagged (called from 0084C) (module m047, 0x013D0). */
@@ -581,18 +581,18 @@ typedef struct M047ActorModel {
 
 /* A model instance, as 01560 uses it */
 typedef struct M047ActorInst {
-    /* 0x00 */ M047ActorModel *model;
+    /* 0x00 */ M047ActorModel * N64P model;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 updateRate; /* set while the object is drawn this frame */
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *vertices[2];
+    /* 0x10 */ void * N64P vertices[2];
 } M047ActorInst;
 
 /* What obj->unk60 points at for objects 0x33 */
 typedef struct M047Attached {
     /* 0x0 */ u8 pad0[4];
-    /* 0x4 */ Object *obj;
+    /* 0x4 */ Object * N64P obj;
 } M047Attached;
 
 extern s32 sprite_anim_advance(void *sprite, s32 *flags, u32 frame, f32 *frameOut, u32 updateRate);
@@ -712,7 +712,7 @@ typedef struct M047ShotEntry {
     /* 0x12 */ u8 unk12;
     /* 0x13 */ s8 unk13;
     /* 0x14 */ f32 speed;
-    /* 0x18 */ Object *owner;
+    /* 0x18 */ Object * N64P owner;
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ s32 unk20;
 } M047ShotEntry;
@@ -735,9 +735,9 @@ typedef struct M047ModelHeader {
 } M047ModelHeader;
 
 typedef struct M047Model {
-    /* 0x00 */ M047ModelHeader *header;
+    /* 0x00 */ M047ModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0x68 - 0x4];
-    /* 0x68 */ Vec3f *joints;
+    /* 0x68 */ Vec3f * N64P joints;
 } M047Model;
 
 typedef struct M047Shooter {

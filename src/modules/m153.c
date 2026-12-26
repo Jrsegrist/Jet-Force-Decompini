@@ -13,12 +13,12 @@ typedef struct M153Setup {
     /* 0x0C */ s16 y_rotation;
     /* 0x0E */ s16 x_rotation;
     /* 0x10 */ u8 pad10[0x14 - 0x10];
-    /* 0x14 */ Object *thrower;
+    /* 0x14 */ Object * N64P thrower;
     /* 0x18 */ u8 attachPoint;
 } M153Setup;
 
 typedef struct M153Blob {
-    /* 0x0 */ Object *thrower;
+    /* 0x0 */ Object * N64P thrower;
     /* 0x4 */ u8 pad4[0x8 - 0x4];
     /* 0x8 */ s16 timer;
     /* 0xA */ u8 size;
@@ -41,7 +41,7 @@ typedef struct M153Model {
     /* 0x00 */ u8 pad0[0xA];
     /* 0x0A */ s8 animated;
     /* 0x0B */ u8 padB[0x68 - 0xB];
-    /* 0x68 */ Vec3f *points;
+    /* 0x68 */ Vec3f * N64P points;
 } M153Model;
 
 extern s32 func_80005064(s32);

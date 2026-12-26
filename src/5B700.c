@@ -61,16 +61,16 @@ void snow_update(s32 updateRate);
 void snow_vertices(void);
 void snow_render(void);
 
-extern Gfx *gCurrWeatherDisplayList;
-extern Mtx *gCurrWeatherMatrix;
-extern Vertex *gCurrWeatherVertexList;
-extern Triangle *gCurrWeatherTriList;
-extern ObjectSegment *gWeatherCamera;
-extern MtxF *gWeatherCameraMatrix;
+extern Gfx * N64P gCurrWeatherDisplayList;
+extern Mtx * N64P gCurrWeatherMatrix;
+extern Vertex * N64P gCurrWeatherVertexList;
+extern Triangle * N64P gCurrWeatherTriList;
+extern ObjectSegment * N64P gWeatherCamera;
+extern MtxF * N64P gWeatherCameraMatrix;
 extern s32 gSnowDensity;
 extern s32 gSnowParticleCount;
-extern Vertex *gSnowVerts;
-extern Vertex *gSnowVertexData[2];
+extern Vertex * N64P gSnowVerts;
+extern Vertex * N64P gSnowVertexData[2];
 extern s8 gSnowVertexFlip;
 
 typedef struct TextureHeader TextureHeader;
@@ -82,9 +82,9 @@ struct TextureHeader {
 
 /* DKR src/weather.h. Size: 0x2C bytes */
 typedef struct SnowGfxData {
-    /* 0x00 */ void *pos;
+    /* 0x00 */ void * N64P pos;
     /* 0x04 */ s32 unk4; // DKR: size
-    /* 0x08 */ TextureHeader *texture; // DKR: a union with the type in the presets
+    /* 0x08 */ TextureHeader * N64P texture; // DKR: a union with the type in the presets
     /* 0x0C */ s32 offsetX;
     /* 0x10 */ s32 offsetY;
     /* 0x14 */ s32 offsetZ;
@@ -101,14 +101,14 @@ void mempool_free(void *data);
 void tex_free(TextureHeader *tex);
 void free_rain_memory(void);
 
-extern void *gSnowTriangles;
-extern void *gSnowPhysics;
+extern void * N64P gSnowTriangles;
+extern void * N64P gSnowPhysics;
 extern SnowGfxData gSnowGfx;
-extern void *gSnowTriIndices;
+extern void * N64P gSnowTriIndices;
 
 extern s32 gSnowVertOffset;
 extern s32 gSnowTriCount;
-extern s32 *gWeatherAssetTable;
+extern s32 * N64P gWeatherAssetTable;
 extern s8 gWeatherAssetTableLength;
 s32 *asset_table_load(u32 assetIndex);
 
@@ -583,10 +583,10 @@ extern s32 gRainHiddenTimer;
 extern s32 gLightningTimer;
 extern s32 gThunderTimer;
 extern s32 gRainSplashDelay;
-extern SpriteAsset *gRainSplashGfx;
-extern TextureHeader *D_800A5D48;
+extern SpriteAsset * N64P gRainSplashGfx;
+extern TextureHeader * N64P D_800A5D48;
 extern s32 gRainVertexFlip;
-extern AudioPoint *gWeatherSoundMask;
+extern AudioPoint * N64P gWeatherSoundMask;
 extern s32 D_801008B4;
 void func_80054530();
 SpriteAsset *tex_load_sprite(s32 spriteID, s32 arg1);
@@ -972,8 +972,8 @@ extern s32 D_801008B8;
 extern s32 D_801008BC;
 extern s32 D_801008C0;
 extern s32 D_801008C4;
-extern TextureHeader *D_800A59D0;
-extern s32 *gWeatherAssetTable;
+extern TextureHeader * N64P D_800A59D0;
+extern s32 * N64P gWeatherAssetTable;
 TextureHeader *load_texture(s32 assetIndex);
 
 /* Loads the snow texture (0x8005CBBC). */

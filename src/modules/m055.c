@@ -32,10 +32,10 @@ typedef struct M055Player {
     /* 0x0E */ s8 curBuffer;
     /* 0x0F */ s8 nextBuffer;
     /* 0x10 */ s8 bufferFrame[4];
-    /* 0x14 */ u8 *buffers[4];
+    /* 0x14 */ u8 * N64P buffers[4];
 } M055Player;
 
-extern M055MovieDef *D_80104E50; /* the movie definitions */
+extern M055MovieDef * N64P D_80104E50; /* the movie definitions */
 extern M055Player D_80104E58[3];
 extern void *func_8004A57C(s32 size, u32 colour);                     /* DKR mempool_alloc_safe */
 extern void func_8004AA80(void *data);                                /* DKR mempool_free */

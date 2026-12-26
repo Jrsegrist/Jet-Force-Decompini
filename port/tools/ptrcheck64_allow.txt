@@ -1,0 +1,13 @@
+# ptrcheck64.py: findings that are not N64 memory (one fnmatch pattern per line, "KIND record.field" or "VAR name").
+# Host records of the platform: they live in host memory only (statics, the host's own tables, the live DLL's
+# interface), so their pointers stay host-sized in the 64-bit build.
+FIELD anon@port/platform/*
+FNPTR anon@port/platform/*
+FIELD Asp*
+FNPTR Asp*
+FIELD HostOpts.*
+FNPTR HostLive.*
+VAR host_live
+# ultralib's printf record (_Pft and its union): only ever a local of _Printf, on the host stack; its long double
+# already differs from the N64's in the 32-bit build (layout64.py leaves it out for the same reason)
+FIELD anon@*/libc/xstdio.h:*

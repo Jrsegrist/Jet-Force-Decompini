@@ -68,7 +68,7 @@ typedef struct M154Enemy {
     /* 0x4C */ f32 y;
     /* 0x50 */ f32 z;
     /* 0x54 */ u8 pad54[0x58 - 0x54];
-    /* 0x58 */ Object *leader;
+    /* 0x58 */ Object * N64P leader;
     /* 0x5C */ u8 pad5C[0x64 - 0x5C];
     /* 0x64 */ u8 group;
     /* 0x65 */ u8 pad65[0x74 - 0x65];
@@ -78,7 +78,7 @@ typedef struct M154Enemy {
 /* A group member's record (for the command that frees them) */
 typedef struct M154Member {
     /* 0x00 */ u8 pad0[0x28];
-    /* 0x28 */ Object *next;
+    /* 0x28 */ Object * N64P next;
     /* 0x2C */ u8 pad2C[0x4A - 0x2C];
     /* 0x4A */ u8 unk4A;
 } M154Member;
@@ -136,8 +136,8 @@ extern s32 troop_slot_get(s32 type);
 
 extern u8 D_800FE9EE;
 extern s32 D_800FEA98;
-extern M154Node *D_800FEA9C;
-extern M154Kind *D_800A38E0;
+extern M154Node * N64P D_800FEA9C;
+extern M154Kind * N64P D_800A38E0;
 
 static M154Entry sEntries[24];
 static M154Entry *sCursor;

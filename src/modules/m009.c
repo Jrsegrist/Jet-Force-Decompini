@@ -90,9 +90,9 @@ typedef struct M009Model {
     /* 0x170 */ Vertex verts[24];
     /* 0x260 */ Triangle glowTris[23];
     /* 0x3D0 */ Vertex glowVerts[24];
-    /* 0x4C0 */ u8 *tex; /* (its first byte: the texture's size) */
-    /* 0x4C4 */ u8 *glowTex;
-    /* 0x4C8 */ M009Icon *icon;
+    /* 0x4C0 */ u8 * N64P tex; /* (its first byte: the texture's size) */
+    /* 0x4C4 */ u8 * N64P glowTex;
+    /* 0x4C8 */ M009Icon * N64P icon;
     /* 0x4CC */ s16 x;
     /* 0x4CE */ s16 y;
     /* 0x4D0 */ s16 depth; /* the drawing order (deepest first) and the model's shrink */
@@ -1206,13 +1206,13 @@ typedef struct M009Texture {
 
 /* A model's texture table entry (8 bytes) */
 typedef struct M009ModelTexture {
-    /* 0x0 */ M009Texture *texture;
+    /* 0x0 */ M009Texture * N64P texture;
     /* 0x4 */ u8 pad4[4];
 } M009ModelTexture;
 
 typedef struct M009Model3D {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M009ModelTexture *textures;
+    /* 0x18 */ M009ModelTexture * N64P textures;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 batchCount;
 } M009Model3D;
@@ -1225,12 +1225,12 @@ typedef struct M009TexAnim {
 } M009TexAnim;
 
 typedef struct M009Instance {
-    /* 0x00 */ M009Model3D *model;
+    /* 0x00 */ M009Model3D * N64P model;
     /* 0x04 */ u8 pad4[0xB - 0x4];
     /* 0x0B */ s8 buffer;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M009TexAnim *texAnims;
-    /* 0x78 */ s16 *texOffsets[2];
+    /* 0x74 */ M009TexAnim * N64P texAnims;
+    /* 0x78 */ s16 * N64P texOffsets[2];
 } M009Instance;
 
 /* Sets the frames of the object's animated textures `frames` long to `frame` (the second one to the

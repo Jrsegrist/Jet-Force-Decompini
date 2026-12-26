@@ -43,7 +43,7 @@ typedef struct LevelHeader {
     /* 0xAE */ u8 bgColorGreen;
     /* 0xAF */ u8 bgColorBlue;
     /* 0xB0 */ u8 padB0[4];
-    /* 0xB4 */ void *texture;
+    /* 0xB4 */ void * N64P texture;
     /* 0xB8 */ s16 unkB8;
     /* 0xBA */ s16 unkBA;
     /* 0xBC */ s32 pulseLightData; // a misc asset ID, then the asset
@@ -75,9 +75,9 @@ typedef struct ObjectFlags {
     u8 unk0;
     u8 bits[16];
 } ObjectFlags;
-extern ObjectFlags *gCurrentObjectFlags;
+extern ObjectFlags * N64P gCurrentObjectFlags;
 
-extern LevelHeader *gCurrentLevelHeader;
+extern LevelHeader * N64P gCurrentLevelHeader;
 extern s32 gMapId;
 
 typedef struct ColourCycle {
@@ -105,7 +105,7 @@ typedef struct LevelListEntry {
     /* 0x04 */ u8 tune;
 } LevelListEntry;
 extern s32 gNumberOfLevelHeaders;
-extern LevelListEntry *gGlobalLevelTable;
+extern LevelListEntry * N64P gGlobalLevelTable;
 
 /* The level header fields copied into the level table */
 typedef struct LevelHeaderListFields {
@@ -128,11 +128,11 @@ typedef struct LevelHeaderListFields {
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 void mempool_free(void *data);
 u8 *align4(u8 *address); // also rounds sizes up (passed as addresses)
-extern u32 *gTempAssetTable;    // DKR: gTempAssetTable
+extern u32 * N64P gTempAssetTable;    // DKR: gTempAssetTable
 extern s32 gNumberOfWorlds;      // DKR: gNumberOfWorlds
 extern s32 gRaceTypeCountTable[16];  // DKR: gRaceTypeCountTable
-extern char **gLevelNames;   // DKR: gLevelNames
-extern char *gLevelName;
+extern char * N64P * N64P gLevelNames;   // DKR: gLevelNames
+extern char * N64P gLevelName;
 
 /**
  * Allocates memory for gGlobalLevelTable, then populates it with relevant data from every level header.
@@ -543,8 +543,8 @@ LevelHeader *level_header(void) {
     return gCurrentLevelHeader;
 }
 
-extern char *gLevelName;
-extern u32 *gTempAssetTable;
+extern char * N64P gLevelName;
+extern u32 * N64P gTempAssetTable;
 
 /* JFG: load a level's name into gLevelName (0x8004471C). */
 char *level_name(s32 level) {

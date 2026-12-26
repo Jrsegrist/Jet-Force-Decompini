@@ -23,7 +23,7 @@ typedef struct M073GlowDef {
 typedef struct M073GlowSet {
     /* 0x0 */ s16 objectID; /* -1 ends the table */
     /* 0x2 */ s16 count;
-    /* 0x4 */ M073GlowDef *defs;
+    /* 0x4 */ M073GlowDef * N64P defs;
 } M073GlowSet;
 
 /* A glow flare (what effect_mesh_create makes) */
@@ -34,7 +34,7 @@ typedef struct M073Flare {
 
 /* The object's glows (obj->unk68 points at 16 of these) */
 typedef struct M073Glow {
-    /* 0x0 */ M073Flare *flare;
+    /* 0x0 */ M073Flare * N64P flare;
     /* 0x4 */ u8 alpha;
     /* 0x5 */ u8 alphaFrom;
     /* 0x6 */ u8 alphaTo;
@@ -48,21 +48,21 @@ typedef struct M073Glow {
 /* The craft's model */
 typedef struct M073Model {
     /* 0x00 */ u8 pad0[0x1C];
-    /* 0x1C */ Vertex *vertices;
+    /* 0x1C */ Vertex * N64P vertices;
     /* 0x20 */ u8 pad20[0x30 - 0x20];
-    /* 0x30 */ u16 (*points)[2]; /* attachment points: vertex, matrix */
+    /* 0x30 */ u16 (* N64P points)[2]; /* attachment points: vertex, matrix */
     /* 0x34 */ u8 pad34[0x4E - 0x34];
     /* 0x4E */ s8 unk4E; /* 0: the points must be transformed */
 } M073Model;
 
 /* What obj->modelInstances points at */
 typedef struct M073ModelInstance {
-    /* 0x00 */ M073Model *model;
+    /* 0x00 */ M073Model * N64P model;
     /* 0x04 */ u8 pad4[0xB - 0x4];
     /* 0x0B */ s8 matrixSet;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ Mtx *matrices[22];
-    /* 0x68 */ Vec3f *points; /* the attachment points, transformed */
+    /* 0x10 */ Mtx * N64P matrices[22];
+    /* 0x68 */ Vec3f * N64P points; /* the attachment points, transformed */
 } M073ModelInstance;
 
 /* Kept in the object at 0x88 */

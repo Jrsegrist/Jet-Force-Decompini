@@ -31,7 +31,7 @@ typedef struct M122Joints2 {
 
 /* What func_80016208 fills in */
 typedef struct M122Hit {
-    /* 0x00 */ Object *obj;
+    /* 0x00 */ Object * N64P obj;
     /* 0x04 */ Vec3f normal;
     /* 0x10 */ u8 pad10[0x20 - 0x10];
     /* 0x20 */ s32 flags;
@@ -52,17 +52,17 @@ typedef struct M122Interaction {
 } M122Interaction;
 
 typedef struct M122Instance {
-    /* 0x00 */ void *model;
+    /* 0x00 */ void * N64P model;
     /* 0x04 */ u8 pad4[0xB - 0x4];
     /* 0x0B */ s8 matrixIndex;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ MtxF *matrices[2];
+    /* 0x10 */ MtxF * N64P matrices[2];
 } M122Instance;
 
 /* Kept in obj->unk68 */
 typedef struct M122State {
     /* 0x00 */ s32 modelId;
-    /* 0x04 */ void *model;
+    /* 0x04 */ void * N64P model;
     /* 0x08 */ Vec3f pos;
     /* 0x14 */ f32 unk14;
     /* 0x18 */ f32 unk18;
@@ -71,7 +71,7 @@ typedef struct M122State {
     /* 0x24 */ f32 unk24;
     /* 0x28 */ f32 unk28;
     /* 0x2C */ u8 pad2C[0x30 - 0x2C];
-    /* 0x30 */ Object *holder;
+    /* 0x30 */ Object * N64P holder;
     /* 0x34 */ MtxF mtx; /* relative to the holder's hand */
     /* 0x74 */ s16 unk74;
     /* 0x76 */ s16 prevYaw;

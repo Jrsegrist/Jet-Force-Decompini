@@ -105,7 +105,7 @@ typedef struct M018Glow {
     /* 0x1 */ s8 r;
     /* 0x2 */ s8 g;
     /* 0x3 */ s8 b;
-    /* 0x4 */ M018Part *part;
+    /* 0x4 */ M018Part * N64P part;
 } M018Glow;
 
 /* A position on the screen (four per page) */
@@ -188,7 +188,7 @@ static s8 rl_m018_06D1B;
 
 extern Gfx *D_800FF398; /* the display list being built */
 extern Mtx *D_800FF39C;
-extern char **gMenuText;
+extern char * N64P * N64P gMenuText;
 extern void func_8004DFC4(Gfx **dl, Mtx **mtx, s32 arg2); /* draws the background */
 extern void func_80055B80(Gfx **dl);                     /* resets the render settings */
 extern void set_active_camera(s32 camera);                   /* sets the active camera */
@@ -268,7 +268,7 @@ extern void func_80040D64(Gfx **dl, Mtx **mtx);
 extern s32 leveltable_world_regions(s32 world, u8 *levels); /* the world's levels; returns their number */
 extern void func_m006_017AC(s32 time, char *hours, char *minutes, char *seconds, char *hundredths);
 extern s8 D_800FF3D8[]; /* the stick moves this frame, per player */
-extern s8 *D_800FD7B8;  /* per level: its total */
+extern s8 * N64P D_800FD7B8;  /* per level: its total */
 
 #ifdef NON_MATCHING
 /*
@@ -1043,17 +1043,17 @@ void func_m018_023E8(void) {
 
 /* The character screen's model instance, as used here */
 typedef struct M018Inst {
-    /* 0x00 */ void *model;
-    /* 0x04 */ Vertex *vertices;
+    /* 0x00 */ void * N64P model;
+    /* 0x04 */ Vertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xA - 0x8];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 unkB;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *unk10[2]; /* per buffer: the matrices (64 bytes each) */
+    /* 0x10 */ void * N64P unk10[2]; /* per buffer: the matrices (64 bytes each) */
     /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ f32 *unk68;
+    /* 0x68 */ f32 * N64P unk68;
     /* 0x6C */ u8 pad6C[0x78 - 0x6C];
-    /* 0x78 */ s16 *unk78[2]; /* per buffer: the texture frames */
+    /* 0x78 */ s16 * N64P unk78[2]; /* per buffer: the texture frames */
 } M018Inst;
 
 /* A joint of a model (4 bytes) */
@@ -1070,9 +1070,9 @@ typedef struct M018CharModel {
     /* 0x14 */ u8 pad14[0x2D - 0x14];
     /* 0x2D */ u8 unk2D;
     /* 0x2E */ u8 pad2E[0x30 - 0x2E];
-    /* 0x30 */ M018Joint *joints;
+    /* 0x30 */ M018Joint * N64P joints;
     /* 0x34 */ u8 pad34[0x74 - 0x34];
-    /* 0x74 */ Gfx *dl;
+    /* 0x74 */ Gfx * N64P dl;
 } M018CharModel;
 
 /* The shown character's state (obj->unk68), as used here */
@@ -1090,12 +1090,12 @@ typedef struct M018Actor {
 /* What obj->0x60 points at: the objects attached to it */
 typedef struct M018Attached {
     /* 0x0 */ u8 pad0[4];
-    /* 0x4 */ Object *held; /* the weapon held */
+    /* 0x4 */ Object * N64P held; /* the weapon held */
 } M018Attached;
 
 /* An image drawn with func_8004EDBC */
 typedef struct M018Image {
-    /* 0x0 */ Object *image;
+    /* 0x0 */ Object * N64P image;
     /* 0x4 */ s32 unk4;
     /* 0x8 */ s16 unk8;
     /* 0xA */ s16 unkA;
@@ -1729,13 +1729,13 @@ typedef struct M018Tex {
 } M018Tex;
 
 typedef struct M018TexRef {
-    /* 0x0 */ M018Tex *tex;
+    /* 0x0 */ M018Tex * N64P tex;
     /* 0x4 */ u8 pad4[4];
 } M018TexRef;
 
 typedef struct M018ModelHeader {
     /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ M018TexRef *textures;
+    /* 0x18 */ M018TexRef * N64P textures;
     /* 0x1C */ u8 pad1C[0x2C - 0x1C];
     /* 0x2C */ u8 numBatches;
 } M018ModelHeader;
@@ -1748,12 +1748,12 @@ typedef struct M018TexAnim {
 } M018TexAnim;
 
 typedef struct M018AnimModel {
-    /* 0x00 */ M018ModelHeader *header;
+    /* 0x00 */ M018ModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0xB - 4];
     /* 0x0B */ s8 unkB;
     /* 0x0C */ u8 padC[0x74 - 0xC];
-    /* 0x74 */ M018TexAnim *anims;
-    /* 0x78 */ s16 *frames[1];
+    /* 0x74 */ M018TexAnim * N64P anims;
+    /* 0x78 */ s16 * N64P frames[1];
 } M018AnimModel;
 
 /*
@@ -1991,16 +1991,16 @@ void func_m018_04408(s32 updateRate) {
 
 /* The shown object's model instance */
 typedef struct M018ShownModel {
-    /* 0x00 */ M018ModelHeader *header;
+    /* 0x00 */ M018ModelHeader * N64P header;
     /* 0x04 */ u8 pad4[0xA - 0x4];
     /* 0x0A */ s8 unkA;
     /* 0x0B */ s8 unkB;
     /* 0x0C */ u8 padC[0x10 - 0xC];
-    /* 0x10 */ void *unk10[(0x68 - 0x10) / 4];
-    /* 0x68 */ M018Part *parts;
+    /* 0x10 */ void * N64P unk10[(0x68 - 0x10) / 4];
+    /* 0x68 */ M018Part * N64P parts;
     /* 0x6C */ u8 pad6C[0x74 - 0x6C];
-    /* 0x74 */ M018TexAnim *anims;
-    /* 0x78 */ s16 *frames[1];
+    /* 0x74 */ M018TexAnim * N64P anims;
+    /* 0x78 */ s16 * N64P frames[1];
 } M018ShownModel;
 
 /* This screen's .data, .rodata and .bss (still assembly) */

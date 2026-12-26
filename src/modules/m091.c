@@ -34,9 +34,9 @@ typedef struct M091Fish {
     /* 0x00 */ s16 side; /* which corners of the box to swim to near bait (bits 0-2: x, y, z) */
     /* 0x02 */ s16 swimming;
     /* 0x04 */ f32 reach;
-    /* 0x08 */ Object *bait;
-    /* 0x0C */ Object *prey;
-    /* 0x10 */ Object *leader;
+    /* 0x08 */ Object * N64P bait;
+    /* 0x0C */ Object * N64P prey;
+    /* 0x10 */ Object * N64P leader;
     /* 0x14 */ f32 homeX;
     /* 0x18 */ f32 homeY;
     /* 0x1C */ f32 homeZ;

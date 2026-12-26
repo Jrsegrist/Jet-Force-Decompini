@@ -9,23 +9,23 @@
 /* JFG: an n_audio auxiliary bus (0x48 bytes) */
 typedef struct NAuxBus {
     /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ void *fxRef;
-    /* 0x24 */ void *fx;
+    /* 0x20 */ void * N64P fxRef;
+    /* 0x24 */ void * N64P fx;
     /* 0x28 */ u8 pad28[0x1C];
-    /* 0x44 */ void *outputLP;
+    /* 0x44 */ void * N64P outputLP;
 } NAuxBus;
 
 /* JFG: the n_audio main bus: its filter's handler is the effect puller when effects are on */
 typedef struct NMainBus {
-    /* 0x00 */ void *source;
-    /* 0x04 */ void *handler;
+    /* 0x00 */ void * N64P source;
+    /* 0x04 */ void * N64P handler;
 } NMainBus;
 
 /* JFG: the n_audio synthesizer (libultra ALSynth) */
 typedef struct NSynth {
     /* 0x00 */ u8 pad0[0x30];
-    /* 0x30 */ NMainBus *mainBus;
-    /* 0x34 */ NAuxBus *auxBus;
+    /* 0x30 */ NMainBus * N64P mainBus;
+    /* 0x34 */ NAuxBus * N64P auxBus;
     /* 0x38 */ u8 pad38[8];
     /* 0x40 */ s32 outputRate;
 } NSynth;
@@ -36,7 +36,7 @@ typedef struct NLowPass {
     /* 0x02 */ s16 fc;
 } NLowPass;
 
-extern NSynth *D_800A97C4; // the n_audio synthesizer
+extern NSynth * N64P D_800A97C4; // the n_audio synthesizer
 extern f32 D_800AF8B0;     // the cutoff parameter's scale (.rodata)
 
 Acmd *func_8008EB40(s32 sampleOffset, Acmd *p, s32 bus); // n_audio: the effect puller (alFxPull)

@@ -19,15 +19,15 @@ typedef struct AudioPoint {
     /* 0x12 */ u8 inRange;
     /* 0x13 */ u8 pad13;
     /* 0x14 */ s32 range;
-    /* 0x18 */ void *soundHandle;
-    /* 0x1C */ struct AudioPoint **userHandlePtr;
+    /* 0x18 */ void * N64P soundHandle;
+    /* 0x1C */ struct AudioPoint * N64P * N64P userHandlePtr;
     /* 0x20 */ u8 fastFalloff;
     /* 0x21 */ u8 priority;
     /* 0x22 */ u8 triggeredOnce;
     /* 0x23 */ u8 groupId; // JFG
 } AudioPoint;
 
-extern AudioPoint **gAudioPoints;
+extern AudioPoint * N64P * N64P gAudioPoints;
 extern u16 gNumAudioPoints;
 void audspat_point_stop_by_index(s32 index);
 
@@ -35,9 +35,9 @@ void audspat_point_stop_by_index(s32 index);
 #define COLOUR_TAG_CYAN 0x00FFFFFF
 
 struct SoundData;
-extern struct SoundData *gSpatialSoundTable;
-extern AudioPoint *gAudioPointsPool;
-extern AudioPoint **gFreeAudioPoints;
+extern struct SoundData * N64P gSpatialSoundTable;
+extern AudioPoint * N64P gAudioPointsPool;
+extern AudioPoint * N64P * N64P gFreeAudioPoints;
 void sound_table_properties(struct SoundData **table, s32 *size, s32 *count);
 void *mempool_alloc_safe(s32 size, u32 colourTag);
 void audspat_reset(void);
@@ -80,12 +80,12 @@ void audspat_jingle_on(void) {
     gJinglesOff = FALSE;
 }
 
-extern AudioPoint **gFreeAudioPoints;
+extern AudioPoint * N64P * N64P gFreeAudioPoints;
 extern u8 gLastFreePointIndex;
 extern u8 gJinglesOff;
 /* JFG: a point's entry in its group (unk23 is the group, from 1) */
 typedef struct AudioGroupEntry {
-    /* 0x00 */ AudioPoint *point;
+    /* 0x00 */ AudioPoint * N64P point;
     /* 0x04 */ f32 pitch;
     /* 0x08 */ u8 volume;
     /* 0x09 */ u8 fxMix;
@@ -94,8 +94,8 @@ typedef struct AudioGroupEntry {
 } AudioGroupEntry;
 extern AudioGroupEntry D_800F2A48[][3]; // JFG: the groups' entries
 /* The point of every group entry after the first, referenced as their own symbols. */
-extern AudioPoint *D_800F2A58, *D_800F2A68, *D_800F2A78, *D_800F2A88, *D_800F2A98, *D_800F2AA8, *D_800F2AB8,
-    *D_800F2AC8, *D_800F2AD8, *D_800F2AE8, *D_800F2AF8;
+extern AudioPoint * N64P D_800F2A58, * N64P D_800F2A68, * N64P D_800F2A78, * N64P D_800F2A88, * N64P D_800F2A98, * N64P D_800F2AA8, * N64P D_800F2AB8,
+    * N64P D_800F2AC8, * N64P D_800F2AD8, * N64P D_800F2AE8, * N64P D_800F2AF8;
 void sound_stop(void *soundHandle);
 s32 runlink_module_loaded(s32 module);
 void func_80054530();
@@ -387,7 +387,7 @@ typedef struct SoundData {
     u8 unk9;
 } SoundData;
 
-extern SoundData *gSpatialSoundTable;
+extern SoundData * N64P gSpatialSoundTable;
 
 /* JFG: there is an extra argument before the handle. */
 void audspat_point_create(u16 soundBite, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 volume, u16 range,
@@ -478,7 +478,7 @@ void audspat_point_handle_clear(AudioPoint *point) {
 
 #define MAX_AUDIO_POINTS 40
 
-extern AudioPoint **gFreeAudioPoints;
+extern AudioPoint * N64P * N64P gFreeAudioPoints;
 extern u8 gLastFreePointIndex;
 extern s32 gMaxAudioPointsUsed; // JFG: the most audio points in use at once
 

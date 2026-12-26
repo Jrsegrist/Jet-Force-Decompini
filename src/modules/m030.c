@@ -16,10 +16,10 @@ typedef struct M030Header {
 
 /* The collision data: a header followed by its tables in one block */
 typedef struct M030Hit {
-    /* 0x00 */ void *unk0;
-    /* 0x04 */ void *unk4;
-    /* 0x08 */ void *unk8;
-    /* 0x0C */ void *unkC;
+    /* 0x00 */ void * N64P unk0;
+    /* 0x04 */ void * N64P unk4;
+    /* 0x08 */ void * N64P unk8;
+    /* 0x0C */ void * N64P unkC;
     /* 0x10 */ s16 unk10;
     /* 0x12 */ s16 unk12;
 } M030Hit;
@@ -63,20 +63,20 @@ typedef struct M030Model {
     /* 0x14 */ s16 unk14;
     /* 0x16 */ s16 numBatches;
     /* 0x18 */ u8 pad18[0x1C - 0x18];
-    /* 0x1C */ M030Vertex *vertices;
-    /* 0x20 */ M030Triangle *triangles;
-    /* 0x24 */ M030Batch *batches;
+    /* 0x1C */ M030Vertex * N64P vertices;
+    /* 0x20 */ M030Triangle * N64P triangles;
+    /* 0x24 */ M030Batch * N64P batches;
     /* 0x28 */ u8 pad28[0x4E - 0x28];
     /* 0x4E */ s8 unk4E;
     /* 0x4F */ u8 pad4F[0x60 - 0x4F];
-    /* 0x60 */ M030Hit *hit;
+    /* 0x60 */ M030Hit * N64P hit;
 } M030Model;
 
 typedef struct M030ModelInstance {
-    /* 0x00 */ M030Model *model;
-    /* 0x04 */ M030Vertex *vertices;
+    /* 0x00 */ M030Model * N64P model;
+    /* 0x04 */ M030Vertex * N64P vertices;
     /* 0x08 */ u8 pad8[0xC - 0x8];
-    /* 0x0C */ M030Hit *hit;
+    /* 0x0C */ M030Hit * N64P hit;
     /* 0x10 */ u8 pad10[0x8C - 0x10];
     /* 0x8C */ s16 minX; /* the model's bounds */
     /* 0x8E */ s16 minY;

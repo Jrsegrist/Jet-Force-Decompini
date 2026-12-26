@@ -46,7 +46,7 @@ typedef struct M075State {
     /* 0x29 */ u8 gameArg;
     /* 0x2A */ u8 open;    /* how far the screen is open, 0 to 0xC0 */
     /* 0x2B */ u8 started;
-    /* 0x2C */ Object *player; /* the one using it */
+    /* 0x2C */ Object * N64P player; /* the one using it */
 } M075State;
 
 /* What the player object's unk68 holds here */
@@ -89,7 +89,7 @@ typedef struct M075Record {
 /* What obj->header points at here (the screen's sprite at 0xAC) */
 typedef struct M075Header {
     /* 0x00 */ u8 pad0[0xAC];
-    /* 0x00 */ s32 *sprite;
+    /* 0x00 */ s32 * N64P sprite;
 } M075Header;
 
 /* A sprite to draw: the first fields of an Object */
@@ -118,7 +118,7 @@ extern void func_80001170(u8 arg0);
 extern void func_80048518(s32 arg0);
 extern u8 menu_mode_get(void);
 extern void level_goto(s32 arg0, s32 level, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-extern Object *D_800A32B8; /* the cabinet whose screen is open */
+extern Object * N64P D_800A32B8; /* the cabinet whose screen is open */
 extern u8 D_800A4FBC;
 extern u32 D_800FF318[];
 extern void menu_fill_boxes(Gfx **dl, s32 count, MenuBox *boxes, s32 arg3);

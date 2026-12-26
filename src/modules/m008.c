@@ -39,7 +39,7 @@ typedef struct M008Drop {
 
 /* What func_80018808 fills in, as this module reads it (one word more than HitResult) */
 typedef struct M008Contact {
-    /* 0x00 */ Object *obj;
+    /* 0x00 */ Object * N64P obj;
     /* 0x04 */ Vec3f pos;
     /* 0x10 */ Vec3f normal;
     /* 0x1C */ f32 unk1C;
@@ -77,8 +77,8 @@ extern u8 D_800A5080;
 extern s32 rl_m008_016C0;     /* set once the textures are loaded */
 extern s32 rl_m008_017A0;     /* drops in use */
 extern s32 rl_m008_017A4;     /* hit sprites in use */
-extern void *rl_m008_017A8[5]; /* textures */
-extern void *rl_m008_017BC;   /* sprite */
+extern void * N64P rl_m008_017A8[5]; /* textures */
+extern void * N64P rl_m008_017BC;   /* sprite */
 extern M008Drop rl_m008_017C0[64];
 extern M008Hit rl_m008_02CC0[5];
 extern s32 rl_m008_02D38;

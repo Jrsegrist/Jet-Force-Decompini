@@ -14,7 +14,7 @@ typedef struct DirLight {
     /* 0x15 */ u8 max;
     /* 0x16 */ u8 range;
     /* 0x17 */ u8 min;
-    /* 0x18 */ u8 *table;
+    /* 0x18 */ u8 * N64P table;
     /* 0x1C */ s16 angle1;
     /* 0x1E */ s16 angle0;
 } DirLight;

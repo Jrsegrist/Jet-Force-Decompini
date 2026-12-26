@@ -314,8 +314,8 @@ void func_8006F550(Gfx **dList, s32 image, s32 width, s32 height, s32 x1, s32 y1
 typedef void (*ScreenEffectFunc)(s32 slot, s32 arg, s32 arg2);
 extern s32 D_80102D40[4];
 extern s32 D_80102D54;
-extern void *D_80102D60[4];
-extern void *D_80102D78[4];
+extern void * N64P D_80102D60[4];
+extern void * N64P D_80102D78[4];
 extern u8 D_80102D9C[4];
 extern ScreenEffectFunc D_800A6E1C[4];
 void func_80054530();
