@@ -75,7 +75,13 @@ static JfgLiveEndFn g_live_end;
 static void state_at_exit(int code);
 static int g_play; /* --play */
 
+static volatile LONG g_exit_tid; /* the thread running host_exit (0: none yet) */
+
 void host_exit(int code) {
+    /* one thread only: a second one (--play's console handler, below) waits here for the first one's ExitProcess */
+    LONG me = (LONG) GetCurrentThreadId(), first = InterlockedCompareExchange(&g_exit_tid, me, 0);
+    if (first != 0 && first != me)
+        for (;;) Sleep(INFINITE);
     state_at_exit(code);
     if (g_play) plat_play_flush();
     plat_report();
@@ -87,6 +93,25 @@ void host_exit(int code) {
     fflush(stdout);
     fflush(stderr);
     ExitProcess((UINT) code);
+}
+
+/* enh146: --play's console window closed (or Ctrl+C, Ctrl+Break, log-off, shut-down): the same exit as Esc or the
+ * game window's close button, so the last save is written. Windows runs this on a thread of its own; it asks the
+ * window to stop (jfg_live_quit: the next retrace returns 0, the main thread runs host_exit), and only if that
+ * hasn't happened after 3 seconds (Windows ends a closing console's process after 5) runs host_exit itself. */
+static JfgLiveQuitFn g_live_quit;
+
+static BOOL WINAPI on_console(DWORD event) {
+    static const char *const names[] = {"Ctrl+C", "Ctrl+Break", "the console window closed", "?", "?", "log-off",
+                                        "shut-down"};
+    printf("\nplay: %s: saving and stopping\n", event < 7 ? names[event] : "?");
+    if (g_live_quit != NULL) {
+        g_live_quit();
+        Sleep(3000);
+        printf("play: the game didn't stop in 3 seconds; saving from the console handler\n");
+    }
+    host_exit(0);
+    return TRUE;
 }
 
 void host_fatal(const char *fmt, ...) {
@@ -1144,6 +1169,7 @@ static void live_start(void) {
     g_live_counters = (JfgLiveCountersFn) (void *) GetProcAddress(m, "jfg_live_counters");
     g_live_can_rumble = (JfgLiveCanRumbleFn) (void *) GetProcAddress(m, "jfg_live_can_rumble");
     g_live_rumble = (JfgLiveRumbleFn) (void *) GetProcAddress(m, "jfg_live_rumble");
+    g_live_quit = (JfgLiveQuitFn) (void *) GetProcAddress(m, "jfg_live_quit"); /* enh146 (optional) */
     /* aud144: sound only in a paced, shown window that saves no pictures (audio_hostio.c decides) */
     if (port_audio_live_wanted(g_live_cfg.pace, g_live_cfg.dump_count || g_live_cfg.dump_every))
         g_live.audio = (JfgLiveAudioFn) (void *) GetProcAddress(m, "jfg_live_audio");
@@ -1431,6 +1457,8 @@ int main(int argc, char **argv) {
                       host_opts.rom_path != NULL ? " " : "", host_opts.rom_path != NULL ? host_opts.rom_path : "",
                       g_ini_path);
         SetEnvironmentVariableA("JFG_PLAY", g_ini_path);
+    } else {
+        SetEnvironmentVariableA("JFG_PLAY", NULL); /* enh146: the settings file reaches --play runs only */
     }
     if (host_opts.rom_path == NULL) usage();
     if (!window && (g_live_cfg.dump_count || g_live_cfg.dump_every)) usage();
@@ -1454,6 +1482,7 @@ int main(int argc, char **argv) {
     if (g_play) {
         flash = save_load();
         plat_play_init(flash, g_ini_rumble); /* (after main's data: it reads the save slots' pages) */
+        SetConsoleCtrlHandler(on_console, TRUE); /* enh146 */
     }
     /* (after the renderer's start-up, which compiles its shaders) */
     if (g_watchdog_secs != 0) CreateThread(NULL, 0, watchdog, NULL, 0, NULL);

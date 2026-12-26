@@ -495,3 +495,14 @@ From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorp
 | `port/tools/ulhdr64.py` | marked copies of the SDK headers from a list (`port/tools/ulhdr64.py`) |
 | `port/tools/llfix64.py` | its rewrite 4, alignment over 4 lowered to 4 (`port/tools/llalign64.py`) |
 | `port/include/port_n64ptr.h` | the N64P mark (`port/include/port_n64ptr.h`, adapted earlier as its header says; first used now) |
+
+### Round 146 (enh146), the port's settings and settings overlay
+
+From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorps, `blastcorps/port`):
+
+| Port file | What was adapted |
+| --- | --- |
+| `port/live/live_play.cpp`, `live_play.h` | the settings overlay on RT64's inspector (the menu loop inside a retrace with the renderer paused, the frame on the main thread and the draw hook on the present thread, the controller fed to ImGui as gamepad keys, the input gate after it closes: `src/live/live_menu.cpp`, `src/live/live_rt64.cpp`); the settings to RT64's user configuration (`configToRT64`, `src/live/live_rt64.cpp`); rewriting the settings file in place, keeping its other lines (`src/live/live_setup.cpp`) |
+| `port/live/live_rt64.cpp` | the input gate and the pacing restart after the overlay (`src/live/live_rt64.cpp`) |
+
+The console handler in `port/platform/host.c` is new (Blast Decorps has none).

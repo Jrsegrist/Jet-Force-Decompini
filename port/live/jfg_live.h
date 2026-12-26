@@ -47,12 +47,16 @@ typedef void (*JfgLiveEndFn)(void);
 typedef void (*JfgLiveCountersFn)(unsigned *get, const unsigned *set);
 /* --play (stage 4), both optional: jfg_live_can_rumble, whether the game controller that plays can rumble; and
  * jfg_live_rumble, the Rumble Pak's motor (1 running, 0 stopped) for it to feel.  The exe also passes the settings
- * file to the DLL as the environment variable JFG_PLAY=FILE (its [keyboard] and [controller] bindings). */
+ * file to the DLL as the environment variable JFG_PLAY=FILE (its [keyboard] and [controller] bindings; stage 6: its
+ * [video] settings and the settings overlay, live_play.h).  Without --play the exe clears JFG_PLAY. */
 typedef int (*JfgLiveCanRumbleFn)(void);
 typedef void (*JfgLiveRumbleFn)(int on);
 /* sound: one AI buffer, frames 16-bit L,R pairs (host order) at rate Hz; jfg_live_audio, optional
    (port/live/live_audio.cpp; the exe gives it only in a paced, shown window that saves no pictures) */
 typedef void (*JfgLiveAudioFn)(const short *lr, unsigned frames, unsigned rate);
+/* stage 6, optional: jfg_live_quit, the run is to stop (--play's console handler: the console window was closed, or
+ * Ctrl+C): the next jfg_live_vi returns 0, as after Esc, also while the settings overlay is open.  Any thread. */
+typedef void (*JfgLiveQuitFn)(void);
 
 #ifdef __cplusplus
 }

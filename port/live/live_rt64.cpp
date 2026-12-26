@@ -14,6 +14,7 @@
  *  - controller 1 from the keyboard or the SDL game controllers, by the Blast Corps port's bindings (with --play, those
  *    of the settings file the exe names in JFG_PLAY=FILE); --play's Rumble Pak motor to the game controller;
  *    the pacing's record at the end;
+ *  - with --play only (JFG_PLAY=FILE): the file's [video] settings and the settings overlay (live_play.cpp, stage 6);
  *  - --dump-frames: PNGs of chosen retraces, of the picture the VI shows (read
  *    back from RDRAM) and of the window as presented;
  *  - from the environment (the test runner sets these; port/runner, docs/runner.md):
@@ -28,6 +29,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -47,6 +49,7 @@
 #include "gbi/rt64_gbi_f3ddkr.h"
 
 #include "jfg_live.h"
+#include "live_play.h"   /* --play's video settings and the settings overlay (stage 6) */
 
 #define JFG_EXPORT extern "C" __declspec(dllexport)
 
@@ -75,7 +78,7 @@ uint32_t MI_INTR_REG, DPC_START_REG, DPC_END_REG, DPC_CURRENT_REG, DPC_STATUS_RE
 uint32_t VI_STATUS_REG, VI_ORIGIN_REG, VI_WIDTH_REG, VI_INTR_REG, VI_V_CURRENT_LINE_REG, VI_TIMING_REG, VI_V_SYNC_REG,
     VI_H_SYNC_REG, VI_LEAP_REG, VI_H_START_REG, VI_V_START_REG, VI_V_BURST_REG, VI_X_SCALE_REG, VI_Y_SCALE_REG;
 unsigned g_tasks, g_spIntr, g_dpIntr, g_dumps;
-bool g_quit;
+std::atomic<bool> g_quit{false};   /* (set from the exe's console handler thread too: jfg_live_quit) */
 
 /* RT64 raises the RSP/RDP interrupts as it finishes a task; the game hears
  * about task completion from the platform's virtual-time model instead
@@ -427,6 +430,7 @@ bool walkTask(uint32_t dl, bool print) {
 std::vector<SDL_GameController *> g_pads; /* every game controller SDL reports, in the order they came */
 unsigned short g_button;
 signed char g_stickX, g_stickY;
+bool g_gate; /* (--play) the settings overlay just closed: no input until everything is let go */
 unsigned g_vi; /* the last retrace seen (jfg_live_vi) */
 
 /* ---- recording and play-back (environment, so the exe's options stay as they are) ----
@@ -711,6 +715,21 @@ std::vector<SDL_GameController *> activePads() {
     return out;
 }
 
+/* (--play) the settings overlay's view of the playing controllers: every button (a bit per SDL_GameControllerButton)
+ * and the axis pushed furthest */
+void padState(uint32_t &buttons, int16_t *axes) {
+    buttons = 0;
+    for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX; a++) axes[a] = 0;
+    for (SDL_GameController *p : activePads()) {
+        for (int i = 0; i < SDL_CONTROLLER_BUTTON_MAX && i < 32; i++)
+            if (SDL_GameControllerGetButton(p, SDL_GameControllerButton(i))) buttons |= 1u << i;
+        for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX; a++) {
+            const int16_t v = SDL_GameControllerGetAxis(p, SDL_GameControllerAxis(a));
+            if (std::abs(int(v)) > std::abs(int(axes[a]))) axes[a] = v;
+        }
+    }
+}
+
 /* an axis as an N64 stick value (-80..80 at full tilt), 0 inside the dead zone; the sensitivity scales the stick */
 int padAxis(SDL_GameController *p, int a, bool stick) {
     const int v = SDL_GameControllerGetAxis(p, SDL_GameControllerAxis(a));
@@ -756,6 +775,12 @@ void pollInput() {
             if (lx != 0 || ly != 0) x = lx, y = ly;
         }
     }
+    /* after the settings overlay (--play): nothing reaches the game until the keys and buttons that closed it are let
+     * go (g_gate, live_play.cpp) */
+    if (g_gate) {
+        if (b != 0 || x != 0 || y != 0) b = 0, x = y = 0;
+        else g_gate = false;
+    }
     g_button = (unsigned short) b;
     g_stickX = (signed char) std::max(-80, std::min(80, x));
     g_stickY = (signed char) std::max(-80, std::min(80, y));
@@ -793,6 +818,8 @@ void rumbleRetrace() {
 }
 
 JfgViRegs g_lastRegs;
+unsigned g_menuTestVi, g_statusVi = 600;   /* (--play, JFG_MENU_TEST) */
+std::string g_menuTest;
 
 /* F12 while recording: a checkpoint at this retrace */
 void markCheckpoint() {
@@ -807,11 +834,14 @@ void markCheckpoint() {
 void pumpEvents() {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) scanPads();
+        if (liveplay::active() && liveplay::event(e)) continue; /* (--play: the overlay's keys) */
         if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE)) g_quit = true;
         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12 && !e.key.repeat) markCheckpoint();
-        if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) scanPads();
     }
-    pollInput();
+    /* (--play: the settings overlay opens next, so this retrace's controller is left out: its Back+Start) */
+    if (liveplay::active() && liveplay::menuWanted()) g_button = 0, g_stickX = g_stickY = 0;
+    else pollInput();
     rumbleRetrace();
 }
 
@@ -907,10 +937,24 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
         logf("live: can't start SDL: %s\n", SDL_GetError());
         return 0;
     }
+    /* --play (the exe names its settings file in JFG_PLAY): the [video] settings (live_play.cpp).  Without it (the
+     * runner, the tools) none of them is read, and nothing below changes. */
+    const std::string playFile = envVar("JFG_PLAY");
+    if (!playFile.empty()) liveplay::load(playFile, g_cfg.scale, g_cfg.vulkan != 0, g_cfg.log);
     SDL_Rect usable;
+    const bool haveUsable = SDL_GetDisplayUsableBounds(0, &usable) == 0;
     unsigned scale = g_cfg.scale;
-    if (SDL_GetDisplayUsableBounds(0, &usable) == 0)
+    if (haveUsable)
         while (scale > 1 && (320 * scale > unsigned(usable.w) || 240 * scale + 40 > unsigned(usable.h))) scale--;
+    int winW = int(320 * scale), winH = int(240 * scale);
+    if (liveplay::active() && liveplay::video().windowW != 0) {
+        /* window = WxH: that size, made smaller (keeping its shape) where the screen is smaller */
+        liveplay::windowSize(winW, winH);
+        if (haveUsable && (winW > usable.w || winH + 40 > usable.h)) {
+            const double k = std::min(double(usable.w) / winW, double(usable.h - 40) / winH);
+            winW = std::max(320, int(winW * k)), winH = std::max(240, int(winH * k));
+        }
+    }
     /* JFG_WINDOW=hidden (the test runner's default): the window is put where no screen shows it (left of the
      * desktop), without a taskbar button and without taking the focus.  It is still a shown window, so the
      * renderer presents to it and the window's pictures (PrintWindow) come out as with a visible one (tried: a
@@ -922,13 +966,14 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     if (offscreen) {
         SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
         wflags |= SDL_WINDOW_SKIP_TASKBAR;
-        wx = GetSystemMetrics(SM_XVIRTUALSCREEN) - int(320 * scale) * 3 - 400;
+        wx = GetSystemMetrics(SM_XVIRTUALSCREEN) - winW * 3 - 400;
         wy = GetSystemMetrics(SM_YVIRTUALSCREEN) + 40;
     }
     std::string title = "Jet Force Gemini (port)";
     const std::string rec = envVar("JFG_RECORD");
     if (!rec.empty()) title += " - recording: F12 marks a checkpoint, Esc ends";
-    g_window = SDL_CreateWindow(title.c_str(), wx, wy, int(320 * scale), int(240 * scale), wflags);
+    if (liveplay::active()) title += "  (F1: settings)";
+    g_window = SDL_CreateWindow(title.c_str(), wx, wy, winW, winH, wflags);
     if (g_window == nullptr) {
         logf("live: can't create the window: %s\n", SDL_GetError());
         return 0;
@@ -1009,6 +1054,7 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
      * so every glyph of the menu font had a bar on top ('L' looked like 'C').  At scale 1 and 4, and with All,
      * the glyphs are the game's own (the framebuffer the game sees is right either way). */
     g_app->userConfig.upscale2D = RT64::UserConfiguration::Upscale2D::All;
+    if (liveplay::active()) liveplay::beforeSetup(g_app); /* (--play: resolution, aspect, msaa, filtering) */
     RT64::Application::SetupResult res = g_app->setup(GetCurrentThreadId());
     if (res != RT64::Application::SetupResult::Success || !g_app->device) {
         logf("live: RT64 could not start with %s (setup result %d)\n", g_cfg.vulkan ? "Vulkan" : "Direct3D 12", int(res));
@@ -1020,6 +1066,34 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     SDL_GetWindowSizeInPixels(g_window, &pw, &ph);
     logf("live: RT64 up (%s), window %dx%d pixels, microcode F3DDKR, pacing %s\n", g_cfg.vulkan ? "Vulkan" : "D3D12", pw,
          ph, g_cfg.pace ? "60 retraces/s" : "off");
+    if (liveplay::active()) {
+        liveplay::Env env;
+        env.app = g_app;
+        env.window = g_window;
+        env.hidden = offscreen;
+        env.padState = padState;
+        env.shot = [](const char *name) {
+            if (g_cfg.dump_dir == nullptr) return;
+            char file[64];
+            snprintf(file, sizeof file, "/jfg_%06u_%s.png", g_vi, name);
+            const std::string path = std::string(g_cfg.dump_dir) + file;
+            const bool ok = dumpWindow(path);
+            logf("live: retrace %u: %s %s\n", g_vi, ok ? "window picture saved to" : "could not save", path.c_str());
+        };
+        env.quitRequested = [] { return g_quit.load(); };
+        env.quit = [] { g_quit = true; };
+        liveplay::start(env);
+        /* JFG_MENU_TEST=RETRACE:KEY=VALUE;... (testing): at that retrace the overlay opens, makes those changes as a
+         * player would, saves its picture (with --dump-dir) and closes, writing the settings file */
+        const std::string test = envVar("JFG_MENU_TEST");
+        const size_t colon = test.find(':');
+        if (colon != std::string::npos) {
+            g_menuTestVi = unsigned(strtoul(test.c_str(), nullptr, 0));
+            g_menuTest = test.substr(colon + 1);
+            logf("live: JFG_MENU_TEST: the settings overlay opens at retrace %u with \"%s\"\n", g_menuTestVi,
+                 g_menuTest.c_str());
+        }
+    }
     return 1;
 }
 
@@ -1063,6 +1137,18 @@ JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
     if (g_cfg.pace && !g_playing) pace(vi);
     g_app->updateScreen();
     pumpEvents();
+    /* --play: the settings overlay (F1, Back+Start, JFG_MENU_TEST); the game waits in this retrace while it is open */
+    if (liveplay::active() && !g_quit &&
+        (liveplay::menuWanted() || (!g_menuTest.empty() && vi >= g_menuTestVi))) {
+        const std::string test = liveplay::menuWanted() ? std::string() : g_menuTest;
+        if (!test.empty()) g_menuTest.clear();
+        liveplay::runMenu(test, vi);
+        g_gate = true;
+        g_t0.QuadPart = 0; /* the pacing starts over from the next retrace */
+        g_statusVi = vi + 60;
+    }
+    /* (--play: the renderer's sizes once it has drawn for a while, and again after the overlay) */
+    if (liveplay::active() && vi == g_statusVi) logf("live: retrace %u: renderer %s\n", vi, liveplay::status().c_str());
     if (g_cfg.dump_dir != nullptr) {
         bool due = std::binary_search(g_dumpAt.begin(), g_dumpAt.end(), vi) ||
                    (g_cfg.dump_every != 0 && vi != 0 && vi % g_cfg.dump_every == 0);
@@ -1128,6 +1214,12 @@ JFG_EXPORT void jfg_live_rumble(int on) {
     }
 }
 
+/* the exe's console handler (--play: the console window closed, Ctrl+C): the next retrace returns 0, as after Esc,
+ * also with the settings overlay open; any thread may call it */
+JFG_EXPORT void jfg_live_quit(void) {
+    g_quit = true;
+}
+
 JFG_EXPORT void jfg_live_end(void) {
     logf("live: %u gfx tasks (%u not drawn: bad addresses), %u frames dumped, %u addresses of the exe's data "
          "rewritten; RT64 interrupts SP %u DP %u\n",
@@ -1148,6 +1240,7 @@ JFG_EXPORT void jfg_live_end(void) {
         SDL_GameControllerClose(p);
     }
     g_pads.clear();
+    if (liveplay::active()) liveplay::end();
     if (g_app != nullptr) g_app->end();
     if (g_window != nullptr) SDL_DestroyWindow(g_window);
     SDL_Quit();

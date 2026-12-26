@@ -85,7 +85,7 @@ add_compile_definitions(ImTextureID=ImU64)
 set(CMAKE_ASM_COMPILE_OBJECT "<CMAKE_ASM_COMPILER> /nologo /c <DEFINES> <INCLUDES> <FLAGS> /Fo<OBJECT> <SOURCE>")
 add_subdirectory(${JFG_RT64_SOURCE} r EXCLUDE_FROM_ALL)
 
-add_library(jfg_live SHARED ${JFG_LIVE}/live_rt64.cpp ${JFG_LIVE}/live_audio.cpp)
+add_library(jfg_live SHARED ${JFG_LIVE}/live_rt64.cpp ${JFG_LIVE}/live_audio.cpp ${JFG_LIVE}/live_play.cpp)
 add_dependencies(jfg_live rt64)
 target_compile_features(jfg_live PRIVATE cxx_std_17)
 target_compile_definitions(jfg_live PRIVATE RT64_NATIVE_HOST_LAYOUT SDL_MAIN_HANDLED HLSL_CPU NOMINMAX
