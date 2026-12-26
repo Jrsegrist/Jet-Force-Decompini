@@ -2462,3 +2462,20 @@ PADD 16 informational). layout64.py: **879 records the same, 0 different**. stag
 **Running it.** `python3 port/runner/run64.py --out C:\...\r64 --live-dir C:\...\x64 --states NAMES` builds
 `stage2.py --x64` into build/port/runner64, copies the x64 DLLs from the live folder's b/ (building them with
 ARCH=x64 when missing) and runs runner.py's scenarios with that exe.
+
+**Round 145's result.** With `--states`, the x86_64 exe matches the references in **26 of the 60 scenarios**
+(01-22 and 45-48); the 32-bit build, from the same sources, in 60 of 60. The game goes another way in
+22_level236_east: its checkpoints still pass, but the pictures differ from retrace 94730 (0.005, growing to 1.7 at
+99300), and the N64 RAM of the state saved at 99214 differs in 112,000 words against about 73,000 in every earlier
+state (those are the exe's own addresses kept in N64 memory, which differ between the two exes). Every scenario
+that goes on from 22's state (23-43, 50-60) fails from its first checkpoint; 44 and 49 (from 08's state, with a
+level change) fail at some checkpoints after the change (44 at 36100 and 38900, 49 at 37500).
+The cause is not found yet: the game code of both builds is the same C (only pointer widths differ), so the
+suspects are what the two targets compute differently, such as float to unsigned conversions (x86_64 converts
+through 64 bits) and the C library's math functions. Some pictures differ below the tolerance from the start
+(01_boot_logos at 750 by 0.37), possibly the x64 build of RT64 (not checked).
+
+Two lessons of the round. A display list in the exe's data must stay 8-aligned (llfix64.py rule 4). And a tool
+that reads the C's declarations as text must skip the mark: stage2.py's parse_decl took `N64P` for the type of
+`T * N64P f`, so the module data views (MODULE_DATA_VIEWS) stopped following pointer fields, 208 runs of module
+data widths were missing from image_tab.c and both builds went another way from scenario 07 on.
