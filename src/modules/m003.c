@@ -2363,7 +2363,90 @@ typedef struct M003Word4 {
  * Picks one of the current body's animation entries of kind `anim` at random, by weight; -1 if there is
  * none. Kinds 5 and 6 follow the home's flags (0x2 / 0x8000), and kind 5 becomes 0xC or 0x34 by two of the
  * member's bits. Unless `arg1`, the member's unkA records the kind (module m003, 0x04614).
+ * NOT PORTABLE: a body with more than 8 entries of the kind writes `list` past its end. In IDO's frame that runs
+ * over the declared words above it (forced, first, count, a), which the pick does not read back from memory if
+ * those locals are in registers, as at -O2 they are expected to be: so the ROM picks as with a longer list. A host
+ * frame puts other things there (in the i686 build the saved registers: its callers' registers change). With
+ * PORT_FIX_UB (stage2.py --fix-ub) the host's twin below has room for every entry (the same code otherwise).
  */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+static s32 troop_anim_pick(s32 anim, s32 arg1) {
+    M003Anim *a;
+    s32 count;
+    s32 first;
+    s32 forced;
+    u8 list[256];
+    s32 n;
+    s32 i;
+    s32 weights;
+
+    first = rl_m003_19278[sBodyIndex * 2];
+    count = rl_m003_19278[sBodyIndex * 2 + 1];
+    a = &rl_m003_17DB8[first];
+    i = 0;
+    n = 0;
+    weights = 0;
+    forced = 0;
+    if (sHomeData == NULL) {
+        return -1;
+    }
+    if (anim == 5 || anim == 6) {
+        if ((sHomeData->flags & 2) && (sHomeData->flags & 0x8000)) {
+            return -1;
+        }
+        if (sHomeData->flags & 2) {
+            anim = 6;
+            forced = 1;
+        }
+        if (sHomeData->flags & 0x8000) {
+            anim = 5;
+            forced = 1;
+        }
+    }
+    if (anim == 5 && arg1 == 0) {
+        if (((M003Word4 *) &sMember->unk4)->bit6 == 1 && !((M003Word4 *) &sMember->unk4)->bit5) {
+            anim = 0xC;
+        } else if (((M003Word4 *) &sMember->unk4)->bit6 == 0 && ((M003Word4 *) &sMember->unk4)->bit5 == 1) {
+            anim = 0x34;
+        }
+    }
+    for (; i < count; i++, a++) {
+        if (anim == a->anim || (!forced && anim == a->unk3)) {
+            if ((((M003Word4 *) &sMember->unk4)->bit11 == 0 && a->unk4_22 != 2) ||
+                (((M003Word4 *) &sMember->unk4)->bit11 != 0 && a->unk4_22 != 1)) {
+                if (a->unk3 != 0x3C || !((M003Interact *) sObj->interactObj)->unk8_29) {
+                    if (a->unk3 != 0x3D || ((M003Interact *) sObj->interactObj)->unk8_29) {
+                        list[n++] = i;
+                        weights += a->weight;
+                    }
+                }
+            }
+        }
+    }
+    switch (n) {
+        case 0:
+            return -1;
+        case 1:
+            if (arg1 == 0) {
+                sMember->unkA = anim;
+            }
+            return list[0];
+        default:
+            if (arg1 == 0) {
+                sMember->unkA = anim;
+            }
+            weights = func_80048E2C(1, weights);
+            i = n;
+            while (i--) {
+                weights -= rl_m003_17DB8[list[i] + first].weight;
+                if (weights <= 0) {
+                    return list[i];
+                }
+            }
+            return list[func_80048E2C(0, n - 1)];
+    }
+}
+#else
 static s32 troop_anim_pick(s32 anim, s32 arg1) {
     M003Anim *a;
     s32 count;
@@ -2442,6 +2525,7 @@ static s32 troop_anim_pick(s32 anim, s32 arg1) {
             } while (0);
     }
 }
+#endif
 
 /*
  * Starts animation `index` of the member's body (asked for as kind `anim`); with `adjust`, some bodies
