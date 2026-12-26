@@ -1781,6 +1781,10 @@ def main():
     ap.add_argument("--x64", action="store_true",
                     help="stage 5 (docs/port.md): the x86_64 exe (default folder build/port/stage2x64): the game C from "
                          "src64.py's marked copies, through llfix64.py")
+    ap.add_argument("--fix-ub", action="store_true",
+                    help="build the host twins of the game code whose result on the N64 depends on its own stack "
+                         "frame (PORT_FIX_UB; docs/port.md, Stage 5): ROM-faithful, but the runner's scenario inputs "
+                         "and pictures were made without them (give --out a folder of its own)")
     ap.add_argument("args", nargs="*", help="arguments for the exe (after --)")
     args = ap.parse_args()
     out = args.out
@@ -1798,6 +1802,8 @@ def main():
         if out == ap.get_default("out"):
             out = "build/port/stage2ssp"
         game_flags += ["-fstack-protector-all"]
+    if args.fix_ub:
+        game_flags += ["-DPORT_FIX_UB"]
     os.makedirs(os.path.join(out, "obj"), exist_ok=True)
     if not os.path.exists("build/jfg.us.elf"):
         sys.exit("stage2: build/jfg.us.elf is missing: run `make` first")

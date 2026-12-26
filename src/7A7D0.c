@@ -1673,7 +1673,54 @@ typedef struct CollQuery {
 s32 func_8007C2E8(void *owner, CollQuery *query, s32 count, CollObj **objs, CollObj **hitObj, CollObj *self);
 
 /* JFG: whether the line from (x1, y1, z1) to (x2, y2, z2) hits the level (1) or how many solid objects other
- * than self and other it hits. */
+ * than self and other it hits.
+ * NOT PORTABLE: the ROM passes &result (12 bytes) as the 0x54-byte query: in IDO's frame `to` and `from` lie right
+ * above it, so the query's end is `to`, its start `from.pos` and its sizes from.unkC/unk10 (1.0f). A host compiler
+ * lays the frame out its own way (the i686 build reads `hit`'s stale bytes there), so with PORT_FIX_UB
+ * (stage2.py --fix-ub) the host's twin below builds that query itself. */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+s32 collision_line_test_objects(CollObj *self, CollObj *other, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2) {
+    LineHit hit;
+    s32 first;
+    s32 last;
+    LinePoint from;
+    Vec3f to;
+    CollQuery query;
+    CollObj * N64P index;
+    CollObj * N64P * N64P objs;
+    CollObj * N64P obj;
+    CollObj * N64P * N64P list;
+    s32 count = 0;
+
+    from.unkC = 1.0f;
+    from.unk10 = 1.0f;
+    from.pos.x = x1;
+    from.pos.y = y1;
+    from.pos.z = z1;
+    to.x = x2;
+    to.y = y2;
+    to.z = z2;
+    if (func_80018808(0, &from, &to, &hit, 0x2000, 0)) {
+        return 1;
+    }
+    objs = objGetObjList(&first, &last);
+    list = D_801047EC;
+    while (first < last) {
+        obj = objs[first++];
+        if (obj != self && obj != other && obj->interactObj != NULL && (obj->header->flags & 0x40)) {
+            list[count++] = obj;
+        }
+    }
+    if (count > 0) {
+        query.end = to;
+        query.start = from.pos;
+        query.unk24 = from.unkC;
+        query.unk28 = from.unk10;
+        count = func_8007C2E8(0, &query, count, list, &index, self);
+    }
+    return count;
+}
+#else
 s32 collision_line_test_objects(CollObj *self, CollObj *other, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2) {
     UNUSED s32 pad;
     LineHit hit;
@@ -1712,6 +1759,7 @@ s32 collision_line_test_objects(CollObj *self, CollObj *other, f32 x1, f32 y1, f
     }
     return count;
 }
+#endif
 
 /* JFG: how many solid objects (interaction kind 1 or 2, type not skipType1/2) the line from start to end hits;
  * *dist gets the distance from start to the hit object. */

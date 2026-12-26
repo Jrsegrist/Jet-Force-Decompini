@@ -2511,3 +2511,30 @@ Two lessons of the round. A display list in the exe's data must stay 8-aligned (
 that reads the C's declarations as text must skip the mark: stage2.py's parse_decl took `N64P` for the type of
 `T * N64P f`, so the module data views (MODULE_DATA_VIEWS) stopped following pointer fields, 208 runs of module
 data widths were missing from image_tab.c and both builds went another way from scenario 07 on.
+
+**Round 146: the causes are two stack-frame-dependent functions of the game.** The bisection (per-retrace RAM
+traces of both exes from power-on, a hardware write watch and execute breakpoints on the game's RNG word and the
+differing object fields) found no compiler or library difference: two functions of the game C read or write past a
+local, and what that does depends on how the compiler lays out the frame. The ROM gets one result from IDO's frame;
+each host build gets its own, and the runner's scenario inputs and pictures were made on the 32-bit build's.
+
+- `collision_line_test_objects` (src/7A7D0.c) passes the address of its 12-byte `result` as the 0x54-byte query of
+  func_8007C2E8, which reads the line's end, start and sizes at 0xC-0x2B. In IDO's frame those are the locals `to`
+  and `from` (the line itself); in the i686 frame they are the stale bytes of `hit`, which func_80018808 writes only
+  on a level hit; in the x86_64 frame something else. In 22_level236_east a member's line-of-sight test then comes
+  out the other way at retrace 84173 (the member's seen flag), and the run parts from there.
+- `troop_anim_pick` (module m003) gathers the matching animation entries in `u8 list[8]`; a body with more than 8
+  (anim 1 of the body met in 44: 20 and more) writes past it. In the i686 frame that is the saved esi, edi, ebx
+  and ebp, so the callers' registers come back changed (the 32-bit build then stores 0x10 for kind 0 in the
+  member's unk4B); x86_64's frame has other things there. 44 and 49 part at retrace 35506 and 35632.
+
+The fix: whole-body twins of both under `#if defined(PORT_HOST) && defined(PORT_FIX_UB)`, built with `stage2.py
+--fix-ub` (give it `--out` a folder of its own): the first builds the query from `to` and `from` as IDO's frame
+has it, the second has room for every entry. With them, the 32-bit and the x86_64 exe take the same random
+numbers at every retrace of 22 (to 99300), 44 (to 43200) and 49 (to 37600). They are off by default, because the
+scenario inputs from 11 on were recorded on the 32-bit build's old line-of-sight: with the 7A7D0 twin alone the
+32-bit default set passes 15 of 60 (01-10, 44-48). The default x86_64 exe (no twins) passes 26 of 60 with
+`--states` (01-22 and 45-48, as in round 145: 22's checkpoints pass, but the state it saves is after the parting,
+so 23-43 and 50-60 fail, and 44 and 49 fail at 2 and 1 checkpoints). An x86_64 exe can't copy the 32-bit build's
+results in general (they come from stale stack bytes; a twin mimicking the i686 frame for 7A7D0 only moved 22's
+parting to retrace 71849). Matching all 60 on both needs the scenarios recorded again on `--fix-ub` builds (not done).
