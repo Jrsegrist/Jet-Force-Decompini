@@ -181,6 +181,16 @@ bool setKey(Video &v, const std::string &key, const std::string &val) {
         else return false;
         return true;
     }
+    if (key == "framerate") {
+        if (l.empty() || l == "original" || l == "n64" || l == "off" || l == "0") v.framerate = 0;
+        else if (l == "display" || l == "max" || l == "monitor") v.framerate = -1;
+        else {
+            const long n = strtol(l.c_str(), &end, 10);
+            if (*end != 0 || n < 30 || n > 1000) return false;
+            v.framerate = int(n);
+        }
+        return true;
+    }
     return false;
 }
 
@@ -199,6 +209,7 @@ std::string valueOf(const Video &v, const std::string &key) {
     if (key == "filtering") return v.filtering == 1 ? "linear" : v.filtering == 2 ? "nearest" : "aa";
     if (key == "textures") return v.textures == 1 ? "bilinear" : "n64";
     if (key == "api") return v.vulkan ? "vulkan" : "d3d12";
+    if (key == "framerate") return v.framerate == 0 ? "original" : v.framerate < 0 ? "display" : std::to_string(v.framerate);
     return "";
 }
 
@@ -301,10 +312,21 @@ void toRT64(U &u) {
         u.aspectRatio = U::AspectRatio::Manual;
         u.aspectTarget = g_video.aspect;
     }
+    /* frame rate (stage 7): RT64 draws in-between pictures when its target is above the game's own rate (which
+     * live_rt64.cpp gives it for every task); Manual is capped at the display's refresh rate by RT64 */
+    u.refreshRate = d.refreshRate;
+    u.refreshRateTarget = d.refreshRateTarget;
+    if (g_video.framerate < 0) {
+        u.refreshRate = U::RefreshRate::Display;
+    } else if (g_video.framerate > 0) {
+        u.refreshRate = U::RefreshRate::Manual;
+        u.refreshRateTarget = g_video.framerate;
+    }
 }
 
 bool isDefault(const Video &v) {
-    return v.resolution == 0 && v.aspect == 0 && v.msaa == 0 && v.filtering == 0 && v.textures == 0;
+    return v.resolution == 0 && v.aspect == 0 && v.msaa == 0 && v.filtering == 0 && v.textures == 0 &&
+           v.framerate == 0;
 }
 
 void setFullscreen(bool on) {
@@ -342,6 +364,9 @@ std::string rendererStatus() {
     return buf;
 }
 
+bool g_open;                           /* the overlay is open */
+bool g_discardOnClose;                 /* RT64's render targets to be dropped when it closes (see apply) */
+
 /* a setting changed in the overlay: applied now where RT64 and the window allow it */
 void apply(const std::string &key) {
     RT64::Application *app = g_env.app;
@@ -351,13 +376,21 @@ void apply(const std::string &key) {
     } else if (key == "scale") {
         if (!isFullscreen() && g_video.windowW == 0)
             SDL_SetWindowSize(g_env.window, int(320 * g_video.scale), int(240 * g_video.scale));
-    } else if (key == "resolution" || key == "aspect" || key == "msaa" || key == "filtering" || key == "textures") {
+    } else if (key == "resolution" || key == "aspect" || key == "msaa" || key == "filtering" || key == "textures" ||
+               key == "framerate") {
         const uint32_t before = app->userConfig.msaaSampleCount();
         toRT64(app->userConfig);
         app->userConfig.validate();
         /* a new sample count: RT64 rebuilds its targets and shaders (as its own inspector does) */
         if (app->userConfig.msaaSampleCount() != before) app->updateMultisampling();
-        app->updateUserConfig(key == "resolution" || key == "aspect");
+        /* A new resolution or aspect ratio makes RT64 drop its render targets.  While the overlay is open RT64's pause
+         * draws only the game's last task again, and in much of the game that is a small offscreen picture drawn after
+         * the frame (a 64-pixel-wide texture), so the frame's own target stayed empty: the picture behind the overlay
+         * was black until it closed.  The targets are dropped when it closes instead; until then the picture behind
+         * it is the one already drawn. */
+        const bool discard = key == "resolution" || key == "aspect";
+        if (discard && g_open) g_discardOnClose = true;
+        app->updateUserConfig(discard && !g_open);
         if (key == "msaa" && g_video.msaa > 1 && app->userConfig.msaaSampleCount() < 2)
             logf("live: %dx MSAA is not supported by this graphics card (RT64 needs programmable sample positions)\n",
                  g_video.msaa);
@@ -369,7 +402,7 @@ void apply(const std::string &key) {
 /* ---- the overlay --------------------------------------------------------------------------------------------- */
 std::unique_ptr<RT64::Inspector> g_inspector;
 std::atomic<bool> g_visible{false};    /* the present thread draws the overlay */
-bool g_open, g_wanted, g_padUsed;
+bool g_wanted, g_padUsed;
 std::vector<std::string> g_dirty;      /* changed since it opened (saved when it closes) */
 std::string g_saveNote;
 float g_fontPx = 16.0f;
@@ -381,7 +414,10 @@ void markChanged(const std::string &key) {
     apply(key);
 }
 
+std::atomic<unsigned> g_presents{0};  /* pictures presented (RT64 calls the draw hook once for each) */
+
 void drawHook(plume::RenderCommandList *list, plume::RenderFramebuffer *) {
+    g_presents++;
     if (g_visible && g_inspector) g_inspector->draw(list);
 }
 
@@ -466,7 +502,7 @@ unsigned msaaSupported() {
 void build() {
     Video &v = g_video;
     ImGuiIO &io = ImGui::GetIO();
-    const ImVec2 size(std::min(io.DisplaySize.x * 0.92f, g_fontPx * 40.0f), std::min(io.DisplaySize.y * 0.92f, g_fontPx * 27.0f));
+    const ImVec2 size(std::min(io.DisplaySize.x * 0.92f, g_fontPx * 40.0f), std::min(io.DisplaySize.y * 0.92f, g_fontPx * 29.0f));
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(size, ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.92f);
@@ -557,6 +593,26 @@ void build() {
                 markChanged("textures");
             }
             help("The N64 smooths textures with a three-point filter; bilinear is the PC's usual four-point filter.");
+        }
+        {
+            static const int rates[] = {0, 60, 120, -1};
+            std::vector<std::string> items = {"Original: the game's own frames (default)", "60 frames a second",
+                                              "120 frames a second", "The display's refresh rate"};
+            int sel = -1;
+            for (int i = 0; i < 4; i++)
+                if (v.framerate == rates[i]) sel = i;
+            if (sel < 0) {
+                items.push_back("Custom (" + std::to_string(v.framerate) + " a second)");
+                sel = 4;
+            }
+            if (combo("Frame rate", &sel, items) && sel < 4) {
+                v.framerate = rates[sel];
+                markChanged("framerate");
+            }
+            help("Smoother motion: the renderer draws in-between pictures that blend each game frame into the next "
+                 "(the camera and the objects it can follow). The game itself still runs at its own speed, so it "
+                 "plays exactly the same. Never more than the display's refresh rate. A camera cut or a teleport can "
+                 "smear for one frame.");
         }
         ImGui::SeparatorText("Graphics card");
         int api = v.vulkan ? 1 : 0;
@@ -718,10 +774,10 @@ void load(const std::string &file, unsigned scale, bool vulkan, void (*log)(cons
                  file.c_str(), lineNo, line.c_str());
     }
     logf("live: video settings from %s: fullscreen %d, window %s, resolution %s, aspect %s, msaa %d, filtering %s, "
-         "textures %s\n", file.c_str(), g_video.fullscreen ? 1 : 0,
+         "textures %s, framerate %s\n", file.c_str(), g_video.fullscreen ? 1 : 0,
          g_video.windowW ? valueOf(g_video, "window").c_str() : "320x240 x scale", valueOf(g_video, "resolution").c_str(),
          aspectName(g_video.aspect).c_str(), g_video.msaa, valueOf(g_video, "filtering").c_str(),
-         valueOf(g_video, "textures").c_str());
+         valueOf(g_video, "textures").c_str(), valueOf(g_video, "framerate").c_str());
 }
 
 bool active() {
@@ -794,6 +850,7 @@ void runMenu(const std::string &test, unsigned vi) {
     logf("live: settings overlay opened at retrace %u (the game waits)\n", vi);
     RT64::Application *app = g_env.app;
     app->state->debuggerInspector.paused = true;
+    g_discardOnClose = false;
     /* testing: the changes, then a picture of the overlay, then it closes */
     std::vector<std::string> specs;
     for (size_t p = 0; !test.empty() && p <= test.size();) {
@@ -833,6 +890,8 @@ void runMenu(const std::string &test, unsigned vi) {
     }
     g_visible = false;
     app->state->debuggerInspector.paused = false;
+    if (g_discardOnClose) app->updateUserConfig(true);   /* (see apply) */
+    g_discardOnClose = false;
     if (!g_dirty.empty()) {
         const bool ok = saveKeys(g_dirty);
         std::string keys;
@@ -849,6 +908,10 @@ void runMenu(const std::string &test, unsigned vi) {
 
 std::string status() {
     return rendererStatus();
+}
+
+unsigned presents() {
+    return g_presents.load();
 }
 
 /* (RT64's end calls the deinit hook once its present thread has stopped: the overlay's objects go there) */

@@ -2586,3 +2586,35 @@ size, and differs where it is not, as RT64's anti-aliased pixel scaling is meant
 saved its picture and rewrote the file's `[video]` lines. The runner with every setting changed in a jfg.ini next
 to its exe and `JFG_PLAY` in the environment: no settings line in its logs, its pictures pass. The whole set with
 `--states`: 60 of 60.
+
+## Stage 7: frame rate
+
+Round 147 (fps147). `--play` only, like stage 6; players' side: docs/play.md, "Settings".
+
+`[video] framerate = original | display | N` (30-1000; the overlay: original, 60, 120, display) maps onto RT64's
+`refreshRate` / `refreshRateTarget` (live_play.cpp `toRT64`; `original` keeps RT64's default; RT64 caps Manual at
+the display's rate). RT64 draws the in-between pictures (its frame interpolation: the frame's camera, F3DDKR's
+slot-0 matrix, and draw calls matched with the previous workload's). Nothing goes into the game's display lists.
+jfg_live.dll adds (live_rt64.cpp, after Blast Decorps' `interpVi`/`interpTask`):
+- the game's rate, the median of the last three intervals between VI origin changes, given to
+  `State::setRefreshRate` before every task (RT64 clears it after each workload);
+- cuts (rate 0: the frame shown as it is): more than 8 retraces without a task, or the camera (the task's first
+  perspective slot-0 matrix: eye and view direction from columns 0, 1, 3 and row 3) moving over 400 units and 4
+  times its last move, or turning over 40 degrees;
+- a report every 600 retraces: game frames (VI swaps), tasks, pictures presented (the draw hook's count), rates, cuts;
+- testing: `JFG_DISPLAY_HZ=N` (RT64 takes the display as N Hz, vsync off), `JFG_INTERP_LOG=1` (camera per frame).
+
+**Not yet:** RT64 makes one frame of each workload (`curFrame.set(..., 1)`) and matches it with the one before.
+In much of the game a second (or third) task each frame draws a 64-wide texture after the main task, so nothing
+matches and only the game's frames are shown (one picture per game frame there). Needs an RT64 patch grouping a
+frame's workloads. Objects that jump without a camera cut (a teleport) smear for one frame.
+
+**The overlay's black picture** (stage 6) had the same cause: RT64's pause redraws only the last workload (that
+texture) and a new resolution or aspect had dropped every render target. Those two now drop the targets when the
+overlay closes; until then the picture behind keeps the old size.
+
+**Checks (round 147).** Scenario 06 under `--play`, hidden, paced: at 120 (`JFG_DISPLAY_HZ=120`) one-task stretches
+report 300 game frames, 300 tasks, 900-1075 pictures per 600 retraces (3.0-3.6 per game frame at 30; RT64 skips
+late ones); two-task stretches one picture per game frame. The RDRAM pictures equal the `original` run's at 18
+retraces. At 12300-12315 the RDRAM pictures come in equal pairs, the window pictures all differ step by step.
+Overlay with `resolution=4` / `aspect=16:9`: black behind it on main's DLL, the game's picture now.

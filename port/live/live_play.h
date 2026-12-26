@@ -39,6 +39,9 @@ struct Video {
     int textures = 0;          /* textures (texture filtering): 0 n64 (RT64's default: the N64's three-point
                                 * filter), 1 bilinear */
     bool vulkan = false;       /* api: d3d12 or vulkan (the overlay changes it for the next start) */
+    int framerate = 0;         /* framerate (stage 7): 0 original (the game's own frames only), -1 display (the
+                                * display's refresh rate), N 30..1000 frames a second (at most the display's): RT64
+                                * draws in-between pictures; the game itself still runs at its own rate */
 };
 
 struct Env {
@@ -71,6 +74,8 @@ bool menuWanted();                     /* F1 or Back+Start: the caller runs the 
 void runMenu(const std::string &test, unsigned vi);
 /* "API, window WxH, drawn at WxH, MSAA Nx" (the drawn size is RT64's once it has drawn frames) */
 std::string status();
+/* pictures RT64 has presented so far (counted in the draw hook; the frame-rate report, stage 7) */
+unsigned presents();
 void end();
 
 }  // namespace liveplay

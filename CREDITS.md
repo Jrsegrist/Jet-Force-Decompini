@@ -506,3 +506,14 @@ From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorp
 | `port/live/live_rt64.cpp` | the input gate and the pacing restart after the overlay (`src/live/live_rt64.cpp`) |
 
 The console handler in `port/platform/host.c` is new (Blast Decorps has none).
+
+### Round 147 (fps147), the port's frame rate
+
+From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorps, `blastcorps/port`):
+
+| Port file | What was adapted |
+| --- | --- |
+| `port/live/live_rt64.cpp` | the game's cadence from the VI's frame-buffer swaps (the median of the last three intervals) given to RT64 as the original rate, cuts (rate 0) on a camera jump or turn, the camera's eye from a view matrix, the `--display-hz` test switch (here `JFG_DISPLAY_HZ`): `interpVi`, `interpTask`, `viewCamera` and the display-rate override in `src/live/live_rt64.cpp` |
+| `port/live/live_play.cpp` | the frame rate as RT64's `refreshRate` / `refreshRateTarget` (`configToRT64`, `src/live/live_rt64.cpp`) |
+
+RT64's frame interpolation itself (matching and in-between pictures) is RT64's (MIT); nothing of it was changed.

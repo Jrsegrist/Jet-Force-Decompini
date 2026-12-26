@@ -35,6 +35,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <set>
 #include <string>
 #include <vector>
@@ -329,6 +330,51 @@ void checkTriangles(uint32_t at, uint32_t w0, uint32_t tris, const uint8_t *load
     }
 }
 
+/* ---- frame rate (stage 7, --play's video.framerate): the state the walk and the retrace keep ----
+ * RT64 draws the in-between pictures itself (its frame interpolation: it matches each game frame's camera and draw
+ * calls with the previous frame's and blends them); this file gives it, for every task, the game's own rate (from
+ * the VI's frame-buffer swaps) or 0 for a cut (a frame not to be blended into: a load, a camera jump).  Read-only on
+ * the game: the display lists and N64 memory are as with framerate = original.  Adapted from the Blast Corps port's
+ * src/live/live_rt64.cpp (interpVi, interpTask; github.com/Jrsegrist/Blast-Decorps, MIT, by the same author). */
+struct Interp {
+    bool on;                          /* --play with framerate != original */
+    uint32_t lastOrigin;              /* the VI's last frame buffer, the retrace it came, the last 3 intervals */
+    unsigned lastSwapVi, intervals[3] = {2, 2, 2};
+    unsigned swaps, frames, cuts, rate;
+    unsigned lastTaskVi = ~0u;
+    bool camFound, haveCam;           /* the task's camera (walkTask), the previous frame's */
+    double cam[16], eye[3], fwd[3], lastMove;
+    unsigned displayHz;               /* JFG_DISPLAY_HZ (testing): the display's rate as RT64 sees it, vsync off */
+    bool log;                         /* JFG_INTERP_LOG=1 (testing): every frame's camera motion */
+    unsigned repVi, repSwaps, repTasks, repPresents, repCuts;   /* at the last report */
+} g_interp;
+
+/* an N64 Mtx (s15.16: 16 integer halfwords, then 16 fraction halfwords) at physical `a`, row-major */
+void readMtx(uint32_t a, double f[16]) {
+    for (int k = 0; k < 16; k++) {
+        const uint32_t wi = rd32(a + (k & ~1) * 2), wf = rd32(a + 0x20 + (k & ~1) * 2);
+        const uint32_t hi = (k & 1) ? (wi & 0xFFFF) : (wi >> 16), lo = (k & 1) ? (wf & 0xFFFF) : (wf >> 16);
+        f[k] = double(int32_t((hi << 16) | lo)) / 65536.0;
+    }
+}
+
+/* the camera of a view-times-projection matrix (row vectors; a perspective projection: column 3 is the view's z
+ * axis): its eye and the direction it looks.  False for an orthographic matrix or one whose axes are not square. */
+bool cameraOf(const double m[16], double eye[3], double fwd[3]) {
+    double r[3], u[3], f[3];
+    for (int i = 0; i < 3; i++) r[i] = m[i * 4 + 0], u[i] = m[i * 4 + 1], f[i] = -m[i * 4 + 3];
+    const double a = std::sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
+    const double b = std::sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    const double n = std::sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    if (a < 1e-6 || b < 1e-6 || n < 1e-6) return false;
+    for (int i = 0; i < 3; i++) r[i] /= a, u[i] /= b, f[i] /= n;
+    if (std::fabs(r[0] * u[0] + r[1] * u[1] + r[2] * u[2]) > 0.2 || std::fabs(r[0] * f[0] + r[1] * f[1] + r[2] * f[2]) > 0.2)
+        return false;
+    const double t0 = m[12] / a, t1 = m[13] / b, t2 = -m[15] / n;
+    for (int i = 0; i < 3; i++) eye[i] = -(t0 * r[i] + t1 * u[i] + t2 * f[i]), fwd[i] = -f[i];
+    return true;
+}
+
 bool walkTask(uint32_t dl, bool print) {
     const uint32_t size = g_cfg.rdram_size;
     uint32_t seg[16] = {0}, stack[18], matrixDmaBase = 0, vertexDmaBase = 0;
@@ -371,7 +417,15 @@ bool walkTask(uint32_t dl, bool print) {
             a += 8;
         }
         switch (op) {
-        case 0x01: if (bad(at, w0, w1, (matrixDmaBase + res(w1)) & 0xFFFFFF, 0x40)) return false; break;
+        case 0x01:
+            if (bad(at, w0, w1, (matrixDmaBase + res(w1)) & 0xFFFFFF, 0x40)) return false;
+            /* (stage 7) the frame's camera: the first perspective matrix loaded into slot 0 as it is (F3DDKR) */
+            if (g_interp.on && !g_interp.camFound && (((w0 >> 16) & 0x83) == 0)) {
+                readMtx((matrixDmaBase + res(w1)) & 0xFFFFFF, g_interp.cam);
+                double e[3], f[3];
+                g_interp.camFound = cameraOf(g_interp.cam, e, f);
+            }
+            break;
         case 0x04:
             if (bad(at, w0, w1, (vertexDmaBase + res(w1)) & 0xFFFFFF, (((w0 >> 19) & 31) + 1) * 10)) return false;
             {
@@ -912,6 +966,89 @@ void pace(unsigned vi) {
     paceRecord(now, vi);
 }
 
+/* ---- frame rate (stage 7; the state is with the display-list walk above) ---- */
+constexpr unsigned kCutGap = 8;          /* retraces without a task: a load or a stall, the next frame is a cut */
+constexpr double kCutMove = 400.0;       /* world units the camera may move in a frame ... */
+constexpr double kCutMoveFactor = 4.0;   /* ... or this many times as far as the frame before */
+constexpr double kCutTurnDeg = 40.0;     /* degrees the camera may turn in a frame */
+
+bool interpWanted() {
+    return liveplay::active() && liveplay::video().framerate != 0;
+}
+
+/* every retrace: the game's cadence from the VI's frame-buffer swaps */
+void interpVi(const JfgViRegs &r, unsigned vi) {
+    if ((r.status & 3) == 0 || r.origin == g_interp.lastOrigin) return;
+    if (g_interp.lastSwapVi != 0) {
+        g_interp.intervals[0] = g_interp.intervals[1];
+        g_interp.intervals[1] = g_interp.intervals[2];
+        g_interp.intervals[2] = std::max(1u, std::min(6u, vi - g_interp.lastSwapVi));
+    }
+    g_interp.lastOrigin = r.origin;
+    g_interp.lastSwapVi = vi;
+    g_interp.swaps++;
+}
+
+/* every task, after the walk found its camera and before RT64 reads it: the rate RT64 interpolates from, or 0 for a
+ * cut.  RT64 forgets it after every task (State::clearExtended), so it is given every time. */
+void interpTask() {
+    g_interp.frames++;
+    const char *why = nullptr;
+    if (g_interp.lastTaskVi != ~0u && g_vi - g_interp.lastTaskVi > kCutGap) why = "a pause in the game's frames";
+    g_interp.lastTaskVi = g_vi;
+    double eye[3], fwd[3];
+    if (g_interp.camFound && cameraOf(g_interp.cam, eye, fwd)) {
+        if (g_interp.haveCam) {
+            const double dx = eye[0] - g_interp.eye[0], dy = eye[1] - g_interp.eye[1], dz = eye[2] - g_interp.eye[2];
+            const double move = std::sqrt(dx * dx + dy * dy + dz * dz);
+            const double dot = fwd[0] * g_interp.fwd[0] + fwd[1] * g_interp.fwd[1] + fwd[2] * g_interp.fwd[2];
+            const double turn = std::acos(std::max(-1.0, std::min(1.0, dot))) * 57.29577951308232;
+            if (g_interp.log)
+                logf("live: interp task %u (retrace %u): camera moved %.1f turned %.1f deg (eye %.0f %.0f %.0f)\n",
+                     g_tasks, g_vi, move, turn, eye[0], eye[1], eye[2]);
+            if (why == nullptr && move > kCutMove && move > kCutMoveFactor * g_interp.lastMove) why = "camera jump";
+            if (why == nullptr && turn > kCutTurnDeg) why = "camera turn";
+            g_interp.lastMove = move;
+        }
+        memcpy(g_interp.eye, eye, sizeof eye);
+        memcpy(g_interp.fwd, fwd, sizeof fwd);
+        g_interp.haveCam = true;
+    } /* (a task with no camera, such as a small offscreen picture, leaves the last camera as it was) */
+    unsigned iv[3] = {g_interp.intervals[0], g_interp.intervals[1], g_interp.intervals[2]};
+    std::sort(iv, iv + 3);
+    const unsigned rate = why != nullptr ? 0u : 60u / iv[1];
+    if (why != nullptr) {
+        g_interp.cuts++;
+        if (g_interp.log || g_interp.cuts <= 200)
+            logf("live: task %u (retrace %u) shown without in-between pictures (%s)\n", g_tasks, g_vi, why);
+    }
+    g_app->state->setRefreshRate(uint16_t(rate));
+    g_interp.rate = rate;
+}
+
+/* the counts since the last report: game frames shown, tasks, pictures presented */
+void interpReport(unsigned vi, const char *when) {
+    uint32_t target = 0, original = 0, display = 0;
+    {
+        std::scoped_lock<std::mutex> lock(g_app->sharedQueueResources->configurationMutex);
+        target = g_app->sharedQueueResources->targetRate;
+        original = g_app->sharedQueueResources->viOriginalRate;
+        display = g_app->sharedQueueResources->swapChainRate;
+    }
+    const unsigned presents = liveplay::presents(), retraces = vi - g_interp.repVi;
+    logf("live: frame rate%s: retraces %u-%u: %u game frames shown (VI swaps), %u tasks, %u pictures presented "
+         "(%.2f a retrace, %.2f a game frame); RT64: the game's rate %u, target %u, display %u; %u cuts\n",
+         when, g_interp.repVi, vi, g_interp.swaps - g_interp.repSwaps, g_tasks - g_interp.repTasks,
+         presents - g_interp.repPresents, retraces ? double(presents - g_interp.repPresents) / retraces : 0.0,
+         g_interp.swaps != g_interp.repSwaps ? double(presents - g_interp.repPresents) / (g_interp.swaps - g_interp.repSwaps)
+                                             : 0.0,
+         original, target, display, g_interp.cuts - g_interp.repCuts);
+    g_interp.repVi = vi;
+    g_interp.repSwaps = g_interp.swaps;
+    g_interp.repTasks = g_tasks;
+    g_interp.repPresents = presents;
+    g_interp.repCuts = g_interp.cuts;
+}
 
 } // namespace
 
@@ -1083,6 +1220,14 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
         env.quitRequested = [] { return g_quit.load(); };
         env.quit = [] { g_quit = true; };
         liveplay::start(env);
+        /* (stage 7, testing) JFG_DISPLAY_HZ=N: RT64 takes the display's refresh rate to be N and vsync is off, so a
+         * frame rate above a 60 Hz display's can be tried; JFG_INTERP_LOG=1: every frame's camera motion */
+        g_interp.displayHz = unsigned(strtoul(envVar("JFG_DISPLAY_HZ").c_str(), nullptr, 0));
+        g_interp.log = envVar("JFG_INTERP_LOG") == "1";
+        if (g_interp.displayHz != 0) {
+            g_app->swapChain->setVsyncEnabled(false);
+            logf("live: JFG_DISPLAY_HZ: the display taken as %u Hz, vsync off (testing)\n", g_interp.displayHz);
+        }
         /* JFG_MENU_TEST=RETRACE:KEY=VALUE;... (testing): at that retrace the overlay opens, makes those changes as a
          * player would, saves its picture (with --dump-dir) and closes, writing the settings file */
         const std::string test = envVar("JFG_MENU_TEST");
@@ -1104,10 +1249,23 @@ JFG_EXPORT void jfg_live_gfx_task(unsigned ucode, unsigned ucode_data, unsigned 
     const bool print = g_tasks >= g_dumpFirst && g_tasks < g_dumpFirst + g_dumpCount;
     if (print) logf("live: task %u: display list %06X\n", g_tasks, dl & 0xFFFFFF);
     hostSectionsCopy();
+    /* (stage 7: --play's framerate) */
+    const bool interp = interpWanted();
+    if (interp != g_interp.on) {
+        g_interp.on = interp;
+        g_interp.haveCam = false;
+        g_interp.lastTaskVi = ~0u;
+        g_interp.repVi = g_vi, g_interp.repSwaps = g_interp.swaps, g_interp.repTasks = g_tasks - 1;
+        g_interp.repPresents = liveplay::presents(), g_interp.repCuts = g_interp.cuts;
+        logf("live: frame rate %s from retrace %u\n", interp ? "above the game's own (in-between pictures)" : "original",
+             g_vi);
+    }
+    g_interp.camFound = false;
     if (!walkTask(dl, print)) {
         g_badTasks++;
         return;
     }
+    if (g_interp.on) interpTask();
     g_app->interpreter->forceUCodeGBI(RT64::GBIUCode::F3DDKR);
     g_app->processDisplayLists(g_cfg.rdram, dl & 0xFFFFFF, 0, true);
 }
@@ -1135,6 +1293,12 @@ JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
         logf("live: play-back done at retrace %u (read %u): the keyboard and controller now play\n", vi, g_reads);
     }
     if (g_cfg.pace && !g_playing) pace(vi);
+    /* (stage 7: --play's framerate) the game's cadence; a report every 600 retraces */
+    if (liveplay::active()) {
+        interpVi(*r, vi);
+        if (g_interp.displayHz != 0) g_app->sharedQueueResources->setSwapChainRate(g_interp.displayHz);
+        if (g_interp.on && vi >= g_interp.repVi + 600) interpReport(vi, "");
+    }
     g_app->updateScreen();
     pumpEvents();
     /* --play: the settings overlay (F1, Back+Start, JFG_MENU_TEST); the game waits in this retrace while it is open */
@@ -1225,6 +1389,11 @@ JFG_EXPORT void jfg_live_end(void) {
          "rewritten; RT64 interrupts SP %u DP %u\n",
          g_tasks, g_badTasks, g_dumps, g_rewrites, g_spIntr, g_dpIntr);
     if (g_cfg.pace) paceReport();
+    if (g_interp.on) {
+        interpReport(g_vi, " (the last part)");
+        logf("live: frame rate: %u game frames shown, %u tasks given a rate, %u of them cuts, %u pictures presented in "
+             "all\n", g_interp.swaps, g_interp.frames, g_interp.cuts, liveplay::presents());
+    }
     if (g_motorCalls) logf("live: %u rumble changes sent to the game controller\n", g_motorCalls);
     logf("live: %u triangles named a vertex no G_VTX of their task loaded (%u lists logged)\n", g_unloadedTris,
          g_unloadedLogged);
