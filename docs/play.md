@@ -36,6 +36,7 @@ To make the folder from the repository (WSL): build the exe and the DLL as port/
    (for example `rom = C:\Games\N64\Jet Force Gemini (USA).z64`).
 2. Double-click `play.bat`. The game's window opens and the game starts from the power-on logos.
 3. To quit, press **Esc** or close the window. The save is written when the game saves and again when you quit.
+   Closing the black console window (or Ctrl+C in it) quits the same way.
 
 If something goes wrong the black window stays open with the reason (for example "can't open the ROM").
 
@@ -55,6 +56,8 @@ The defaults (they are Blast Corps port's defaults; change them in `jfg.ini`, se
 | C buttons | I J K L (up, left, down, right) | right stick |
 | D-pad | T F G H (up, left, down, right) | D-pad |
 | (quit the port) | Esc | |
+| (the settings overlay, see Settings) | F1 | Back+Start |
+| (fullscreen on or off) | F11 or Alt+Enter | |
 
 In the game, Start pauses and opens the pause menu; Z there saves the game (the line at the bottom of the menu
 says so). The keyboard works on its own, with no controller connected.
@@ -80,14 +83,35 @@ moment the game asks for it; the game asks when it starts, so connect the contro
 
 ## Settings
 
-`jfg.ini` is read at the start. Besides the controls and the paths above: `[video] api = d3d12` or `vulkan`,
-and `scale = 3` (the window is 320x240 times this; it can be resized).
+`jfg.ini` is read at the start. Besides the controls and the paths above, its `[video]` section:
+
+| key | default | what it does |
+| --- | --- | --- |
+| `api` | `d3d12` | the graphics API: `d3d12` or `vulkan` |
+| `scale` | `3` | the window is 320x240 times this (it can be resized) |
+| `fullscreen` | `0` | `1`: start in fullscreen (the desktop's resolution) |
+| `window` | (empty) | the window's size in pixels instead of `scale`, for example `1920x1080` |
+| `resolution` | `window` | the internal resolution, the size the game's picture is drawn at: `window` (a whole multiple of 320x240 that fills the window), `n64` (320x240, as on the console), or `2` to `9` times 320x240; `9` (or `4k`) is 2880x2160, 4K's height |
+| `aspect` | `4:3` | the picture's shape: `4:3` (as on the console), `16:9`, `16:10`, `21:9`, any `w:h` up to 4:1, or `window` (the window's shape). Wider shows more of the world at the sides; the HUD keeps its place |
+| `msaa` | `0` | anti-aliasing: `2`, `4` or `8` samples (as far as the graphics card can) |
+| `filtering` | `aa` | how the drawn picture is scaled to the window: `aa` (sharp, edges smoothed), `linear` (soft) or `nearest` (blocky pixels) |
+| `textures` | `n64` | texture filtering: `n64` (the console's three-point filter) or `bilinear` |
+
+With every key at its default the picture is the one the port always drew. A wide `aspect` wants a wide window
+(`window = 1920x1080`, or fullscreen on a wide screen); in a 4:3 window the picture gets black bars above and below.
+
+**The settings overlay.** Press **F1** (or **Back+Start** together on the game controller) to open the settings
+in the game's window. The game pauses while it is open. Mouse, keyboard (arrows, Enter, Space) or the
+controller (D-pad, A to change, B to go back) work in it. Every setting above changes at once, except
+the graphics API, which changes the next time the game starts. Closing it (F1, Esc, B, or "Back to the game")
+writes the changed settings into `jfg.ini`; the rest of the file is kept as it was. "Quit the game" quits.
+**F11** or **Alt+Enter** switches fullscreen at any time.
+
+The settings and the overlay belong to `play.bat` (`--play`) only: runs without `--play` (the test runner, the
+tools) never read them and have no overlay.
 
 ## Known problems
 
-- Quit with Esc or the game window's close button. Closing the black console window instead ends the port at
-  once, without its last write of the save: a save the game made in the last half second before is lost (any
-  earlier save is already in the file).
 - Quitting does not save your progress: only the game saves (Z in the pause menu, and when a new game starts). The port writes what the game saved.
 - In the room after the opening space flight only a rotating card is drawn (the game reads that picture back
   from memory, which the renderer does not do yet).
@@ -95,3 +119,5 @@ and `scale = 3` (the window is 320x240 times this; it can be resized).
 - The sound can break up for a moment when the game or the window stalls (a load, a slow frame); it does not
   fall behind over a long game.
 - The Rumble Pak is looked for when the game starts: connect the controller first (see Rumble).
+- After the internal resolution or the aspect ratio is changed in the settings overlay, the game's picture behind
+  it can be black until the overlay closes.

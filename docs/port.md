@@ -2511,3 +2511,51 @@ Two lessons of the round. A display list in the exe's data must stay 8-aligned (
 that reads the C's declarations as text must skip the mark: stage2.py's parse_decl took `N64P` for the type of
 `T * N64P f`, so the module data views (MODULE_DATA_VIEWS) stopped following pointer fields, 208 runs of module
 data widths were missing from image_tab.c and both builds went another way from scenario 07 on.
+
+## Stage 6: settings, resolution, widescreen
+
+Round 146 (enh146). Everything here belongs to `--play` (play.bat); runs without it, the runner's and the tools',
+are unchanged. Players' side: docs/play.md, "Settings".
+
+**The settings.** `jfg.ini`'s `[video]` section adds `fullscreen`, `window` (WxH), `resolution` (`window`, `n64`,
+2-9 times 320x240; 9 = 2880x2160), `aspect` (4:3 to 4:1, or `window`), `msaa` (0/2/4/8), `filtering` (`aa`,
+`linear`, `nearest`: RT64's upscale filter) and `textures` (`n64` three-point or `bilinear`), next to play144's `api`
+and `scale`, which the exe reads. jfg_live.dll reads the new keys (port/live/live_play.cpp) from the file the exe
+names in `JFG_PLAY`; the exe sets that only with `--play` and clears it otherwise, so a stray variable or a
+jfg.ini next to the runner's exe can't reach a test run. They map onto RT64's user configuration (resolution mode
+and multiplier, `aspectRatio` Original/Expand/Manual with `aspectTarget`, `antialiasing`, `filtering`,
+`threePointFiltering`), taken from RT64's own defaults before `setup`: a key at its default leaves the field as it
+was, so with every key at its default the configuration, and the picture, are the ones the port always had.
+Widescreen is RT64's "expand": the 3D scene is drawn wider and the game's 2D (the HUD, the talk boxes) keeps its
+4:3 place in the middle. `fullscreen` is the desktop's resolution (SDL's borderless fullscreen); a hidden test
+window (`JFG_WINDOW=hidden`) never goes fullscreen.
+
+**The settings overlay** (as Blast Decorps' live_menu.cpp, on RT64's inspector: ImGui with its SDL2 and
+D3D12/Vulkan back ends). F1 or the controller's Back+Start opens it; the game then waits inside the retrace
+(jfg_live_vi) while the overlay runs its own loop: RT64 is paused (`debuggerInspector.paused`, which presents the
+last frame again), the ImGui frame is built on the main thread and drawn by a render hook on RT64's present
+thread. Every setting changes at once (RT64's `updateUserConfig`, `updateMultisampling` for MSAA, SDL for the
+window) except the graphics API (after a restart). On closing, the changed keys are written into the settings
+file in place (other lines and comments kept; through a temporary file), the controller is ignored until its
+buttons are let go, and the pacing starts over. `JFG_MENU_TEST=RETRACE:KEY=VALUE;...` (testing) opens it at that
+retrace, makes the changes, saves a picture of it (`--dump-dir`) and closes it.
+
+**Closing the console.** host.c installs a console control handler under `--play`: closing the console window
+(or its Windows Terminal tab), Ctrl+C, Ctrl+Break, log-off and shut-down ask the DLL to stop (`jfg_live_quit`, an
+optional export), the next retrace returns 0 as after Esc, and the main thread's `host_exit` writes the save and
+the report. If the game has not stopped within 3 seconds (Windows ends a closing console's process after 5), the
+handler runs `host_exit` itself; `host_exit` lets only one thread through.
+
+**Checks (round 146).** Console events from a scratch tool that gives the game a windowless console of its own:
+ClosePseudoConsole (what a terminal does when its window or tab closes: CTRL_CLOSE_EVENT), Ctrl+C and Ctrl+Break
+each ended a hidden `--play` run through the normal exit (the handler's line, "stopping: the window was closed",
+the FlashRAM report, exit code 0, about 0.1 s after the event). Scenario 06's input under `--play` (hidden,
+`--no-pace`, pictures at 15150 and 15600), one run per setting: with no `[video]` keys the game's pictures match the
+runner's references; each setting changes the window's picture as expected (`resolution = 4k`: RT64 reports drawing at
+2880x2160 and the window's picture is the supersampled one; `n64`: 320x240, blocky; `aspect = 16:9` in a 1280x720
+window: the world fills the width, the HUD where it was; `msaa = 4`, `textures = bilinear` and `filtering =
+linear` change the picture; `filtering = nearest` equals `aa` wherever the window is a whole multiple of the drawn
+size, and differs where it is not, as RT64's anti-aliased pixel scaling is meant to); the overlay test
+saved its picture and rewrote the file's `[video]` lines. The runner with every setting changed in a jfg.ini next
+to its exe and `JFG_PLAY` in the environment: no settings line in its logs, its pictures pass. The whole set with
+`--states`: 60 of 60.
