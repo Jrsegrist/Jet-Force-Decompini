@@ -96,8 +96,19 @@ moment the game asks for it; the game asks when it starts, so connect the contro
 | `msaa` | `0` | anti-aliasing: `2`, `4` or `8` samples (as far as the graphics card can) |
 | `filtering` | `aa` | how the drawn picture is scaled to the window: `aa` (sharp, edges smoothed), `linear` (soft) or `nearest` (blocky pixels) |
 | `textures` | `n64` | texture filtering: `n64` (the console's three-point filter) or `bilinear` |
+| `framerate` | `original` | the frame rate: `original` (the game's own frames), `60`, `120`, any number from `30` to `1000`, or `display` (the display's refresh rate). Above the game's own rate the renderer draws in-between pictures, for smoother motion; never more than the display's refresh rate |
 
-With every key at its default the picture is the one the port always drew. A wide `aspect` wants a wide window
+With every key at its default the picture is the one the port always drew.
+
+**Frame rate.** The game draws its own frames at most 30 a second (20 or fewer where much is on screen). With
+`framerate = 60` or `120` (or `display`) the renderer adds pictures between two game frames: it finds the camera
+and each object again in the next frame and draws them part of the way there. The game itself still runs at its
+own rate, so it plays exactly as before (the same game, the same saves); only the pictures in between are new.
+The rate is capped at the display's refresh rate: on a 60 Hz display `120` gives 60. Where the camera jumps (a
+cut to another view, a long load) the frame is shown as it is, without pictures leading into it. The overlay's
+"Frame rate" entry changes it at once. In some places the game draws a small extra picture every frame (a
+texture it makes itself); there the renderer cannot yet match one frame with the next and shows only the game's
+own frames (see Known problems). A wide `aspect` wants a wide window
 (`window = 1920x1080`, or fullscreen on a wide screen); in a 4:3 window the picture gets black bars above and below.
 
 **The settings overlay.** Press **F1** (or **Back+Start** together on the game controller) to open the settings
@@ -119,5 +130,9 @@ tools) never read them and have no overlay.
 - The sound can break up for a moment when the game or the window stalls (a load, a slow frame); it does not
   fall behind over a long game.
 - The Rumble Pak is looked for when the game starts: connect the controller first (see Rumble).
-- After the internal resolution or the aspect ratio is changed in the settings overlay, the game's picture behind
-  it can be black until the overlay closes.
+- After the internal resolution or the aspect ratio is changed in the settings overlay, the picture behind it keeps
+  the old resolution or shape until the overlay closes (it used to go black).
+- A higher `framerate` gives smoother motion only where the game draws one picture a frame: where it also draws a
+  small texture of its own every frame (for example on the first level's bridge) only the game's own frames are
+  shown. Something that jumps within one game frame without a camera cut (a teleport, an object put back at its
+  start) can smear for that frame.
