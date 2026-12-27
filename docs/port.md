@@ -2624,3 +2624,12 @@ report 300 game frames, 300 tasks, 900-1075 pictures per 600 retraces (3.0-3.6 p
 late ones); two-task stretches one picture per game frame. The RDRAM pictures equal the `original` run's at 18
 retraces. At 12300-12315 the RDRAM pictures come in equal pairs, the window pictures all differ step by step.
 Overlay with `resolution=4` / `aspect=16:9`: black behind it on main's DLL, the game's picture now.
+
+## Stage 8: controls
+
+Round 148 (cam148). `--play` only, off by default; full write-up docs/port_controls.md. `[controls] dualstick`:
+live_controls.cpp `padRead` rewrites only controller 1's N64 buttons and stick (left stick y and sidestep
+C-left/C-right, right stick x; with R the right stick aims, the left stick works the C buttons). `camera = orbital`:
+render-only; before RT64 reads a task, every matrix built with the frame's camera (slot 0's VP) gets
+X inv(VP) inv(G) VP, G the orbit about a point ahead of the eye; restored right after `processDisplayLists`.
+Aiming eases it back (the game aims along its own view). Testing: `JFG_PAD_SCRIPT`, `JFG_CONTROLS_LOG`.

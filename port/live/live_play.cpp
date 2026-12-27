@@ -30,6 +30,7 @@
 #include "imgui/imgui.h"
 
 #include "live_play.h"
+#include "live_controls.h"   /* (stage 8, cam148) the overlay's "Controls" entries */
 
 /* the ImGui back ends' per-frame calls (in RT64's library; their headers need the Vulkan loader's) */
 IMGUI_IMPL_API void ImGui_ImplSDL2_NewFrame();
@@ -214,7 +215,9 @@ std::string valueOf(const Video &v, const std::string &key) {
 }
 
 /* ---- the settings file: the changed keys rewritten, everything else kept (Blast Corps' live_setup.cpp) ---------- */
-std::string rewriteText(const std::string &text, const std::vector<std::pair<std::string, std::string>> &values) {
+/* (stage 8, cam148: the section is a parameter, [controls] too) */
+std::string rewriteText(const std::string &text, const std::vector<std::pair<std::string, std::string>> &values,
+                        const std::string &sectionName = "video") {
     std::vector<bool> done(values.size(), false);
     std::string out, section;
     bool inVideo = false, sawVideo = false;
@@ -243,7 +246,7 @@ std::string rewriteText(const std::string &text, const std::vector<std::pair<std
             }
             const size_t close = line.find(']');
             section = lowerStr(trimStr(line.substr(1, close == std::string::npos ? std::string::npos : close - 1)));
-            inVideo = section == "video";
+            inVideo = section == sectionName;
             sawVideo |= inVideo;
         } else if (inVideo && !line.empty() && line[0] != ';' && line[0] != '#') {
             const size_t eq = line.find('=');
@@ -265,23 +268,27 @@ std::string rewriteText(const std::string &text, const std::vector<std::pair<std
         flush();
     }
     if (!sawVideo) {
-        out += std::string(out.empty() || out.back() == '\n' ? "" : "\r\n") + "\r\n[video]\r\n";
+        out += std::string(out.empty() || out.back() == '\n' ? "" : "\r\n") + "\r\n[" + sectionName + "]\r\n";
         flush();
     }
     return out;
 }
 
-bool saveKeys(const std::vector<std::string> &keys) {
-    std::vector<std::pair<std::string, std::string>> values;
-    for (const std::string &k : keys) values.push_back({k, valueOf(g_video, k)});
+bool saveSection(const std::string &section, const std::vector<std::pair<std::string, std::string>> &values) {
     std::string text;
     readText(g_file, text);
-    const std::string out = rewriteText(text, values);
+    const std::string out = rewriteText(text, values, section);
     if (out == text) return true;
     const std::string tmp = g_file + ".tmp";
     FILE *f = fopen(tmp.c_str(), "wb");
     if (f == nullptr || fwrite(out.data(), 1, out.size(), f) != out.size() || fclose(f) != 0) return false;
     return MoveFileExA(tmp.c_str(), g_file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+
+bool saveKeys(const std::vector<std::string> &keys) {
+    std::vector<std::pair<std::string, std::string>> values;
+    for (const std::string &k : keys) values.push_back({k, valueOf(g_video, k)});
+    return saveSection("video", values);
 }
 
 /* ---- the renderer -------------------------------------------------------------------------------------------- */
@@ -502,7 +509,7 @@ unsigned msaaSupported() {
 void build() {
     Video &v = g_video;
     ImGuiIO &io = ImGui::GetIO();
-    const ImVec2 size(std::min(io.DisplaySize.x * 0.92f, g_fontPx * 40.0f), std::min(io.DisplaySize.y * 0.92f, g_fontPx * 29.0f));
+    const ImVec2 size(std::min(io.DisplaySize.x * 0.92f, g_fontPx * 40.0f), std::min(io.DisplaySize.y * 0.92f, g_fontPx * 34.0f));   /* (29 -> 34, cam148: controls) */
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(size, ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.92f);
@@ -614,6 +621,7 @@ void build() {
                  "plays exactly the same. Never more than the display's refresh rate. A camera cut or a teleport can "
                  "smear for one frame.");
         }
+        livecontrols::overlayItems([](const char *t) { help(t); });   /* (stage 8, cam148) */
         ImGui::SeparatorText("Graphics card");
         int api = v.vulkan ? 1 : 0;
         if (combo("Graphics API", &api, {"Direct3D 12 (default)", "Vulkan"})) {
@@ -877,6 +885,7 @@ void runMenu(const std::string &test, unsigned vi) {
                 const size_t eq = s.find('=');
                 const std::string key = lowerStr(trimStr(s.substr(0, eq)));
                 if (eq != std::string::npos && setKey(g_video, key, trimStr(s.substr(eq + 1)))) markChanged(key);
+                else if (eq != std::string::npos && livecontrols::testSet(key, trimStr(s.substr(eq + 1)))) {}   /* (cam148) */
                 else logf("live: JFG_MENU_TEST: \"%s\" not understood\n", s.c_str());
             }
         menuFrame();
@@ -892,6 +901,15 @@ void runMenu(const std::string &test, unsigned vi) {
     app->state->debuggerInspector.paused = false;
     if (g_discardOnClose) app->updateUserConfig(true);   /* (see apply) */
     g_discardOnClose = false;
+    {   /* (stage 8, cam148) the "Controls" entries go to [controls] */
+        const std::vector<std::pair<std::string, std::string>> changed = livecontrols::takeChanged();
+        if (!changed.empty()) {
+            const bool ok = saveSection("controls", changed);
+            std::string keys;
+            for (const auto &kv : changed) keys += (keys.empty() ? "" : ", ") + kv.first + " = " + kv.second;
+            logf("live: controls %s %s (%s)\n", ok ? "saved to" : "NOT saved to", g_file.c_str(), keys.c_str());
+        }
+    }
     if (!g_dirty.empty()) {
         const bool ok = saveKeys(g_dirty);
         std::string keys;
