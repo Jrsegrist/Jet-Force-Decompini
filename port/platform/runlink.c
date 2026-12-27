@@ -519,7 +519,7 @@ s32 port_rl_guard(s32 module) {
 /* the trap itself: the caller's return address and arguments stay where they
  * are, and the target returns straight to the caller */
 #if defined(__x86_64__)
-/* stage 5 (docs/port.md), the x86_64 build: in host_x64.asm since round 147 (MASM, for MSVC's toolchain as well):
+/* stage 5 (docs/port.md), the x86_64 build: in host_x64.masm since round 147 (MASM, for MSVC's toolchain as well):
  * the argument registers (rcx rdx r8 r9, xmm0-xmm3) kept across the lookup, the stack 16-byte aligned with its
  * 32-byte home area for the call */
 #else

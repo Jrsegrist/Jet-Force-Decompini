@@ -168,14 +168,14 @@ static DWORD g_main_tid;
 void host_ctx_switch(uintptr_t *save_sp, uintptr_t new_sp);
 #if defined(__x86_64__)
 /* stage 5 (docs/port.md): the x86_64 build.  The switch, the TEB's words and the x87 control word are in
- * host_x64.asm (MASM: llvm-ml or MSVC's ml64 assemble it; GCC inline assembly before round 147, which MSVC's
+ * host_x64.masm (MASM: llvm-ml or MSVC's ml64 assemble it; GCC inline assembly before round 147, which MSVC's
  * toolchain can't take).  The Windows x64 ABI's callee-saved registers (rbx rbp rdi rsi r12-r15, xmm6-xmm15), MXCSR
  * and the x87 control word; save_sp in rcx, new_sp in rdx. */
 void host_fiber_start(void);
 uintptr_t host_teb_get(uintptr_t off);
 void host_teb_set(uintptr_t off, uintptr_t v);
 unsigned host_x87_cw(void);
-#define FIBER_ENTRY_LINKAGE /* (host_x64.asm's host_fiber_start calls it) */
+#define FIBER_ENTRY_LINKAGE /* (host_x64.masm's host_fiber_start calls it) */
 void fiber_entry(HostFiberRec *rec);
 
 static uintptr_t teb_get(unsigned off) {
@@ -301,7 +301,7 @@ HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
     /* what host_ctx_switch pops: MXCSR and the x87 control word, edi esi ebx ebp, then "returns" into fiber_entry
      * with rec as its argument (behind a dummy return address) */
 #if defined(__x86_64__)
-    cw = host_x87_cw(); /* x64147: host_x64.asm */
+    cw = host_x87_cw(); /* x64147: host_x64.masm */
 #else
     __asm__ volatile("fnstcw %0" : "=m"(cw));
 #endif

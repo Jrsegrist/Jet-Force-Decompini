@@ -2543,7 +2543,7 @@ parting to retrace 71849). Matching all 60 on both needs the scenarios recorded 
 and compares the N64 RAM at every retrace (hashes, dumps at the split, a hardware write watch). 32-bit against
 x86_64 (`--fix-ub`) it found four more reads of bytes the game never sets (debug_text_add, anim_path_spawn_object,
 m126's init, func_80032130), each now a PORT_FIX_UB twin; 01-05 are identical, 06 now splits at retrace 16563. `stage2.py --msvc` links the x86_64 exe with link.exe and
-the MSVC runtime (the inline assembly moved to host_x64.asm); it runs 01 in lockstep with the clang/mingw exe.
+the MSVC runtime (the inline assembly moved to host_x64.masm); it runs 01 in lockstep with the clang/mingw exe.
 
 ## Stage 6: settings, resolution, widescreen
 
