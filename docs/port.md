@@ -2545,6 +2545,8 @@ x86_64 (`--fix-ub`) it found four more reads of bytes the game never sets (debug
 m126's init, func_80032130), each now a PORT_FIX_UB twin; 01-05 are identical, 06 now splits at retrace 16563. `stage2.py --msvc` links the x86_64 exe with link.exe and
 the MSVC runtime (the inline assembly moved to host_x64.masm); it runs 01 in lockstep with the clang/mingw exe.
 
+**Round 148** ([port_x64.md](port_x64.md)): lockstep 60/60, 32-bit against x86_64 and MSVC against clang x86_64; three more twins.
+
 ## Stage 6: settings, resolution, widescreen
 
 Round 146 (enh146). Everything here belongs to `--play` (play.bat); runs without it, the runner's and the tools',

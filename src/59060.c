@@ -1154,6 +1154,100 @@ typedef struct LevelSpawnTable {
  * JFG: spawn the current level's replacement for a spawn entry (looked up in a table that a module
  * returns; single-player only). unused0..unused2 only reproduce the original stack frame.
  */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+/* PORT_FIX_UB (docs/port_x64.md, round 148): the entry is 0xC bytes for most kinds, and the ROM sets its first 0xC
+   only; a replacement's init reads past it (m104's health upgrade, kind 0xE9, takes its game flag from 0xC): stale
+   stack bytes that depend on the compiler's frame.  The host zeroes the entry first. */
+void spawn_level_replacement(SpawnHeader *src) {
+    s32 unused0;
+    s32 i;
+    SpawnEntry entry;
+    s32 level;
+    s32 size;
+    s16 (*list)[4];
+    MenuObject *obj;
+    u8 *s;
+    u8 *d;
+    s32 n;
+    s32 unused1;
+    s32 unused2;
+    LevelSpawnTable *table;
+
+    table = NULL;
+    bzero(&entry, sizeof(entry));
+    if ((D_800A4FD8 & 0xF) == 0) {
+        table = (LevelSpawnTable *) func_80054530();
+    }
+    if (table != NULL) {
+        i = 0;
+        level = get_ingame_map_id();
+        while (table[i].level >= 0 && table[i].level != level) {
+            i++;
+        }
+        if (level == table[i].level) {
+            list = table[i].lists[D_800A4FF0];
+            switch (list[(s8) src->data[0xA]][0]) {
+                case 0xCF:
+                case 0xE7:
+                case 0xE8:
+                    entry.unkB = list[(s8) src->data[0xA]][1];
+                    size = 0x10;
+                    entry.unkA = list[(s8) src->data[0xA]][2];
+                    break;
+                case 0xA9:
+                case 0xE9:
+                    entry.unkA = list[(s8) src->data[0xA]][1];
+                    size = 0xC;
+                    entry.unkB = list[(s8) src->data[0xA]][2];
+                    break;
+                case 0xFA:
+                case 0xFB:
+                case 0xFC:
+                case 0xFD:
+                case 0xFE:
+                case 0xFF:
+                case 0x100:
+                case 0x101:
+                case 0x102:
+                case 0x103:
+                case 0x104:
+                case 0x105:
+                case 0x123:
+                case 0x124:
+                case 0x125:
+                    entry.unkA = 0;
+                    size = 0xC;
+                    entry.unkB = list[(s8) src->data[0xA]][1];
+                    break;
+                case 0x12A:
+                    entry.unkA = list[(s8) src->data[0xA]][1];
+                    size = 0xC;
+                    entry.unkB = list[(s8) src->data[0xA]][2];
+                    break;
+                case 0x33C:
+                    entry.unkA = list[(s8) src->data[0xA]][1];
+                    size = 0xC;
+                    entry.unkB = list[(s8) src->data[0xA]][2];
+                    break;
+                default:
+                    return;
+            }
+            s = src->data;
+            d = (u8 *) &entry;
+            n = 10;
+            while (n--) {
+                *d++ = *s++;
+            }
+            *(s16 *) &entry = list[(s8) src->data[0xA]][0];
+            entry.header.data[2] = size;
+            obj = spawn_object(&entry, 1);
+            if (obj != NULL) {
+                *(s32 *) ((u8 *) obj + 0x3C) = 0;
+            }
+        }
+    }
+}
+#else
 void spawn_level_replacement(SpawnHeader *src) {
     s32 unused0;
     s32 i;
@@ -1242,6 +1336,7 @@ void spawn_level_replacement(SpawnHeader *src) {
         }
     }
 }
+#endif
 
 s32 func_8005A794(void) {
     return 0;

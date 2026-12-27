@@ -2888,7 +2888,8 @@ u8 *func_80005F14(void *entry, s32 arg1);
 #if defined(PORT_HOST) && defined(PORT_FIX_UB)
 /* PORT_FIX_UB (docs/port_x64.md, round 147): `entry` is 12 bytes (size 0xC) and the ROM sets all but its bytes
    0xA-0xB, which object 0xAC's init (func_800275CC) copies into its state: stale stack bytes that depend on the
-   compiler's frame.  The host sets them to 0. */
+   compiler's frame.  The host sets them to 0.  Round 148: the ROM never sets the player light's colour either
+   (lightHeader.colourR/G/B, which light_add_from_object_header copies): the host sets it to 0. */
 void func_80032130(u8 *obj, RespawnInfo *info) {
     u8 *racer;
     s32 i;
@@ -3121,6 +3122,9 @@ void func_80032130(u8 *obj, RespawnInfo *info) {
         lightHeader.colourCycleID = -1;
         lightHeader.unk16 = 0;
         lightHeader.unk17 = 0;
+        lightHeader.colourR = 0;
+        lightHeader.colourG = 0;
+        lightHeader.colourB = 0;
         ((Racer *) racer)->light = light_add_from_object_header(NULL, &lightHeader);
     }
     if (*(u8 **) (racer + 0x55C) == NULL) {
