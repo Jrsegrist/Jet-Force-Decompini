@@ -9,10 +9,14 @@
 #         Blast Corps port's patch 0003
 #   0004  the game's microcode (F3DDKR, Diddy Kong Racing's family) and a way
 #         to choose a GBI without hashing the microcode
+#   0005  frame groups (fps148): workloads the host marks auxiliary (the game's
+#         small textures of its own) are drawn once and left out of the frame
+#         interpolation's matching; a larger workload ring (docs/port_fps.md)
 set(JFG_RT64_COMMIT 43373749dac9bbc1b653e6a02aed40a9e1783bed)
 set(JFG_RT64_PATCH_NAMES
     0001-win32.patch
     0002-plume-win32.patch
     0003-native-host-layout.patch
     0004-f3ddkr.patch
+    0005-frame-groups.patch
 )

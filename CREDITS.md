@@ -529,3 +529,11 @@ From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorp
 
 The dual-stick mapping, the matrix rewrite around RT64's read (Blast Decorps' orbit is an RT64 patch and game
 hooks) and the pad script are new.
+
+### Round 148 (fps148), the frame rate in gameplay
+
+`port/rt64/patches/0005-frame-groups.patch` changes RT64 (github.com/rt64/rt64, MIT; the patch is MIT as RT64):
+workloads the host marks auxiliary are drawn once and kept out of the frame matching, the frame counters and the
+present's colour image list, and the workload ring grows to keep the frame before while it is matched. Its header
+follows the Blast Decorps port's RT64 patches (MIT, same author) in form; no code was taken from them. The extra
+task test in `port/live/live_rt64.cpp` is new.

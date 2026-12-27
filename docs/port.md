@@ -2614,6 +2614,7 @@ jfg_live.dll adds (live_rt64.cpp, after Blast Decorps' `interpVi`/`interpTask`):
 In much of the game a second (or third) task each frame draws a 64-wide texture after the main task, so nothing
 matches and only the game's frames are shown (one picture per game frame there). Needs an RT64 patch grouping a
 frame's workloads. Objects that jump without a camera cut (a teleport) smear for one frame.
+**Done in round 148 (fps148):** RT64 patch 0005 draws the extra tasks once and matches main with main: docs/port_fps.md.
 
 **The overlay's black picture** (stage 6) had the same cause: RT64's pause redraws only the last workload (that
 texture) and a new resolution or aspect had dropped every render target. Those two now drop the targets when the

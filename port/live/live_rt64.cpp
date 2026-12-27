@@ -336,7 +336,9 @@ void checkTriangles(uint32_t at, uint32_t w0, uint32_t tris, const uint8_t *load
  * calls with the previous frame's and blends them); this file gives it, for every task, the game's own rate (from
  * the VI's frame-buffer swaps) or 0 for a cut (a frame not to be blended into: a load, a camera jump).  Read-only on
  * the game: the display lists and N64 memory are as with framerate = original.  Adapted from the Blast Corps port's
- * src/live/live_rt64.cpp (interpVi, interpTask; github.com/Jrsegrist/Blast-Decorps, MIT, by the same author). */
+ * src/live/live_rt64.cpp (interpVi, interpTask; github.com/Jrsegrist/Blast-Decorps, MIT, by the same author).
+ * (fps148) The game's extra tasks (small textures it draws for itself besides the frame) are marked auxiliary for
+ * RT64 patch 0005 (interpAux; docs/port_fps.md). */
 struct Interp {
     bool on;                          /* --play with framerate != original */
     uint32_t lastOrigin;              /* the VI's last frame buffer, the retrace it came, the last 3 intervals */
@@ -348,6 +350,16 @@ struct Interp {
     unsigned displayHz;               /* JFG_DISPLAY_HZ (testing): the display's rate as RT64 sees it, vsync off */
     bool log;                         /* JFG_INTERP_LOG=1 (testing): every frame's camera motion */
     unsigned repVi, repSwaps, repTasks, repPresents, repCuts;   /* at the last report */
+    /* (fps148) the extra tasks: a task drawing only into images narrower than the VI's (a texture the game makes for
+     * itself, such as the 64-wide one in much of the game) is marked to RT64 as an auxiliary workload (RT64 patch
+     * 0005), drawn once as it is, so the frame's main task is matched with the last main task */
+    bool auxOn = true;                /* JFG_INTERP_AUX=0 (testing): no task marked, RT64 as before patch 0005 */
+    unsigned cimgs, cimgWidest;       /* the task's colour images (walkTask): how many, the widest */
+    uint32_t cimgNarrow;              /* the address of its last one */
+    unsigned aux, repAux;             /* tasks marked */
+    unsigned auxInFrame, auxLastFrame;   /* extra tasks since the last main task, in the frame before */
+    uint32_t auxImg, auxWidth;        /* the last extra task's image */
+    unsigned auxLogs;                 /* stretch lines logged */
 } g_interp;
 
 /* an N64 Mtx (s15.16: 16 integer halfwords, then 16 fraction halfwords) at physical `a`, row-major */
@@ -465,6 +477,13 @@ bool walkTask(uint32_t dl, bool print) {
             break;
         case 0xBC:
             if ((w0 & 0xFF) == 6) seg[((w0 >> 8) & 0xFFFF) / 4 & 15] = w1 & 0xFFFFFF;
+            break;
+        case 0xFF: /* (fps148, stage 7) the colour images the task draws into: an extra task's are all narrow */
+            if (g_interp.on) {
+                g_interp.cimgs++;
+                g_interp.cimgWidest = std::max(g_interp.cimgWidest, (w0 & 0xFFF) + 1);
+                g_interp.cimgNarrow = res(w1);
+            }
             break;
         case 0xE4: case 0xE5: /* texture rectangles take the next two commands */
             if (run.end != 0) {
@@ -1036,6 +1055,34 @@ void interpTask() {
     g_interp.rate = rate;
 }
 
+/* (fps148) every task, after the walk: an extra task (it draws only into images narrower than the VI's picture: a
+ * texture the game makes for itself) or the frame's main task.  An extra task is marked to RT64 as an auxiliary
+ * workload (RT64 patch 0005: drawn once as it is; the main tasks are matched with each other).  Logs where the number
+ * of extra tasks a frame changes (at most 300 lines), with the image the last one drew into. */
+bool interpAux() {
+    const unsigned viWidth = g_lastRegs.width & 0xFFF;
+    const bool extra = g_interp.cimgs > 0 && viWidth >= 160 && g_interp.cimgWidest < viWidth;
+    if (extra) {
+        g_interp.auxInFrame++;
+        g_interp.auxImg = g_interp.cimgNarrow;
+        g_interp.auxWidth = g_interp.cimgWidest;
+        if (g_interp.auxOn) g_interp.aux++;
+        return g_interp.auxOn;   /* (JFG_INTERP_AUX=0: found and logged, not marked) */
+    }
+    if (g_interp.auxInFrame != g_interp.auxLastFrame && g_interp.auxLogs < 300) {
+        g_interp.auxLogs++;
+        if (g_interp.auxInFrame != 0)
+            logf("live: frame rate: from retrace %u (task %u) %u extra task(s) a frame, the last into a %u-wide image "
+                 "at %06X: drawn once each, as they are\n", g_vi, g_tasks, g_interp.auxInFrame, g_interp.auxWidth,
+                 g_interp.auxImg);
+        else
+            logf("live: frame rate: from retrace %u (task %u) no extra task a frame\n", g_vi, g_tasks);
+    }
+    g_interp.auxLastFrame = g_interp.auxInFrame;
+    g_interp.auxInFrame = 0;
+    return false;
+}
+
 /* the counts since the last report: game frames shown, tasks, pictures presented */
 void interpReport(unsigned vi, const char *when) {
     uint32_t target = 0, original = 0, display = 0;
@@ -1046,9 +1093,10 @@ void interpReport(unsigned vi, const char *when) {
         display = g_app->sharedQueueResources->swapChainRate;
     }
     const unsigned presents = liveplay::presents(), retraces = vi - g_interp.repVi;
-    logf("live: frame rate%s: retraces %u-%u: %u game frames shown (VI swaps), %u tasks, %u pictures presented "
-         "(%.2f a retrace, %.2f a game frame); RT64: the game's rate %u, target %u, display %u; %u cuts\n",
+    logf("live: frame rate%s: retraces %u-%u: %u game frames shown (VI swaps), %u tasks (%u extra, marked), %u pictures "
+         "presented (%.2f a retrace, %.2f a game frame); RT64: the game's rate %u, target %u, display %u; %u cuts\n",
          when, g_interp.repVi, vi, g_interp.swaps - g_interp.repSwaps, g_tasks - g_interp.repTasks,
+         g_interp.aux - g_interp.repAux,
          presents - g_interp.repPresents, retraces ? double(presents - g_interp.repPresents) / retraces : 0.0,
          g_interp.swaps != g_interp.repSwaps ? double(presents - g_interp.repPresents) / (g_interp.swaps - g_interp.repSwaps)
                                              : 0.0,
@@ -1058,6 +1106,7 @@ void interpReport(unsigned vi, const char *when) {
     g_interp.repTasks = g_tasks;
     g_interp.repPresents = presents;
     g_interp.repCuts = g_interp.cuts;
+    g_interp.repAux = g_interp.aux;
 }
 
 } // namespace
@@ -1238,6 +1287,9 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
          * frame rate above a 60 Hz display's can be tried; JFG_INTERP_LOG=1: every frame's camera motion */
         g_interp.displayHz = unsigned(strtoul(envVar("JFG_DISPLAY_HZ").c_str(), nullptr, 0));
         g_interp.log = envVar("JFG_INTERP_LOG") == "1";
+        /* (fps148, testing) JFG_INTERP_AUX=0: the extra tasks are found and logged but not marked to RT64 */
+        g_interp.auxOn = envVar("JFG_INTERP_AUX") != "0";
+        if (!g_interp.auxOn) logf("live: JFG_INTERP_AUX=0: extra tasks not marked (testing)\n");
         if (g_interp.displayHz != 0) {
             g_app->swapChain->setVsyncEnabled(false);
             logf("live: JFG_DISPLAY_HZ: the display taken as %u Hz, vsync off (testing)\n", g_interp.displayHz);
@@ -1275,11 +1327,17 @@ JFG_EXPORT void jfg_live_gfx_task(unsigned ucode, unsigned ucode_data, unsigned 
              g_vi);
     }
     g_interp.camFound = false;
+    g_interp.cimgs = g_interp.cimgWidest = 0;   /* (fps148) */
     if (!walkTask(dl, print)) {
         g_badTasks++;
         return;
     }
-    if (g_interp.on) interpTask();
+    /* (fps148) an extra task is drawn once, as it is (RT64 patch 0005); the main tasks get the rate */
+    if (g_interp.on) {
+        const bool aux = interpAux();
+        g_app->state->setAuxiliaryWorkload(aux);
+        if (!aux) interpTask();
+    }
     g_app->interpreter->forceUCodeGBI(RT64::GBIUCode::F3DDKR);
     livecontrols::beforeTask(g_cfg.rdram, g_cfg.rdram_size, dl);   /* (stage 8, cam148: the orbit's matrices) */
     g_app->processDisplayLists(g_cfg.rdram, dl & 0xFFFFFF, 0, true);
@@ -1410,6 +1468,9 @@ JFG_EXPORT void jfg_live_end(void) {
         interpReport(g_vi, " (the last part)");
         logf("live: frame rate: %u game frames shown, %u tasks given a rate, %u of them cuts, %u pictures presented in "
              "all\n", g_interp.swaps, g_interp.frames, g_interp.cuts, liveplay::presents());
+        logf("live: frame rate: %u extra tasks marked; RT64 drew %u auxiliary workloads, %u main ones had no frame "
+             "before to match\n", g_interp.aux, unsigned(g_app->workloadQueue->auxiliaryDrawn.load()),
+             unsigned(g_app->workloadQueue->mainUnmatched.load()));
     }
     if (g_motorCalls) logf("live: %u rumble changes sent to the game controller\n", g_motorCalls);
     logf("live: %u triangles named a vertex no G_VTX of their task loaded (%u lists logged)\n", g_unloadedTris,
