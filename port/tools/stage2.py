@@ -51,6 +51,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 
 import stage1 as s1
 from n64elf import Elf
@@ -1101,6 +1102,7 @@ def rl_lines(rom_path):
         for a, b in text:
             funcs += rc.functions_in(elf, a, b)
         bodies = rc.c_bodies(path)
+        twins = twin_bodies(rc, path, bodies)
         per = collections.OrderedDict()
         for addr, e in sites:
             f = None
@@ -1110,13 +1112,33 @@ def rl_lines(rom_path):
             per.setdefault(f[0] if f else 0, (f[1] if f else ["?"], []))[1].append(syms[e["word"]])
         for fa, (names, calls) in per.items():
             body = next((bodies[n] for n in names if n in bodies), None)
-            uses = rc.trap_uses(body[1]) if body else []
-            if len(uses) != len(calls):
-                problems.append("%s %s: %d trap calls in C, %d sites" % (path, names[0], len(uses), len(calls)))
-                continue
-            for (line, _), sym in zip(uses, calls):
-                out[(os.path.basename(path), line)].append(sym)
+            # x64147: a function with a PORT_FIX_UB twin has two definitions; each build compiles one of them
+            for body in [body] + [twins[n] for n in names if n in twins][:1]:
+                uses = rc.trap_uses(body[1]) if body else []
+                if len(uses) != len(calls):
+                    problems.append("%s %s: %d trap calls in C, %d sites" % (path, names[0], len(uses), len(calls)))
+                    continue
+                for (line, _), sym in zip(uses, calls):
+                    out[(os.path.basename(path), line)].append(sym)
     return out, problems
+
+
+def twin_bodies(rc, path, bodies):
+    """x64147: name -> the second definition of a function defined twice in the file (a PORT_FIX_UB twin and the
+    ROM's body under #else), with its own line numbers (c_bodies keeps the first)"""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().split("\n")
+    if not any("PORT_FIX_UB" in ln for ln in lines):
+        return {}
+    for first, body in bodies.values():
+        for n in range(first - 1, body[-1][0] if body else first):
+            lines[n] = ""
+    with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as f:
+        f.write("\n".join(lines))
+    try:
+        return rc.c_bodies(f.name)
+    finally:
+        os.unlink(f.name)
 
 
 CALL = re.compile(r"^\s*([0-9a-f]+):\s+(\S+)\s*(.*)$")

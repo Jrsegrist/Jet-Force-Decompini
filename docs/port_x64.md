@@ -68,7 +68,9 @@ not looked into yet. The whole set was not run again (8 hours and more; round 14
 A lesson: src64.py found the places to mark by compiling each file without PORT_FIX_UB, so a twin's pointer
 casts stayed unmarked, and the x86_64 exe loaded 8 bytes for a 4-byte N64 pointer in func_80032130's twin (a
 fault at 14820). src64.py now scans a file that has twins a second time with PORT_FIX_UB on and adds the marks of
-both scans (the round 146 twins were never marked either).
+both scans (the round 146 twins were never marked either). Likewise stage2.py's rl_lines took a function's first
+definition (the twin) for the lines of its module calls, so func_80032130's call site went unmatched in the default
+builds (512 of 513); it now maps the calls of both definitions.
 
 The twins only exist in `--fix-ub` builds, off by default (the scenarios from 11 on were recorded on the default
 32-bit build, see port.md Stage 5); the default 32-bit build still passes the whole set, 60/60.
