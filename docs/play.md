@@ -106,9 +106,9 @@ and each object again in the next frame and draws them part of the way there. Th
 own rate, so it plays exactly as before (the same game, the same saves); only the pictures in between are new.
 The rate is capped at the display's refresh rate: on a 60 Hz display `120` gives 60. Where the camera jumps (a
 cut to another view, a long load) the frame is shown as it is, without pictures leading into it. The overlay's
-"Frame rate" entry changes it at once. In some places the game draws a small extra picture every frame (a
-texture it makes itself); there the renderer cannot yet match one frame with the next and shows only the game's
-own frames (see Known problems). A wide `aspect` wants a wide window
+"Frame rate" entry changes it at once. In much of the game it also draws small extra pictures every frame
+(a character's outline in a texture of its own, which looks like a shadow): those are drawn once per game frame,
+as they are, so what they show moves at the game's own rate while everything else is smooth (see Known problems). A wide `aspect` wants a wide window
 (`window = 1920x1080`, or fullscreen on a wide screen); in a 4:3 window the picture gets black bars above and below.
 
 **The settings overlay.** Press **F1** (or **Back+Start** together on the game controller) to open the settings
@@ -132,7 +132,6 @@ tools) never read them and have no overlay.
 - The Rumble Pak is looked for when the game starts: connect the controller first (see Rumble).
 - After the internal resolution or the aspect ratio is changed in the settings overlay, the picture behind it keeps
   the old resolution or shape until the overlay closes (it used to go black).
-- A higher `framerate` gives smoother motion only where the game draws one picture a frame: where it also draws a
-  small texture of its own every frame (for example on the first level's bridge) only the game's own frames are
-  shown. Something that jumps within one game frame without a camera cut (a teleport, an object put back at its
-  start) can smear for that frame.
+- With a higher `framerate` the small textures the game draws itself each frame (characters' outlines, which look
+  like shadows) still change at the game's own rate. Something that jumps within one game frame without a camera cut (a teleport,
+  an object put back at its start) can smear for that frame.

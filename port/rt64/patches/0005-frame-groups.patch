@@ -1,0 +1,294 @@
+RT64 port patch 0005: frame groups, for the frame interpolation of a game that sends more than one
+graphics task a frame (Jet Force Gemini port, round 148; MIT, as RT64).
+
+RT64 makes one game frame of each workload (one per display list that ends in a full sync) and matches it
+with the workload before.  Jet Force Gemini, in much of the game, sends a second (or third) task each frame
+that draws only into a small texture of its own (64 pixels wide) besides the frame's main task.  Then:
+  - the main workload was matched with that texture's workload (nothing matches: no motion in between);
+  - the texture's workload, processed last before the present, reset the interpolated frame counters
+    (count 1) and the colour image list the present thread reads, so the present showed one picture;
+  - the main workload's in-between pictures were cut short as soon as any newer workload was waiting
+    (the texture's always was).
+
+A workload the host marks auxiliary (State::setAuxiliaryWorkload before its full sync; Workload::auxiliary)
+is drawn once, as it is (weights 1/0, matched with nothing), and leaves the game frames, the interpolated
+frame counters, the colour image list and the shared original rate as they were.  A main workload is matched
+with the last main workload; the in-between pictures are cut short only for a newer main workload waiting.
+
+The frame before must stay in its slot while the next main workload is matched with it, so the ring holds
+WORKLOAD_QUEUE_SLOTS (four times WORKLOAD_QUEUE_SIZE: the game sends up to seven tasks a frame) workloads.
+With no auxiliary workload among the last ones written the writer keeps at most WORKLOAD_QUEUE_SIZE - 1
+ahead of the last one drawn, as before (the same waits as RT64's ring of four); with them it may use the
+whole ring but leaves the last main workload alone while a main workload the render thread can already see
+is still to be drawn (never for the one being written: the render thread can't take that one yet).  If the
+slot was taken anyway (the writer a whole ring ahead) the next main workload is matched with nothing
+(counted in mainUnmatched).  Without auxiliary workloads nothing else changes.
+
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+index 2970e71..f92b645 100644
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -809,6 +809,7 @@ namespace RT64 {
+         // Copy the current state's extended parameters into the workload.
+         workload.extended.ditherNoiseStrength = extended.ditherNoiseStrength;
+         workload.extended.texcoordWrapPoint = extended.texcoordWrapPoint;
++        workload.auxiliary = extended.auxiliaryWorkload;   // (port patch 0005)
+ 
+         auto emitTileWarning = [&](CommandWarning warning, size_t tileIndex) {
+             warning.indexType = CommandWarning::IndexType::TileIndex;
+@@ -2720,6 +2721,11 @@ namespace RT64 {
+         extended.refreshRate = refreshRate;
+     }
+ 
++    // (port patch 0005)
++    void State::setAuxiliaryWorkload(bool auxiliary) {
++        extended.auxiliaryWorkload = auxiliary;
++    }
++
+     void State::setRenderToRAM(uint8_t renderToRAM) {
+         extended.renderToRAM = renderToRAM;
+     }
+diff --git a/src/hle/rt64_state.h b/src/hle/rt64_state.h
+index 7a8c13b..1e7389f 100644
+--- a/src/hle/rt64_state.h
++++ b/src/hle/rt64_state.h
+@@ -129,6 +129,7 @@ namespace RT64 {
+             bool vertexTestZActive = false;
+             float ditherNoiseStrength = 1.0f;
+             bool extendRDRAM = false;
++            bool auxiliaryWorkload = false;   // (port patch 0005) setAuxiliaryWorkload
+         };
+ 
+         Extended extended;
+@@ -161,6 +162,7 @@ namespace RT64 {
+         void pushReturnAddress(DisplayList *dl);
+         DisplayList *popReturnAddress();
+         void setRefreshRate(uint16_t refreshRate);
++        void setAuxiliaryWorkload(bool auxiliary);   // (port patch 0005) for the workload being built (Workload::auxiliary)
+         void setRenderToRAM(uint8_t renderToRAM);
+         void setDitherNoiseStrength(float noiseStrength);
+         void setExtendedRDRAM(bool isExtended);
+diff --git a/src/hle/rt64_workload.cpp b/src/hle/rt64_workload.cpp
+index b4c85f5..9c54383 100644
+--- a/src/hle/rt64_workload.cpp
++++ b/src/hle/rt64_workload.cpp
+@@ -20,6 +20,7 @@ namespace RT64 {
+         gameCallCount = 0;
+         viOriginalRate = 0;
+         workloadId = 0;
++        auxiliary = false;   // (port patch 0005)
+         extended.testZIndexCount = 0;
+         extended.ditherNoiseStrength = 1.0f;
+ 
+diff --git a/src/hle/rt64_workload.h b/src/hle/rt64_workload.h
+index 8ea27d5..344a1a9 100644
+--- a/src/hle/rt64_workload.h
++++ b/src/hle/rt64_workload.h
+@@ -235,6 +235,11 @@ namespace RT64 {
+         uint64_t presentId = 0;
+         bool paused = false;
+ 
++        // (port patch 0005) The host marked this workload as an extra one of the game frame (a picture the game makes
++        // for itself, after or before the frame's main workload): it is drawn once, as it is, and the frame's
++        // interpolation is left to the main workloads alone.
++        bool auxiliary = false;
++
+         struct {
+             uint32_t testZIndexCount = 0;
+             float ditherNoiseStrength = 1.0f;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+index 5a331aa..0d67e79 100644
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -45,16 +45,49 @@ namespace RT64 {
+         barrierCursor = int(workloads.size()) - 1;
+         workloadId = 0;
+         lastPresentId = 0;
++        mainCursor = -1;        // (port patch 0005)
++        protectedCursor = -1;
++        auxRecent = 0;
+     }
+ 
+     void WorkloadQueue::advanceToNextWorkload() {
+         int nextWriteCursor = (writeCursor + 1) % workloads.size();
+ 
++        // (port patch 0005) Without auxiliary workloads among the last ones written the writer keeps at most
++        // WORKLOAD_QUEUE_SIZE - 1 workloads ahead of the barrier, as with RT64's ring of WORKLOAD_QUEUE_SIZE. With them
++        // it may use the whole ring, but it leaves the last main workload (protectedCursor) alone while a main
++        // workload is still to be drawn (one that will be matched with it).
++        const int slots = int(workloads.size());
++        if (workloads[writeCursor].auxiliary) {
++            auxRecent = uint32_t(slots);
++        }
++        else if (auxRecent > 0) {
++            auxRecent--;
++        }
++
++        const bool auxMode = (auxRecent > 0);
++
+         // Stall the thread until the barrier is lifted if we're trying to write on a workload being used by the GPU.
+         bool waitForBarrier;
+         do {
+             const std::scoped_lock lock(cursorMutex);
+-            waitForBarrier = (nextWriteCursor == barrierCursor);
++            if (auxMode) {
++                waitForBarrier = (nextWriteCursor == barrierCursor);
++                if (!waitForBarrier && (nextWriteCursor == protectedCursor)) {
++                    // The workloads the render thread can see and has not finished: after the barrier, before the one
++                    // just written (which it can't see until the cursor moves: waiting for that one would never end).
++                    for (int s = (barrierCursor + 1) % slots; s != writeCursor; s = (s + 1) % slots) {
++                        if (!workloads[s].auxiliary) {
++                            waitForBarrier = true;
++                            break;
++                        }
++                    }
++                }
++            }
++            else {
++                const int lead = (nextWriteCursor - barrierCursor + slots) % slots;
++                waitForBarrier = (lead == 0) || (lead >= WORKLOAD_QUEUE_SIZE);
++            }
+         } while (waitForBarrier);
+ 
+         // Modify the cursor and notify anything waiting on the queue.
+@@ -914,6 +947,50 @@ namespace RT64 {
+                 workloadProfiler.start();
+                 threadConfigurationUpdate(workload.viFbSize, workloadConfig);
+ 
++                // (port patch 0005) An auxiliary workload (the host's mark: a picture the game makes for itself besides
++                // the frame's main workload) is drawn once, as it is: it neither becomes the frame the next workload
++                // is matched with, nor changes the frame counters or the colour images the present thread looks at.
++                if (workload.auxiliary && !workload.paused) {
++                    uint32_t auxIndex = uint32_t(processCursor);
++                    auxFrame.set(*this, &auxIndex, 1);
++                    const float auxDeltaTime = (workload.viOriginalRate > 0) ? (1.0f / float(workload.viOriginalRate)) : (1.0f / 30.0f);
++                    threadRenderFrame(auxFrame, noFrame, workloadConfig, workload.debuggerRenderer, workload.debuggerCamera, 1.0f, 0.0f, auxDeltaTime,
++                        RenderTargetKey(), -1, nullptr, 0, false, false, false, false);
++                    threadAdvanceWorkloadId(workload.workloadId);
++                    auxiliaryDrawn++;
++                    threadConfigurationValidate();
++                    threadAdvanceBarrier();
++                    processCursor = -1;
++                    workloadProfiler.end();
++                    workloadProfiler.log();
++                    workloadProfiler.reset();
++                    continue;
++                }
++
++                // (port patch 0005) The frame before is the last main workload's: still there (not taken again by the
++                // writer)? Then the writer leaves it alone until this one is drawn; else this one is matched with nothing.
++                bool prevFrameKept = true;
++                if (!workload.paused) {
++                    std::scoped_lock<std::mutex> cursorLock(cursorMutex);
++                    if (mainCursor >= 0) {
++                        const int slots = int(workloads.size());
++                        bool retaken = (mainCursor == processCursor);
++                        for (int s = threadCursor; !retaken; s = (s + 1) % slots) {
++                            retaken = (s == mainCursor);
++                            if (s == writeCursor) {
++                                break;
++                            }
++                        }
++
++                        prevFrameKept = !retaken && (workloads[mainCursor].workloadId == mainWorkloadId);
++                        protectedCursor = prevFrameKept ? mainCursor : -1;
++                    }
++                }
++
++                if (!prevFrameKept) {
++                    mainUnmatched++;
++                }
++
+                 // FIXME: This is a very hacky way to find out if we need to advance the frame if the workload was paused for the first time.
+                 if (!workload.paused || (!gameFrames[curFrameIndex].workloads.empty() && (gameFrames[curFrameIndex].workloads[0] != (uint32_t)processCursor))) {
+                     prevFrameIndex = curFrameIndex;
+@@ -922,7 +999,7 @@ namespace RT64 {
+                 
+                 // TODO: The frame detection needs to be more elaborate than just matching one workload to one frame.
+                 GameFrame &curFrame = gameFrames[curFrameIndex];
+-                const GameFrame &prevFrame = gameFrames[prevFrameIndex];
++                const GameFrame &prevFrame = prevFrameKept ? gameFrames[prevFrameIndex] : noFrame;   // (port patch 0005)
+                 uint32_t workloadIndex = processCursor;
+                 curFrame.set(*this, &workloadIndex, 1);
+ 
+@@ -1131,8 +1208,17 @@ namespace RT64 {
+                     // For every additional frame, we increase the frames available and notify the present queue.
+                     if (generateInterpolatedFrames && (usingMSAA || (frame > 0))) {
+                         {
++                            // (port patch 0005) cut short only for a newer main workload waiting (was: any workload)
+                             std::scoped_lock<std::mutex> cursorLock(cursorMutex);
+-                            skipWorkloadNow = ((frame + 1) < displayFrames) && (writeCursor != threadCursor);
++                            bool newerMainWaiting = false;
++                            for (int s = threadCursor; s != writeCursor; s = (s + 1) % int(workloads.size())) {
++                                if (!workloads[s].auxiliary) {
++                                    newerMainWaiting = true;
++                                    break;
++                                }
++                            }
++
++                            skipWorkloadNow = ((frame + 1) < displayFrames) && newerMainWaiting;
+                         }
+ 
+                         {
+@@ -1162,6 +1248,14 @@ namespace RT64 {
+                     ext.sharedResources->interpolatedCondition.notify_all();
+                 }
+ 
++                // (port patch 0005) This main workload is the frame the next one is matched with.
++                {
++                    std::scoped_lock<std::mutex> cursorLock(cursorMutex);
++                    mainCursor = processCursor;
++                    mainWorkloadId = workload.workloadId;
++                    protectedCursor = processCursor;
++                }
++
+                 threadConfigurationValidate();
+ 
+                 if (!workload.paused) {
+diff --git a/src/hle/rt64_workload_queue.h b/src/hle/rt64_workload_queue.h
+index bde2f03..4737b04 100644
+--- a/src/hle/rt64_workload_queue.h
++++ b/src/hle/rt64_workload_queue.h
+@@ -25,6 +25,12 @@
+ 
+ #define WORKLOAD_QUEUE_SIZE 4
+ 
++// (port patch 0005) The ring holds four times WORKLOAD_QUEUE_SIZE workloads. Without auxiliary workloads the
++// writer still keeps at most WORKLOAD_QUEUE_SIZE - 1 ahead of the last one drawn, as before; with them a game frame
++// takes several slots (up to seven seen) and the frame before's main workload must stay while the next one is
++// matched with it.
++#define WORKLOAD_QUEUE_SLOTS (WORKLOAD_QUEUE_SIZE * 4)
++
+ namespace RT64 {
+     struct PresentQueue;
+ 
+@@ -61,7 +67,7 @@ namespace RT64 {
+         };
+ 
+         External ext;
+-        std::array<Workload, WORKLOAD_QUEUE_SIZE> workloads;
++        std::array<Workload, WORKLOAD_QUEUE_SLOTS> workloads;   // (port patch 0005: was WORKLOAD_QUEUE_SIZE)
+         int threadCursor;
+         int writeCursor;
+         int barrierCursor;
+@@ -101,6 +107,20 @@ namespace RT64 {
+         uint32_t prevFrameIndex = uint32_t(gameFrames.size()) - 1;
+         uint32_t curFrameIndex = 0;
+ 
++        // (port patch 0005) Auxiliary workloads (Workload::auxiliary): drawn once as auxFrame, matched with nothing
++        // (noFrame is never matched); the main workloads are matched with the last main one (gameFrames), whose slot
++        // is mainCursor (its workloadId mainWorkloadId; -1: none) and which the writer leaves alone while a main
++        // workload is still to be drawn (protectedCursor, under cursorMutex). auxRecent (the writer's): auxiliary
++        // workloads in the last few written, which lets the writer use the whole ring.
++        GameFrame auxFrame;
++        GameFrame noFrame;
++        int mainCursor = -1;
++        uint64_t mainWorkloadId = 0;
++        int protectedCursor = -1;
++        uint32_t auxRecent = 0;
++        std::atomic<uint32_t> auxiliaryDrawn = 0;      // for the host's report
++        std::atomic<uint32_t> mainUnmatched = 0;       // main workloads whose frame before was gone
++
+         WorkloadQueue();
+         ~WorkloadQueue();
+         void reset();
