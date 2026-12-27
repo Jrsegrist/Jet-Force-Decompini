@@ -398,7 +398,7 @@ def edits_for(place, texts, taken):
     return path, [o for o, _ in ss] + extra
 
 
-def commands():
+def commands(fix_ub=False):
     common = [("--target=i686-w64-mingw32" if a.startswith("--target=") else a) for a in s1.COMMON]
     common = [a for a in common if a not in ("-c", "-w")] + ["-w"]
     out = []
@@ -407,6 +407,12 @@ def commands():
             out.append((p, [s1.CLANG] + common + inc))
     for p in sorted(glob.glob("port/game/*.c")):
         out.append((p, [s1.CLANG] + common + s1.GAME_INC + ["-Iport/platform"]))
+    # x64147: a file with PORT_FIX_UB twins is scanned once more with them on, so the twins' casts are marked too
+    # (the marks are offsets in the file: the two scans' marks add up)
+    for p, c in list(out) if fix_ub else []:
+        with open(p, "rb") as f:
+            if b"PORT_FIX_UB" in f.read():
+                out.append((p, c + ["-DPORT_FIX_UB"]))
     return out
 
 
@@ -462,7 +468,7 @@ def main():
     if args.why:
         f, ln = args.why.rsplit(":", 1)
         args.why = (f, int(ln))
-    cmds = commands()
+    cmds = commands(fix_ub=True)
     marks = collections.defaultdict(set)
     texts = {}
     counts = collections.Counter()

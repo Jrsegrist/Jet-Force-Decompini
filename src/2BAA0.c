@@ -2885,6 +2885,274 @@ u8 *func_80005F14(void *entry, s32 arg1);
    The float zeros are spelled four ways (0.0f, 0, 0.f, .0f): IDO compares float literals by their text, and the
    ROM keeps each spelling's zero apart (separate mtc1s where one spelling would share a register).
    As in the ROM, a character above 7 leaves pose unset (it is stored all the same). */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+/* PORT_FIX_UB (docs/port_x64.md, round 147): `entry` is 12 bytes (size 0xC) and the ROM sets all but its bytes
+   0xA-0xB, which object 0xAC's init (func_800275CC) copies into its state: stale stack bytes that depend on the
+   compiler's frame.  The host sets them to 0. */
+void func_80032130(u8 *obj, RespawnInfo *info) {
+    u8 *racer;
+    s32 i;
+    s32 anim;
+    u8 *header;
+    PlayerMeshSet *set;
+    s32 point;
+    f32 (*dst)[3];
+    u8 *pose;
+    f32 (*src)[3];
+    u8 *model;
+    u8 *chr;
+    UNUSED s32 pad1;
+    PlayerSpawnEntry entry;
+    PlayerLightHeader lightHeader;
+    UNUSED s32 pad2;
+    PlayerCoronaHeader coronaHeader;
+
+    racer = *(u8 **) (obj + 0x68);
+    *(s16 *) (racer + 0x240) = 0x1000;
+    ((Racer *) racer)->player = info->player;
+    ((Racer *) racer)->character = info->character;
+    chr = char_record_lookup(((Racer *) racer)->player, ((Racer *) racer)->character);
+    racer[0x189] = *(u16 *) (chr + 4) & 0x1F;
+    switch (((Racer *) racer)->character & 3) {
+        case 0:
+            *(f32 *) (racer + 0x14) = 0.075f;
+            break;
+        case 1:
+            *(f32 *) (racer + 0x14) = 0.075f;
+            break;
+        case 2:
+            *(f32 *) (racer + 0x14) = 0.075f;
+            break;
+        default:
+            *(f32 *) (racer + 0x14) = 0;
+            break;
+    }
+    *(s16 *) (obj + 0) = info->unkE;
+    *(s16 *) (obj + 2) = info->unkC;
+    *(s16 *) (obj + 4) = info->unkA;
+    *(f32 *) (racer + 0x48) = 1.0f;
+    *(f32 *) (racer + 0x4C) = 1.0f;
+    *(s16 *) (racer + 0x11C) = *(s16 *) (obj + 0);
+    *(s16 *) (racer + 0x128) = *(s16 *) (obj + 0);
+    *(s16 *) (racer + 0x120) = *(s16 *) (obj + 4);
+    *(s16 *) (racer + 0x104) = 0x8000 - *(s16 *) (obj + 0);
+    *(f32 *) (racer + 0x57C) = *(f32 *) (obj + 0x10);
+    i = 6;
+    while (i--) {
+        ((Racer *) racer)->items[i] = NULL;
+    }
+    if ((((Racer *) racer)->character & 3) != 2) {
+        racer[0x1F8] = 8;
+    }
+    switch (((Racer *) racer)->character) {
+        case 0:
+        case 4:
+            ((Racer *) racer)->numPoints = 5;
+            *(u32 *) (racer + 0x518) = 0xCE002000;
+            *(u32 *) (racer + 0x51C) = 0x2000000;
+            pose = D_800A1BF8;
+            break;
+        case 1:
+        case 5:
+            ((Racer *) racer)->numPoints = 5;
+            *(u32 *) (racer + 0x518) = 0xCE00A000;
+            *(u32 *) (racer + 0x51C) = 0x4000000;
+            pose = D_800A20B4;
+            break;
+        case 2:
+            ((Racer *) racer)->numPoints = 2;
+            *(u32 *) (racer + 0x518) = 0xCE002000;
+            *(u32 *) (racer + 0x51C) = 0x8000000;
+            pose = D_800A23A8;
+            break;
+        case 6:
+            ((Racer *) racer)->numPoints = 2;
+            *(u32 *) (racer + 0x518) = 0xCE002000;
+            *(u32 *) (racer + 0x51C) = 0x8000000;
+            pose = D_800A23BC;
+            break;
+        case 3:
+        case 7:
+            ((Racer *) racer)->numPoints = 2;
+            *(u32 *) (racer + 0x518) = 0;
+            *(u32 *) (racer + 0x51C) = 0;
+            pose = D_800A25A0;
+            break;
+    }
+    ((Racer *) racer)->pose = pose;
+    anim = 0;
+    switch (((Racer *) racer)->character & 3) {
+        case 0:
+            anim = 0x10;
+            break;
+        case 1:
+            anim = 0x10;
+            break;
+        case 2:
+            anim = 9;
+            break;
+    }
+    obj_anim_set(obj, anim, 0.0f);
+    obj_anim_set(obj, anim, 0.0f);
+    dst = ((Racer *) racer)->points;
+    for (i = 0; i < ((Racer *) racer)->numPoints; i++, dst++) {
+        (*dst)[0] = (*(f32 ***) ((Racer *) racer)->pose)[i][0];
+        (*dst)[1] = (*(f32 ***) ((Racer *) racer)->pose)[i][1];
+        (*dst)[2] = (*(f32 ***) ((Racer *) racer)->pose)[i][2];
+    }
+    racer[0x535] = 0;
+    pose_points_update(obj, (struct PoseRacer *) racer, 0.0f);
+    dst = ((Racer *) racer)->posePoints;
+    src = (f32 (*)[3]) (racer + 0x3C4);
+    for (i = 0; i < ((Racer *) racer)->numPoints; i++) {
+        dst[i][0] = src[i][0];
+        dst[i][1] = src[i][1];
+        dst[i][2] = src[i][2];
+    }
+    model = (*(u8 ***) (obj + 0x6C))[(s8) obj[0x3A]];
+    header = *(u8 **) model;
+    set = &D_800A18FC[((Racer *) racer)->character & 7];
+    if (set->count) {
+        point = set->first;
+        for (i = 0; i < set->count; i++, point++) {
+            if (((void **) (racer + 0x598))[i] == NULL) {
+                s16 *v = (s16 *) (*(u8 **) (header + 0x1C) + (*(PlayerPointRef **) (header + 0x30))[point].vertex * 10);
+                ((void **) (racer + 0x598))[i] = effect_mesh_create(v[0], v[1], v[2], set->arg3, set->arg4, set->arg5,
+                                                                    set->arg6, set->segments, set->tex1, set->tex2);
+                racer[i + 0x5A8] = func_80048E2C(-0x80, 0x7F);
+                racer[i + 0x5AC] = 0;
+                racer[i + 0x5B0] = point;
+                racer[i + 0x5B4] = (*(PlayerPointRef **) (header + 0x30))[point].unk2;
+                racer[i + 0x5B8] = 0;
+            }
+        }
+    } else {
+        *(void **) (racer + 0x59C) = NULL;
+        *(void **) (racer + 0x5A0) = NULL;
+        *(void **) (racer + 0x5A4) = NULL;
+        *(void **) (racer + 0x598) = NULL;
+    }
+    ((Racer *) racer)->pos[0] = *(f32 *) (obj + 0xC);
+    ((Racer *) racer)->pos[1] = *(f32 *) (obj + 0x10);
+    ((Racer *) racer)->pos[2] = *(f32 *) (obj + 0x14);
+    *(f32 *) (*(u8 **) (obj + 0x4C) + 0x34) = -1.0f;
+    (*(u8 **) (obj + 0x4C))[9] = 2;
+    *(u16 *) (*(u8 **) (obj + 0x4C) + 0xA) |= 0x11;
+    racer[0x192] = 0xFF;
+    ((Racer *) racer)->squashTimer = 0;
+    ((Racer *) racer)->squashObj = NULL;
+    ((Racer *) racer)->pointMask = ((Racer *) racer)->pose[4];
+    ((Racer *) racer)->unk1FC = -2;
+    *(s16 *) (racer + 0x1FE) = 0;
+    *(s32 *) (racer + 0x200) = 0;
+    ((Racer *) racer)->unk1EC = 1.0f;
+    *(f32 *) (racer + 0x204) = 0;
+    *(f32 *) (racer + 0x208) = *(f32 *) (obj + 0xC);
+    *(f32 *) (racer + 0x20C) = *(f32 *) (obj + 0x10);
+    *(f32 *) (racer + 0x210) = *(f32 *) (obj + 0x14);
+    *(s16 *) (racer + 0x21C) = 0;
+    *(s16 *) (racer + 0x21E) = 0xFF;
+    *(s32 *) (racer + 0x220) = 0;
+    racer[0x19A] = 0;
+    *(f32 *) (racer + 0x224) = 0.f;
+    if (((Racer *) racer)->player != -1) {
+        set_active_camera(((Racer *) racer)->player);
+        player_camera_setup(obj, (Racer *) racer);
+    }
+    racer[0x344] = 0;
+    racer[0x345] = 0;
+    *(s16 *) (racer + 0x346) = 0;
+    *(s16 *) (racer + 0x348) = 0;
+    *(s16 *) (racer + 0x34A) = 0;
+    *(f32 *) (racer + 0x34C) = 0;
+    *(f32 *) (racer + 0x350) = 1.0f;
+    D_800F6DC8.unk6 = 0;
+    D_800F6DC8.unk14 = 0.f;
+    D_800F6DC8.unk18 = .0f;
+    D_800F6DC8.unk1C = -48.0f;
+    *(ViewPoint **) (racer + 0x23C) = &D_800F6DC8;
+    ((Racer *) racer)->unk568 = 0;
+    if (*(s16 *) (chr + 0) < 0x100) {
+        *(s16 *) (chr + 0) = (*(s16 *) (chr + 2) * 5 + 4) << 8;
+    }
+    *(s16 *) (*(u8 **) (obj + 0x4C) + 6) = *(s16 *) (chr + 0);
+    *(s16 *) (racer + 0x586) = *(s16 *) (chr + 0xC);
+    *(s16 *) (racer + 0x588) = *(s16 *) (chr + 0xE);
+    *(s16 *) (racer + 0x58A) = *(s16 *) (chr + 0x10);
+    ((Racer *) racer)->flags.unk25 = 0;
+    ((Racer *) racer)->sound = 0;
+    ((Racer *) racer)->soundId = 0;
+    ((Racer *) racer)->unk564 = NULL;
+    if (*(void **) (racer + 0x550) == NULL && D_800A4FC4 == 0) {
+        *(void **) (racer + 0x550) = func_80054530_iiiffr(0x18, 3, 5, 75.0f, 175.0f);
+    }
+    if (*(void **) (racer + 0x554) == NULL) {
+        coronaHeader.active = 1;
+        coronaHeader.spriteID = -1;
+        coronaHeader.size = 0;
+        coronaHeader.rotation[0] = 0;
+        coronaHeader.rotation[1] = 0;
+        coronaHeader.rotation[2] = 0;
+        coronaHeader.colour[0] = 0xC0;
+        coronaHeader.colour[1] = 0xC0;
+        coronaHeader.colour[2] = 0xFF;
+        coronaHeader.colour[3] = 0;
+        coronaHeader.unk1A = 0xFA;
+        coronaHeader.unk1C = 0xFA;
+        coronaHeader.attachPoint = -1;
+        coronaHeader.visible = 1;
+        coronaHeader.offset[0] = 0.0f;
+        coronaHeader.offset[1] = 0.0f;
+        coronaHeader.offset[2] = 0.0f;
+        *(void **) (racer + 0x554) = corona_add(NULL, &coronaHeader);
+    }
+    if (((Racer *) racer)->light == NULL) {
+        lightHeader.unk0 = 1;
+        lightHeader.unk1 = 3;
+        lightHeader.unk2 = 0x40;
+        lightHeader.unk4 = 0;
+        lightHeader.unk3 = -1;
+        lightHeader.homeX = 0;
+        lightHeader.homeY = 0;
+        lightHeader.homeZ = 0;
+        lightHeader.intensity = 255;
+        lightHeader.radius = 0x96;
+        lightHeader.unkE = 0x96;
+        lightHeader.colourCycleID = -1;
+        lightHeader.unk16 = 0;
+        lightHeader.unk17 = 0;
+        ((Racer *) racer)->light = light_add_from_object_header(NULL, &lightHeader);
+    }
+    if (*(u8 **) (racer + 0x55C) == NULL) {
+        entry.objectID = 0xAC;
+        entry.x = 0;
+        entry.y = 0;
+        entry.z = 0;
+        entry.size = 0xC;
+        entry.padA[0] = 0;
+        entry.padA[1] = 0;
+        *(u8 **) (racer + 0x55C) = func_80005F14(&entry, 1);
+        *(u8 **) (*(u8 **) (racer + 0x55C) + 0x88) = obj;
+        *(void **) (*(u8 **) (racer + 0x55C) + 0x3C) = NULL;
+        *(f32 *) (*(u8 **) (racer + 0x55C) + 0xC) = *(f32 *) (obj + 0xC);
+        *(f32 *) (*(u8 **) (racer + 0x55C) + 0x10) = *(f32 *) (obj + 0x10);
+        *(f32 *) (*(u8 **) (racer + 0x55C) + 0x14) = *(f32 *) (obj + 0x14);
+        *(f32 *) (*(u8 **) (racer + 0x55C) + 0x14) = *(f32 *) (obj + 0x14); // (z twice, as in the ROM)
+        *(s16 *) (*(u8 **) (racer + 0x55C) + 0x2E) = *(s16 *) (obj + 0x2E);
+    }
+    racer[2] = 0;
+    racer[3] = 0;
+    ((Racer *) racer)->breathTimer = 0;
+    ((Racer *) racer)->breathNow = 0;
+    ((Racer *) racer)->held = NULL;
+    *(s16 *) (racer + 0x58C) = 0;
+    *(s16 *) (racer + 0x592) = 0;
+    ((Racer *) racer)->breathPhase = 0;
+    ((Racer *) racer)->breathLevel = 0.f;
+    racer[0x585] = chr[0x70];
+    racer[0x5EE] = 0;
+}
+#else /* the ROM's body */
 void func_80032130(u8 *obj, RespawnInfo *info) {
     u8 *racer;
     s32 i;
@@ -3146,6 +3414,7 @@ void func_80032130(u8 *obj, RespawnInfo *info) {
     racer[0x585] = chr[0x70];
     racer[0x5EE] = 0;
 }
+#endif
 
 /* JFG: a character's record in the game state (0x76 bytes; 45750.c's CharacterData, char_record_lookup) */
 typedef struct CharSave2B {

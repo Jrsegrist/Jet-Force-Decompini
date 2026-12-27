@@ -167,73 +167,23 @@ static DWORD g_main_tid;
 /* host_ctx_switch(&old->sp, new->sp) */
 void host_ctx_switch(uintptr_t *save_sp, uintptr_t new_sp);
 #if defined(__x86_64__)
-/* stage 5 (docs/port.md): the x86_64 build.  The Windows x64 ABI's callee-saved registers (rbx rbp rdi rsi r12-r15,
- * xmm6-xmm15), MXCSR and the x87 control word; save_sp in rcx, new_sp in rdx. */
-__asm__(".text\n"
-        ".globl host_ctx_switch\n"
-        "host_ctx_switch:\n"
-        "    pushq %rbp\n"
-        "    pushq %rbx\n"
-        "    pushq %rsi\n"
-        "    pushq %rdi\n"
-        "    pushq %r12\n"
-        "    pushq %r13\n"
-        "    pushq %r14\n"
-        "    pushq %r15\n"
-        "    subq $168, %rsp\n"
-        "    stmxcsr (%rsp)\n"
-        "    fnstcw 4(%rsp)\n"
-        "    movdqu %xmm6, 8(%rsp)\n"
-        "    movdqu %xmm7, 24(%rsp)\n"
-        "    movdqu %xmm8, 40(%rsp)\n"
-        "    movdqu %xmm9, 56(%rsp)\n"
-        "    movdqu %xmm10, 72(%rsp)\n"
-        "    movdqu %xmm11, 88(%rsp)\n"
-        "    movdqu %xmm12, 104(%rsp)\n"
-        "    movdqu %xmm13, 120(%rsp)\n"
-        "    movdqu %xmm14, 136(%rsp)\n"
-        "    movdqu %xmm15, 152(%rsp)\n"
-        "    movq %rsp, (%rcx)\n"
-        "    movq %rdx, %rsp\n"
-        "    ldmxcsr (%rsp)\n"
-        "    fldcw 4(%rsp)\n"
-        "    movdqu 8(%rsp), %xmm6\n"
-        "    movdqu 24(%rsp), %xmm7\n"
-        "    movdqu 40(%rsp), %xmm8\n"
-        "    movdqu 56(%rsp), %xmm9\n"
-        "    movdqu 72(%rsp), %xmm10\n"
-        "    movdqu 88(%rsp), %xmm11\n"
-        "    movdqu 104(%rsp), %xmm12\n"
-        "    movdqu 120(%rsp), %xmm13\n"
-        "    movdqu 136(%rsp), %xmm14\n"
-        "    movdqu 152(%rsp), %xmm15\n"
-        "    addq $168, %rsp\n"
-        "    popq %r15\n"
-        "    popq %r14\n"
-        "    popq %r13\n"
-        "    popq %r12\n"
-        "    popq %rdi\n"
-        "    popq %rsi\n"
-        "    popq %rbx\n"
-        "    popq %rbp\n"
-        "    ret\n"
-        /* a new fiber's first switch returns here: its record in rbx (host_fiber_create) */
-        "host_fiber_start:\n"
-        "    movq %rbx, %rcx\n"
-        "    andq $-16, %rsp\n"
-        "    subq $32, %rsp\n"
-        "    call fiber_entry\n"
-        "    ud2\n");
+/* stage 5 (docs/port.md): the x86_64 build.  The switch, the TEB's words and the x87 control word are in
+ * host_x64.asm (MASM: llvm-ml or MSVC's ml64 assemble it; GCC inline assembly before round 147, which MSVC's
+ * toolchain can't take).  The Windows x64 ABI's callee-saved registers (rbx rbp rdi rsi r12-r15, xmm6-xmm15), MXCSR
+ * and the x87 control word; save_sp in rcx, new_sp in rdx. */
 void host_fiber_start(void);
+uintptr_t host_teb_get(uintptr_t off);
+void host_teb_set(uintptr_t off, uintptr_t v);
+unsigned host_x87_cw(void);
+#define FIBER_ENTRY_LINKAGE /* (host_x64.asm's host_fiber_start calls it) */
+void fiber_entry(HostFiberRec *rec);
 
 static uintptr_t teb_get(unsigned off) {
-    uintptr_t v;
-    __asm__ volatile("movq %%gs:(%1), %0" : "=r"(v) : "r"((uintptr_t) off));
-    return v;
+    return host_teb_get(off);
 }
 
 static void teb_set(unsigned off, uintptr_t v) {
-    __asm__ volatile("movq %0, %%gs:(%1)" : : "r"(v), "r"((uintptr_t) off) : "memory");
+    host_teb_set(off, v);
 }
 
 #define TEB_SEH 0x00
@@ -278,6 +228,7 @@ static void teb_set(unsigned off, unsigned v) {
 #define TEB_BASE 0x04
 #define TEB_LIMIT 0x08
 #define TEB_DEALLOC 0xE0C
+#define FIBER_ENTRY_LINKAGE static
 #endif
 
 static unsigned fiber_region(int i) {
@@ -311,7 +262,7 @@ static void host_fpu_n64(void) {
 }
 
 /* a new thread's first switch "returns" here (its frame, built by host_fiber_create) */
-__attribute__((used)) static void fiber_entry(HostFiberRec *rec) {
+__attribute__((used)) FIBER_ENTRY_LINKAGE void fiber_entry(HostFiberRec *rec) {
     host_fpu_n64();
     rec->fn(rec->arg);
     host_fatal("a fiber returned");
@@ -349,7 +300,11 @@ HostFiber host_fiber_create(void (*fn)(void *), void *arg) {
     rec->dealloc = fiber_region(i);
     /* what host_ctx_switch pops: MXCSR and the x87 control word, edi esi ebx ebp, then "returns" into fiber_entry
      * with rec as its argument (behind a dummy return address) */
+#if defined(__x86_64__)
+    cw = host_x87_cw(); /* x64147: host_x64.asm */
+#else
     __asm__ volatile("fnstcw %0" : "=m"(cw));
+#endif
 #if defined(__x86_64__)
     /* x86_64: host_ctx_switch's frame (MXCSR and the control word, xmm6-xmm15, r15 r14 r13 r12 rdi rsi rbx rbp),
      * returning into host_fiber_start with rec in rbx */
@@ -1418,6 +1373,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--switches") && i + 1 < argc) host_opts.trace_switches = opt_num(argv[++i]);
         else if (!strcmp(argv[i], "--no-audio")) host_opts.audio_off = 1;
         else if (port_audio_option(argc, argv, &i)) {} /* aud144: --wav, --mute, --no-asp, --audio-capture */
+        else if (port_lockstep_option(argc, argv, &i)) {} /* x64147: --ram-trace, --ram-every, --ram-dump(-dir) */
         else if (!strcmp(argv[i], "--input") && i + 1 < argc) input_load(argv[++i]);
         /* (jfg_live.dll reads these two from the environment: port/live/live_rt64.cpp) */
         else if (!strcmp(argv[i], "--hidden")) SetEnvironmentVariableA("JFG_WINDOW", "hidden");
