@@ -2539,6 +2539,12 @@ so 23-43 and 50-60 fail, and 44 and 49 fail at 2 and 1 checkpoints). An x86_64 e
 results in general (they come from stale stack bytes; a twin mimicking the i686 frame for 7A7D0 only moved 22's
 parting to retrace 71849). Matching all 60 on both needs the scenarios recorded again on `--fix-ub` builds (not done).
 
+**Round 147: lockstep and MSVC** ([port_x64.md](port_x64.md)). port/runner/lockstep.py runs two exes on a scenario
+and compares the N64 RAM at every retrace (hashes, dumps at the split, a hardware write watch). 32-bit against
+x86_64 (`--fix-ub`) it found four more reads of bytes the game never sets (debug_text_add, anim_path_spawn_object,
+m126's init, func_80032130), each now a PORT_FIX_UB twin; 01-05 are identical, 06 now splits at retrace 16563. `stage2.py --msvc` links the x86_64 exe with link.exe and
+the MSVC runtime (the inline assembly moved to host_x64.masm); it runs 01 in lockstep with the clang/mingw exe.
+
 ## Stage 6: settings, resolution, widescreen
 
 Round 146 (enh146). Everything here belongs to `--play` (play.bat); runs without it, the runner's and the tools',

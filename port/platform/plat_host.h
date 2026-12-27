@@ -83,4 +83,8 @@ void host_save_write(const unsigned char *image, unsigned size); /* host.c: the 
 int host_rumble_available(void);                           /* host.c: the window's game controller can rumble */
 void host_rumble(int on);                                  /* host.c: the Rumble Pak's motor, to that controller */
 
+/* x64147: the lockstep check's RAM traces (lockstep.c; stage 5) */
+int port_lockstep_option(int argc, char **argv, int *i);   /* host.c's option loop: 1 if it took argv[*i] */
+void port_lockstep_retrace(unsigned vi);                   /* os_thread.c: at every retrace */
+
 #endif

@@ -32,7 +32,7 @@ usage (from the repository root, after `make`):
   port/tools/ptrcheck64.py [--allow FILE] [--out FILE] [--jobs N] [--files F.c ...] [--ulinc DIR]
 
 The commands are stage 1's (port/tools/stage1.py COMMON, for x86_64); the platform's game-side files
-(port/platform/*.c except host.c and audio_hostio.c, port/game/*.c) are read with stage 2's flags.  Adapted from the
+(port/platform/*.c except host.c, audio_hostio.c and lockstep.c, port/game/*.c) are read with stage 2's flags.  Adapted from the
 Blast Decorps port's port/tools/ptrcheck64.py (MIT, same author).
 """
 import argparse
@@ -284,7 +284,7 @@ def commands(ulinc):
         for p in files:
             out.append((p, [s1.CLANG] + common + ul + inc))
     plat = [p for p in sorted(glob.glob("port/platform/*.c")) + sorted(glob.glob("port/game/*.c"))
-            if not p.endswith(("/host.c", "/audio_hostio.c"))]
+            if not p.endswith(("/host.c", "/audio_hostio.c", "/lockstep.c"))]
     for p in plat:
         out.append((p, [s1.CLANG] + common + ul + s1.GAME_INC + ["-Iport/platform"]))
     return out
@@ -320,7 +320,7 @@ def main():
         common = [a for a in s1.COMMON if a not in ("-c", "-w", "-DPORT_N64PTR_HOST")] + ["-w"]
         cmds =[(copy, cmd + ["-w"]) for p, copy, cmd in src64.commands64(args.src64)]
         for p in sorted(glob.glob("port/platform/*.c")):
-            if not p.endswith(("/host.c", "/audio_hostio.c")):
+            if not p.endswith(("/host.c", "/audio_hostio.c", "/lockstep.c")):
                 cmds.append((p, [s1.CLANG] + common + src64.inc64(s1.GAME_INC, args.src64) + ["-Iport/platform"]))
     else:
         cmds = commands(ulinc)

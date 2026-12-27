@@ -75,6 +75,103 @@ s16 D_m126_0125C[5][2] = { { 0, 0xC0 }, { 0xC0, 0x100 }, { 0x100, 0x1E0 } };
 
 static Triangle sTris[3][16];
 
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+/* PORT_FIX_UB (docs/port_x64.md, round 147): the ROM never sets the light parameters' colour (r, g, b), so each
+   beam's light starts with stale stack bytes as its colour (in the light and the tables light_update builds from
+   it) until the update sets it from its colour cycle.  The host starts them black. */
+void func_m126_00000(Object *obj, M126Setup *setup) {
+    s16 angle;
+    s32 i;
+    s32 j;
+    s32 v;
+    s32 u;
+    s16 unused;
+    s16 *row;
+    Triangle *tri;
+    LightParams light;
+    M126State *s;
+
+    s = obj->unk68;
+    angle = 0;
+    if (!sTrisMade) {
+        tri = sTris[0];
+        for (i = 0; i < 3; i++) {
+            row = D_m126_0125C[i];
+            u = 0x7E0;
+            v = 0;
+            unused = 0;
+            j = 0;
+            while (TRUE) {
+                tri[0].flags = 0x40;
+                tri[0].vi0 = v;
+                tri[0].vi1 = (v + 2) % 16;
+                tri[0].vi2 = (v + 1) % 16;
+                tri[0].uv[0][0] = u;
+                tri[0].uv[0][1] = row[0];
+                tri[0].uv[1][0] = u - 0xFC;
+                tri[0].uv[1][1] = row[0];
+                tri[0].uv[2][0] = u;
+                tri[0].uv[2][1] = row[1];
+                tri[1].flags = 0x40;
+                tri[1].vi0 = (v + 2) % 16;
+                tri[1].vi1 = (v + 1) % 16;
+                tri[1].vi2 = (v + 3) % 16;
+                tri[1].uv[0][0] = u - 0xFC;
+                tri[1].uv[0][1] = row[0];
+                tri[1].uv[1][0] = u;
+                tri[1].uv[1][1] = row[1];
+                tri[1].uv[2][0] = u - 0xFC;
+                tri[1].uv[2][1] = row[1];
+                j++;
+                tri += 2;
+                v += 2;
+                u -= 0xFC;
+                unused += 0x2000;
+                if (j == 8) {
+                    break;
+                }
+            }
+        }
+        sTrisMade = TRUE;
+    }
+    s->halfHeight = setup->height >> 1;
+    s->scaleA = (obj->header->scale * setup->scaleA) / 100.0f;
+    s->scaleB = (obj->header->scale * setup->scaleB) / 100.0f;
+    s->unkFC9 = 0; s->unkFBC = 0.5f;
+    for (i = 0; i < 4; i++) {
+        s->angles[i] = angle;
+        s->unkF00[i] = -0x4000;
+        angle += 0x1000;
+        s->unkF08[i] = setup->unkA[i];
+        s->unkF10[i] = 0;
+        s->unkF18[i] = setup->unk12[i];
+        s->unkF44[i] = setup->unk1A[i];
+        s->unkF40[i] = 0;
+        s->unkF20[i] = unused = obj->trans.y_position + setup->height;
+        s->unkFAC[i] = 1.0f;
+        s->unkF9C[i] = s->scaleA - 0.2f;
+        colour_cycle_init(s->cycles[i].pad0, setup->unk1E[i]);
+        light.unk14 = -1;
+        light.type = 1;
+        light.unk1 = 3;
+        light.flags = 0x40;
+        light.unk3 = -1;
+        light.unk6 = 0;
+        light.unk8 = 0;
+        light.unkA = 0;
+        light.r = 0;
+        light.g = 0;
+        light.b = 0;
+        light.a = 0xFF;
+        light.radius = 120;
+        light.radius2 = 120;
+        light.unk4 = 0;
+        light.unk16 = 0;
+        light.unk17 = 0;
+        s->lights[i] = func_800210A4(NULL, &light);
+    }
+}
+#else /* the decompiled body */
 void func_m126_00000(Object *obj, M126Setup *setup) {
     s16 angle;
     s32 i;
@@ -164,6 +261,7 @@ void func_m126_00000(Object *obj, M126Setup *setup) {
         s->lights[i] = func_800210A4(NULL, &light);
     }
 }
+#endif
 #else
 INCLUDE_ASM("asm/nonmatchings/modules/m126/ro", func_m126_00000);
 #endif

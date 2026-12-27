@@ -877,9 +877,17 @@ f32 func_80049BEC(f32 x, s32 n) {
  * which the game's link would trap.  (A negative x gives the default NaN; the
  * N64 traps there, invalid operations being enabled.) */
 f32 func_80097140(f32 x) {
+#if defined(__x86_64__)
+    /* x64147: the x86_64 builds (MSVC's among them) without GCC inline assembly: the same sqrtss, as clang's
+     * builtin */
+    typedef float PortV4sf __attribute__((vector_size(16)));
+    PortV4sf v = {x, 0.0f, 0.0f, 0.0f};
+    return __builtin_ia32_sqrtss(v)[0];
+#else
     f32 r;
     __asm__("sqrtss %1, %0" : "=x"(r) : "x"(x));
     return r;
+#endif
 }
 
 /* sqrtf as game C calls it: the routine above (the matching build's alias for

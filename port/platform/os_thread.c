@@ -444,6 +444,7 @@ static void deliver(PEvent ev) {
         case PEV_VI:
             plat_vi_count++;
             host_milestone("retrace");
+            port_lockstep_retrace((unsigned) plat_vi_count); /* x64147: the lockstep check's RAM traces */
             plat_event_add(ev.when + PLAT_VI_PERIOD, PEV_VI, NULL);
             if (plat_vi_count % 60 == 0)
                 host_log("trace: vi %u: %u switches, %u gfx, %u audio, %u other tasks, %u PI DMAs (%u KB), %u SI\n",

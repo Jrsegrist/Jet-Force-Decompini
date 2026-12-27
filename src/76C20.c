@@ -333,6 +333,82 @@ extern u8 D_800A4FC0;
  * through small tables for some IDs (by character, flag 0x5F or the level type); the new object gets flag
  * 0x400 as on a path restart.
  */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+/* PORT_FIX_UB (docs/port_x64.md, round 147): `setup` is a 10-byte entry (size 10) on the stack, but the spawned
+   behaviour's init reads its own fields past it (m028's yRotation/xRotation at 0xA/0xC), stale stack bytes that
+   depend on the compiler's frame.  The host passes a zeroed 0x40-byte entry (the i686 build read zeros there). */
+void anim_path_spawn_object(u8 index) {
+    s32 c;
+    union {
+        LevelObjectEntryCommon e;
+        u8 bytes[0x40];
+    } setup;
+    s8 type;
+    AnimObject *obj;
+    AnimNode *node;
+    AnimPath *path = D_801045B0[index];
+    s32 i;
+
+    if (path != NULL) {
+        node = path->nodes;
+        if (node != NULL && path->obj == NULL && path->unk2 != -1) {
+            if (path->unk2 == 0xC5 || path->unk2 == 0xC6) {
+                c = char_id_of_player(0);
+                if (game_flag_get(0x5F)) {
+                    c |= 4;
+                }
+                path->unk2 = D_800A7570[c & 7];
+            }
+            if (path->unk2 == 0x106 || path->unk2 == 0x8A || path->unk2 == 0x10A) {
+                type = level_header()->unk6C;
+                if (type == 1 || type == 2) {
+                    path->unk2 = D_800A7580[pending_level_character() & 3];
+                } else {
+                    path->unk2 = D_800A7588[pending_level_character() & 3];
+                }
+            }
+            for (i = 0; i < (s32) sizeof(setup.bytes); i++) {
+                setup.bytes[i] = 0;
+            }
+            setup.e.x = node->x;
+            setup.e.y = node->y;
+            setup.e.z = node->z;
+            setup.e.size = 10;
+            setup.e.objectID = path->unk2;
+            path->obj = spawn_object(&setup.e, 1);
+            obj = path->obj;
+            if (obj != NULL) {
+                obj->flags |= 0x400;
+                obj->unk3C = 0;
+                if (obj->behaviorId == 0x33) {
+                    obj_queue_add(path->obj);
+                }
+                path->unk24 = 0xFF;
+                path->unk25 = 0xFF;
+                path->unk26 = 0;
+                path->unk27 = 0;
+                path->unk2A = 0;
+                path->unk2C = 1.0f;
+                path->unk30 = 0.0f;
+                if (path->unk2 == 0x29B || path->unk2 == 0x29C || path->unk2 == 0x29D) {
+                    obj->modelIndex = pending_level_character() & 3;
+                    if (obj->modelIndex == 3) {
+                        obj->modelIndex = D_800A4FC0 & 3;
+                    }
+                    if (obj->modelIndex >= obj->header->numVariants) {
+                        obj->modelIndex = 0;
+                    }
+                }
+                if (path->obj->unk5C != 0) {
+                    path->obj->model->flags &= ~1;
+                }
+            }
+        }
+        path->pitchBase = 100;
+        path->pitchPerSpeed = 0;
+    }
+}
+#else /* the ROM's body */
 void anim_path_spawn_object(u8 index) {
     s32 c;
     LevelObjectEntryCommon setup;
@@ -396,6 +472,7 @@ void anim_path_spawn_object(u8 index) {
         path->pitchPerSpeed = 0;
     }
 }
+#endif
 
 /* The module trap (0x80054530) under a prototype with a float argument: needs
    `func_80054530_f32 = 0x80054530;` in undefined_syms.us.txt. */

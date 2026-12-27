@@ -2036,6 +2036,37 @@ extern DebugText D_80103700[2][16];
 extern u8 D_800A4FC4;
 
 /* JFG: queue a 32-character text line at (x, y) if it is on screen (up to 16 per frame). */
+#if defined(PORT_HOST) && defined(PORT_FIX_UB)
+/* PORT_FIX_UB (docs/port_x64.md, round 147): the ROM copies 32 bytes from `text` whatever its length, past a short
+   string into its caller's stack (m013's number buffers) or the data after a literal, bytes that depend on the
+   compiler's frame and data layout; the drawing stops at the NUL and never reads them.  The host copies up to the NUL
+   and fills the rest with zeros. */
+void debug_text_add(s16 x, s16 y, char *text) {
+    DebugText *entry;
+    char *dst;
+    s32 i;
+    u32 width;
+    u32 height;
+
+    if (!D_800A4FC4) {
+        fb_size(&width, &height);
+        if (x > 0 && x <= (s32) (width - 6) && y > 0 && y <= (s32) (height - 6)) {
+            if (D_80103B88[D_80103B90] < 16) {
+                entry = &D_80103700[D_80103B90][D_80103B88[D_80103B90]++];
+                entry->x = x;
+                entry->y = y;
+                dst = entry->text;
+                i = 32;
+                while (i--) {
+                    if ((*dst++ = *text) != '\0') {
+                        text++;
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 void debug_text_add(s16 x, s16 y, char *text) {
     DebugText *entry;
     char *dst;
@@ -2059,6 +2090,7 @@ void debug_text_add(s16 x, s16 y, char *text) {
         }
     }
 }
+#endif
 
 /* JFG: write a number as decimal text; with `decimal` set, the last digit goes after a '.' (0x8006D70C). */
 void s32_to_decimal_string(char *buf, s32 value, s32 decimal) {
