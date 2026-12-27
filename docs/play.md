@@ -66,6 +66,20 @@ The stick: the controller's dead zone (`deadzone = 7000` of 32767) and `sensitiv
 full range at full tilt) can be changed in `[controller]`; `stick = right` plays the N64 stick from the right
 stick, `pad = any` lets every connected controller play together.
 
+**Dual-stick controls and the orbital camera** (both off by default; `jfg.ini` section `[controls]`, or the
+settings overlay's "Controls" part):
+
+| key | default | what it does |
+| --- | --- | --- |
+| `dualstick` | `off` | `on`: the left stick moves forward and back and steps sideways (C-left / C-right), the right stick steers. Hold R (right shoulder) to aim: the right stick aims, the left stick moves (C buttons). The right stick is then no longer the C buttons (C-up jumps, C-down crouches: keys I and K, or bind them in `[controller]`) |
+| `camera` | `original` | `orbital`: hold the left shoulder and move the right stick (or drag with the mouse's middle button) to look around the player. Only the picture moves; the game still plays with its own camera, so holding R (aiming) brings the view back behind the player |
+| `camera_recentre` | `1.5` | seconds without camera input before the view swings back behind the player; `never` keeps it |
+| `camera_speed`, `camera_invert`, `camera_pivot` | `100`, `0`, `150` | orbit speed in percent, up and down swapped, how far ahead of the camera it turns round |
+| `orbit_hold` | `leftshoulder` | the button held to orbit (it is not L while `camera = orbital`); `none`: the right stick always orbits |
+| `mouse` | `1` | right-button drag turns and aims (dual-stick), middle-button drag orbits; `0` turns the mouse off |
+
+More: docs/port_controls.md.
+
 ## Saves
 
 The game saves to the cartridge's FlashRAM. The port keeps it in `saves\jfg.fla`: 128 KB in the N64's own
@@ -136,3 +150,6 @@ tools) never read them and have no overlay.
   small texture of its own every frame (for example on the first level's bridge) only the game's own frames are
   shown. Something that jumps within one game frame without a camera cut (a teleport, an object put back at its
   start) can smear for that frame.
+- The orbital camera shows the level from where the game's own camera is not: parts of the level or objects the
+  game did not draw for its view can be missing, sprites face the old view, and the view can pass through walls.
+  The game aims along its own view, so aiming brings the camera back behind the player.

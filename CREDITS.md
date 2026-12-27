@@ -517,3 +517,15 @@ From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorp
 | `port/live/live_play.cpp` | the frame rate as RT64's `refreshRate` / `refreshRateTarget` (`configToRT64`, `src/live/live_rt64.cpp`) |
 
 RT64's frame interpolation itself (matching and in-between pictures) is RT64's (MIT); nothing of it was changed.
+
+### Round 148 (cam148), the port's controls
+
+From the Blast Decorps port, MIT, same author (github.com/Jrsegrist/Blast-Decorps, `blastcorps/port`):
+
+| Port file | What was adapted |
+| --- | --- |
+| `port/live/live_controls.cpp`, `port/live/live_controls.h` | the orbit's input step (stick rates, the mouse drag, the recentre ease, the pitch limits) from `src/live/live_orbit.cpp` and `src/live/orbit_math.cpp`; the camera's inputs taken out of the N64 bindings (`buildPadConfig`, `src/live/live_orbit.cpp`); an axis as an N64 stick value with the dead zone (`src/live/live_input.cpp`) |
+| `port/live/live_rt64.cpp`, `port/live/live_play.cpp` | the hooks' places (controller read, events, the task, the overlay) follow the same files of `src/live/` |
+
+The dual-stick mapping, the matrix rewrite around RT64's read (Blast Decorps' orbit is an RT64 patch and game
+hooks) and the pad script are new.

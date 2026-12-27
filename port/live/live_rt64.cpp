@@ -51,6 +51,7 @@
 
 #include "jfg_live.h"
 #include "live_play.h"   /* --play's video settings and the settings overlay (stage 6) */
+#include "live_controls.h"   /* (stage 8, cam148) --play's dual stick and orbital camera */
 
 #define JFG_EXPORT extern "C" __declspec(dllexport)
 
@@ -818,10 +819,16 @@ void pollInput() {
     if (keyDown(A_STICK_RIGHT)) x += 80;
     if (keyDown(A_STICK_UP)) y += 80;
     if (keyDown(A_STICK_DOWN)) y -= 80;
+    uint32_t pb = 0;   /* (stage 8, cam148) --play: the controllers' state, before the bindings (the orbit's hold) */
+    int16_t ax[SDL_CONTROLLER_AXIS_MAX] = {};
+    if (livecontrols::active()) {
+        padState(pb, ax);
+        livecontrols::padButtons(pb);
+    }
     for (SDL_GameController *p : activePads()) {
         for (int i = 0; i < 14; i++)
             for (const PadInput &in : g_bind.pad[i])
-                if (padActive(p, in)) b |= kButtonBits[i];
+                if (!livecontrols::padInputTaken(in.button, in.axis) && padActive(p, in)) b |= kButtonBits[i];   /* (cam148) */
         if (g_bind.stick >= 0) {
             const bool right = g_bind.stick == 1;
             int lx = padAxis(p, right ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_LEFTX, true);
@@ -829,6 +836,8 @@ void pollInput() {
             if (lx != 0 || ly != 0) x = lx, y = ly;
         }
     }
+    if (livecontrols::active())   /* (stage 8, cam148) --play: the dual-stick mapping and the orbit's input */
+        livecontrols::padRead(b, x, y, pb, ax, g_bind.deadzone, g_bind.sensitivity);
     /* after the settings overlay (--play): nothing reaches the game until the keys and buttons that closed it are let
      * go (g_gate, live_play.cpp) */
     if (g_gate) {
@@ -890,6 +899,7 @@ void pumpEvents() {
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) scanPads();
         if (liveplay::active() && liveplay::event(e)) continue; /* (--play: the overlay's keys) */
+        if (livecontrols::active() && livecontrols::event(e)) continue; /* (stage 8, cam148: the mouse) */
         if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE)) g_quit = true;
         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12 && !e.key.repeat) markCheckpoint();
     }
@@ -1123,6 +1133,10 @@ JFG_EXPORT int jfg_live_start(const JfgLiveConfig *config) {
     }
     g_hwnd = wm.info.win.window;
     bindingsLoad();
+    if (liveplay::active()) {   /* (stage 8, cam148) --play: [controls] */
+        livecontrols::load(playFile, g_cfg.log);
+        livecontrols::start(g_window);
+    }
     scanPads();
     if (!winMode.empty()) logf("live: window mode %s\n", winMode.c_str());
     const std::string play = envVar("JFG_PLAYBACK");
@@ -1267,7 +1281,9 @@ JFG_EXPORT void jfg_live_gfx_task(unsigned ucode, unsigned ucode_data, unsigned 
     }
     if (g_interp.on) interpTask();
     g_app->interpreter->forceUCodeGBI(RT64::GBIUCode::F3DDKR);
+    livecontrols::beforeTask(g_cfg.rdram, g_cfg.rdram_size, dl);   /* (stage 8, cam148: the orbit's matrices) */
     g_app->processDisplayLists(g_cfg.rdram, dl & 0xFFFFFF, 0, true);
+    livecontrols::afterTask();   /* (cam148: put back) */
 }
 
 JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
@@ -1300,6 +1316,7 @@ JFG_EXPORT int jfg_live_vi(const JfgViRegs *r, unsigned vi) {
         if (g_interp.on && vi >= g_interp.repVi + 600) interpReport(vi, "");
     }
     g_app->updateScreen();
+    if (livecontrols::active()) livecontrols::retrace(vi);   /* (stage 8, cam148: JFG_PAD_SCRIPT) */
     pumpEvents();
     /* --play: the settings overlay (F1, Back+Start, JFG_MENU_TEST); the game waits in this retrace while it is open */
     if (liveplay::active() && !g_quit &&
@@ -1409,6 +1426,7 @@ JFG_EXPORT void jfg_live_end(void) {
         SDL_GameControllerClose(p);
     }
     g_pads.clear();
+    livecontrols::summary();   /* (stage 8, cam148) */
     if (liveplay::active()) liveplay::end();
     if (g_app != nullptr) g_app->end();
     if (g_window != nullptr) SDL_DestroyWindow(g_window);
