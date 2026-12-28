@@ -7,7 +7,7 @@
  *   --ram-ignore LO-HI,...  N64 address ranges (hex) the hash leaves out (lockstep.py gives them, with the reasons)
  *   --ram-span HEX     the masked image range's size, if larger than this exe's (below)
  *   --ram-ignore-values LO-HI,...  word values (hex) the hash counts as 0, as the exe's own addresses
- *   --ram-ignore-fb TABLE:COUNT:SIZE  buffers (hex) whose addresses the game keeps at TABLE, left out (below)
+ *   --ram-ignore-fb TABLE:COUNT:SIZE[,...]  buffers (hex) whose addresses the game keeps at TABLE, left out (below)
  *   --ram-watch A,...  a hardware write watch (below)
  *
  * The two exes keep some of their own addresses in N64 memory (pointers to the exe's functions and data, also with
@@ -41,8 +41,10 @@ HOSTONLY static uint32_t g_img_lo, g_img_size;
 /* --ram-span HEX: the masked range's size, when larger than this exe's image (lockstep.py gives the larger of the two
  * exes' images, so a value between the two ends counts the same on both sides) */
 HOSTONLY static uint32_t g_span, g_mask_size;
-#define MAX_IGNORE 16
-HOSTONLY static uint32_t g_ignore[MAX_IGNORE][2]; /* --ram-ignore LO-HI,...: N64 address ranges the hash skips */
+/* --ram-ignore LO-HI,...: N64 address ranges the hash skips (lockstep.py's fixed list, and the words a scenario
+ * resumed from a saved state carries from a split before it) */
+#define MAX_IGNORE 96
+HOSTONLY static uint32_t g_ignore[MAX_IGNORE][2];
 HOSTONLY static unsigned g_nignore;
 /* --ram-ignore-values LO-HI,...: word values (hex) the hash counts as 0 wherever they are, as the exe's own addresses
  * (lockstep.py: pointers into the window's copy of the exe's data in the upper 4 MB, which it writes into the game's
@@ -50,10 +52,16 @@ HOSTONLY static unsigned g_nignore;
 #define MAX_IGNORE_VALUES 4
 HOSTONLY static uint32_t g_ignore_values[MAX_IGNORE_VALUES][2];
 HOSTONLY static unsigned g_nignore_values;
-/* --ram-ignore-fb TABLE:COUNT:SIZE (hex): COUNT words at the N64 address TABLE hold buffers of SIZE bytes the hash
- * leaves out, read again at every retrace (lockstep.py: the game's framebuffers, which the window's renderer writes
- * back into RDRAM, each build's renderer its own pixels) */
-HOSTONLY static uint32_t g_fb_table, g_fb_count, g_fb_size;
+/* --ram-ignore-fb TABLE:COUNT:SIZE[,TABLE:COUNT:SIZE...] (hex): COUNT words at the N64 address TABLE hold buffers of
+ * SIZE bytes the hash leaves out, read again at every retrace (lockstep.py: the game's framebuffers and its depth
+ * buffer, which the window's renderer writes back into RDRAM, each build's renderer its own pixels) */
+#define MAX_FB 16
+#define MAX_FB_SPECS 4
+HOSTONLY static uint32_t g_fb_table[MAX_FB_SPECS], g_fb_count[MAX_FB_SPECS], g_fb_size[MAX_FB_SPECS];
+HOSTONLY static unsigned g_nfb;
+/* the hash's time (QueryPerformanceCounter ticks), logged every 5000 records */
+HOSTONLY static long long g_hash_ticks;
+HOSTONLY static unsigned g_hash_records;
 
 /* --ram-watch A[,B,C,D]: a hardware write watch (the main thread's debug registers; the game's threads are fibers on
  * it) on up to four RDRAM words: every write is logged with the retrace, the word's new value, the writing
@@ -139,6 +147,7 @@ static unsigned parse_ranges(const char *p, uint32_t (*r)[2], unsigned max) {
         r[n++][1] = (uint32_t) hi;
         p = *end2 == ',' ? end2 + 1 : end2;
     }
+    if (*p) host_log("lockstep: more than %u ranges, or a bad one, at \"%.40s\": ignored\n", max, p);
     return n;
 }
 
@@ -159,11 +168,19 @@ int port_lockstep_option(int argc, char **argv, int *i) {
         g_nignore = parse_ranges(argv[++*i], g_ignore, MAX_IGNORE);
         for (k = 0; k < g_nignore; k++) g_ignore[k][0] &= ~3u;
     } else if (!strcmp(a, "--ram-ignore-fb") && *i + 1 < argc) {
-        char *end;
-        g_fb_table = (uint32_t) strtoul(argv[++*i], &end, 16);
-        g_fb_count = *end == ':' ? (uint32_t) strtoul(end + 1, &end, 16) : 0;
-        g_fb_size = *end == ':' ? (uint32_t) strtoul(end + 1, &end, 16) : 0;
-        if (g_fb_count > MAX_IGNORE) g_fb_count = MAX_IGNORE;
+        char *end = argv[++*i];
+        unsigned total = 0;
+        g_nfb = 0;
+        while (*end && g_nfb < MAX_FB_SPECS) {
+            const char *p = end;
+            g_fb_table[g_nfb] = (uint32_t) strtoul(p, &end, 16);
+            if (end == p) break;
+            g_fb_count[g_nfb] = *end == ':' ? (uint32_t) strtoul(end + 1, &end, 16) : 0;
+            g_fb_size[g_nfb] = *end == ':' ? (uint32_t) strtoul(end + 1, &end, 16) : 0;
+            if (total + g_fb_count[g_nfb] > MAX_FB) g_fb_count[g_nfb] = MAX_FB - total;
+            total += g_fb_count[g_nfb++];
+            if (*end == ',') end++;
+        }
     } else if (!strcmp(a, "--ram-ignore-values") && *i + 1 < argc) {
         g_nignore_values = parse_ranges(argv[++*i], g_ignore_values, MAX_IGNORE_VALUES);
     } else if (!strcmp(a, "--ram-watch-max") && *i + 1 < argc) {
@@ -232,6 +249,53 @@ static void dump(unsigned vi) {
     host_log("trace: vi %u RDRAM dumped to %s\n", vi, path);
 }
 
+static inline uint32_t rotl32(uint32_t x, unsigned r) {
+    return (x << r) | (x >> (32u - r));
+}
+
+/* the masking rule (the header's ranges; lockstep.py's is_masked() is the same): 1 if the word counts as 0 */
+static inline uint32_t masked_value(uint32_t v, uint32_t lo, uint32_t size, uint32_t vlo, uint32_t vlen) {
+    return (v - lo < size) | ((v ^ 0x80000000u) - lo < size) | (v - FIB_LO < FIB_SIZE) | (v - vlo < vlen);
+}
+
+/* one block's hash: four interleaved lanes (rotate, xor the word, multiply), so the multiplies don't wait on each other;
+ * the first --ram-ignore-values range is tested inline, any others in the slow loop with the address ranges */
+static uint32_t hash_block(const uint32_t *w, uint32_t at, const uint32_t (*ign)[2], unsigned nign) {
+    const uint32_t lo = g_img_lo, size = g_mask_size;
+    const uint32_t vlo = g_nignore_values ? g_ignore_values[0][0] : 0;
+    const uint32_t vlen = g_nignore_values ? g_ignore_values[0][1] - g_ignore_values[0][0] : 0;
+    uint32_t h0 = 0x811C9DC5u, h1 = 0x01000193u, h2 = 0x9E3779B9u, h3 = 0x85EBCA6Bu;
+    unsigned k, j;
+    int slow = nign > 0 || g_nignore_values > 1;
+    for (k = 0; k < BLOCK_WORDS; k += 4) {
+        uint32_t v0 = w[k], v1 = w[k + 1], v2 = w[k + 2], v3 = w[k + 3];
+        uint32_t z0 = masked_value(v0, lo, size, vlo, vlen), z1 = masked_value(v1, lo, size, vlo, vlen);
+        uint32_t z2 = masked_value(v2, lo, size, vlo, vlen), z3 = masked_value(v3, lo, size, vlo, vlen);
+        if (slow) {
+            uint32_t a = at + k * 4;
+            for (j = 1; j < g_nignore_values; j++) {
+                uint32_t l = g_ignore_values[j][0], n = g_ignore_values[j][1] - g_ignore_values[j][0];
+                z0 |= v0 - l < n, z1 |= v1 - l < n, z2 |= v2 - l < n, z3 |= v3 - l < n;
+            }
+            for (j = 0; j < nign; j++) {
+                z0 |= a - ign[j][0] < ign[j][1] - ign[j][0];
+                z1 |= a + 4 - ign[j][0] < ign[j][1] - ign[j][0];
+                z2 |= a + 8 - ign[j][0] < ign[j][1] - ign[j][0];
+                z3 |= a + 12 - ign[j][0] < ign[j][1] - ign[j][0];
+            }
+        }
+        /* a G_VTX command (display lists are 8-byte pairs of words) whose address word counts as 0: its byte 1 holds
+         * that address & 6 (gfx.h gSPVertexJFG), the exe's own like the address (m001's drops in the exe's .bss) */
+        if ((v0 >> 24) == 0x04 && z1) v0 &= ~0x00060000u;
+        if ((v2 >> 24) == 0x04 && z3) v2 &= ~0x00060000u;
+        h0 = (rotl32(h0, 5) ^ (z0 ? 0 : v0)) * 0x9E3779B1u;
+        h1 = (rotl32(h1, 5) ^ (z1 ? 0 : v1)) * 0x9E3779B1u;
+        h2 = (rotl32(h2, 5) ^ (z2 ? 0 : v2)) * 0x9E3779B1u;
+        h3 = (rotl32(h3, 5) ^ (z3 ? 0 : v3)) * 0x9E3779B1u;
+    }
+    return h0 ^ rotl32(h1, 8) ^ rotl32(h2, 16) ^ rotl32(h3, 24);
+}
+
 void port_lockstep_retrace(unsigned vi) {
     unsigned i;
     if (g_trace_path == NULL && g_ndump == 0) return;
@@ -245,40 +309,40 @@ void port_lockstep_retrace(unsigned vi) {
         if (g_trace == INVALID_HANDLE_VALUE)
             host_fatal("lockstep: can't create %s (%lu)", g_trace_path, GetLastError());
         header(g_trace, "JFGLST1", vi);
-        host_log("trace: vi %u RAM trace to %s (every %u; exe image %08X+%X)\n", vi, g_trace_path, g_every,
-                 (unsigned) g_img_lo, (unsigned) g_img_size);
+        host_log("trace: vi %u RAM trace to %s (every %u; exe image %08X+%X; %u ignored ranges)\n", vi, g_trace_path,
+                 g_every, (unsigned) g_img_lo, (unsigned) g_img_size, g_nignore);
     }
     {
         uint32_t rec[1 + BLOCKS];
-        uint32_t ign[2 * MAX_IGNORE][2]; /* --ram-ignore's ranges, then the buffers of --ram-ignore-fb */
+        uint32_t ign[MAX_IGNORE + MAX_FB][2]; /* --ram-ignore's ranges, then the buffers of --ram-ignore-fb */
         unsigned nign = 0;
         const uint32_t *w = (const uint32_t *) (uintptr_t) RAM_BASE;
-        const uint32_t lo = g_img_lo, size = g_mask_size;
-        unsigned b, k;
+        unsigned b, k, j;
+        LARGE_INTEGER t0, t1;
+        QueryPerformanceCounter(&t0);
         for (k = 0; k < g_nignore; k++, nign++) ign[nign][0] = g_ignore[k][0], ign[nign][1] = g_ignore[k][1];
-        for (k = 0; k < g_fb_count; k++) {
-            uint32_t p = w[(g_fb_table - RAM_BASE) / 4 + k];
-            if (p - RAM_BASE < RAM_WORDS * 4) ign[nign][0] = p & ~3u, ign[nign++][1] = p + g_fb_size;
-        }
+        for (j = 0; j < g_nfb; j++)
+            for (k = 0; k < g_fb_count[j]; k++) {
+                uint32_t p = w[(g_fb_table[j] - RAM_BASE) / 4 + k];
+                if (p - RAM_BASE < RAM_WORDS * 4) ign[nign][0] = p & ~3u, ign[nign++][1] = p + g_fb_size[j];
+            }
         rec[0] = vi;
         for (b = 0; b < BLOCKS; b++) {
-            uint64_t h = 0xCBF29CE484222325ull;
             uint32_t at = RAM_BASE + b * BLOCK_WORDS * 4, j;
-            int skips = 0;
+            uint32_t mine[MAX_IGNORE + MAX_FB][2]; /* the ranges that touch this block */
+            unsigned n = 0;
             for (j = 0; j < nign; j++)
-                if (ign[j][0] < at + BLOCK_WORDS * 4 && ign[j][1] > at) skips = 1;
-            for (k = 0; k < BLOCK_WORDS; k++, w++) {
-                uint32_t v = *w;
-                if (v - lo < size || (v ^ 0x80000000u) - lo < size || v - FIB_LO < FIB_SIZE) v = 0;
-                for (j = 0; j < g_nignore_values; j++)
-                    if (v - g_ignore_values[j][0] < g_ignore_values[j][1] - g_ignore_values[j][0]) v = 0;
-                if (skips)
-                    for (j = 0; j < nign; j++)
-                        if (at + k * 4 >= ign[j][0] && at + k * 4 < ign[j][1]) v = 0;
-                h = (h ^ v) * 0x100000001B3ull;
-            }
-            rec[1 + b] = (uint32_t) (h ^ (h >> 32));
+                if (ign[j][0] < at + BLOCK_WORDS * 4 && ign[j][1] > at) mine[n][0] = ign[j][0], mine[n++][1] = ign[j][1];
+            rec[1 + b] = hash_block(w + b * BLOCK_WORDS, at, (const uint32_t (*)[2]) mine, n);
         }
         put(g_trace, rec, sizeof rec);
+        QueryPerformanceCounter(&t1);
+        g_hash_ticks += t1.QuadPart - t0.QuadPart;
+        if (++g_hash_records % 5000 == 0) {
+            LARGE_INTEGER f;
+            QueryPerformanceFrequency(&f);
+            host_log("trace: vi %u RAM hash %u records, %.2f ms each\n", vi, g_hash_records,
+                     1000.0 * (double) g_hash_ticks / (double) f.QuadPart / g_hash_records);
+        }
     }
 }
